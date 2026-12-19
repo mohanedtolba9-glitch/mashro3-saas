@@ -1,0 +1,3 @@
+import {json,clearSession} from "../_lib.js";
+import {userFrom} from "../_lib.js";
+export async function onRequestPost({request,env}){const u=await userFrom(request,env);if(u){const raw=request.headers.get("Cookie")||"";const t=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith("mashro3_session="));if(t){const token=decodeURIComponent(t.slice("mashro3_session=".length));const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");await env.DB.prepare("DELETE FROM sessions WHERE id_hash=?").bind(h).run()}}return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":clearSession(request)}})}

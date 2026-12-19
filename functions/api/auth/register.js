@@ -1,0 +1,17 @@
+import {json,fail,body,clean,id,slugify,passwordRecord,createSession} from "../_lib.js";
+export async function onRequestPost({request,env}) {
+  const data=await body(request);if(!data)return fail("Invalid data");
+  const name=clean(data.name,80),email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
+  if(name.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8)return fail("Enter a valid name, email address and password of at least 8 characters");
+  const userId=id(),storeId=id();let base=slugify(name)||"my-store";let slug=base;
+  try{
+    const exists=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();if(exists)return fail("This email is already registered",409);
+    for(let n=2;await env.DB.prepare("SELECT id FROM stores WHERE slug=?").bind(slug).first();n++)slug=`${base}-${n}`;
+    const record=await passwordRecord(password);
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO users(id,name,email,password_hash) VALUES(?,?,?,?)").bind(userId,name,email,record),
+      env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug) VALUES(?,?,?,?)").bind(storeId,userId,`${name} Store`,slug)
+    ]);
+    return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":await createSession(userId,env,request)}});
+  }catch(e){return fail("Could not create the account",500)}
+}

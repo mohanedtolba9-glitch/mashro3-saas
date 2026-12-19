@@ -1,0 +1,10 @@
+name = "mashro3-saas"
+compatibility_date = "2026-12-20"
+pages_build_output_dir = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mashro3-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# Pages Functions are copied from src/functions during npm run build.

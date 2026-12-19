@@ -1,0 +1,3 @@
+import {json,fail,body,userFrom,getStore} from "../_lib.js";
+const allowed=["new","confirmed","preparing","shipped","completed","cancelled"];
+export async function onRequestPatch({request,env,params}){const u=await userFrom(request,env);if(!u)return fail("Please sign in",401);const s=await getStore(env,u.id),d=await body(request);if(!s||!allowed.includes(d?.status))return fail("Invalid order status");const r=await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND store_id=?").bind(d.status,params.id,s.id).run();if(!r.meta.changes)return fail("Order not found",404);return json({ok:true})}
