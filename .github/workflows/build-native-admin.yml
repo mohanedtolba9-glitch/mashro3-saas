@@ -103,12 +103,35 @@ jobs:
       - name: Generate native app icons
         working-directory: native-app
         run: dart run flutter_launcher_icons -f flutter_launcher_icons_windows.yaml
+      - name: Verify Windows app icon resource
+        working-directory: native-app
+        shell: pwsh
+        run: |
+          $icon = "windows/runner/resources/app_icon.ico"
+          if (!(Test-Path $icon)) { throw "WINDOWS_ICON_MISSING: $icon was not generated" }
+          $bytes = [System.IO.File]::ReadAllBytes($icon)
+          if ($bytes.Length -lt 64 -or $bytes[0] -ne 0 -or $bytes[1] -ne 0 -or $bytes[2] -ne 1 -or $bytes[3] -ne 0) { throw "WINDOWS_ICON_INVALID: generated ICO header is invalid" }
+          $rc = Get-Content "windows/runner/Runner.rc" -Raw
+          if ($rc -notmatch 'resources\\\\app_icon\.ico') { throw "WINDOWS_ICON_NOT_LINKED: Runner.rc does not reference app_icon.ico" }
+          Write-Host "Windows ICO verified: $($bytes.Length) bytes and linked from Runner.rc"
       - name: Static analysis
         working-directory: native-app
         run: flutter analyze --no-pub
       - name: Build Windows x64
         working-directory: native-app
         run: flutter build windows --release
+      - name: Verify embedded Windows executable icon
+        working-directory: native-app
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $exe = (Resolve-Path "build/windows/x64/runner/Release/khofash_admin.exe").Path
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
+          if ($null -eq $icon) { throw "WINDOWS_EXE_ICON_MISSING: no associated icon resource in executable" }
+          $stream = New-Object System.IO.MemoryStream
+          $icon.Save($stream)
+          if ($stream.Length -lt 64) { throw "WINDOWS_EXE_ICON_INVALID: extracted icon is empty" }
+          Write-Host "Embedded executable icon verified: $($stream.Length) bytes"
       - uses: actions/upload-artifact@v4
         with:
           name: khofash-admin-windows-x64
@@ -123,9 +146,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.7
+          tag_name: v1.0.9
           target_commitish: main
-          name: KHOFASH ADMIN v1.0.7
+          name: KHOFASH ADMIN v1.0.9
           files: khofash-admin-windows-x64.zip
           overwrite_files: true
           make_latest: true
