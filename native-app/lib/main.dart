@@ -125,32 +125,6 @@ class _LoginPageState extends State<LoginPage> {
   @override void initState(){super.initState();_restoreLanguage();}
   Future<void> _restoreLanguage() async {final v=await storage.read(key:'app_language');if(mounted)setState(()=>english=v=='en');}
   String _tx(String ar,String en)=>english?en:ar;
-  String get _updateStatusPath {
-    final base=Platform.environment['LOCALAPPDATA']??Platform.environment['APPDATA']??Directory.systemTemp.path;
-    return '$base\\KHOFASH ADMIN\\update-status.json';
-  }
-  Future<void> _showPendingUpdateResult() async {
-    if(!Platform.isWindows)return;
-    try{
-      final file=File(_updateStatusPath); if(!await file.exists())return;
-      final data=jsonDecode(await file.readAsString()) as Map<String,dynamic>; await file.delete();
-      if(!mounted)return;
-      final success=data['status']=='success';
-      final notes=(data['notes']??'').toString();
-      final features=notes.split(RegExp(r'[\r\n]+|•')).map((x)=>x.replaceFirst(RegExp(r'^[-*]\s*'),'').trim()).where((x)=>x.isNotEmpty).toList();
-      await showDialog<void>(context:context,barrierDismissible:true,builder:(c)=>_UpdateResultDialog(
-        success:success,version:(data['version']??appVersion).toString(),features:features,
-        errorCode:(data['error_code']??'UPDATE_FAILED').toString(),errorMessage:(data['error_message']??'سبب غير محدد').toString(),english:english,
-        onRetry:()=>Future<void>.delayed(const Duration(milliseconds:250),openAppUpdate)));
-    }catch(_){}
-  }
-  Future<void> _showUpdateFailure(String code,String message) async {
-    if(!mounted)return;
-    await showDialog<void>(context:context,barrierDismissible:true,builder:(c)=>_UpdateResultDialog(
-      success:false,version:updateVersion??appVersion,features:const [],errorCode:code,errorMessage:message,english:english,
-      onRetry:()=>Future<void>.delayed(const Duration(milliseconds:250),openAppUpdate)));
-  }
-
   String _message(String value){
     const labels=<String,String>{
       'تعذر تسجيل الدخول':'Unable to sign in',
@@ -389,6 +363,32 @@ class _AdminHomeState extends State<AdminHome>{
   @override void initState(){super.initState();_restoreLanguage();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
+  String get _updateStatusPath {
+    final base=Platform.environment['LOCALAPPDATA']??Platform.environment['APPDATA']??Directory.systemTemp.path;
+    return '$base\\KHOFASH ADMIN\\update-status.json';
+  }
+  Future<void> _showPendingUpdateResult() async {
+    if(!Platform.isWindows)return;
+    try{
+      final file=File(_updateStatusPath); if(!await file.exists())return;
+      final data=jsonDecode(await file.readAsString()) as Map<String,dynamic>; await file.delete();
+      if(!mounted)return;
+      final success=data['status']=='success';
+      final notes=(data['notes']??'').toString();
+      final features=notes.split(RegExp(r'[\r\n]+|•')).map((x)=>x.replaceFirst(RegExp(r'^[-*]\s*'),'').trim()).where((x)=>x.isNotEmpty).toList();
+      await showDialog<void>(context:context,barrierDismissible:true,builder:(c)=>_UpdateResultDialog(
+        success:success,version:(data['version']??appVersion).toString(),features:features,
+        errorCode:(data['error_code']??'UPDATE_FAILED').toString(),errorMessage:(data['error_message']??'سبب غير محدد').toString(),english:english,
+        onRetry:()=>Future<void>.delayed(const Duration(milliseconds:250),openAppUpdate)));
+    }catch(_){}
+  }
+  Future<void> _showUpdateFailure(String code,String message) async {
+    if(!mounted)return;
+    await showDialog<void>(context:context,barrierDismissible:true,builder:(c)=>_UpdateResultDialog(
+      success:false,version:updateVersion??appVersion,features:const [],errorCode:code,errorMessage:message,english:english,
+      onRetry:()=>Future<void>.delayed(const Duration(milliseconds:250),openAppUpdate)));
+  }
+
   String _ui(String ar){
     const labels=<String,String>{
       'تعذر تسجيل الدخول':'Unable to sign in',
