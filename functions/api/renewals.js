@@ -10,7 +10,7 @@ export async function onRequestGet({request,env}){
 }
 export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
- const store=await getStore(env,user.id);if(!store)return fail("Store subscription is inactive",403);
+ const store=await renewalStore(env,user.id);if(!store)return fail("Store subscription is inactive",403);
  if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID)return fail("Renewal notifications are not configured yet",503);
  const d=await body(request);if(!d)return fail("Invalid request");
  const method=String(d.payment_method||""),reference=clean(d.transaction_reference,120);
