@@ -1,7 +1,12 @@
 import {json,fail,userFrom,getStore,getPlan,subscriptionState} from "./_lib.js";
 export async function onRequestGet({request,env}){
  const u=await userFrom(request,env);if(!u)return fail("Please sign in",401);
- const store=await getStore(env,u.id);if(!store)return fail("لم يتم العثور على المتجر",404);
+ const store=await getStore(env,u.id);
+ if(!store){
+  const suspended=await env.DB.prepare("SELECT * FROM stores WHERE owner_id=? AND status='suspended' ORDER BY created_at DESC LIMIT 1").bind(u.id).first();
+  if(suspended)return json({renewal_required:true,store:suspended,plan:null,subscription:{state:"expired",days_remaining:0,grace_days_remaining:0},products:[],orders:[],analytics:{daily:[],top_products:[]},low_stock:[]});
+  return fail("لم يتم العثور على المتجر",404);
+ }
  const plan=await getPlan(env,store.plan);
  const advancedAnalytics=plan?.analytics_level==="advanced";
  const advancedInventory=plan?.inventory_level==="advanced";
