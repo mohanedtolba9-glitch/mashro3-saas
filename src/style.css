@@ -300,3 +300,18 @@
 }
 @keyframes royalFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes royalEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+
+
+/* In-app release notification */
+.release-update{position:fixed;z-index:9998;right:18px;bottom:18px;display:flex;align-items:center;gap:12px;width:min(440px,calc(100vw - 28px));padding:13px 14px;border:1px solid #c79b55;border-radius:16px;background:linear-gradient(135deg,#211629,#0c0a11);color:#fff4d8;box-shadow:0 18px 55px #000b,0 0 24px #b9853c33;animation:releaseNoticeIn .35s ease both}
+.release-update-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#ffe6a3,#b77a30);color:#211306;font-size:23px;font-weight:900}
+.release-update-copy{display:grid;gap:3px;min-width:0;flex:1}.release-update-copy b{font-size:13px}.release-update-copy small{font-size:10px;color:#c5b5c9}
+.release-update-open,.release-update-confirm{border:1px solid #f5d58b;border-radius:10px;padding:9px 12px;background:linear-gradient(120deg,#ffe8a6,#c38b3b);color:#201306;font-weight:800;cursor:pointer;white-space:nowrap}
+.release-update-dismiss,.release-update-x{border:0;background:transparent;color:#d9c8dc;font-size:23px;cursor:pointer;padding:3px}
+.release-update-backdrop{position:fixed;z-index:9999;inset:0;display:grid;place-items:center;padding:20px;background:#050308d9;backdrop-filter:blur(8px)}
+.release-update-dialog{position:relative;width:min(390px,100%);padding:30px 24px;text-align:center;border:1px solid #b78b55;border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#59351d55,transparent 60%),linear-gradient(145deg,#201426,#0c0a11);color:#fff4dc;box-shadow:0 28px 90px #000c}
+.release-update-x{position:absolute;right:12px;top:8px}.release-update-emblem{display:grid;place-items:center;margin:0 auto 14px;width:54px;height:54px;border:1px solid #d5aa62;border-radius:17px;color:#ffdf96;font-size:27px;box-shadow:0 0 25px #c18a3c33}
+.release-update-dialog h2{margin:8px 0;color:#ffe7b0}.release-update-dialog p{color:#c9bdcc;font-size:13px;line-height:1.7}.release-update-dialog>small{display:block;margin:12px 0 18px;color:#bca5c0}
+@keyframes releaseNoticeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:520px){.release-update{right:10px;bottom:10px;gap:8px;padding:10px}.release-update-icon{flex-basis:32px;height:32px}.release-update-copy b{font-size:11px}.release-update-copy small{font-size:9px}.release-update-open{padding:8px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.release-update{animation:none}}
