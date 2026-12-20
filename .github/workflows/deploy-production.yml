@@ -1,0 +1,32 @@
+name: Deploy MASHRO3 to Cloudflare Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Validate and build static site
+        run: npm run build
+      - name: Apply customer support and renewal tables
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: b9cccb500e7a0af2b097266c4511c1d6
+        run: |
+          npx wrangler d1 execute mashro3-db --remote --file=migrations/0008_customer_support.sql --config wrangler.toml
+          npx wrangler d1 execute mashro3-db --remote --file=migrations/0009_renewal_requests.sql --config wrangler.toml
+          npx wrangler d1 execute mashro3-db --remote --file=migrations/0010_support_agents.sql --config wrangler.toml
+      - name: Deploy production Pages project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: b9cccb500e7a0af2b097266c4511c1d6
+        run: npx wrangler pages deploy public --project-name=mashro3-saas --branch=main --commit-hash="$GITHUB_SHA"
