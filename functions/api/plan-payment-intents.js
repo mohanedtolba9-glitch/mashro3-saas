@@ -23,3 +23,11 @@ export async function onRequestPost({request,env}){
  url.hash=String(amount);
  return json({ok:true,intent_id:intentId,amount_egp:amount,payment_url:url.toString()});
 }
+
+export async function onRequestGet({request,env}){
+ const idValue=new URL(request.url).searchParams.get("id")||"";
+ if(!/^[a-f0-9-]{36}$/i.test(idValue))return fail("Payment intent not found",404);
+ const row=await env.DB.prepare("SELECT id,amount_egp,status FROM plan_payment_intents WHERE id=?").bind(idValue).first();
+ if(!row||row.status!=="pending")return fail("Payment intent is not available",404);
+ return json({ok:true,amount_egp:Number(row.amount_egp),status:row.status});
+}
