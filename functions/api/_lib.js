@@ -5,9 +5,33 @@ export async function body(request){try{return await request.json()}catch{return
 export const clean=(v,max=500)=>String(v??"").trim().slice(0,max);
 export const slugify=s=>clean(s,80).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40);
 async function digest(text){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(text)));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-export async function hashPassword(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:210000,hash:"SHA-256"},key,256);return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-export async function passwordRecord(password){const salt=id();return `${salt}:${await hashPassword(password,salt)}`}
-export async function verifyPassword(password,record){const [salt,hash]=String(record).split(":");if(!salt||!hash)return false;return (await hashPassword(password,salt))===hash}
+// Cloudflare Workers Web Crypto currently caps PBKDF2 at 100,000 iterations.
+// Store the work factor with each new hash so future upgrades remain backwards-compatible.
+const PASSWORD_ITERATIONS=100000;
+export async function hashPassword(password,salt,iterations=PASSWORD_ITERATIONS){
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(password)),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(String(salt)),iterations,hash:"SHA-256"},key,256);
+ return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+export async function passwordRecord(password){
+ const salt=id(),hash=await hashPassword(password,salt,PASSWORD_ITERATIONS);
+ return `${salt}:${PASSWORD_ITERATIONS}:${hash}`;
+}
+export async function verifyPassword(password,record){
+ const parts=String(record||"").split(":");
+ if(parts.length===3){
+  const [salt,rawIterations,hash]=parts,iterations=Number(rawIterations);
+  if(!salt||!hash||!Number.isInteger(iterations)||iterations<10000||iterations>PASSWORD_ITERATIONS)return false;
+  return (await hashPassword(password,salt,iterations))===hash;
+ }
+ // Older accounts used the previous 210,000-iteration format. Keep it readable
+ // where the runtime accepts it; otherwise the owner must use account recovery.
+ if(parts.length===2){
+  const [salt,hash]=parts;if(!salt||!hash)return false;
+  try{return (await hashPassword(password,salt,210000))===hash}catch{return false}
+ }
+ return false;
+}
 function cookie(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));if(!part)return "";try{return decodeURIComponent(part.slice(name.length+1))}catch{return ""}}
 export async function userFrom(request,env){const token=cookie(request,"mashro3_session");if(!token)return null;const tokenHash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.name,u.email,u.is_active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=? AND s.expires_at>?").bind(tokenHash,Date.now()).first();return row&&row.is_active?row:null}
 export async function createSession(userId,env,request){const token=crypto.randomUUID()+crypto.randomUUID();const tokenHash=await digest(token);const expiry=Date.now()+30*24*60*60*1000;await env.DB.prepare("INSERT INTO sessions(id_hash,user_id,expires_at) VALUES(?,?,?)").bind(tokenHash,userId,expiry).run();const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_session=${encodeURIComponent(token)}; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=2592000`}
