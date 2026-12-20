@@ -1,4 +1,4 @@
-import {json,fail,telegram} from "./_lib.js";
+import {json,fail} from "./_lib.js";
 
 const PAYMENT_STATUS="https://khofash-site.pages.dev/api/status";
 
