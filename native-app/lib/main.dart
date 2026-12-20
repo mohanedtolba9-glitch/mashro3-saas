@@ -345,8 +345,9 @@ class _AdminHomeState extends State<AdminHome>{
   }
   String _statusLabel(dynamic value){
     final raw=value?.toString()??'';
-    const statuses=<String,String>{'pending':'Pending','approved':'Approved','rejected':'Rejected','resolved':'Resolved','open':'Open','closed':'Closed','completed':'Completed','active':'Active','suspended':'Suspended','paid':'Paid','failed':'Failed'};
-    return statuses[raw]??_ui(raw);
+    const englishStatuses=<String,String>{'pending':'Pending','approved':'Approved','rejected':'Rejected','resolved':'Resolved','open':'Open','closed':'Closed','completed':'Completed','active':'Active','suspended':'Suspended','paid':'Paid','failed':'Failed','in_progress':'In progress','waiting_customer':'Waiting for customer'};
+    const arabicStatuses=<String,String>{'pending':'قيد المراجعة','approved':'تمت الموافقة','rejected':'مرفوض','resolved':'تم الحل','open':'مفتوحة','closed':'مغلقة','completed':'مكتمل','active':'نشط','suspended':'موقوف','paid':'مدفوع','failed':'فشل','in_progress':'قيد العمل','waiting_customer':'بانتظار العميل'};
+    return english?(englishStatuses[raw]??_ui(raw)):(arabicStatuses[raw]??_ui(raw));
   }
   String _themeLabel(ThemePreset preset)=>_ui(preset.name);
   Future<void> _restoreLanguage() async {final saved=await storage.read(key:'app_language');if(mounted)setState(()=>english=saved=='en');}
