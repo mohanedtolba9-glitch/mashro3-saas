@@ -1,0 +1,25 @@
+import {json,fail,body,clean,id,userFrom} from "./_lib.js";
+const PAYMENT_ORIGIN="https://da5b9e87.khofash-site.pages.dev";
+export async function onRequestPost({request,env}){
+ const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
+ const d=await body(request);if(!d)return fail("Invalid request");
+ const requested=clean(d.requested_plan,30),note=clean(d.note,500);
+ const store=await env.DB.prepare("SELECT id,name,plan,status FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+ if(!store)return fail("Store not found",404);
+ if(!["active","suspended"].includes(store.status))return fail("This store cannot request a plan change",403);
+ if(requested===store.plan)return fail("This is already your current plan");
+ const plan=await env.DB.prepare("SELECT code,name,monthly_price FROM plans WHERE code=? AND is_active=1").bind(requested).first();
+ if(!plan)return fail("This plan is not currently available",400);
+ const amount=Number(plan.monthly_price);
+ if(!Number.isSafeInteger(amount)||amount<=0)return fail("This plan does not require online payment",400);
+ const pendingRequest=await env.DB.prepare("SELECT id FROM plan_change_requests WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
+ if(pendingRequest)return fail("You already have a plan change request waiting for review",409);
+ const pendingIntent=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
+ if(pendingIntent)return fail("You already have a payment checkout in progress. Finish it before starting another.",409);
+ const intentId=id();
+ await env.DB.prepare("INSERT INTO plan_payment_intents(id,store_id,owner_id,current_plan,requested_plan,amount_egp) VALUES(?,?,?,?,?,?)").bind(intentId,store.id,user.id,store.plan,requested,amount).run();
+ const url=new URL(PAYMENT_ORIGIN+"/");
+ url.searchParams.set("order",intentId);
+ url.hash=String(amount);
+ return json({ok:true,intent_id:intentId,amount_egp:amount,payment_url:url.toString()});
+}
