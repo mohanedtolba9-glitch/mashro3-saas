@@ -318,7 +318,7 @@ class _AdminHomeState extends State<AdminHome>{
   }
   @override Widget build(BuildContext context){
     final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings()];
-    return Scaffold(
+    return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
       appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(width:38,height:38,decoration:BoxDecoration(shape:BoxShape.circle,color:themePresets[selectedThemeIndex.value].surface,border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.65))),child:Icon(Icons.bolt,color:themePresets[selectedThemeIndex.value].accent,size:29)),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:_tx('محادثات العملاء','Customer chats'),onPressed:()=>setState(()=>tab=2),icon:Badge(isLabelVisible:chats.isNotEmpty,label:Text('${chats.length}'),child:const Icon(Icons.forum_outlined))),IconButton(tooltip:_tx('تغيير اللغة','Change language'),onPressed:_toggleLanguage,icon:Text(english?'ع':'EN',style:const TextStyle(fontWeight:FontWeight.w900))),if(updateAvailable)IconButton(tooltip:'تحديث التطبيق متاح',onPressed:openAppUpdate,icon:const Icon(Icons.system_update_alt,color:Colors.lightGreenAccent)),IconButton(tooltip:'فحص تحديث التطبيق',onPressed:()=>checkForAppUpdate(),icon:const Icon(Icons.update)),IconButton(tooltip:'الإعدادات',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:'تحديث البيانات',onPressed:load,icon:const Icon(Icons.refresh))]),
       body:SafeArea(child:LayoutBuilder(builder:(context,constraints){
         if(busy)return const Center(child:CircularProgressIndicator());
@@ -331,7 +331,7 @@ class _AdminHomeState extends State<AdminHome>{
             selectedIndex:tab,
             onDestinationSelected:(v)=>setState(()=>tab=v),
             labelType:NavigationRailLabelType.all,
-            destinations:const [
+            destinations:[
               NavigationRailDestination(icon:Icon(Icons.dashboard_outlined),label:Text(_tx('الرئيسية','Home'))),
               NavigationRailDestination(icon:Icon(Icons.insights_outlined),label:Text(_tx('التحليل','Analytics'))),
               NavigationRailDestination(icon:Icon(Icons.forum_outlined),label:Text(_tx('الشات','Chats'))),
@@ -344,7 +344,7 @@ class _AdminHomeState extends State<AdminHome>{
           Expanded(child:content),
         ]);
       })),
-      bottomNavigationBar:MediaQuery.of(context).size.width<900?NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
+      bottomNavigationBar:MediaQuery.of(context).size.width<900?NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:[
         NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:_tx('الرئيسية','Home')),
         NavigationDestination(icon:Icon(Icons.insights_outlined),label:_tx('التحليل','Analytics')),
         NavigationDestination(icon:Icon(Icons.forum_outlined),label:_tx('الشات','Chats')),
@@ -352,7 +352,7 @@ class _AdminHomeState extends State<AdminHome>{
         NavigationDestination(icon:Icon(Icons.notifications_outlined),label:_tx('الإشعارات','Alerts')),
         NavigationDestination(icon:Icon(Icons.settings_outlined),label:_tx('الإعدادات','Settings')),
       ]):null,
-    );
+    ));
   }
 
   String _money(dynamic value)=>'ج.م '+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
