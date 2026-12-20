@@ -485,3 +485,27 @@ body.customer-dashboard .field input,body.customer-dashboard .field textarea,bod
 body.customer-dashboard .eyebrow{color:#315f91}
 body.customer-dashboard .pill{background:#eaf2fb;color:#24517f}
 body.customer-dashboard .product .btn{background:#315f91;color:#fff}
+
+
+/* Customer onboarding and plan comparison */
+.customer-tour-back{z-index:10050;background:#0b1422c9;backdrop-filter:blur(8px)}
+.customer-tour{width:min(470px,calc(100% - 28px));padding:28px;background:#fff;color:#172334;border:1px solid #dce6f1;box-shadow:0 25px 80px #06132655}
+.customer-tour-progress{display:flex;justify-content:space-between;color:#64748b;font-size:12px}
+.customer-tour-progress b{color:#315f91}
+.customer-tour-art{width:58px;height:58px;border-radius:18px;background:#eaf2fb;color:#315f91;display:grid;place-items:center;font-size:30px;margin:24px auto 14px}
+.customer-tour h2{text-align:center;margin:8px 0 12px;color:#172334}
+.customer-tour p{color:#53657b;line-height:1.9;text-align:center;min-height:76px}
+.customer-tour-actions{display:flex;gap:10px;justify-content:space-between;margin-top:22px}
+.customer-tour-actions .btn{min-width:120px}
+.plan-comparison-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px;align-items:stretch}
+.plan-comparison-card{display:flex;flex-direction:column;gap:12px;position:relative}
+.plan-comparison-card.is-current{border:2px solid #315f91;box-shadow:0 10px 30px #315f9118}
+.plan-comparison-card .plan-card-head{display:flex;align-items:center;gap:12px}
+.plan-comparison-card h3{margin:0}
+.plan-comparison-card .plan-comparison-price{font-size:21px;font-weight:850;color:#24517f}
+.plan-comparison-card ul{list-style:none;padding:0;margin:0;display:grid;gap:11px}
+.plan-comparison-card li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e8edf4;padding-bottom:8px;font-size:13px;color:#53657b}
+.plan-comparison-card li b{color:#172334;text-align:left}
+.plan-comparison-note{font-size:12px;line-height:1.7;color:#64748b;background:#f2f6fa;padding:10px;border-radius:9px;margin-top:auto}
+body:not(.customer-dashboard) .customer-tour{background:#fff;color:#172334}
+@media(max-width:620px){.customer-tour-actions{flex-direction:column-reverse}.customer-tour-actions .btn{width:100%}.plan-comparison-grid{grid-template-columns:1fr}}
