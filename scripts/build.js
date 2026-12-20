@@ -7,5 +7,5 @@ const release = {
   build: process.env.GITHUB_RUN_NUMBER || "local",
   publishedAt: new Date().toISOString()
 };
-await writeFile("public/release.json", JSON.stringify(release, null, 2) + "\\n");
+await writeFile("public/release.json", JSON.stringify(release, null, 2));
 console.log("Static assets and release manifest built; Pages Functions are in /functions.");
