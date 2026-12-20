@@ -1,4 +1,4 @@
-// ignore_for_file: prefer_interpolation_to_compose_strings, deprecated_member_use, empty_catches
+// ignore_for_file: prefer_interpolation_to_compose_strings, empty_catches, use_build_context_synchronously
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -281,19 +281,58 @@ class _AdminHomeState extends State<AdminHome>{
     if(!mounted)return;
     final messages=(data['messages'] as List?)??[];
     final input=TextEditingController();
-    await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>Padding(
-      padding:EdgeInsets.only(bottom:MediaQuery.of(sheet).viewInsets.bottom),
-      child:FractionallySizedBox(heightFactor:0.86,child:SafeArea(child:Column(children:[
-        ListTile(title:Text(chat['guest_name']?.toString()??'محادثة العميل'),subtitle:Text(chat['guest_email']?.toString()??'بدون بريد'),trailing:IconButton(onPressed:()=>Navigator.pop(sheet),icon:const Icon(Icons.close))),
-        Expanded(child:ListView.builder(padding:const EdgeInsets.all(14),itemCount:messages.length,itemBuilder:(c,i){final m=messages[i];final isAdmin=m['sender_type']=='admin';return Align(alignment:isAdmin?Alignment.centerRight:Alignment.centerLeft,child:Container(margin:const EdgeInsets.symmetric(vertical:4),padding:const EdgeInsets.all(12),constraints:const BoxConstraints(maxWidth:520),decoration:BoxDecoration(color:themePresets[selectedThemeIndex.value].surface,borderRadius:BorderRadius.circular(14)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(m['sender_type']=='admin'?'الإدارة':m['sender_type']=='assistant'?'المساعد':'العميل',style:const TextStyle(fontSize:10,color:Colors.white60)),Text(m['message']?.toString()??'')]))})),
-        Padding(padding:const EdgeInsets.all(12),child:Row(children:[
-          Expanded(child:TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:'اكتب رد الإدارة'))),
-          const SizedBox(width:8),
-          IconButton.filled(onPressed:()async{final message=input.text.trim();if(message.length<2)return;try{await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),method:'POST',body:{'message':message},cookie:widget.cookie);input.clear();if(mounted)Navigator.pop(sheet);await load();if(mounted)await _openChat(chat);}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},icon:const Icon(Icons.send)),
-          IconButton(onPressed:()async{try{await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),method:'POST',body:{'status':'resolved'},cookie:widget.cookie);if(mounted)Navigator.pop(sheet);await load();}catch(e){}},icon:const Icon(Icons.check_circle_outline)),
-        ])),
-      ])))),
-    ));
+    await showDialog<void>(
+      context:context,
+      builder:(dialog)=>AlertDialog(
+        title:Text(chat['guest_name']?.toString()??'محادثة العميل'),
+        content:SizedBox(
+          width:520,
+          child:SingleChildScrollView(
+            child:Column(
+              mainAxisSize:MainAxisSize.min,
+              children:[
+                for(final m in messages)
+                  ListTile(
+                    dense:true,
+                    title:Text(m['sender_type']=='admin'?'الإدارة':m['sender_type']=='assistant'?'المساعد':'العميل'),
+                    subtitle:Text(m['message']?.toString()??''),
+                  ),
+                TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:'اكتب رد الإدارة')),
+              ],
+            ),
+          ),
+        ),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('إغلاق')),
+          FilledButton(
+            onPressed:()async{
+              final message=input.text.trim();
+              if(message.length<2)return;
+              try{
+                await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),method:'POST',body:{'message':message},cookie:widget.cookie);
+                if(mounted)Navigator.pop(dialog);
+                await load();
+              }catch(e){
+                if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));
+              }
+            },
+            child:const Text('إرسال الرد'),
+          ),
+          TextButton(
+            onPressed:()async{
+              try{
+                await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),method:'POST',body:{'status':'resolved'},cookie:widget.cookie);
+                if(mounted)Navigator.pop(dialog);
+                await load();
+              }catch(e){
+                if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));
+              }
+            },
+            child:const Text('إنهاء المحادثة'),
+          ),
+        ],
+      ),
+    );
     input.dispose();
   }
 
