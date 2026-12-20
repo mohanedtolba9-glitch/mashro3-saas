@@ -45,10 +45,12 @@ class AppGate extends StatefulWidget {
   const AppGate({super.key});
   @override State<AppGate> createState() => _AppGateState();
 }
-class _AppGateState extends State<AppGate> {
+class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
   String? cookie;
   bool loading = true, pinRequired = false;
-  @override void initState() { super.initState(); _restore(); }
+  @override void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); _restore(); }
+  @override void dispose(){WidgetsBinding.instance.removeObserver(this);super.dispose();}
+  @override void didChangeAppLifecycleState(AppLifecycleState state) async {if(state==AppLifecycleState.inactive||state==AppLifecycleState.paused){final pin=await storage.read(key:'app_pin');if(pin!=null&&mounted&&cookie!=null)setState(()=>pinRequired=true);}}
   Future<void> _restore() async {
     final saved = await storage.read(key:'admin_cookie');
     final pin = await storage.read(key:'app_pin');
