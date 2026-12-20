@@ -36,6 +36,33 @@ jobs:
           npx --yes wrangler@4 d1 execute mashro3-db --remote --file=migrations/0008_customer_support.sql --config wrangler.toml
           npx wrangler d1 execute mashro3-db --remote --file=migrations/0009_renewal_requests.sql --config wrangler.toml
           npx wrangler d1 execute mashro3-db --remote --file=migrations/0010_support_agents.sql --config wrangler.toml
+      - name: Test live customer registration and login
+        run: |
+          set -euo pipefail
+          EMAIL="mashro3-smoke-${GITHUB_RUN_ID}@example.invalid"
+          export EMAIL
+          cleanup() {
+            npx --yes wrangler@4 d1 execute mashro3-db --remote --command="DELETE FROM stores WHERE owner_id IN (SELECT id FROM users WHERE email='$EMAIL'); DELETE FROM users WHERE email='$EMAIL';" --config wrangler.toml || true
+          }
+          trap cleanup EXIT
+          node --input-type=module <<'NODE'
+          const email = process.env.EMAIL;
+          const base = 'https://mashro3-saas.pages.dev';
+          const payload = {name:'MASHRO3 Smoke Test', email, password:'SmokeTest-Only-2026!'};
+          const register = await fetch(base+'/api/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+          const registerText = await register.text();
+          console.log('Registration HTTP:',register.status,'Response:',registerText);
+          if(!register.ok) throw new Error('Customer registration smoke test failed');
+          const cookie = register.headers.get('set-cookie')?.split(';')[0];
+          if(!cookie) throw new Error('Registration succeeded but session cookie is missing');
+          const login = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
+          const loginText = await login.text();
+          console.log('Login HTTP:',login.status,'Response:',loginText);
+          if(!login.ok) throw new Error('Customer login smoke test failed');
+          const me = await fetch(base+'/api/me',{headers:{cookie}});
+          console.log('Session verification HTTP:',me.status,'Response:',await me.text());
+          if(!me.ok) throw new Error('Customer session verification failed');
+          NODE
       - name: Deploy production Pages project
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
