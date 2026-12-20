@@ -15,6 +15,6 @@ export async function onRequestPost({request,env}){
  await recordAdminAttempt(request,env,true);
  const device={name:clean(data.device_name,100)||"Admin device",platform:clean(data.device_platform,20)||"unknown"};
  await env.DB.prepare("INSERT INTO admin_login_events(id,email,event_type,device_name,platform,user_agent) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),email,"success",device.name,device.platform,clean(request.headers.get("User-Agent"),300)).run();
- const cookie=await createAdminSession(env,request,device);
+ const cookie=await createAdminSession(env,request,device,data.remember===true);
  return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Cache-Control":"no-store","Set-Cookie":cookie}});
 }
