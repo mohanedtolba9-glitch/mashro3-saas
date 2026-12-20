@@ -308,11 +308,19 @@ class _AdminHomeState extends State<AdminHome>{
   Future<void> _openChat(dynamic chat) async {
     final data=await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),cookie:widget.cookie);
     if(!mounted)return;
-    final messages=(data['messages'] as List?)??[];
+    var messages=(data['messages'] as List?)??[];
     final input=TextEditingController();
+    Timer? chatTimer;
     await showDialog<void>(
       context:context,
-      builder:(dialog)=>AlertDialog(
+      builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialogState){
+        chatTimer ??= Timer.periodic(const Duration(seconds:5),(_)async{
+          try{
+            final fresh=await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),cookie:widget.cookie);
+            if(dialog.mounted)setDialogState(()=>messages=(fresh['messages'] as List?)??[]);
+          }catch(_){}
+        });
+        return AlertDialog(
         title:Text(chat['guest_name']?.toString()??'محادثة العميل'),
         content:SizedBox(
           width:520,
@@ -360,8 +368,10 @@ class _AdminHomeState extends State<AdminHome>{
             child:const Text('إنهاء المحادثة'),
           ),
         ],
-      ),
+      );
+      }),
     );
+    chatTimer?.cancel();
     input.dispose();
   }
 
