@@ -1,5 +1,5 @@
 name: Build KHOFASH ADMIN Native Apps
-# Rebuild the final 1.1.0 source after the audio waveform type fix.
+# Build KHOFASH ADMIN 1.1.1 with Dynamic Island notifications and randomized lightning.
 permissions:
   contents: write
 on:
@@ -147,9 +147,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
+          tag_name: v1.1.1
           target_commitish: main
-          name: KHOFASH ADMIN v1.1.0
+          name: KHOFASH ADMIN v1.1.1
           files: khofash-admin-windows-x64.zip
           overwrite_files: true
           make_latest: true
