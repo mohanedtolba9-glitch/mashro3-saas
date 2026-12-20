@@ -184,11 +184,13 @@ function mountPublicChat(){
  document.body.append(root);
  const panel=root.querySelector("#m3ChatPanel"),body=root.querySelector("#m3ChatBody"),form=root.querySelector("#m3ChatForm"),launch=root.querySelector("#m3ChatLaunch"),profile=root.querySelector("#m3ChatProfile"),whatsapp=root.querySelector("#m3ChatWhatsapp");
  const key="mashro3_public_chat_v1";let session=null,busy=false;
- try{session=JSON.parse(localStorage.getItem(key)||"null")}catch{}\n if(session)profile.hidden=true;
+ try{session=JSON.parse(localStorage.getItem(key)||"null")}catch{}
+ if(session)profile.hidden=true;
  const add=(sender,message)=>{const item=document.createElement("article");item.className="m3-chat-msg "+sender;const who=sender==="mine"?"أنت":sender==="bot"?"المساعد":"خدمة العملاء";item.innerHTML='<small>'+who+'</small><p>'+esc(message)+'</p>';body.append(item);body.scrollTop=body.scrollHeight};
  const draw=messages=>{body.innerHTML="";(messages||[]).forEach(m=>add(m.sender_type==="customer"?"mine":m.sender_type==="admin"?"agent":"bot",m.message));};
  const poll=async()=>{if(!session)return;try{const d=await api("/api/public/chat?chat_id="+encodeURIComponent(session.chat_id)+"&token="+encodeURIComponent(session.token));draw(d.messages)}catch(e){}};
- const loadContact=async()=>{try{const contact=await api("/api/public/support-contact");if(contact.whatsapp_url){whatsapp.href=contact.whatsapp_url;whatsapp.hidden=false}}catch(e){}};\n const send=async message=>{
+ const loadContact=async()=>{try{const contact=await api("/api/public/support-contact");if(contact.whatsapp_url){whatsapp.href=contact.whatsapp_url;whatsapp.hidden=false}}catch(e){}};
+ const send=async message=>{
   if(busy)return;busy=true;form.querySelector("button").disabled=true;
   try{
    if(!session){
