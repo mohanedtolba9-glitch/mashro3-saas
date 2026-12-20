@@ -48,3 +48,28 @@ For local development, copy `.dev.vars.example` to `.dev.vars` and provide local
 
 ## Deployment previews
 Non-production branches are deployed as Cloudflare Pages preview deployments; the `main` branch remains the production deployment.
+
+
+## Customer support and renewals
+
+- Merchants can open support tickets from their dashboard and continue the same conversation.
+- Platform administrators can review tickets, reply, set priority and resolve them from the admin console.
+- Subscription renewals are submitted with a transfer reference. A request is not approved merely because a merchant submits it; the administrator must verify receipt of payment.
+- Telegram approval uses inline Accept / Reject buttons. Accepting a pending request renews the subscription for 30 days; repeated callbacks cannot extend the same request more than once.
+- Support schema: apply migrations through `0009_renewal_requests.sql`.
+
+## KHOFASH ADMIN iOS app
+
+- The iOS wrapper is built with Capacitor and loads the live, authenticated admin console at `/admin`.
+- The app does not add a second local password prompt. Server-side administrator authentication remains required for all privileged APIs.
+- GitHub Actions builds an **unsigned** IPA artifact. It must be signed with an Apple distribution/development certificate and a matching provisioning profile before ordinary installation on an iPhone. A signed, installable IPA cannot be produced without the owner's Apple signing credentials.
+- Build workflow: `.github/workflows/build-admin-ipa.yml`.
+
+## Required Cloudflare Pages secrets for Telegram
+
+Configure these secrets in the MASHRO3 Pages project before connecting the bot:
+- `TELEGRAM_BOT_TOKEN`
+- `TELEGRAM_CHAT_ID` (the administrator's private Telegram chat/user ID; private chat ID and sender ID must match)
+- `TELEGRAM_WEBHOOK_SECRET` (1–256 characters: letters, numbers, underscore or hyphen)
+
+After the secrets are configured, sign in to `/admin` and use **Connect Telegram approval bot**. This sets the webhook to `/api/telegram-webhook` and subscribes to callback queries.
