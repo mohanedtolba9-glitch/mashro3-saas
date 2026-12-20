@@ -2,8 +2,8 @@ import {json,fail,body,requireAdmin} from "../_lib.js";
 const KEYS=["payment_wallet_number","payment_instapay_username","payment_telda_username"];
 export async function onRequestGet({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
- const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN (?,?,?)").bind(...KEYS).all();
- const settings=Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]));
+ let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619"};
+ try{const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN (?,?,?)").bind(...KEYS).all();settings={...settings,...Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]))};}catch{}
  return json({settings});
 }
 export async function onRequestPatch({request,env}){
