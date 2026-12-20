@@ -12,6 +12,6 @@ export async function onRequestPost({request,env,params}){
  const message=clean(d.message,3000),status=d.status==="resolved"?"resolved":"waiting_customer";
  if(message.length<2&&!d.status)return fail("اكتب الرد أولًا");
  if(message.length>=2)await env.DB.prepare("INSERT INTO guest_chat_messages(id,chat_id,sender_type,message) VALUES(?,?,'admin',?)").bind(id(),params.id,message).run();
- await env.DB.prepare("UPDATE guest_chats SET status=?,needs_human=CASE WHEN ?='resolved' THEN 0 ELSE needs_human END,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,status,params.id).run();
+ await env.DB.prepare("UPDATE guest_chats SET status=?,needs_human=0,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,params.id).run();
  return json({ok:true});
 }
