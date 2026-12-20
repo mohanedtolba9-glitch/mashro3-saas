@@ -1,38 +1,98 @@
+async function telegram(env,method,payload){
+ const response=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ const result=await response.json().catch(()=>({ok:false}));
+ if(!response.ok||!result.ok)throw new Error(result.description||"Telegram API request failed");
+ return result.result;
+}
+function requestIdFrom(text){
+ const match=/(?:Request ID|Payment reference):\\s*([0-9a-f-]{36})/i.exec(String(text||""));
+ return match?.[1]||"";
+}
+async function decidePlan(env,id,decision){
+ const row=await env.DB.prepare("SELECT id,store_id,owner_id,requested_plan,status FROM plan_change_requests WHERE id=?").bind(id).first();
+ if(!row)return {ok:false,message:"طلب تغيير الباقة غير موجود."};
+ if(row.status!=="pending")return {ok:false,message:"الطلب تمت مراجعته بالفعل."};
+ if(decision==="approved"){
+  const plan=await env.DB.prepare("SELECT is_active,monthly_price FROM plans WHERE code=?").bind(row.requested_plan).first();
+  if(!plan?.is_active)return {ok:false,message:"الباقة لم تعد متاحة."};
+  if(Number(plan.monthly_price||0)>0){
+   const paid=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND status='completed'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
+   if(!paid)return {ok:false,message:"لا يمكن الموافقة قبل التحقق من الدفع."};
+  }
+  const now=Date.now();
+  const changed=await env.DB.prepare("UPDATE stores SET plan=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(row.requested_plan,row.requested_plan,now,now+30*24*60*60*1000,row.store_id).run();
+  if(!changed.meta?.changes)return {ok:false,message:"تعذر تحديث المتجر."};
+ }
+ const status=decision==="approved"?"approved":"rejected";
+ const updated=await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(status,decision==="approved"?"تم اعتماد الطلب من تيليجرام.":"تم رفض الطلب من تيليجرام.",Date.now(),id).run();
+ if(!updated.meta?.changes)return {ok:false,message:"تمت مراجعة الطلب من قبل."};
+ const details=await env.DB.prepare("SELECT s.name store_name,u.name owner_name,r.requested_plan FROM plan_change_requests r JOIN stores s ON s.id=r.store_id JOIN users u ON u.id=r.owner_id WHERE r.id=?").bind(id).first();
+ return {ok:true,message:decision==="approved"?"تم اعتماد الباقة وتفعيلها وتطبيق الثيم الجديد لمدة 30 يومًا.":"تم رفض طلب تغيير الباقة.",details};
+}
+async function decideRenewal(env,id,decision){
+ const row=await env.DB.prepare("SELECT r.id,r.store_id,r.status FROM renewal_requests r WHERE r.id=?").bind(id).first();
+ if(!row)return {ok:false,message:"طلب التجديد غير موجود."};
+ if(row.status!=="pending")return {ok:false,message:"الطلب تمت مراجعته بالفعل."};
+ const now=Date.now();
+ if(decision==="approved"){
+  const store=await env.DB.prepare("SELECT subscription_ends_at FROM stores WHERE id=?").bind(row.store_id).first();
+  if(!store)return {ok:false,message:"المتجر غير موجود."};
+  const start=Math.max(now,Number(store.subscription_ends_at||0));
+  await env.DB.batch([
+   env.DB.prepare("UPDATE stores SET subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(start,start+2592000000,row.store_id),
+   env.DB.prepare("UPDATE renewal_requests SET status='approved',decided_at=?,applied_at=? WHERE id=? AND status='pending'").bind(now,now,id)
+  ]);
+  return {ok:true,message:"تم قبول الدفع وتجديد الاشتراك 30 يومًا."};
+ }
+ await env.DB.prepare("UPDATE renewal_requests SET status='rejected',decided_at=? WHERE id=? AND status='pending'").bind(now,id).run();
+ return {ok:true,message:"تم رفض طلب التجديد."};
+}
+async function decide(env,id,decision){
+ const plan=await env.DB.prepare("SELECT id FROM plan_change_requests WHERE id=?").bind(id).first();
+ return plan?decidePlan(env,id,decision):decideRenewal(env,id,decision);
+}
+async function finishMessage(env,chatId,messageId,originalText,result){
+ const suffix=result.ok?"\n\n✅ "+result.message:"\n\n⚠️ "+result.message;
+ await telegram(env,"editMessageText",{chat_id:chatId,message_id:messageId,text:String(originalText||"").slice(0,3800)+suffix,reply_markup:{inline_keyboard:[]}});
+}
 export async function onRequestPost({request,env}){
  try{
   const secret=request.headers.get("X-Telegram-Bot-Api-Secret-Token");
   if(!env.TELEGRAM_WEBHOOK_SECRET||secret!==env.TELEGRAM_WEBHOOK_SECRET||!env.DB||!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID)return new Response("Forbidden",{status:403});
-  const update=await request.json();const q=update.callback_query;
-  if(!q||!q.data)return Response.json({ok:true});
-  const chatId=String(q.message?.chat?.id||"");
-  const senderId=String(q.from?.id||"");
-  // The bot is configured for the administrator's private chat; both IDs must match.
-  if(chatId!==String(env.TELEGRAM_CHAT_ID)||senderId!==String(env.TELEGRAM_CHAT_ID)){
-   await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/answerCallbackQuery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({callback_query_id:q.id,text:"Not authorized",show_alert:true})});
+  const update=await request.json();
+  if(update.callback_query){
+   const q=update.callback_query,chatId=String(q.message?.chat?.id||""),senderId=String(q.from?.id||"");
+   if(chatId!==String(env.TELEGRAM_CHAT_ID)||senderId!==String(env.TELEGRAM_CHAT_ID)){
+    await telegram(env,"answerCallbackQuery",{callback_query_id:q.id,text:"Not authorized",show_alert:true});
+    return Response.json({ok:true});
+   }
+   const match=/^(renew|plan):(approve|reject):([0-9a-f-]{36})$/i.exec(q.data||"");
+   if(!match){await telegram(env,"answerCallbackQuery",{callback_query_id:q.id,text:"Unknown action",show_alert:true});return Response.json({ok:true});}
+   const [,kind,action,id]=match;
+   const result=kind==="plan"?await decidePlan(env,id,action==="approve"?"approved":"rejected"):await decideRenewal(env,id,action==="approve"?"approved":"rejected");
+   await telegram(env,"answerCallbackQuery",{callback_query_id:q.id,text:result.message,show_alert:!result.ok});
+   await finishMessage(env,chatId,q.message.message_id,q.message.text,result);
    return Response.json({ok:true});
   }
-  const match=/^renew:(approve|reject):([0-9a-f-]{36})$/i.exec(q.data);
-  if(!match)return Response.json({ok:true});
-  const decision=match[1],requestId=match[2];
-  const renewal=await env.DB.prepare("SELECT r.id,r.store_id,r.amount_egp,r.status,s.name store_name FROM renewal_requests r JOIN stores s ON s.id=r.store_id WHERE r.id=?").bind(requestId).first();
-  if(!renewal){await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/answerCallbackQuery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({callback_query_id:q.id,text:"Request not found",show_alert:true})});return Response.json({ok:true});}
-  if(renewal.status!=="pending"){await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/answerCallbackQuery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({callback_query_id:q.id,text:"Already reviewed",show_alert:true})});return Response.json({ok:true});}
-  const now=Date.now();
-  if(decision==="approve"){
-   await env.DB.batch([
-    env.DB.prepare("UPDATE renewal_requests SET status='approved',decided_at=? WHERE id=? AND status='pending' AND applied_at IS NULL").bind(now,requestId),
-    env.DB.prepare("UPDATE stores SET subscription_started_at=MAX(?,COALESCE(subscription_ends_at,0)),subscription_ends_at=MAX(?,COALESCE(subscription_ends_at,0))+2592000000,status='active' WHERE id=(SELECT store_id FROM renewal_requests WHERE id=? AND status='approved' AND applied_at IS NULL)").bind(now,now,requestId),
-    env.DB.prepare("UPDATE renewal_requests SET applied_at=? WHERE id=? AND status='approved' AND applied_at IS NULL").bind(now,requestId)
-   ]);
-  }else{
-   await env.DB.prepare("UPDATE renewal_requests SET status='rejected',decided_at=? WHERE id=? AND status='pending'").bind(now,requestId).run();
+  const message=update.message;
+  if(message?.reply_to_message){
+   const chatId=String(message.chat?.id||""),senderId=String(message.from?.id||"");
+   if(chatId!==String(env.TELEGRAM_CHAT_ID)||senderId!==String(env.TELEGRAM_CHAT_ID))return Response.json({ok:true});
+   const answer=String(message.text||"").trim().toLowerCase();
+   let decision=null;
+   if(/^(موافقة|وافق|قبول|اقبل|approve|approved|accept)$/i.test(answer))decision="approved";
+   if(/^(رفض|ارفض|مرفوض|reject|rejected|decline)$/i.test(answer))decision="rejected";
+   if(!decision)return Response.json({ok:true});
+   const id=requestIdFrom(message.reply_to_message.text);
+   if(!id){await telegram(env,"sendMessage",{chat_id:chatId,reply_to_message_id:message.message_id,text:"مش قادر أحدد رقم الطلب من الرسالة اللي عملت عليها Reply."});return Response.json({ok:true});}
+   const result=await decide(env,id,decision);
+   await finishMessage(env,chatId,message.reply_to_message.message_id,message.reply_to_message.text,result);
+   await telegram(env,"sendMessage",{chat_id:chatId,reply_to_message_id:message.message_id,text:result.message});
+   return Response.json({ok:true});
   }
-  const latest=await env.DB.prepare("SELECT status,applied_at FROM renewal_requests WHERE id=?").bind(requestId).first();
-  const accepted=latest?.status==="approved"&&latest?.applied_at!==null;
-  const answer=decision==="approve"&&accepted?"Payment accepted. Subscription renewed for 30 days.":decision==="reject"&&latest?.status==="rejected"?"Payment request rejected.":"This request has already been processed.";
-  await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/answerCallbackQuery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({callback_query_id:q.id,text:answer,show_alert:false})});
-  const finalText=decision==="approve"&&accepted?"APPROVED · SUBSCRIPTION RENEWED 30 DAYS":"REJECTED · CONTACT THE CUSTOMER IF NEEDED";
-  await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/editMessageText",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chatId,message_id:q.message.message_id,text:q.message.text+"\n\n"+finalText,reply_markup:{inline_keyboard:[]}})});
   return Response.json({ok:true});
- }catch(e){console.error("Telegram renewal webhook failed",e?.message||e);return new Response("Webhook error",{status:500});}
+ }catch(error){
+  console.error("Telegram approval webhook failed",error?.message||error);
+  return new Response("Webhook error",{status:500});
+ }
 }
