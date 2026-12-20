@@ -10,7 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.0.8';
+const appVersion = '1.0.9';
 const storage = FlutterSecureStorage();
 
 void main() => runApp(const KhofashApp());
@@ -246,11 +246,24 @@ class _LightningBackdrop extends StatefulWidget {
 class _LightningBackdropState extends State<_LightningBackdrop> with SingleTickerProviderStateMixin {
   late final AnimationController _controller=AnimationController(vsync:this,duration:const Duration(milliseconds:4200))..repeat();
   @override void dispose(){_controller.dispose();super.dispose();}
-  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:_controller,builder:(context,_)=>CustomPaint(painter:_LightningPainter(_controller.value),child:const SizedBox.expand()));
+  @override Widget build(BuildContext context)=>ValueListenableBuilder<int>(
+    valueListenable:selectedThemeIndex,
+    builder:(context,index,_) {
+      final preset=themePresets[index.clamp(0,themePresets.length-1).toInt()];
+      return AnimatedBuilder(
+        animation:_controller,
+        builder:(context,_)=>CustomPaint(
+          painter:_LightningPainter(_controller.value,preset.accent,preset.background),
+          child:const SizedBox.expand(),
+        ),
+      );
+    },
+  );
 }
 class _LightningPainter extends CustomPainter {
   final double phase;
-  _LightningPainter(this.phase);
+  final Color accent, background;
+  _LightningPainter(this.phase,this.accent,this.background);
   double _pulse(double center,double width){
     final distance=(phase-center).abs()/width;
     return (1.0-distance).clamp(0.0,1.0).toDouble();
@@ -261,8 +274,16 @@ class _LightningPainter extends CustomPainter {
     final afterFlash=_pulse(.235,.018)*.72;
     final distant=_pulse(.69,.028)*.42;
     final flash=(primary+afterFlash+distant).clamp(0.0,1.0).toDouble();
-    canvas.drawRect(rect,Paint()..shader=const RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[Color(0x553B4E86),Color(0x0010162D)]).createShader(rect));
-    final cloud=Paint()..shader=RadialGradient(center:const Alignment(.72,-.9),radius:1.0,colors:[Color(0xFF75BFFF).withValues(alpha:.015+.13*flash),const Color(0x00101830)]).createShader(rect);
+    final tint=Color.lerp(accent,Colors.white,.18)!;
+    canvas.drawRect(rect,Paint()..color=background);
+    canvas.drawRect(rect,Paint()..shader=RadialGradient(
+      center:Alignment(-.55,-.75),radius:1.25,
+      colors:[accent.withValues(alpha:.10),background.withValues(alpha:0)],
+    ).createShader(rect));
+    final cloud=Paint()..shader=RadialGradient(
+      center:const Alignment(.72,-.9),radius:1.0,
+      colors:[accent.withValues(alpha:.025+.16*flash),background.withValues(alpha:0)],
+    ).createShader(rect);
     canvas.drawRect(rect,cloud);
     final bolt=Path()
       ..moveTo(size.width*.78,-8)
@@ -286,9 +307,9 @@ class _LightningPainter extends CustomPainter {
       ..lineTo(size.width*.565,size.height*.54)
       ..lineTo(size.width*.545,size.height*.62);
     final paths=[bolt,branchA,branchB,branchC];
-    final glow=Paint()..color=const Color(0xFF62BFFF).withValues(alpha:.015+.48*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=9..maskFilter=const MaskFilter.blur(BlurStyle.normal,17);
-    final middle=Paint()..color=const Color(0xFF8DDCFF).withValues(alpha:.01+.68*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=3.2..maskFilter=const MaskFilter.blur(BlurStyle.normal,3.5);
-    final core=Paint()..color=Colors.white.withValues(alpha:.01+.92*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=1.15;
+    final glow=Paint()..color=accent.withValues(alpha:.02+.52*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=10..maskFilter=const MaskFilter.blur(BlurStyle.normal,18);
+    final middle=Paint()..color=tint.withValues(alpha:.015+.72*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=3.2..maskFilter=const MaskFilter.blur(BlurStyle.normal,3.5);
+    final core=Paint()..color=Colors.white.withValues(alpha:.01+.94*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=1.15;
     for(final path in paths){canvas.drawPath(path,glow);canvas.drawPath(path,middle);canvas.drawPath(path,core);}
     final distantBolt=Path()
       ..moveTo(size.width*.18,size.height*.48)
@@ -297,11 +318,11 @@ class _LightningPainter extends CustomPainter {
       ..lineTo(size.width*.245,size.height*.69)
       ..lineTo(size.width*.225,size.height*.705)
       ..lineTo(size.width*.275,size.height*.78);
-    final farGlow=Paint()..color=const Color(0xFF78BFFF).withValues(alpha:.01+.22*distant)..style=PaintingStyle.stroke..strokeWidth=5..maskFilter=const MaskFilter.blur(BlurStyle.normal,12);
-    final farCore=Paint()..color=const Color(0xFFD7F4FF).withValues(alpha:.01+.32*distant)..style=PaintingStyle.stroke..strokeWidth=1;
+    final farGlow=Paint()..color=accent.withValues(alpha:.01+.24*distant)..style=PaintingStyle.stroke..strokeWidth=5..maskFilter=const MaskFilter.blur(BlurStyle.normal,12);
+    final farCore=Paint()..color=tint.withValues(alpha:.01+.38*distant)..style=PaintingStyle.stroke..strokeWidth=1;
     canvas.drawPath(distantBolt,farGlow);canvas.drawPath(distantBolt,farCore);
   }
-  @override bool shouldRepaint(covariant _LightningPainter old)=>old.phase!=phase;
+  @override bool shouldRepaint(covariant _LightningPainter old)=>old.phase!=phase||old.accent!=accent||old.background!=background;
 }
 
 class _UpdateResultDialog extends StatefulWidget {
