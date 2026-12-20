@@ -11,10 +11,8 @@ export async function onRequestPatch({request,env,params}) {
   const store=await env.DB.prepare("SELECT id,owner_id,plan FROM stores WHERE id=?").bind(params.id).first();
   if(!store)return fail("Store not found",404);
   if(store.plan!==d.plan){
-   const defaults={free:"classic-white",starter:"urban-dark",pro:"royal-gold",business:"obsidian-luxe"};
-   const tier=plans.indexOf(d.plan);
    const now=Date.now();
-   const changed=await env.DB.prepare("UPDATE stores SET plan=?,theme_id=CASE WHEN CASE WHEN theme_id IN ('classic-white','minimal-sand','clean-blue') THEN 0 WHEN theme_id IN ('urban-dark','botanical') THEN 1 WHEN theme_id IN ('royal-gold','ocean-glass') THEN 2 ELSE 3 END<=? THEN theme_id ELSE ? END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=? AND plan=?").bind(d.plan,tier,defaults[d.plan],now,now+30*24*60*60*1000,params.id,store.plan).run();
+   const changed=await env.DB.prepare("UPDATE stores SET plan=?,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=? AND plan=?").bind(d.plan,now,now+30*24*60*60*1000,params.id,store.plan).run();
    if(!changed.meta.changes)return fail("Plan was not changed. Refresh the store list and try again.",409);
    await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(store.owner_id).run();
   }
