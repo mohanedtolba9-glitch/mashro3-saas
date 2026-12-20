@@ -269,6 +269,7 @@ class _AdminHomeState extends State<AdminHome>{
       _financeStat('الإيرادات',financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
       _financeStat('المصروفات',financeSummary['expenses'],_trend(financeSummary['expense_change_pct']),Icons.north_east),
       _financeStat('صافي الربح',financeSummary['profit'],_trend(financeSummary['profit_change_pct']),Icons.account_balance_wallet_outlined),
+      _marginStat(),
     ]),
     const SizedBox(height:18),
     Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:const Text('مصروف'))]),
@@ -282,6 +283,11 @@ class _AdminHomeState extends State<AdminHome>{
     ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??'حركة مالية'),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
+  Widget _marginStat(){
+    final value=double.tryParse(financeSummary['profit_margin_pct']?.toString()??'');
+    final shown=value==null?'—':value.toStringAsFixed(1)+'%';
+    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),const Text('هامش الربح',style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),const Text('من إجمالي الإيرادات',style:TextStyle(fontSize:11,color:Colors.white60))]))));
+  }
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
     final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setDialog)=>AlertDialog(title:const Text('تسجيل مصروف'),content:Column(mainAxisSize:MainAxisSize.min,children:[
