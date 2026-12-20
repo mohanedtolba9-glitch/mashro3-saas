@@ -14,11 +14,33 @@ export async function createSession(userId,env,request){const token=crypto.rando
 export function clearSession(request){const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_session=; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=0`}
 export async function requireUser(request,env){return userFrom(request,env)}
 export async function getStore(env,userId){return env.DB.prepare("SELECT * FROM stores WHERE owner_id=? AND status='active'").bind(userId).first()}
-export async function telegram(env,text){if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID)return;try{await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text,disable_web_page_preview:true})})}catch{}}
+export async function telegram(env,text){if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID)return false;try{const r=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text,disable_web_page_preview:true})});return r.ok}catch{return false}}
 function adminCookie(request){return cookie(request,"mashro3_admin")}
-export async function adminFrom(request,env){if(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD)return null;const token=adminCookie(request);if(!token)return null;const tokenHash=await digest(token);const row=await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash,Date.now()).first();return row?{email:String(env.ADMIN_EMAIL).toLowerCase()}:null}
+export async function ensureAdminAccount(env){
+ const current=await env.DB.prepare("SELECT id,email,password_hash FROM admin_accounts WHERE id='primary'").first();
+ if(current)return current;
+ if(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD)return null;
+ const password_hash=await passwordRecord(String(env.ADMIN_PASSWORD));
+ await env.DB.prepare("INSERT OR IGNORE INTO admin_accounts(id,email,password_hash) VALUES('primary',?,?)").bind(String(env.ADMIN_EMAIL).trim().toLowerCase(),password_hash).run();
+ return await env.DB.prepare("SELECT id,email,password_hash FROM admin_accounts WHERE id='primary'").first();
+}
+export async function isAdminEmail(email,env){
+ const account=await ensureAdminAccount(env);
+ return !!account&&String(account.email).toLowerCase()===String(email||"").trim().toLowerCase();
+}
+export async function adminFrom(request,env){
+ const account=await ensureAdminAccount(env);if(!account)return null;
+ const token=adminCookie(request);if(!token)return null;
+ const tokenHash=await digest(token);
+ const row=await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash,Date.now()).first();
+ return row?{email:account.email}:null;
+}
 export async function requireAdmin(request,env){return adminFrom(request,env)}
 export async function createAdminSession(env,request){const token=crypto.randomUUID()+crypto.randomUUID();const tokenHash=await digest(token);const expiry=Date.now()+8*60*60*1000;await env.DB.prepare("INSERT INTO admin_sessions(token_hash,expires_at) VALUES(?,?)").bind(tokenHash,expiry).run();const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_admin=${encodeURIComponent(token)}; Path=/; HttpOnly;${secure} SameSite=Strict; Max-Age=28800`}
 export async function clearAdminSession(request,env){const token=adminCookie(request);if(token)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await digest(token)).run();const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_admin=; Path=/; HttpOnly;${secure} SameSite=Strict; Max-Age=0`}
-export async function checkAdminPassword(email,password,env){if(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD)return false;const a=await digest(String(email).trim().toLowerCase()),b=await digest(String(env.ADMIN_EMAIL).trim().toLowerCase()),x=await digest(String(password)),y=await digest(String(env.ADMIN_PASSWORD));const equal=(p,q)=>{let d=0;for(let i=0;i<p.length;i++)d|=p.charCodeAt(i)^q.charCodeAt(i);return d===0};return equal(a,b)&&equal(x,y)}
+export async function checkAdminPassword(email,password,env){
+ const account=await ensureAdminAccount(env);
+ if(!account||String(account.email).toLowerCase()!==String(email||"").trim().toLowerCase())return false;
+ return verifyPassword(String(password||""),account.password_hash);
+}
 export async function recordAdminAttempt(request,env,success=false){const ip=request.headers.get("CF-Connecting-IP")||"unknown";const ipHash=await digest(ip);const now=Date.now();if(success==="check"){const current=await env.DB.prepare("SELECT blocked_until FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).first();return {allowed:!(current?.blocked_until>now)}}if(success===true){await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).run();return {allowed:true}}const row=await env.DB.prepare("SELECT attempts,window_started_at,blocked_until FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).first();if(row?.blocked_until>now)return {allowed:false};if(!row||now-Number(row.window_started_at)>15*60*1000){await env.DB.prepare("INSERT INTO admin_login_attempts(ip_hash,attempts,window_started_at,blocked_until) VALUES(?,1,?,0) ON CONFLICT(ip_hash) DO UPDATE SET attempts=1,window_started_at=excluded.window_started_at,blocked_until=0").bind(ipHash,now).run();return {allowed:true}}const attempts=Number(row.attempts||0)+1;const blocked=attempts>=5?now+15*60*1000:0;await env.DB.prepare("UPDATE admin_login_attempts SET attempts=?,blocked_until=? WHERE ip_hash=?").bind(attempts,blocked,ipHash).run();return {allowed:!blocked}}
