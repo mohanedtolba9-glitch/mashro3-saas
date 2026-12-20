@@ -16,6 +16,9 @@ export async function onRequestPost({request,env}){
  if(requested===store.plan)return fail("This is already your current plan");
  const plan=await env.DB.prepare("SELECT code,name,monthly_price FROM plans WHERE code=? AND is_active=1").bind(requested).first();
  if(!plan)return fail("This plan is not currently available",400);
+ if(Number(plan.monthly_price)>0)return fail("Paid plans must be requested through the secure payment checkout",400);
+ const pendingIntent=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
+ if(pendingIntent)return fail("You already have a payment checkout in progress. Finish it before requesting another plan.",409);
  const pending=await env.DB.prepare("SELECT id FROM plan_change_requests WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
  if(pending)return fail("You already have a plan change request waiting for review",409);
  const note=clean(d.note,500),requestId=id();
