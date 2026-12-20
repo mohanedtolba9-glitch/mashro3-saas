@@ -35,7 +35,7 @@ class KhofashApp extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable:selectedThemeIndex,
     builder:(context,index,_){
-      final preset=themePresets[index.clamp(0,themePresets.length-1)];
+      final preset=themePresets[index.clamp(0,themePresets.length-1).toInt()];
       return MaterialApp(
         title:'KHOFASH ADMIN',debugShowCheckedModeBanner:false,
         theme:ThemeData(
