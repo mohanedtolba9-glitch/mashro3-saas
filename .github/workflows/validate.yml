@@ -23,9 +23,11 @@ jobs:
           db = sqlite3.connect(':memory:')
           db.executescript(open('schema.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0003_commerce_and_recovery.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0004_owner_recovery.sql', encoding='utf-8').read())
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
+              'owner_recovery_codes': {'user_id', 'code_hash', 'expires_at', 'attempts', 'created_at'},
           }
           for table, expected in required.items():
               actual = {row[1] for row in db.execute(f'PRAGMA table_info({table})')}
