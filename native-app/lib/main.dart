@@ -688,6 +688,13 @@ try {
     }catch(e){error=e.toString().replaceFirst('Exception: ','');}
     if(mounted)setState(()=>busy=false);
   }
+  Widget _pageTransition(Widget child,Animation<double> animation){
+    final curved=CurvedAnimation(parent:animation,curve:Curves.easeOutCubic,reverseCurve:Curves.easeInCubic);
+    return FadeTransition(opacity:curved,child:SlideTransition(
+      position:Tween<Offset>(begin:const Offset(0,.035),end:Offset.zero).animate(curved),
+      child:ScaleTransition(scale:Tween<double>(begin:.985,end:1).animate(curved),child:child),
+    ));
+  }
   @override Widget build(BuildContext context){
     final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings()];
     return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
@@ -695,7 +702,15 @@ try {
       body:SafeArea(child:LayoutBuilder(builder:(context,constraints){
         if(busy)return const Center(child:CircularProgressIndicator());
         if(error!=null)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Text(error!,textAlign:TextAlign.center)));
-        final content=Stack(children:[const Positioned.fill(child:_LightningBackdrop()),Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1180),child:pages[tab]))]);
+        final content=AnimatedSwitcher(
+          duration:const Duration(milliseconds:420),reverseDuration:const Duration(milliseconds:280),
+          switchInCurve:Curves.easeOutCubic,switchOutCurve:Curves.easeInCubic,
+          transitionBuilder:_pageTransition,
+          child:Stack(key:ValueKey<int>(tab),children:[
+            const Positioned.fill(child:_LightningBackdrop()),
+            Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1180),child:pages[tab])),
+          ]),
+        );
         if(constraints.maxWidth<900)return content;
         return Row(children:[
           NavigationRail(
