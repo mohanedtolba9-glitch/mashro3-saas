@@ -11,7 +11,6 @@ on:
       - '.github/workflows/build-native-admin.yml'
 jobs:
   ios:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
