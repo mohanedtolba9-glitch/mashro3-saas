@@ -73,3 +73,6 @@ Configure these secrets in the MASHRO3 Pages project before connecting the bot:
 - `TELEGRAM_WEBHOOK_SECRET` (1–256 characters: letters, numbers, underscore or hyphen)
 
 After the secrets are configured, sign in to `/admin` and use **Connect Telegram approval bot**. This sets the webhook to `/api/telegram-webhook` and subscribes to callback queries.
+
+- Platform administrators can create and disable separate support-agent accounts. Staff use `/support-agent` and can view/reply to support tickets only; they do not receive access to store, pricing, payment or subscription administration.
+- Support-agent account schema: `migrations/0010_support_agents.sql`.
