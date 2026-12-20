@@ -7,6 +7,7 @@ function run(args,allowFailure=false){
 }
 run(["--command","CREATE TABLE IF NOT EXISTS platform_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"]);
 run(["--command","INSERT OR IGNORE INTO platform_settings(setting_key,setting_value) VALUES ('payment_wallet_number','01013424033'),('payment_instapay_username','mohanedtareq1926@intapay'),('payment_telda_username','@mohaned192619')"]);
+run(["--command","CREATE TABLE IF NOT EXISTS telegram_plan_notifications (intent_id TEXT PRIMARY KEY REFERENCES plan_payment_intents(id) ON DELETE CASCADE, telegram_chat_id TEXT NOT NULL, telegram_message_id INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"]);
 if(!run(["--command","SELECT theme_id FROM stores LIMIT 1"],true)){
  run(["--command","ALTER TABLE stores ADD COLUMN theme_id TEXT NOT NULL DEFAULT 'classic-white'"]);
 }
