@@ -29,8 +29,9 @@ export async function isAdminEmail(email,env){
  return !!account&&String(account.email).toLowerCase()===String(email||"").trim().toLowerCase();
 }
 export async function adminFrom(request,env){
- const account=await ensureAdminAccount(env);if(!account)return null;
  const token=adminCookie(request);if(!token)return null;
+ const account=await env.DB.prepare("SELECT id,email FROM admin_accounts WHERE id='primary'").first();
+ if(!account)return null;
  const tokenHash=await digest(token);
  const row=await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash,Date.now()).first();
  return row?{email:account.email}:null;
