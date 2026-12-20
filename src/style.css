@@ -565,3 +565,8 @@ button,a,input,select,textarea,[role="button"]{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){
  .admin-console::before,.admin-console::after,.admin-console .bat-mark,.admin-auth .bat-mark{animation:none!important}
 }
+
+/* Animated official emblem in the public MASHRO3 site header. */
+.brand{display:inline-flex;align-items:center;gap:9px}
+.brand-icon{width:34px;height:34px;object-fit:contain;border-radius:9px;animation:khofashEmblemPulse 3.8s ease-in-out infinite;filter:drop-shadow(0 0 9px #e6b86b77)}
+@media(max-width:520px){.brand-icon{width:30px;height:30px}}
