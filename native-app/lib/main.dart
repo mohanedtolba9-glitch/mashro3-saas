@@ -2,18 +2,99 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.0.9';
+const appVersion = '1.1.0';
 const storage = FlutterSecureStorage();
 
-void main() => runApp(const KhofashApp());
+
+final AudioPlayer _feedbackPlayer = AudioPlayer();
+
+Uint8List _feedbackWave(bool success) {
+  const rate = 22050;
+  final seconds = success ? .48 : .92;
+  final count = (rate * seconds).round();
+  final bytes = Uint8List(44 + count * 2);
+  final header = ByteData.sublistView(bytes);
+  void putText(int offset, String value) {
+    for (var i = 0; i < value.length; i++) {
+      bytes[offset + i] = value.codeUnitAt(i);
+    }
+  }
+  putText(0, 'RIFF');
+  header.setUint32(4, 36 + count * 2, Endian.little);
+  putText(8, 'WAVE');
+  putText(12, 'fmt ');
+  header.setUint32(16, 16, Endian.little);
+  header.setUint16(20, 1, Endian.little);
+  header.setUint16(22, 1, Endian.little);
+  header.setUint32(24, rate, Endian.little);
+  header.setUint32(28, rate * 2, Endian.little);
+  header.setUint16(32, 2, Endian.little);
+  header.setUint16(34, 16, Endian.little);
+  putText(36, 'data');
+  header.setUint32(40, count * 2, Endian.little);
+  final random = math.Random(41);
+  var filteredNoise = 0.0;
+  for (var i = 0; i < count; i++) {
+    final t = i / rate;
+    double sample;
+    if (success) {
+      final frequency = t < .19 ? 660.0 : 990.0;
+      final localTime = t < .19 ? t : t - .19;
+      final envelope = math.min(1.0, localTime / .012) *
+          math.exp(-(t < .19 ? 8.0 : 5.0) * localTime);
+      sample = (math.sin(2 * math.pi * frequency * t) +
+              .42 * math.sin(2 * math.pi * frequency * 2 * t)) *
+          envelope * .24;
+    } else {
+      filteredNoise = filteredNoise * .986 +
+          (random.nextDouble() * 2 - 1) * .014;
+      final rumble = filteredNoise * math.exp(-3.1 * t) * 5.2;
+      final crack = t < .035
+          ? math.sin(2 * math.pi * (115 - 900 * t) * t) *
+              (1 - t / .035) * .32
+          : 0.0;
+      sample = rumble + crack;
+    }
+    final clipped = sample.clamp(-.92, .92);
+    header.setInt16(44 + i * 2, (clipped * 32767).round(), Endian.little);
+  }
+  return bytes;
+}
+
+void _playFeedback(bool success) {
+  unawaited(_feedbackPlayer
+      .play(BytesSource(_feedbackWave(success)),
+          volume: success ? .62 : .82)
+      .catchError((_) => {}));
+}
+
+Future<void> _toggleFullscreen() async {
+  if (!Platform.isWindows) return;
+  try {
+    final current = await windowManager.isFullScreen();
+    await windowManager.setFullScreen(!current);
+  } catch (_) {}
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isWindows) {
+    await windowManager.ensureInitialized();
+  }
+  runApp(const KhofashApp());
+}
 
 class ThemePreset {
   final String name;
@@ -49,6 +130,18 @@ class KhofashApp extends StatelessWidget {
           cardTheme:CardThemeData(color:preset.surface.withValues(alpha:.88),elevation:12,shadowColor:preset.accent.withValues(alpha:.20),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22))),
           appBarTheme:AppBarTheme(backgroundColor:preset.background,foregroundColor:Colors.white,surfaceTintColor:Colors.transparent),
           inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:preset.surface,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13))),
+        ),
+
+        builder: (context, child) => CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.escape): () {
+              unawaited(_toggleFullscreen());
+            },
+          },
+          child: Focus(
+            autofocus: true,
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
         home:const AppGate(),
       );
@@ -159,8 +252,14 @@ class _LoginPageState extends State<LoginPage> {
   }
   Future<void> submit() async {
     setState(() { busy=true; error=null; });
-    try { await widget.onLogin(email.text.trim(),password.text,remember); }
-    catch(e){setState(()=>error=_message(e.toString().replaceFirst('Exception: ','')));}
+
+    try {
+      await widget.onLogin(email.text.trim(),password.text,remember);
+      _playFeedback(true);
+    } catch(e) {
+      _playFeedback(false);
+      setState(()=>error=_message(e.toString().replaceFirst('Exception: ','')));
+    }
     if(mounted)setState(() { busy=false; });
   }
   @override Widget build(BuildContext context)=>Scaffold(
@@ -213,8 +312,16 @@ class _PinGateState extends State<PinGate>{
   String _tx(String ar,String en)=>english?en:ar;
   void check() {
     if(checking||savedPin==null||ctrl.text.length!=savedPin!.length)return;
-    if(ctrl.text==savedPin){checking=true;widget.onUnlock();}
-    else {setState(()=>error=_tx('الرقم السري غير صحيح','Incorrect PIN'));ctrl.clear();}
+
+    if(ctrl.text==savedPin){
+      checking=true;
+      _playFeedback(true);
+      widget.onUnlock();
+    } else {
+      _playFeedback(false);
+      setState(()=>error=_tx('الرقم السري غير صحيح','Incorrect PIN'));
+      ctrl.clear();
+    }
   }
   @override void dispose(){ctrl.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Scaffold(
