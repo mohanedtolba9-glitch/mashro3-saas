@@ -7,7 +7,7 @@ export async function onRequestPut({request,env}){
  const delivery=Number(d.delivery_fee);
  if(name.length<2||slug.length<3)return fail("Store name and URL slug are required");
  if(!Number.isSafeInteger(delivery)||delivery<0||delivery>1000000)return fail("Delivery fee must be a valid non-negative amount");
- if(whatsapp&&!/^\\+?[0-9\\s()-]{8,20}$/.test(whatsapp))return fail("Enter a valid WhatsApp number");
+ if(whatsapp&&!/^\+?[0-9\s()-]{8,20}$/.test(whatsapp))return fail("Enter a valid WhatsApp number");
  const conflict=await env.DB.prepare("SELECT id FROM stores WHERE slug=? AND owner_id<>?").bind(slug,u.id).first();
  if(conflict)return fail("This store URL is already in use",409);
  const result=await env.DB.prepare("UPDATE stores SET name=?,slug=?,description=?,phone=?,whatsapp_phone=?,payment_instructions=?,delivery_fee=? WHERE owner_id=?").bind(name,slug,description,phone,whatsapp,instructions,delivery,u.id).run();
