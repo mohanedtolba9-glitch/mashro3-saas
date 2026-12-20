@@ -345,3 +345,6 @@
 }
 .admin-console .admin-side{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .admin-console .admin-side a{flex:0 0 auto}
+
+/* Use the same high-resolution royal bat artwork throughout the admin interface. */
+.admin-console .bat-mark,.admin-auth .bat-mark{display:block;object-fit:contain;overflow:visible;}
