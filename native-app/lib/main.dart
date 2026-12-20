@@ -12,20 +12,44 @@ const storage = FlutterSecureStorage();
 
 void main() => runApp(const KhofashApp());
 
+class ThemePreset {
+  final String name;
+  final Color accent, background, surface;
+  const ThemePreset(this.name,this.accent,this.background,this.surface);
+}
+const themePresets=<ThemePreset>[
+  ThemePreset('الذهبي الملكي',Color(0xFFD6AE6D),Color(0xFF090711),Color(0xFF171120)),
+  ThemePreset('البنفسجي السيبراني',Color(0xFFB78CFF),Color(0xFF0B0714),Color(0xFF1C1329)),
+  ThemePreset('الأحمر الدموي',Color(0xFFFF657A),Color(0xFF12070B),Color(0xFF241018)),
+  ThemePreset('الأخضر',Color(0xFF62D6A4),Color(0xFF06110E),Color(0xFF11231C)),
+  ThemePreset('الأزرق الجليدي',Color(0xFF78CFFF),Color(0xFF06101A),Color(0xFF112333)),
+  ThemePreset('الوردي',Color(0xFFFF91C8),Color(0xFF140914),Color(0xFF281528)),
+];
+const emblemIcons=<IconData>[Icons.shield_moon,Icons.nightlight_round,Icons.bolt,Icons.diamond,Icons.auto_awesome,Icons.stars];
+final selectedThemeIndex=ValueNotifier<int>(0);
+final selectedEmblemIndex=ValueNotifier<int>(0);
+
 class KhofashApp extends StatelessWidget {
   const KhofashApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'KHOFASH ADMIN',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: const Color(0xFF090711),
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFD6AE6D), brightness: Brightness.dark, surface: const Color(0xFF171120)),
-      useMaterial3: true,
-      cardTheme: CardThemeData(color: const Color(0xFF171120), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-    ),
-    home: const AppGate(),
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable:selectedThemeIndex,
+    builder:(context,index,_){
+      final preset=themePresets[index.clamp(0,themePresets.length-1)];
+      return MaterialApp(
+        title:'KHOFASH ADMIN',debugShowCheckedModeBanner:false,
+        theme:ThemeData(
+          brightness:Brightness.dark,
+          scaffoldBackgroundColor:preset.background,
+          colorScheme:ColorScheme.fromSeed(seedColor:preset.accent,brightness:Brightness.dark,surface:preset.surface),
+          useMaterial3:true,
+          cardTheme:CardThemeData(color:preset.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20))),
+          appBarTheme:AppBarTheme(backgroundColor:preset.background,foregroundColor:Colors.white,surfaceTintColor:Colors.transparent),
+          inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:preset.surface,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13))),
+        ),
+        home:const AppGate(),
+      );
+    },
   );
 }
 
@@ -56,6 +80,10 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
   Future<void> _restore() async {
     final saved = await storage.read(key:'admin_cookie');
     final pin = await storage.read(key:'app_pin');
+    final savedTheme=int.tryParse((await storage.read(key:'app_theme_index'))??'0')??0;
+    final savedEmblem=int.tryParse((await storage.read(key:'app_emblem_index'))??'0')??0;
+    selectedThemeIndex.value=savedTheme.clamp(0,themePresets.length-1);
+    selectedEmblemIndex.value=savedEmblem.clamp(0,emblemIcons.length-1);
     if (saved != null) {
       try { await Api.request('/api/admin/auth/me', cookie:saved); cookie=saved; pinRequired=pin != null; }
       catch (_) { await storage.delete(key:'admin_cookie'); }
@@ -88,8 +116,25 @@ class LoginPage extends StatefulWidget {
 }
 class _LoginPageState extends State<LoginPage> {
   final email=TextEditingController(), password=TextEditingController();
-  bool remember=true, busy=false, obscure=true;
-  String? error;
+  bool remember=true, busy=false, obscure=true, recoveryVisible=false, recoveryCodeSent=false, recoveryBusy=false;
+  final recoveryCode=TextEditingController(), recoveryEmail=TextEditingController(), recoveryPassword=TextEditingController();
+  String? error, recoveryMessage;
+  @override void dispose(){email.dispose();password.dispose();recoveryCode.dispose();recoveryEmail.dispose();recoveryPassword.dispose();super.dispose();}
+  Future<void> requestRecoveryCode() async {
+    setState(()=>recoveryBusy=true);
+    try{final r=await Api.request('/api/admin/auth/recovery/request',method:'POST',body:{});if(!mounted)return;setState(()=>{recoveryCodeSent=true,recoveryMessage=r['message']?.toString()??'تم إرسال كود التحقق إلى تيليجرام.'});}
+    catch(e){if(mounted)setState(()=>recoveryMessage=e.toString().replaceFirst('Exception: ',''));}
+    if(mounted)setState(()=>recoveryBusy=false);
+  }
+  Future<void> resetAdminCredentials() async {
+    setState(()=>recoveryBusy=true);
+    try{
+      final r=await Api.request('/api/admin/auth/recovery/reset',method:'POST',body:{'code':recoveryCode.text.trim(),'email':recoveryEmail.text.trim(),'password':recoveryPassword.text});
+      if(!mounted)return;
+      setState(()=>{email.text=recoveryEmail.text.trim(),password.text=recoveryPassword.text,recoveryVisible=false,recoveryCodeSent=false,recoveryMessage=r['message']?.toString()??'تم تحديث بيانات الإدارة. سجّل الدخول من جديد.'});
+    }catch(e){if(mounted)setState(()=>recoveryMessage=e.toString().replaceFirst('Exception: ',''));}
+    if(mounted)setState(()=>recoveryBusy=false);
+  }
   Future<void> submit() async {
     setState(() { busy=true; error=null; });
     try { await widget.onLogin(email.text.trim(),password.text,remember); }
@@ -105,6 +150,22 @@ class _LoginPageState extends State<LoginPage> {
     CheckboxListTile(value:remember,onChanged:(v)=>setState(()=>remember=v??true),contentPadding:EdgeInsets.zero,title:const Text('حفظ تسجيل الدخول على هذا الجهاز')),
     if(error!=null) Padding(padding:const EdgeInsets.only(bottom:12),child:Text(error!,style:const TextStyle(color:Colors.redAccent))),
     FilledButton(onPressed:busy?null:submit,child:Padding(padding:const EdgeInsets.all(12),child:Text(busy?'جاري الدخول...':'تسجيل الدخول'))),
+    Align(alignment:Alignment.center,child:TextButton.icon(onPressed:()=>setState(()=>recoveryVisible=!recoveryVisible),icon:const Icon(Icons.key_outlined),label:const Text('نسيت كلمة المرور؟ استعادة عبر تيليجرام'))),
+    if(recoveryVisible) Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const Text('استعادة بيانات الإدارة',style:TextStyle(fontWeight:FontWeight.bold,fontSize:17)),
+      const Text('سيتم إرسال كود صالح لمدة 5 دقائق إلى شات الإدارة على تيليجرام.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      if(recoveryCodeSent)...[
+        const SizedBox(height:12),
+        TextField(controller:recoveryCode,keyboardType:TextInputType.number,maxLength:6,decoration:const InputDecoration(labelText:'كود تيليجرام (6 أرقام)')),
+        TextField(controller:recoveryEmail,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'البريد الإلكتروني الجديد')),
+        const SizedBox(height:10),
+        TextField(controller:recoveryPassword,obscureText:true,minLines:1,maxLines:1,decoration:const InputDecoration(labelText:'كلمة المرور الجديدة (10 أحرف على الأقل)')),
+        const SizedBox(height:10),
+        FilledButton(onPressed:recoveryBusy?null:resetAdminCredentials,child:const Text('تحديث البريد وكلمة المرور')),
+      ]else
+        FilledButton.tonal(onPressed:recoveryBusy?null:requestRecoveryCode,child:Text(recoveryBusy?'جاري إرسال الكود...':'إرسال كود التحقق')),
+      if(recoveryMessage!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text(recoveryMessage!,style:TextStyle(color:recoveryMessage!.contains('تم')?Colors.greenAccent:Colors.orangeAccent,fontSize:12))),
+    ]))),
   ])))));
 }
 
@@ -154,8 +215,8 @@ class _AdminHomeState extends State<AdminHome>{
   @override Widget build(BuildContext context){
     final pages=[_overview(),_requests(),_notifications(),_settings()];
     return Scaffold(
-      appBar:AppBar(title:const Text('KHOFASH ADMIN',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.4)),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),
-      body:SafeArea(child:busy?const Center(child:CircularProgressIndicator()):error!=null?Center(child:Text(error!)):pages[tab]),
+      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Icon(emblemIcons[selectedEmblemIndex.value],color:themePresets[selectedThemeIndex.value].accent),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),
+      body:SafeArea(child:busy?const Center(child:CircularProgressIndicator()):error!=null?Center(child:Padding(padding:const EdgeInsets.all(20),child:Text(error!,textAlign:TextAlign.center))):Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:980),child:pages[tab]))),
       bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
         NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:'الرئيسية'),
         NavigationDestination(icon:Icon(Icons.receipt_long_outlined),label:'الطلبات'),
@@ -199,14 +260,30 @@ class _AdminHomeState extends State<AdminHome>{
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('إعدادات التطبيق',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    const Text('إعدادات التطبيق',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
+    const Text('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    const SizedBox(height:16),
+    Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text('اختيار الثيم',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),const Text('6 ثيمات مختلفة مع معاينة مباشرة.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      const SizedBox(height:13),
+      Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
+    ]))),
+    Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text('اختيار أيقونة الواجهة',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),const Text('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      const SizedBox(height:13),
+      Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
+    ]))),
     Card(child:ListTile(leading:const Icon(Icons.link),title:const Text('موقع العملاء الرئيسي'),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
     Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:const Text('قفل التطبيق برقم PIN'),subtitle:const Text('اختيار 4 أو 6 أو 8 أرقام'),onTap:_setPin)),
     Card(child:ListTile(leading:const Icon(Icons.devices),title:const Text('الأجهزة المسجل منها الدخول'),subtitle:Text('${devices.length} جهاز مسجل'),trailing:const Icon(Icons.chevron_right),onTap:_showDevices)),
     Card(child:ListTile(leading:const Icon(Icons.history),title:const Text('سجل تسجيلات الدخول'),subtitle:const Text('عرض آخر نشاط دخول للإدارة'),onTap:_showLoginEvents)),
-    Card(child:const ListTile(leading:Icon(Icons.notifications_active_outlined),title:Text('الإشعارات'),subtitle:Text('إشعارات iPhone الفورية تتطلب إعداد APNs؛ لم يتم تفعيلها بعد.'))),
+    Card(child:const ListTile(leading:Icon(Icons.notifications_active_outlined),title:Text('الإشعارات'),subtitle:Text('الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.'))),
     const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:const Text('تسجيل الخروج'))
   ]);
+  Future<void> _saveTheme(int index) async {selectedThemeIndex.value=index;await storage.write(key:'app_theme_index',value:index.toString());if(mounted)setState((){});}
+  Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
       const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
