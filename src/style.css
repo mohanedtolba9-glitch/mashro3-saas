@@ -17,3 +17,6 @@
 .order-details select{background:#090909;color:var(--text);border:1px solid #4a3a20;padding:7px;border-radius:7px;font-size:11px;width:100%;margin-top:3px}
 
 .recovery-code{font-size:32px;font-weight:900;letter-spacing:8px;text-align:center;padding:20px 10px;margin:18px 0;background:#0a0a0a;border:1px dashed #92713a;border-radius:12px;color:#f0d28c}.text-button{display:block;border:0;background:transparent;color:var(--gold);padding:12px 0;font:inherit;font-size:12px;cursor:pointer;text-align:center;width:100%}.recovery-panel{margin-top:16px;padding-top:14px;border-top:1px solid #ffffff18}
+
+.language-toggle{position:fixed;right:16px;bottom:16px;z-index:20;border:1px solid var(--gold);background:#17140f;color:var(--gold);padding:10px 14px;border-radius:30px;font-weight:800;box-shadow:0 8px 24px #0009}.language-toggle:hover{background:#2b2111}
+[dir=rtl] .table th,[dir=rtl] .table td{text-align:right}
