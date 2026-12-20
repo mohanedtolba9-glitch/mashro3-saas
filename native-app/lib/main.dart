@@ -82,8 +82,8 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     final pin = await storage.read(key:'app_pin');
     final savedTheme=int.tryParse((await storage.read(key:'app_theme_index'))??'0')??0;
     final savedEmblem=int.tryParse((await storage.read(key:'app_emblem_index'))??'0')??0;
-    selectedThemeIndex.value=savedTheme.clamp(0,themePresets.length-1);
-    selectedEmblemIndex.value=savedEmblem.clamp(0,emblemIcons.length-1);
+    selectedThemeIndex.value=savedTheme.clamp(0,themePresets.length-1).toInt();
+    selectedEmblemIndex.value=savedEmblem.clamp(0,emblemIcons.length-1).toInt();
     if (saved != null) {
       try { await Api.request('/api/admin/auth/me', cookie:saved); cookie=saved; pinRequired=pin != null; }
       catch (_) { await storage.delete(key:'admin_cookie'); }
@@ -122,7 +122,7 @@ class _LoginPageState extends State<LoginPage> {
   @override void dispose(){email.dispose();password.dispose();recoveryCode.dispose();recoveryEmail.dispose();recoveryPassword.dispose();super.dispose();}
   Future<void> requestRecoveryCode() async {
     setState(()=>recoveryBusy=true);
-    try{final r=await Api.request('/api/admin/auth/recovery/request',method:'POST',body:{});if(!mounted)return;setState(()=>{recoveryCodeSent=true,recoveryMessage=r['message']?.toString()??'تم إرسال كود التحقق إلى تيليجرام.'});}
+    try{final r=await Api.request('/api/admin/auth/recovery/request',method:'POST',body:{});if(!mounted)return;setState(() { recoveryCodeSent=true; recoveryMessage=r['message']?.toString()??'تم إرسال كود التحقق إلى تيليجرام.'; });}
     catch(e){if(mounted)setState(()=>recoveryMessage=e.toString().replaceFirst('Exception: ',''));}
     if(mounted)setState(()=>recoveryBusy=false);
   }
@@ -131,7 +131,7 @@ class _LoginPageState extends State<LoginPage> {
     try{
       final r=await Api.request('/api/admin/auth/recovery/reset',method:'POST',body:{'code':recoveryCode.text.trim(),'email':recoveryEmail.text.trim(),'password':recoveryPassword.text});
       if(!mounted)return;
-      setState(()=>{email.text=recoveryEmail.text.trim(),password.text=recoveryPassword.text,recoveryVisible=false,recoveryCodeSent=false,recoveryMessage=r['message']?.toString()??'تم تحديث بيانات الإدارة. سجّل الدخول من جديد.'});
+      setState(() { email.text=recoveryEmail.text.trim(); password.text=recoveryPassword.text; recoveryVisible=false; recoveryCodeSent=false; recoveryMessage=r['message']?.toString()??'تم تحديث بيانات الإدارة. سجّل الدخول من جديد.'; });
     }catch(e){if(mounted)setState(()=>recoveryMessage=e.toString().replaceFirst('Exception: ',''));}
     if(mounted)setState(()=>recoveryBusy=false);
   }
