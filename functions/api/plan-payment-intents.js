@@ -25,9 +25,22 @@ export async function onRequestPost({request,env}){
 }
 
 export async function onRequestGet({request,env}){
- const idValue=new URL(request.url).searchParams.get("id")||"";
- if(!/^[a-f0-9-]{36}$/i.test(idValue))return fail("Payment intent not found",404);
- const row=await env.DB.prepare("SELECT id,amount_egp,status FROM plan_payment_intents WHERE id=?").bind(idValue).first();
- if(!row||row.status!=="pending")return fail("Payment intent is not available",404);
- return json({ok:true,amount_egp:Number(row.amount_egp),status:row.status});
+ const url=new URL(request.url);
+ const idValue=url.searchParams.get("id")||"";
+ if(idValue){
+  if(!/^[a-f0-9-]{36}$/i.test(idValue))return fail("Payment intent not found",404);
+  const row=await env.DB.prepare("SELECT id,amount_egp,status FROM plan_payment_intents WHERE id=?").bind(idValue).first();
+  if(!row||row.status!=="pending")return fail("Payment intent is not available",404);
+  return json({ok:true,amount_egp:Number(row.amount_egp),status:row.status});
+ }
+ const user=await userFrom(request,env);
+ if(!user)return fail("Please sign in",401);
+ const store=await env.DB.prepare("SELECT id FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+ if(!store)return fail("Store not found",404);
+ const row=await env.DB.prepare("SELECT i.id,i.requested_plan,i.amount_egp,i.status,i.created_at,p.name plan_name FROM plan_payment_intents i LEFT JOIN plans p ON p.code=i.requested_plan WHERE i.store_id=? AND i.status='pending' ORDER BY i.created_at DESC LIMIT 1").bind(store.id).first();
+ if(!row)return json({ok:true,intent:null});
+ const paymentUrl=new URL(PAYMENT_ORIGIN+"/");
+ paymentUrl.searchParams.set("order",row.id);
+ paymentUrl.hash=String(row.amount_egp);
+ return json({ok:true,intent:{...row,amount_egp:Number(row.amount_egp),payment_url:paymentUrl.toString()}});
 }
