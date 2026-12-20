@@ -11,8 +11,12 @@ export async function onRequestPatch({request,env,params}){
  const now=Date.now(),note=clean(d.admin_note,500);
  if(d.decision==="approved"){
   if(!validPlans.includes(row.requested_plan))return fail("Invalid requested plan");
-  const plan=await env.DB.prepare("SELECT is_active FROM plans WHERE code=?").bind(row.requested_plan).first();
+  const plan=await env.DB.prepare("SELECT is_active,monthly_price FROM plans WHERE code=?").bind(row.requested_plan).first();
   if(!plan?.is_active&&row.requested_plan!=="free")return fail("This plan is no longer available");
+  if(Number(plan?.monthly_price||0)>0){
+   const paid=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND status='completed'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
+   if(!paid)return fail("Cannot approve a paid plan without a verified matching payment",409);
+  }
   const tier=validPlans.indexOf(row.requested_plan);
   const updated=await env.DB.prepare("UPDATE stores SET plan=?,theme_id=CASE WHEN CASE WHEN theme_id IN ('classic-white','minimal-sand','clean-blue') THEN 0 WHEN theme_id IN ('urban-dark','botanical') THEN 1 WHEN theme_id IN ('royal-gold','ocean-glass') THEN 2 ELSE 3 END<=? THEN theme_id ELSE ? END WHERE id=?").bind(row.requested_plan,tier,defaults[row.requested_plan],row.store_id).run();
   if(!updated.meta.changes)return fail("Store not found",404);
