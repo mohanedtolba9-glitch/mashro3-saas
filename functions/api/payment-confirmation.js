@@ -41,7 +41,7 @@ export async function onRequestPost({request,env}){
  const updatedIntent=await env.DB.prepare("SELECT status FROM plan_payment_intents WHERE id=?").bind(paymentId).first();
  if(!requestRow||updatedIntent?.status!=="completed")return fail("Verified payment could not be registered for administrator review",500);
 
- await telegram(env,[
+ const adminMessage=[
   "PAID PLAN CHANGE REQUEST",
   "Store: "+store.name,
   "Owner: "+user.name,
@@ -50,8 +50,20 @@ export async function onRequestPost({request,env}){
   "Requested plan: "+intent.requested_plan,
   "Verified amount: EGP "+intent.amount_egp,
   "Payment reference: "+paymentId,
-  "Payment status: VERIFIED"
- ].join("\n"));
+  "Request ID: "+paymentId,
+  "Payment status: VERIFIED",
+  "",
+  "Choose an action below or reply to this message with: موافقة / رفض"
+ ].join("\n");
+ const keyboard={inline_keyboard:[[
+  {text:"✅ Approve plan change",callback_data:"plan:approve:"+paymentId},
+  {text:"✖ Reject",callback_data:"plan:reject:"+paymentId}
+ ]]};
+ if(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID){
+  const tg=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:adminMessage,reply_markup:keyboard,disable_web_page_preview:true})});
+  const tgResult=await tg.json().catch(()=>({ok:false}));
+  if(!tg.ok||!tgResult.ok)console.error("Telegram paid plan notification failed",tgResult.description||tg.status);
+ }
 
  return json({ok:true,status:"pending_admin_review",request_id:paymentId},201);
 }
