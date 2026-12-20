@@ -1,4 +1,4 @@
-import {json,fail} from "./_lib.js";
+import {json,fail,telegram} from "./_lib.js";
 const PAYMENT_STATUS="https://da5b9e87.khofash-site.pages.dev/api/status";
 export async function onRequestPost({request,env}){
  let data;try{data=await request.json()}catch{return fail("Invalid request")}
@@ -16,7 +16,6 @@ export async function onRequestPost({request,env}){
  await env.DB.prepare("INSERT OR IGNORE INTO plan_change_requests(id,store_id,owner_id,current_plan,requested_plan,customer_note) VALUES(?,?,?,?,?,?)").bind(paymentId,intent.store_id,intent.owner_id,intent.current_plan,intent.requested_plan,requestNote).run();
  await env.DB.prepare("UPDATE plan_payment_intents SET status='completed',completed_at=? WHERE id=? AND status='pending'").bind(Date.now(),paymentId).run();
  const user=await env.DB.prepare("SELECT name,email FROM users WHERE id=?").bind(intent.owner_id).first();
- const {telegram}=await import("./_lib.js");
  await telegram(env,["PAID PLAN CHANGE REQUEST","Store: "+store.name,"Owner: "+(user?.name||""),"Email: "+(user?.email||""),"Current plan: "+intent.current_plan,"Requested plan: "+intent.requested_plan,"Verified amount: EGP "+intent.amount_egp,"Payment reference: "+paymentId,"Payment status: VERIFIED"].join("\n"));
  return json({ok:true,status:"request_created"});
 }
