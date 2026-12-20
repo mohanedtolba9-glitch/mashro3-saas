@@ -55,7 +55,7 @@ jobs:
           const registerText = await register.text();
           console.log('Registration HTTP:',register.status,'Response:',registerText);
           if(!register.ok) throw new Error('Customer registration smoke test failed');
-          const cookie = register.headers.get('set-cookie')?.split(';')[0];
+          let cookie = register.headers.get('set-cookie')?.split(';')[0];
           if(!cookie) throw new Error('Registration succeeded but session cookie is missing');
           const login = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
           const loginText = await login.text();
