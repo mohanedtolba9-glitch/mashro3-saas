@@ -12,7 +12,7 @@ export async function onRequestPatch({request,env}){
  const wallet=String(d.payment_wallet_number??"").trim();
  const insta=String(d.payment_instapay_username??"").trim();
  const telda=String(d.payment_telda_username??"").trim();
- if(!/^01[0-2,5][0-9]{8}$/.test(wallet))return fail("Enter a valid 11-digit Egyptian mobile wallet number");
+ if(!/^01[0125][0-9]{8}$/.test(wallet))return fail("Enter a valid 11-digit Egyptian mobile wallet number");
  if(insta.length<5||insta.length>100||/\s/.test(insta))return fail("Enter a valid InstaPay address");
  if(telda.length<3||telda.length>100||/\s/.test(telda))return fail("Enter a valid Telda username");
  await env.DB.batch([
