@@ -132,6 +132,7 @@ class _LoginPageState extends State<LoginPage> {
       final r=await Api.request('/api/admin/auth/recovery/reset',method:'POST',body:{'code':recoveryCode.text.trim(),'email':recoveryEmail.text.trim(),'password':recoveryPassword.text});
       if(!mounted)return;
       setState(() { email.text=recoveryEmail.text.trim(); password.text=recoveryPassword.text; recoveryVisible=false; recoveryCodeSent=false; recoveryMessage=r['message']?.toString()??'تم تحديث بيانات الإدارة. سجّل الدخول من جديد.'; });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(r['message']?.toString()??'تم تحديث بيانات الإدارة. سجّل الدخول من جديد.')));
     }catch(e){if(mounted)setState(()=>recoveryMessage=e.toString().replaceFirst('Exception: ',''));}
     if(mounted)setState(()=>recoveryBusy=false);
   }
