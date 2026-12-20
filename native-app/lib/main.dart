@@ -581,7 +581,8 @@ function Write-Status([hashtable]$Data) {
   $parent = Split-Path -Parent $StatusPath
   New-Item -ItemType Directory -Force -Path $parent | Out-Null
   $tmp = $StatusPath + '.tmp'
-  $Data | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $tmp -Encoding UTF8
+  $json = $Data | ConvertTo-Json -Depth 5
+  [System.IO.File]::WriteAllText($tmp, $json, (New-Object System.Text.UTF8Encoding($false)))
   Move-Item -LiteralPath $tmp -Destination $StatusPath -Force
 }
 try {
