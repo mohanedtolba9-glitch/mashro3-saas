@@ -195,6 +195,7 @@ class _LoginPageState extends State<LoginPage> {
   ]))))),
     ])
   );
+}
 
 class PinGate extends StatefulWidget {
   final VoidCallback onUnlock;
