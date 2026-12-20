@@ -8,7 +8,7 @@ export async function onRequestPut({request,env}){
  const themeId=String(d.theme_id||activeStore.theme_id||"classic-white");
  const themeAccess={"classic-white":0,"minimal-sand":0,"clean-blue":0,"urban-dark":1,"botanical":1,"royal-gold":2,"ocean-glass":2,"obsidian-luxe":3,"midnight-violet":3,"emerald-elite":3};
  const tierAccess={free:0,starter:1,pro:2,business:3};
- if(!(themeId in themeAccess)||themeAccess[themeId]>(tierAccess[activeStore.plan]??0))return fail("This theme requires a higher subscription plan",403);
+ if(!Object.prototype.hasOwnProperty.call(themeAccess,themeId)||themeAccess[themeId]>(tierAccess[activeStore.plan]??0))return fail("This theme requires a higher subscription plan",403);
  if(name.length<2||slug.length<3)return fail("Store name and URL slug are required");
  if(!Number.isSafeInteger(delivery)||delivery<0||delivery>1000000)return fail("Delivery fee must be a valid non-negative amount");
  if(whatsapp&&!/^\+?[0-9\s()-]{8,20}$/.test(whatsapp))return fail("Enter a valid WhatsApp number");
