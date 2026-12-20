@@ -20,8 +20,9 @@ export async function ensureAdminAccount(env){
  const current=await env.DB.prepare("SELECT id,email,password_hash FROM admin_accounts WHERE id='primary'").first();
  if(current)return current;
  if(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD)return null;
- const password_hash=await passwordRecord(String(env.ADMIN_PASSWORD));
- await env.DB.prepare("INSERT OR IGNORE INTO admin_accounts(id,email,password_hash) VALUES('primary',?,?)").bind(String(env.ADMIN_EMAIL).trim().toLowerCase(),password_hash).run();
+ // Bootstrap with an environment-backed credential marker. Avoid expensive PBKDF2
+ // work during the first request on the Workers Free CPU budget.
+ await env.DB.prepare("INSERT OR IGNORE INTO admin_accounts(id,email,password_hash) VALUES('primary',?,'env:bootstrap')").bind(String(env.ADMIN_EMAIL).trim().toLowerCase()).run();
  return await env.DB.prepare("SELECT id,email,password_hash FROM admin_accounts WHERE id='primary'").first();
 }
 export async function isAdminEmail(email,env){
@@ -42,6 +43,11 @@ export async function clearAdminSession(request,env){const token=adminCookie(req
 export async function checkAdminPassword(email,password,env){
  const account=await ensureAdminAccount(env);
  if(!account||String(account.email).toLowerCase()!==String(email||"").trim().toLowerCase())return false;
+ if(account.password_hash==="env:bootstrap"){
+  return !!env.ADMIN_EMAIL&&!!env.ADMIN_PASSWORD&&
+   String(email||"").trim().toLowerCase()===String(env.ADMIN_EMAIL).trim().toLowerCase()&&
+   String(password||"")===String(env.ADMIN_PASSWORD);
+ }
  return verifyPassword(String(password||""),account.password_hash);
 }
 export async function recordAdminAttempt(request,env,success=false){const ip=request.headers.get("CF-Connecting-IP")||"unknown";const ipHash=await digest(ip);const now=Date.now();if(success==="check"){const current=await env.DB.prepare("SELECT blocked_until FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).first();return {allowed:!(current?.blocked_until>now)}}if(success===true){await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).run();return {allowed:true}}const row=await env.DB.prepare("SELECT attempts,window_started_at,blocked_until FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).first();if(row?.blocked_until>now)return {allowed:false};if(!row||now-Number(row.window_started_at)>15*60*1000){await env.DB.prepare("INSERT INTO admin_login_attempts(ip_hash,attempts,window_started_at,blocked_until) VALUES(?,1,?,0) ON CONFLICT(ip_hash) DO UPDATE SET attempts=1,window_started_at=excluded.window_started_at,blocked_until=0").bind(ipHash,now).run();return {allowed:true}}const attempts=Number(row.attempts||0)+1;const blocked=attempts>=5?now+15*60*1000:0;await env.DB.prepare("UPDATE admin_login_attempts SET attempts=?,blocked_until=? WHERE ip_hash=?").bind(attempts,blocked,ipHash).run();return {allowed:!blocked}}
