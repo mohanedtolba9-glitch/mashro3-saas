@@ -1,5 +1,5 @@
 import {json,fail,body,clean,id,userFrom} from "./_lib.js";
-const PAYMENT_ORIGIN="https://da5b9e87.khofash-site.pages.dev";
+const PAYMENT_ORIGIN="https://khofash-site.pages.dev";
 export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const d=await body(request);if(!d)return fail("Invalid request");
