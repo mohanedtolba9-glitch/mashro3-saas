@@ -42,3 +42,7 @@ For local development, copy `.dev.vars.example` to `.dev.vars` and provide local
 - No per-plan usage limits or feature gating yet.
 - Store-owner recovery is manual: the platform admin generates a one-time code in `/admin` and shares it privately with the verified owner. The owner enters it on `/login` to set a new password. The code expires after 15 minutes and is single-use.
 - Add CSRF protections, audit logs, privacy/terms, backups, monitoring and an independent security review before production use.
+
+
+## Deployment previews
+Non-production branches are deployed as Cloudflare Pages preview deployments; the `main` branch remains the production deployment.
