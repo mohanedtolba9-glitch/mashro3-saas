@@ -34,7 +34,8 @@ export async function getPublicStore(env,slug){
  return store;
 }
 export async function getPlan(env,code){
- return await env.DB.prepare("SELECT code,name,monthly_price,description,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count FROM plans WHERE code=?").bind(code).first();
+ try{return await env.DB.prepare("SELECT code,name,monthly_price,description,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count FROM plans WHERE code=?").bind(code).first();}
+ catch{const p=await env.DB.prepare("SELECT code,name,monthly_price,description,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support FROM plans WHERE code=?").bind(code).first();return p?{...p,theme_count:({free:3,starter:5,pro:7,business:10}[p.code]||3)}:null;}
 }
 export function subscriptionState(store){
  const end=Number(store?.subscription_ends_at||0),now=Date.now();
