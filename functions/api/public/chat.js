@@ -1,4 +1,4 @@
-import {json,fail,body,clean,id} from "../../_lib.js";
+import {json,fail,body,clean,id} from "../_lib.js";
 const hash=async value=>{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");};
 async function assistantReply(env,message){
  const q=String(message||"").toLowerCase();
