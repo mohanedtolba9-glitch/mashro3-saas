@@ -331,7 +331,7 @@ class _AdminHomeState extends State<AdminHome>{
         'Cache-Control':'no-cache, no-store, max-age=0',
         'Pragma':'no-cache',
       }).timeout(const Duration(seconds:12));
-      if(response.statusCode!=200)throw Exception('تعذر فحص التحديثات (HTTP ${response.statusCode})');
+      if(response.statusCode!=200)throw Exception('${_ui('تعذر فحص التحديثات')} (HTTP ${response.statusCode})');
       final data=jsonDecode(response.body) as Map<String,dynamic>;
       final latest=(data['latest_version']??'1.0.0').toString();
       final current=appVersion;
@@ -345,10 +345,10 @@ class _AdminHomeState extends State<AdminHome>{
         iosUpdateUrl=(data['ios_url']??'').toString();
       });
       if(!silent){
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(available?'يتوفر تحديث جديد: $latest':'أنت تستخدم أحدث إصدار ($current)')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(available?'${_ui('يتوفر تحديث جديد:')} $latest':'${_ui('أنت تستخدم أحدث إصدار (')}$current)')));
       }
     }catch(e){
-      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر فحص التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${_ui('تعذر فحص التحديث')}: ${e.toString().replaceFirst('Exception: ','')}')));
     }finally{if(mounted)setState(()=>updateChecking=false);}
   }
   bool _isNewerVersion(String latest,String current){
@@ -364,7 +364,7 @@ class _AdminHomeState extends State<AdminHome>{
     await checkForAppUpdate(silent:true);
     if(!mounted)return;
     if(!updateAvailable){
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('أنت تستخدم أحدث إصدار من التطبيق.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('أنت تستخدم أحدث إصدار من التطبيق.'))));
       return;
     }
     if(Platform.isWindows){
@@ -374,9 +374,9 @@ class _AdminHomeState extends State<AdminHome>{
     if(Platform.isIOS){
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
-        title:const Text('تحديث التطبيق متاح'),
-        content:Text('الإصدار ${updateVersion??''} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
-        actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('حسنًا'))],
+        title:Text(_ui('تحديث التطبيق متاح')),
+        content:Text('${_ui('الإصدار ')}${updateVersion??''} ${_ui('متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.')}\\n\\n${updateNotes??''}'),
+        actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_ui('حسنًا')))],
       ));
     }
   }
@@ -385,15 +385,15 @@ class _AdminHomeState extends State<AdminHome>{
     final target=windowsUpdateUrl??'';
     final uri=Uri.tryParse(target);
     if(uri==null||uri.scheme!='https'||uri.host!='github.com'){
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('رابط تحديث Windows غير صالح أو غير آمن.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('رابط تحديث Windows غير صالح أو غير آمن.'))));
       return;
     }
     final messenger=ScaffoldMessenger.of(context);
-    messenger.showSnackBar(const SnackBar(content:Text('جاري تنزيل التحديث... لا تغلق التطبيق.')));
+    messenger.showSnackBar(SnackBar(content:Text(_ui('جاري تنزيل التحديث... لا تغلق التطبيق.'))));
     try{
       final response=await http.get(uri).timeout(const Duration(minutes:5));
       if(response.statusCode!=200||response.bodyBytes.length<1000000){
-        throw Exception('تعذر تنزيل ملف التحديث (HTTP ${response.statusCode}).');
+        throw Exception('${_ui('تعذر تنزيل ملف التحديث')} (HTTP ${response.statusCode}).');
       }
       final temp=await Directory.systemTemp.createTemp('khofash_update_');
       final archive=File('${temp.path}\\khofash-update.zip');
@@ -427,10 +427,10 @@ try {
       ],mode:ProcessStartMode.detached);
       exit(0);
     }catch(e){
-      if(mounted)messenger.showSnackBar(SnackBar(content:Text('فشل تثبيت التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(mounted)messenger.showSnackBar(SnackBar(content:Text('${_ui('فشل تثبيت التحديث')}: ${e.toString().replaceFirst('Exception: ','')}')));
     }
   }
-  Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
+  Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??_ui('إشعار جديد')} · ${item['store_name']??''}')));}}}catch(_){}}
   Future<void> load() async {
     setState(() { busy=true; error=null; });
     try {
@@ -496,8 +496,8 @@ try {
     ));
   }
 
-  String _money(dynamic value)=>'ج.م '+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
-  String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return 'لا توجد مقارنة';return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
+  String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
+  String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _ui('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('التحليل المالي','Financial analytics'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
     Text(_tx('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.','Collected revenue, recorded expenses, and net profit compared with the previous month.'),style:TextStyle(color:Colors.white60,fontSize:12)),
@@ -517,7 +517,7 @@ try {
       Text(_tx('صافي الربح: ','Net profit: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
     const SizedBox(height:12),Text(_tx('آخر الحركات','Recent transactions'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??'حركة مالية'),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
+    ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_ui('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+_ui((e['category']??e['source_type']??'').toString())),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
@@ -550,12 +550,12 @@ try {
     const SizedBox(height:18),
     Text(_tx('محادثات بدأتها الإدارة','Admin-initiated conversations'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     if(supportTickets.isEmpty)Text(_tx('لم تبدأ أي محادثات مع العملاء بعد.','No admin-initiated conversations yet.')),
-    ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??'محادثة'} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(_statusLabel(t['status'])),onTap:()=>_openSupportConversation(t)))),
+    ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??_ui('محادثة')} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(_statusLabel(t['status'])),onTap:()=>_openSupportConversation(t)))),
   ]));
   Future<void> _startCustomerConversation() async {
-    if(stores.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('لا توجد متاجر نشطة لبدء محادثة معها.')));return;}
+    if(stores.isEmpty){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('لا توجد متاجر نشطة لبدء محادثة معها.'))));return;}
     String selected=stores.first['store_id'].toString();
-    final subject=TextEditingController(text:'رسالة من إدارة المنصة');
+    final subject=TextEditingController(text:_ui('رسالة من إدارة المنصة'));
     final message=TextEditingController();
     bool sending=false;
     await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog)=>AlertDialog(
@@ -570,13 +570,13 @@ try {
       actions:[
         TextButton(onPressed:sending?null:()=>Navigator.pop(dialog),child:Text(_tx('إلغاء','Cancel'))),
         FilledButton(onPressed:sending?null:()async{
-          if(message.text.trim().length<5||subject.text.trim().length<4){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('اكتب عنوانًا ورسالة لا تقل عن 5 أحرف.')));return;}
+          if(message.text.trim().length<5||subject.text.trim().length<4){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('اكتب عنوانًا ورسالة لا تقل عن 5 أحرف.'))));return;}
           setDialog(()=>sending=true);
           try{
             await Api.request('/api/admin/support',method:'POST',body:{'store_id':selected,'subject':subject.text.trim(),'message':message.text.trim()},cookie:widget.cookie);
             if(dialog.mounted)Navigator.pop(dialog);
             await load();
-            if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إرسال أول رسالة للعميل وفتح المحادثة في حسابه.')));
+            if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم إرسال أول رسالة للعميل وفتح المحادثة في حسابه.'))));
           }catch(e){if(dialog.mounted)setDialog(()=>sending=false);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
         },child:Text(sending?_tx('جاري الإرسال...','Sending...'):_tx('إرسال وبدء المحادثة','Send and start chat'))),
       ],
@@ -595,14 +595,14 @@ try {
     if(!mounted){input.dispose();return;}
     await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog){
       timer??=Timer.periodic(const Duration(seconds:5),(_)async{try{final fresh=await Api.request(path,cookie:widget.cookie);if(dialog.mounted)setDialog(()=>messages=(fresh['messages'] as List?)??[]);}catch(_){}});
-      return AlertDialog(title:Text(ticket['subject']?.toString()??'محادثة العميل'),content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      return AlertDialog(title:Text(ticket['subject']?.toString()??_ui('محادثة العميل')),content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text('${ticket['store_name']??''} · ${ticket['owner_email']??''}',style:const TextStyle(color:Colors.white60,fontSize:12)),
-        for(final m in messages)ListTile(dense:true,title:Text(m['sender_type']=='admin'?'الإدارة':'العميل'),subtitle:Text(m['message']?.toString()??'')),
-        TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:'اكتب رد الإدارة')),
+        for(final m in messages)ListTile(dense:true,title:Text(m['sender_type']=='admin'?_ui('الإدارة'):_ui('العميل')),subtitle:Text(m['message']?.toString()??'')),
+        TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:_ui('اكتب رد الإدارة'))),
       ]))),actions:[
         TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tx('إغلاق','Close'))),
-        FilledButton(onPressed:()async{final msg=input.text.trim();if(msg.length<2)return;try{await Api.request(path,method:'PATCH',body:{'message':msg},cookie:widget.cookie);input.clear();final fresh=await Api.request(path,cookie:widget.cookie);if(dialog.mounted)setDialog(()=>messages=(fresh['messages'] as List?)??[]);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:const Text('إرسال الرد')),
-        TextButton(onPressed:()async{try{await Api.request(path,method:'PATCH',body:{'status':'resolved'},cookie:widget.cookie);if(dialog.mounted)Navigator.pop(dialog);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:const Text('إنهاء المحادثة')),
+        FilledButton(onPressed:()async{final msg=input.text.trim();if(msg.length<2)return;try{await Api.request(path,method:'PATCH',body:{'message':msg},cookie:widget.cookie);input.clear();final fresh=await Api.request(path,cookie:widget.cookie);if(dialog.mounted)setDialog(()=>messages=(fresh['messages'] as List?)??[]);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:Text(_ui('إرسال الرد'))),
+        TextButton(onPressed:()async{try{await Api.request(path,method:'PATCH',body:{'status':'resolved'},cookie:widget.cookie);if(dialog.mounted)Navigator.pop(dialog);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:Text(_ui('إنهاء المحادثة'))),
       ]);
     }));
     timer?.cancel();input.dispose();
@@ -623,7 +623,7 @@ try {
           }catch(_){}
         });
         return AlertDialog(
-        title:Text(chat['guest_name']?.toString()??'محادثة العميل'),
+        title:Text(chat['guest_name']?.toString()??_ui('محادثة العميل')),
         content:SizedBox(
           width:520,
           child:SingleChildScrollView(
@@ -633,16 +633,16 @@ try {
                 for(final m in messages)
                   ListTile(
                     dense:true,
-                    title:Text(m['sender_type']=='admin'?'الإدارة':m['sender_type']=='assistant'?'المساعد':'العميل'),
+                    title:Text(m['sender_type']=='admin'?_ui('الإدارة'):m['sender_type']=='assistant'?_ui('المساعد'):_ui('العميل')),
                     subtitle:Text(m['message']?.toString()??''),
                   ),
-                TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:'اكتب رد الإدارة')),
+                TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:_ui('اكتب رد الإدارة'))),
               ],
             ),
           ),
         ),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('إغلاق')),
+          TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_ui('إغلاق'))),
           FilledButton(
             onPressed:()async{
               final message=input.text.trim();
@@ -655,7 +655,7 @@ try {
                 if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));
               }
             },
-            child:const Text('إرسال الرد'),
+            child:Text(_ui('إرسال الرد')),
           ),
           TextButton(
             onPressed:()async{
@@ -667,7 +667,7 @@ try {
                 if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));
               }
             },
-            child:const Text('إنهاء المحادثة'),
+            child:Text(_ui('إنهاء المحادثة')),
           ),
         ],
       );
@@ -687,7 +687,7 @@ try {
     if(store['plan']==plan)return;
     try {
       await Api.request('/api/admin/${Uri.encodeComponent(store['store_id'].toString())}',method:'PATCH',body:{'plan':plan},cookie:widget.cookie);
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تغيير الباقة وتحديث السعر والثيم')));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(_ui('تم تغيير الباقة وتحديث السعر والثيم'))));
       await load();
     } catch(e) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ','')))); }
   }
@@ -695,16 +695,16 @@ try {
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Text(_tx('طلبات تغيير الباقة','Plan change requests'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tx('لا توجد طلبات تغيير باقة','No plan change requests')),
-    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_ui('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · حالة الطلب: ${r['status']??''} · الدفع: ${r['payment_status']??'غير مطلوب/غير مسجل'}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text('موافقة')),PopupMenuItem(value:'rejected',child:Text('رفض'))]):Text(_statusLabel(r['status']))))),
+    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_ui('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_ui('حالة الطلب:')} ${_statusLabel(r['status'])} · ${_ui('الدفع:')} ${_ui(r['payment_status']??'غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_ui('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_ui('رفض')))]):Text(_statusLabel(r['status']))))),
     const SizedBox(height:18),Text(_tx('طلبات التجديد','Renewal requests'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tx('لا توجد طلبات تجديد','No renewal requests')),
-    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??'متجر'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text('موافقة')),PopupMenuItem(value:'rejected',child:Text('رفض'))]):Text(_statusLabel(r['status']))))),
+    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_ui('متجر')} · ${r['amount_egp']??0} ${_ui('جنيه')}'),subtitle:Text('${r['owner_email']??''} · ${_statusLabel(r['status'])}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_ui('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_ui('رفض')))]):Text(_statusLabel(r['status']))))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(requests.isEmpty)Text(_tx('لا توجد عمليات دفع','No payment transactions')),
     ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??'طلب'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\n${r['payment_status']=='completed'?'تم التحقق من الدفع':'بانتظار التحقق من الدفع'} · حالة الطلب: ${r['request_status']??'لم يُنشأ بعد'}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(_statusLabel(r['payment_status'])))))
   ]));
-  Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
-  Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
+  Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة'))));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
+  Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد'))));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('الإشعارات والنشاط','Notifications and activity'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     if(notifications.isEmpty)Text(_tx('لا توجد أنشطة مسجلة حاليًا','No activity recorded yet.')),
@@ -749,7 +749,7 @@ try {
       Text(_ui('الأجهزة المسجل منها الدخول'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(devices.isEmpty)Text(_tx('لا توجد أجهزة مسجلة','No registered devices')),
       ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??_ui('جهاز')),subtitle:Text('${d['platform']??''} · ${_ui('آخر نشاط:')} ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
-      const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:const Text('إغلاق'))
+      const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:Text(_ui('إغلاق')))
     ])))));
   }
   Future<void> _showLoginEvents() async {
