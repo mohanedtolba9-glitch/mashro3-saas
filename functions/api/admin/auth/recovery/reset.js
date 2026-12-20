@@ -4,7 +4,7 @@ export async function onRequestPost({request,env}){
  const d=await body(request);if(!d)return fail("بيانات غير صحيحة");
  const account=await ensureAdminAccount(env);if(!account)return fail("حساب الإدارة غير مهيأ",503);
  const code=clean(d.code,6),email=clean(d.email,190).toLowerCase(),password=String(d.password||"");
- if(!/^[0-9]{6}$/.test(code)||!/^\\S+@\\S+\\.\\S+$/.test(email)||password.length<10)return fail("أدخل الكود والبريد الجديد وكلمة مرور لا تقل عن 10 أحرف");
+ if(!/^[0-9]{6}$/.test(code)||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<10)return fail("أدخل الكود والبريد الجديد وكلمة مرور لا تقل عن 10 أحرف");
  const row=await env.DB.prepare("SELECT code_hash,expires_at,attempts FROM admin_recovery_codes WHERE id='primary'").first();
  if(!row||Number(row.expires_at)<Date.now())return fail("الكود انتهت صلاحيته. اطلب كودًا جديدًا.",400);
  if(Number(row.attempts)>=5)return fail("تم تجاوز محاولات إدخال الكود. اطلب كودًا جديدًا.",429);
