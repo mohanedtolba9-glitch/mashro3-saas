@@ -1,15 +1,6 @@
 name: Build KHOFASH ADMIN IPA
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'admin-app/**'
-      - 'assets/**'
-      - 'scripts/**'
-      - 'capacitor.config.json'
-      - 'package.json'
-      - '.github/workflows/build-admin-ipa.yml'
 jobs:
   build-ios:
     runs-on: macos-15
