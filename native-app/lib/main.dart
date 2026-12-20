@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -20,7 +21,7 @@ class ThemePreset {
   const ThemePreset(this.name,this.accent,this.background,this.surface);
 }
 const themePresets=<ThemePreset>[
-  ThemePreset('الذهبي الملكي',Color(0xFFD6AE6D),Color(0xFF090711),Color(0xFF171120)),
+  ThemePreset('برق الخفاش',Color(0xFF69D8FF),Color(0xFF070914),Color(0xFF15172B)),
   ThemePreset('البنفسجي السيبراني',Color(0xFFB78CFF),Color(0xFF0B0714),Color(0xFF1C1329)),
   ThemePreset('الأحمر الدموي',Color(0xFFFF657A),Color(0xFF12070B),Color(0xFF241018)),
   ThemePreset('الأخضر',Color(0xFF62D6A4),Color(0xFF06110E),Color(0xFF11231C)),
@@ -45,7 +46,7 @@ class KhofashApp extends StatelessWidget {
           scaffoldBackgroundColor:preset.background,
           colorScheme:ColorScheme.fromSeed(seedColor:preset.accent,brightness:Brightness.dark,surface:preset.surface),
           useMaterial3:true,
-          cardTheme:CardThemeData(color:preset.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20))),
+          cardTheme:CardThemeData(color:preset.surface.withValues(alpha:.88),elevation:12,shadowColor:preset.accent.withValues(alpha:.20),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22))),
           appBarTheme:AppBarTheme(backgroundColor:preset.background,foregroundColor:Colors.white,surfaceTintColor:Colors.transparent),
           inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:preset.surface,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13))),
         ),
@@ -185,6 +186,31 @@ class _PinGateState extends State<PinGate>{
     const SizedBox(height:18),TextField(controller:ctrl,autofocus:true,obscureText:true,textAlign:TextAlign.center,keyboardType:TextInputType.number,decoration:const InputDecoration(border:OutlineInputBorder(),hintText:'PIN'),onSubmitted:(_)=>check()),
     if(error!=null)Text(error!,style:const TextStyle(color:Colors.redAccent)),const SizedBox(height:14),FilledButton(onPressed:check,child:const Text('فتح التطبيق'))
   ])))));
+}
+
+
+class _LightningBackdrop extends StatefulWidget {
+  const _LightningBackdrop();
+  @override State<_LightningBackdrop> createState()=>_LightningBackdropState();
+}
+class _LightningBackdropState extends State<_LightningBackdrop> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller=AnimationController(vsync:this,duration:const Duration(milliseconds:2600))..repeat(reverse:true);
+  @override void dispose(){_controller.dispose();super.dispose();}
+  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:_controller,builder:(context,_)=>CustomPaint(painter:_LightningPainter(_controller.value),child:const SizedBox.expand()));
+}
+class _LightningPainter extends CustomPainter {
+  final double phase;
+  _LightningPainter(this.phase);
+  @override void paint(Canvas canvas,Size size){
+    final rect=Offset.zero&size;
+    canvas.drawRect(rect,Paint()..shader=const RadialGradient(center:Alignment(-.65,-.8),radius:1.15,colors:[Color(0x443E63B8),Color(0x00202A55)]).createShader(rect));
+    final glow=Paint()..color=const Color(0xFF64D8FF).withValues(alpha:.08+.12*phase)..style=PaintingStyle.stroke..strokeWidth=5..maskFilter=const MaskFilter.blur(BlurStyle.normal,13);
+    final core=Paint()..color=const Color(0xFFB6F0FF).withValues(alpha:.10+.18*phase)..style=PaintingStyle.stroke..strokeWidth=1.5;
+    final bolt=Path()..moveTo(size.width*.83,0)..lineTo(size.width*.77,size.height*.13)..lineTo(size.width*.81,size.height*.13)..lineTo(size.width*.72,size.height*.27)..lineTo(size.width*.76,size.height*.15)..lineTo(size.width*.73,size.height*.15)..lineTo(size.width*.83,0);
+    final second=Path()..moveTo(size.width*.13,size.height*.52)..lineTo(size.width*.18,size.height*.62)..lineTo(size.width*.145,size.height*.62)..lineTo(size.width*.22,size.height*.76);
+    canvas.drawPath(bolt,glow);canvas.drawPath(bolt,core);canvas.drawPath(second,glow);canvas.drawPath(second,core);
+  }
+  @override bool shouldRepaint(covariant _LightningPainter old)=>old.phase!=phase;
 }
 
 class AdminHome extends StatefulWidget {
