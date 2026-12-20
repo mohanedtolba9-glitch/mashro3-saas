@@ -180,13 +180,29 @@ Object.assign(translations,{
 });
 
 function translateUI(){
- const lang=getLanguage(),map=translations;
- const reverse=Object.fromEntries(Object.entries(map).map(([a,b])=>[b,a]));
- const dict=lang==="ar"?map:reverse;
+ const lang=getLanguage(),entries=Object.entries(translations);
+ const hasArabic=value=>/[\\u0600-\\u06FF]/.test(value);
+ const dict={};
+ for(const [key,value] of entries){
+  if(typeof key!=="string"||typeof value!=="string")continue;
+  const keyArabic=hasArabic(key),valueArabic=hasArabic(value);
+  if(lang==="ar"){
+   if(!keyArabic&&valueArabic)dict[key]=value;
+   else if(keyArabic&&!valueArabic)dict[value]=key;
+  }else{
+   if(keyArabic&&!valueArabic)dict[key]=value;
+   else if(!keyArabic&&valueArabic)dict[value]=key;
+  }
+ }
+ const pairs=Object.entries(dict).sort((a,b)=>b[0].length-a[0].length);
+ const replace=value=>{let out=String(value??"");for(const [from,to] of pairs)if(from)out=out.split(from).join(to);return out};
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
- let node;while(node=walker.nextNode()){let value=node.nodeValue;for(const [from,to] of Object.entries(dict))value=value.split(from).join(to);node.nodeValue=value}
+ let node;while(node=walker.nextNode()){const next=replace(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next}
+ document.querySelectorAll("[placeholder],[title],[aria-label],[alt]").forEach(el=>{
+  for(const attr of ["placeholder","title","aria-label","alt"]){const value=el.getAttribute(attr);if(value){const next=replace(value);if(next!==value)el.setAttribute(attr,next)}}
+ });
  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
- document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(el=>{const d=lang==="ar"?map:reverse;for(const [from,to] of Object.entries(d))el.placeholder=el.placeholder.split(from).join(to)});
+ document.querySelectorAll("#mashro3ChatPanel").forEach(el=>el.dir=lang==="ar"?"rtl":"ltr");
 }
 let uiTranslationObserver;
 function addLanguageControl(){
