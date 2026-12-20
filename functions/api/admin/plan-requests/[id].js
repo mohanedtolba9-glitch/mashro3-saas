@@ -21,6 +21,5 @@ export async function onRequestPatch({request,env,params}){
   if(!updated.meta.changes)return fail("Store not found",404);
  }
  await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(d.decision,note,now,row.id).run();
- if(d.decision==="approved")await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(row.owner_id).run();
  return json({ok:true,status:d.decision});
 }
