@@ -5,7 +5,7 @@ Black-and-gold SaaS storefront and store-management platform built with Cloudfla
 ## Platform admin
 The platform administrator is a separate account stored in D1. On first setup, configure both `ADMIN_EMAIL` and `ADMIN_PASSWORD` as Cloudflare Pages secrets/variables; the first admin authentication or recovery request bootstraps the account into `admin_accounts`. Then sign in at `/admin`.
 
-The admin console supports store-owner creation, plan assignment, store suspension/reactivation, store removal and public plan-price editing. Plan prices are display-only; subscriptions are not charged automatically.
+The admin console supports store-owner creation, plan assignment, store suspension/reactivation, store removal and public plan-price editing. Store subscriptions run for 30 days, followed by a five-day grace period. The platform admin can renew a store for another 30 days or change its plan. Product and monthly-order quotas are enforced by the API. Payments are not charged automatically.
 
 ## Store-owner dashboard
 Each store owner signs in at `/login` and manages their own products, store details, WhatsApp number, payment instructions, delivery fee and orders at `/dashboard`. The dashboard API scopes products and orders to the authenticated owner's store.
@@ -28,7 +28,7 @@ The Telegram bot is private to the platform administrator. It is used only for t
 4. Apply the store-owner recovery migration **once**:
    `npx wrangler d1 execute mashro3-db --remote --file=./migrations/0004_owner_recovery.sql`
    If this migration was already applied, do not run it again.
-5. Configure Cloudflare Pages:
+5. Apply the subscription and plan limits migration **once**:\n   `npx wrangler d1 execute mashro3-db --remote --file=./migrations/0005_subscriptions_and_plan_limits.sql`\n   This migration is required before deploying the subscription release.\n6. Configure Cloudflare Pages:
    - Build command: `npm run build`
    - Output directory: `public`
    - D1 binding: `DB`, connected to `mashro3-db`
@@ -39,7 +39,7 @@ For local development, copy `.dev.vars.example` to `.dev.vars` and provide local
 
 ## Important limitations before commercial launch
 - No automated subscription billing or card processing.
-- No per-plan usage limits or feature gating yet.
+- No automated subscription billing or card processing.
 - Store-owner recovery is manual: the platform admin generates a one-time code in `/admin` and shares it privately with the verified owner. The owner enters it on `/login` to set a new password. The code expires after 15 minutes and is single-use.
 - Add CSRF protections, audit logs, privacy/terms, backups, monitoring and an independent security review before production use.
 
