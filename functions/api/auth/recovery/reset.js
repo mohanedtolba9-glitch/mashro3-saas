@@ -3,7 +3,7 @@ async function hash(v){const b=await crypto.subtle.digest("SHA-256",new TextEnco
 export async function onRequestPost({request,env}){
  const d=await body(request);if(!d)return fail("Invalid request");
  const email=clean(d.email,190).toLowerCase(),code=clean(d.code,8),password=String(d.password||"");
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!/^[0-9]{8}$/.test(code)||password.length<10)return fail("Enter the account email, 8-digit recovery code and a password of at least 10 characters");
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^[0-9]{8}$/.test(code)||password.length<10)return fail("Enter the account email, 8-digit recovery code and a password of at least 10 characters");
  const user=await env.DB.prepare("SELECT id FROM users WHERE email=? AND is_active=1").bind(email).first();
  if(!user)return fail("Email or recovery code is incorrect",400);
  const row=await env.DB.prepare("SELECT code_hash,expires_at,attempts FROM owner_recovery_codes WHERE user_id=?").bind(user.id).first();
