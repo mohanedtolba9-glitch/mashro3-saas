@@ -11,7 +11,7 @@ export async function onRequestPost({request,env}) {
  if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
  const d=await body(request); if(!d) return fail("Invalid request");
  const owner=clean(d.owner_name,80),email=clean(d.email,190).toLowerCase(),store=clean(d.store_name,80),password=String(d.password||""),plan=String(d.plan||"free");
- if(owner.length<2||store.length<2||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<10||!plans.includes(plan)) return fail("Check the owner name, email, store name, password (10+ characters) and plan.");
+ if(owner.length<2||store.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<10||!plans.includes(plan)) return fail("Check the owner name, email, store name, password (10+ characters) and plan.");
  if(await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first()) return fail("Email already exists",409);
  const base=slugify(d.slug||store)||"store"; let slug=base, n=2;
  while(await env.DB.prepare("SELECT id FROM stores WHERE slug=?").bind(slug).first()){slug=base+"-"+n++;}
