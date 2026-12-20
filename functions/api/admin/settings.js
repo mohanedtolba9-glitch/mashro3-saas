@@ -13,7 +13,7 @@ export async function onRequestPatch({request,env}){
  if(!/^01[0125][0-9]{8}$/.test(wallet))return fail("Enter a valid 11-digit Egyptian mobile wallet number");
  if(insta.length<5||insta.length>100||/\s/.test(insta))return fail("Enter a valid InstaPay address");
  if(telda.length<3||telda.length>100||/\s/.test(telda))return fail("Enter a valid Telda username");
- if(whatsapp&&!/^20?1[0125][0-9]{8}$/.test(whatsapp))return fail("Enter a valid Egyptian WhatsApp number with or without country code");
+ if(whatsapp&&! /^(01[0125][0-9]{8}|201[0125][0-9]{8})$/.test(whatsapp))return fail("Enter a valid Egyptian WhatsApp number with or without country code");
  await env.DB.batch([
   env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('payment_wallet_number',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(wallet),
   env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('payment_instapay_username',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(insta),

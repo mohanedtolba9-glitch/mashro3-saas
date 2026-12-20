@@ -13,7 +13,7 @@ export async function onRequestGet({request,env}){
  const monthly=[...monthlyMap.values()].sort((a,b)=>a.month.localeCompare(b.month)).slice(-12).map(x=>({...x,profit:x.revenue-x.expenses}));
  const sum=month=>{const x=monthlyMap.get(month)||{revenue:0,expenses:0};return {revenue:x.revenue,expenses:x.expenses,profit:x.revenue-x.expenses};};
  const cur=sum(current),prev=sum(previous),pct=(a,b)=>b===0?(a===0?0:null):((a-b)/Math.abs(b))*100;
- return json({summary:{...cur,revenue_change_pct:pct(cur.revenue,prev.revenue),expense_change_pct:pct(cur.expenses,prev.expenses),profit_change_pct:pct(cur.profit,prev.profit),current_month:current,previous_month:previous},monthly,entries:entries.slice(0,250)});
+ const profit_margin_pct=cur.revenue>0?(cur.profit/cur.revenue)*100:null;\n return json({summary:{...cur,profit_margin_pct,revenue_change_pct:pct(cur.revenue,prev.revenue),expense_change_pct:pct(cur.expenses,prev.expenses),profit_change_pct:pct(cur.profit,prev.profit),current_month:current,previous_month:previous},monthly,entries:entries.slice(0,250)});
 }
 export async function onRequestPost({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
