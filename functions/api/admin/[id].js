@@ -14,7 +14,6 @@ export async function onRequestPatch({request,env,params}) {
    const now=Date.now();
    const changed=await env.DB.prepare("UPDATE stores SET plan=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=? AND plan=?").bind(d.plan,d.plan,now,now+30*24*60*60*1000,params.id,store.plan).run();
    if(!changed.meta.changes)return fail("Plan was not changed. Refresh the store list and try again.",409);
-   await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(store.owner_id).run();
   }
  }
  if(d.monthly_price_egp!==undefined){const price=Number(d.monthly_price_egp);if(!Number.isSafeInteger(price)||price<0||price>10000000)return fail("Monthly account price must be a whole EGP amount between 0 and 10000000");const r=await env.DB.prepare("UPDATE stores SET monthly_price_egp=? WHERE id=?").bind(price,params.id).run();if(!r.meta.changes)return fail("Store not found",404);}
