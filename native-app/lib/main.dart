@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.0.1';
+const appVersion = '1.0.2';
 const storage = FlutterSecureStorage();
 
 void main() => runApp(const KhofashApp());
@@ -273,24 +273,67 @@ class _AdminHomeState extends State<AdminHome>{
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('أنت تستخدم أحدث إصدار من التطبيق.')));
       return;
     }
-    final target=Platform.isIOS?iosUpdateUrl:windowsUpdateUrl;
-    if(target==null||target.isEmpty){
+    if(Platform.isWindows){
+      await _downloadAndInstallWindowsUpdate();
+      return;
+    }
+    if(Platform.isIOS){
+      if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
         title:const Text('تحديث التطبيق متاح'),
-        content:Text(Platform.isIOS
-          ?'الإصدار ${updateVersion??''} متاح. تحديث تطبيق iPhone يتم من خلال TestFlight أو App Store بعد نشر النسخة هناك.\n\n${updateNotes??''}'
-          :'الإصدار ${updateVersion??''} متاح، لكن رابط تنزيل Windows لم يتم نشره بعد.\n\n${updateNotes??''}'),
+        content:Text('الإصدار ${updateVersion??''} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
         actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('حسنًا'))],
       ));
-      return;
     }
+  }
+
+  Future<void> _downloadAndInstallWindowsUpdate() async {
+    final target=windowsUpdateUrl??'';
     final uri=Uri.tryParse(target);
-    if(uri==null||uri.scheme!='https'||uri.host.isEmpty){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('رابط التحديث غير صالح أو غير آمن.')));
+    if(uri==null||uri.scheme!='https'||uri.host!='github.com'){
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('رابط تحديث Windows غير صالح أو غير آمن.')));
       return;
     }
-    if(!await launchUrl(uri,mode:LaunchMode.externalApplication)){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر فتح رابط التحديث.')));
+    final messenger=ScaffoldMessenger.of(context);
+    messenger.showSnackBar(const SnackBar(content:Text('جاري تنزيل التحديث... لا تغلق التطبيق.')));
+    try{
+      final response=await http.get(uri).timeout(const Duration(minutes:5));
+      if(response.statusCode!=200||response.bodyBytes.length<1000000){
+        throw Exception('تعذر تنزيل ملف التحديث (HTTP ${response.statusCode}).');
+      }
+      final temp=await Directory.systemTemp.createTemp('khofash_update_');
+      final archive=File('${temp.path}\\khofash-update.zip');
+      await archive.writeAsBytes(response.bodyBytes,flush:true);
+      final installDir=File(Platform.resolvedExecutable).parent.path;
+      final exeName=Platform.resolvedExecutable.split(Platform.pathSeparator).last;
+      final script=File('${temp.path}\\install-update.ps1');
+      await script.writeAsString(r'''
+param([int]$ProcessId,[string]$Archive,[string]$InstallDir,[string]$ExeName,[string]$WorkDir)
+$ErrorActionPreference = 'Stop'
+try {
+  $p = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+  if ($p) { $p.WaitForExit() }
+  $extract = Join-Path $WorkDir 'expanded'
+  New-Item -ItemType Directory -Force -Path $extract | Out-Null
+  Expand-Archive -LiteralPath $Archive -DestinationPath $extract -Force
+  $files = Get-ChildItem -LiteralPath $extract -Force
+  if (-not ($files | Where-Object { $_.Name -eq $ExeName })) { throw 'Update package does not contain the application executable.' }
+  & robocopy $extract $InstallDir /E /R:2 /W:1 /NFL /NDL /NJH /NJS
+  if ($LASTEXITCODE -gt 7) { throw "File replacement failed (robocopy $LASTEXITCODE)." }
+  Start-Process -FilePath (Join-Path $InstallDir $ExeName) -WorkingDirectory $InstallDir
+  Remove-Item -LiteralPath $WorkDir -Recurse -Force -ErrorAction SilentlyContinue
+} catch {
+  $_ | Out-File -FilePath (Join-Path $WorkDir 'update-error.txt') -Encoding utf8
+}
+''',flush:true);
+      await Process.start('powershell.exe',[
+        '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',script.path,
+        '-ProcessId',pid.toString(),'-Archive',archive.path,'-InstallDir',installDir,
+        '-ExeName',exeName,'-WorkDir',temp.path
+      ],mode:ProcessStartMode.detached);
+      exit(0);
+    }catch(e){
+      if(mounted)messenger.showSnackBar(SnackBar(content:Text('فشل تثبيت التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
     }
   }
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
