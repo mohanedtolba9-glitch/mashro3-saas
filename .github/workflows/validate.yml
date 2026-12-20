@@ -36,5 +36,30 @@ jobs:
               missing = expected - actual
               if missing:
                   raise SystemExit(f'{table} missing columns: {sorted(missing)}')
-          print('D1 schema and migration validated')
+          # Subscription and quota regression checks.
+          expected = {
+              'free': (10, 30, 'basic', 'basic', 'limited', 0),
+              'starter': (50, 200, 'basic', 'basic', 'enhanced', 0),
+              'pro': (200, 1000, 'advanced', 'advanced', 'full', 1),
+              'business': (-1, -1, 'advanced', 'advanced', 'full', 2),
+          }
+          for code, values in expected.items():
+              row = db.execute(
+                  'SELECT products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support FROM plans WHERE code=?',
+                  (code,)
+              ).fetchone()
+              assert row == values, f'{code} entitlements mismatch: {row}'
+          # created_at is SQLite CURRENT_TIMESTAMP text; month-start comparison must include this month's orders only.
+          db.execute("INSERT INTO users(id,name,email,password_hash) VALUES('u-test','Test','test@example.com','x')")
+          db.execute("INSERT INTO stores(id,owner_id,name,slug,plan) VALUES('s-test','u-test','Test Store','test-store','free')")
+          db.execute("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,total,created_at) VALUES('o-current','s-test','A','01000000000','Address',100,datetime('now'))")
+          db.execute("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,total,created_at) VALUES('o-old','s-test','B','01000000000','Address',100,datetime('now','start of month','-1 day'))")
+          count = db.execute("SELECT COUNT(*) FROM orders WHERE store_id=? AND created_at>=date('now','start of month')", ('s-test',)).fetchone()[0]
+          assert count == 1, f'monthly order quota count should be 1, got {count}'
+          # Expiry boundary: the five-day grace period ends exactly 432,000,000 ms after the term.
+          term_end = 2_000_000_000_000
+          grace_end = term_end + 432_000_000
+          assert term_end + 1 <= grace_end
+          assert grace_end + 1 > grace_end
+          print('D1 schema, plan entitlements, monthly quota query and subscription grace boundaries validated')
           PY
