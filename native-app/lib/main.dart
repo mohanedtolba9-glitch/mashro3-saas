@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
+const appVersion = '1.0.0';
 const storage = FlutterSecureStorage();
 
 void main() => runApp(const KhofashApp());
@@ -192,9 +193,9 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
-  @override void initState(){super.initState();load();checkForAppUpdate(silent:true);notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
-  @override void dispose(){notificationTimer?.cancel();super.dispose();}
+  int tab=0; bool busy=true; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  @override void initState(){super.initState();load();checkForAppUpdate(silent:true);appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
+  @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();super.dispose();}
   Future<void> checkForAppUpdate({bool silent=false}) async {
     if(updateChecking)return;
     if(mounted)setState(()=>updateChecking=true);
@@ -203,7 +204,7 @@ class _AdminHomeState extends State<AdminHome>{
       if(response.statusCode!=200)throw Exception('تعذر فحص التحديثات');
       final data=jsonDecode(response.body) as Map<String,dynamic>;
       final latest=(data['latest_version']??'1.0.0').toString();
-      final current='1.0.0';
+      final current=appVersion;
       final available=_isNewerVersion(latest,current);
       if(!mounted)return;
       setState((){
@@ -485,7 +486,7 @@ class _AdminHomeState extends State<AdminHome>{
     Card(child:ListTile(
       leading:Icon(updateAvailable?Icons.system_update_alt:Icons.verified_outlined,color:updateAvailable?Colors.lightGreenAccent:Colors.white70),
       title:Text(updateAvailable?'يتوفر تحديث جديد':'فحص تحديثات التطبيق'),
-      subtitle:Text(updateChecking?'جاري فحص الإصدار...':updateAvailable?'الإصدار ${updateVersion??''} · اضغط لعرض طريقة التحديث':'الإصدار الحالي 1.0.0'),
+      subtitle:Text(updateChecking?'جاري فحص الإصدار...':updateAvailable?'الإصدار ${updateVersion??''} · اضغط لعرض طريقة التحديث':'الإصدار الحالي $appVersion'),
       trailing:FilledButton.tonal(onPressed:updateChecking?null:()=>updateAvailable?openAppUpdate():checkForAppUpdate(),child:Text(updateAvailable?'تحديث':'فحص')),
       onTap:updateAvailable?openAppUpdate:()=>checkForAppUpdate(),
     )),
