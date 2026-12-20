@@ -519,7 +519,6 @@ async function showAdminRenewals(){
  };
  await load();
 }
-async 
 async function showAdminFinance(){
  const panel=document.querySelector(".admin-console .content");if(!panel)return;
  panel.innerHTML='<div class="content-head"><div><div class="eyebrow">PLATFORM ANALYTICS</div><h2>التحليل المالي</h2><p class="muted small">الإيرادات المحصلة فعليًا والمصروفات وصافي الربح واتجاهه.</p></div><button class="btn secondary" id="financeRefresh">تحديث</button></div><div id="financeView">جاري تحميل التحليل...</div>';
@@ -542,7 +541,7 @@ async function showAdminChatInbox(){
  document.querySelector("#chatRefresh").onclick=load;await load();
 }
 
-function renderCustomerSupport(panel){
+async function renderCustomerSupport(panel){
  panel.innerHTML='<div class="content-head"><div><div class="eyebrow">CUSTOMER CARE</div><h2>خدمة العملاء</h2><p class="muted small">افتح تذكرة، تابع الردود، واحتفظ بكل محادثات الدعم في مكان واحد.</p></div></div><div class="card"><h3>فتح طلب دعم جديد</h3><form id="supportNewForm"><div class="field"><label>عنوان المشكلة</label><input name="subject" required minlength="4" maxlength="100" placeholder="اكتب عنوانًا واضحًا للمشكلة"></div><div class="field"><label>نوع الطلب</label><select name="category"><option value="general">استفسار عام</option><option value="billing">الاشتراكات والفواتير</option><option value="orders">الطلبات</option><option value="products">المنتجات</option><option value="technical">مشكلة تقنية</option><option value="account">الحساب</option></select></div><div class="field"><label>اشرح المشكلة</label><textarea name="message" required minlength="5" maxlength="3000" rows="4"></textarea></div><button class="btn">إرسال إلى خدمة العملاء</button><span id="supportNewMsg" class="muted small"></span></form></div><div class="content-head" style="margin-top:22px"><h3>تذاكر الدعم السابقة</h3><button class="btn secondary small" id="supportRefresh">تحديث</button></div><div id="supportTicketList" class="support-ticket-list"><div class="muted">جاري تحميل التذاكر...</div></div><div id="supportConversation"></div>';
  const load=async()=>{const target=document.querySelector("#supportTicketList");try{const data=await api("/api/support/tickets");target.innerHTML=(data.tickets||[]).map(t=>'<button class="card support-ticket" type="button" data-customer-ticket="'+esc(t.id)+'"><span class="pill">'+esc(({open:"مفتوحة",in_progress:"قيد العمل",waiting_customer:"بانتظارك",resolved:"تم الحل"})[t.status]||t.status)+'</span><b>'+esc(t.subject)+'</b><small>'+esc(t.category)+' · '+new Date(t.updated_at+"Z").toLocaleString("ar-EG")+'</small><p class="muted small">'+esc(t.last_message||"")+'</p></button>').join("")||'<div class="empty">لا توجد تذاكر حتى الآن.</div>';target.querySelectorAll("[data-customer-ticket]").forEach(b=>b.onclick=()=>openCustomerTicket(b.dataset.customerTicket))}catch(e){target.innerHTML='<p class="error">'+esc(e.message)+'</p>'}};
  document.querySelector("#supportNewForm").onsubmit=async e=>{e.preventDefault();const msg=document.querySelector("#supportNewMsg");msg.textContent="جاري الإرسال...";try{await api("/api/support/tickets",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});e.target.reset();msg.className="success";msg.textContent="تم إرسال التذكرة بنجاح.";await load()}catch(err){msg.className="error";msg.textContent=err.message}};
