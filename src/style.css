@@ -13,3 +13,5 @@
 
 .payment-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}.payment-choice>label{display:flex;align-items:flex-start;gap:9px;padding:12px;border:1px solid #3b3020;border-radius:10px;background:#0b0b0b;cursor:pointer}.payment-choice input{accent-color:var(--gold);margin-top:3px}.payment-choice span{display:grid;gap:5px}.payment-choice b{font-size:12px}.payment-choice small{font-size:10px;color:var(--muted)}.notice{padding:11px 13px;background:#1b170f;border:1px solid #4b3a1d;border-radius:9px;color:#d9c28f;font-size:11px;line-height:1.7;margin:12px 0}.success{color:#9be0b5;font-size:12px;margin-top:9px}
 @media(max-width:520px){.payment-choice{grid-template-columns:1fr}}
+
+.order-details select{background:#090909;color:var(--text);border:1px solid #4a3a20;padding:7px;border-radius:7px;font-size:11px;width:100%;margin-top:3px}
