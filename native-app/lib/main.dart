@@ -192,9 +192,66 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true; String? error; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
-  @override void initState(){super.initState();load();notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
+  int tab=0; bool busy=true; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  @override void initState(){super.initState();load();checkForAppUpdate(silent:true);notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();super.dispose();}
+  Future<void> checkForAppUpdate({bool silent=false}) async {
+    if(updateChecking)return;
+    if(mounted)setState(()=>updateChecking=true);
+    try{
+      final response=await http.get(Uri.parse('$apiBase/admin-app-update.json'),headers:{'Cache-Control':'no-cache'});
+      if(response.statusCode!=200)throw Exception('تعذر فحص التحديثات');
+      final data=jsonDecode(response.body) as Map<String,dynamic>;
+      final latest=(data['latest_version']??'1.0.0').toString();
+      final current='1.0.0';
+      final available=_isNewerVersion(latest,current);
+      if(!mounted)return;
+      setState((){
+        updateAvailable=available;
+        updateVersion=latest;
+        updateNotes=(data['release_notes']??'').toString();
+        windowsUpdateUrl=(data['windows_url']??'').toString();
+        iosUpdateUrl=(data['ios_url']??'').toString();
+      });
+      if(!silent){
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(available?'يتوفر تحديث جديد: $latest':'أنت تستخدم أحدث إصدار ($current)')));
+      }
+    }catch(e){
+      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر فحص التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+    }finally{if(mounted)setState(()=>updateChecking=false);}
+  }
+  bool _isNewerVersion(String latest,String current){
+    List<int> parts(String value)=>value.split(RegExp(r'[^0-9]+')).where((x)=>x.isNotEmpty).map((x)=>int.tryParse(x)??0).toList();
+    final a=parts(latest),b=parts(current);
+    for(var i=0;i<(a.length>b.length?a.length:b.length);i++){
+      final x=i<a.length?a[i]:0,y=i<b.length?b[i]:0;
+      if(x!=y)return x>y;
+    }
+    return false;
+  }
+  Future<void> openAppUpdate() async {
+    await checkForAppUpdate(silent:true);
+    if(!mounted)return;
+    if(!updateAvailable){
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('أنت تستخدم أحدث إصدار من التطبيق.')));
+      return;
+    }
+    final target=Platform.isIOS?iosUpdateUrl:windowsUpdateUrl;
+    if(target==null||target.isEmpty){
+      showDialog<void>(context:context,builder:(c)=>AlertDialog(
+        title:const Text('تحديث التطبيق متاح'),
+        content:Text(Platform.isIOS
+          ?'الإصدار ${updateVersion??''} متاح. تحديث تطبيق iPhone يتم من خلال TestFlight أو App Store بعد نشر النسخة هناك.\n\n${updateNotes??''}'
+          :'الإصدار ${updateVersion??''} متاح، لكن رابط تنزيل Windows لم يتم نشره بعد.\n\n${updateNotes??''}'),
+        actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('حسنًا'))],
+      ));
+      return;
+    }
+    final uri=Uri.tryParse(target);
+    if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication)){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر فتح رابط التحديث.')));
+    }
+  }
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
   Future<void> load() async {
     setState(() { busy=true; error=null; });
@@ -223,7 +280,7 @@ class _AdminHomeState extends State<AdminHome>{
   @override Widget build(BuildContext context){
     final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings()];
     return Scaffold(
-      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(width:38,height:38,decoration:BoxDecoration(shape:BoxShape.circle,color:themePresets[selectedThemeIndex.value].surface,border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.65))),child:Icon(emblemIcons[selectedEmblemIndex.value],color:themePresets[selectedThemeIndex.value].accent)),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:'الإعدادات',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:'تحديث البيانات',onPressed:load,icon:const Icon(Icons.refresh))]),
+      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(width:38,height:38,decoration:BoxDecoration(shape:BoxShape.circle,color:themePresets[selectedThemeIndex.value].surface,border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.65))),child:Icon(emblemIcons[selectedEmblemIndex.value],color:themePresets[selectedThemeIndex.value].accent)),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[if(updateAvailable)IconButton(tooltip:'تحديث التطبيق متاح',onPressed:openAppUpdate,icon:const Icon(Icons.system_update_alt,color:Colors.lightGreenAccent)),IconButton(tooltip:'فحص تحديث التطبيق',onPressed:()=>checkForAppUpdate(),icon:const Icon(Icons.update)),IconButton(tooltip:'الإعدادات',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:'تحديث البيانات',onPressed:load,icon:const Icon(Icons.refresh))]),
       body:SafeArea(child:LayoutBuilder(builder:(context,constraints){
         if(busy)return const Center(child:CircularProgressIndicator());
         if(error!=null)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Text(error!,textAlign:TextAlign.center)));
@@ -425,6 +482,13 @@ class _AdminHomeState extends State<AdminHome>{
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
     ]))),
+    Card(child:ListTile(
+      leading:Icon(updateAvailable?Icons.system_update_alt:Icons.verified_outlined,color:updateAvailable?Colors.lightGreenAccent:Colors.white70),
+      title:Text(updateAvailable?'يتوفر تحديث جديد':'فحص تحديثات التطبيق'),
+      subtitle:Text(updateChecking?'جاري فحص الإصدار...':updateAvailable?'الإصدار ${updateVersion??''} · اضغط لعرض طريقة التحديث':'الإصدار الحالي 1.0.0'),
+      trailing:FilledButton.tonal(onPressed:updateChecking?null:()=>updateAvailable?openAppUpdate():checkForAppUpdate(),child:Text(updateAvailable?'تحديث':'فحص')),
+      onTap:updateAvailable?openAppUpdate:()=>checkForAppUpdate(),
+    )),
     Card(child:ListTile(leading:const Icon(Icons.link),title:const Text('موقع العملاء الرئيسي'),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
     Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:const Text('قفل التطبيق برقم PIN'),subtitle:const Text('اختيار 4 أو 6 أو 8 أرقام'),onTap:_setPin)),
     Card(child:ListTile(leading:const Icon(Icons.devices),title:const Text('الأجهزة المسجل منها الدخول'),subtitle:Text('${devices.length} جهاز مسجل'),trailing:const Icon(Icons.chevron_right),onTap:_showDevices)),
