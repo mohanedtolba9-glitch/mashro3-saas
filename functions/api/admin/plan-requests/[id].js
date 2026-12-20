@@ -17,7 +17,7 @@ export async function onRequestPatch({request,env,params}){
    if(!paid)return fail("Cannot approve a paid plan without a verified matching payment",409);
   }
   const now=Date.now();
-  const updated=await env.DB.prepare("UPDATE stores SET plan=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(row.requested_plan,row.requested_plan,now,now+30*24*60*60*1000,row.store_id).run();
+  const updated=await env.DB.prepare("UPDATE stores SET plan=?,monthly_price_egp=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(row.requested_plan,Number(plan?.monthly_price||0),row.requested_plan,now,now+30*24*60*60*1000,row.store_id).run();
   if(!updated.meta.changes)return fail("Store not found",404);
  }
  await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(d.decision,note,now,row.id).run();
