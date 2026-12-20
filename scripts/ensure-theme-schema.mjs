@@ -8,6 +8,10 @@ function run(args,allowFailure=false){
 run(["--command","CREATE TABLE IF NOT EXISTS platform_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"]);
 run(["--command","INSERT OR IGNORE INTO platform_settings(setting_key,setting_value) VALUES ('payment_wallet_number','01013424033'),('payment_instapay_username','mohanedtareq1926@intapay'),('payment_telda_username','@mohaned192619')"]);
 run(["--command","CREATE TABLE IF NOT EXISTS telegram_plan_notifications (intent_id TEXT PRIMARY KEY REFERENCES plan_payment_intents(id) ON DELETE CASCADE, telegram_chat_id TEXT NOT NULL, telegram_message_id INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"]);
+run(["--command","CREATE TABLE IF NOT EXISTS admin_devices (device_id TEXT PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,device_name TEXT NOT NULL DEFAULT 'Unknown device',platform TEXT NOT NULL DEFAULT 'unknown',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,expires_at INTEGER NOT NULL)"]);
+run(["--command","CREATE INDEX IF NOT EXISTS idx_admin_devices_created ON admin_devices(created_at DESC)"]);
+run(["--command","CREATE TABLE IF NOT EXISTS admin_login_events (id TEXT PRIMARY KEY,email TEXT NOT NULL,event_type TEXT NOT NULL,device_name TEXT NOT NULL DEFAULT 'Unknown device',platform TEXT NOT NULL DEFAULT 'unknown',user_agent TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"]);
+run(["--command","CREATE INDEX IF NOT EXISTS idx_admin_login_events_created ON admin_login_events(created_at DESC)"]);
 if(!run(["--command","SELECT theme_id FROM stores LIMIT 1"],true)){
  run(["--command","ALTER TABLE stores ADD COLUMN theme_id TEXT NOT NULL DEFAULT 'classic-white'"]);
 }
