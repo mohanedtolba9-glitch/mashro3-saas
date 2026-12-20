@@ -1,0 +1,12 @@
+{
+  "name": "KHOFASH ADMIN",
+  "short_name": "KHOFASH",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090711",
+  "theme_color": "#090711",
+  "icons": [
+    {"src": "/khofash-admin-icon.png", "sizes": "128x128", "type": "image/png", "purpose": "any"}
+  ]
+}
