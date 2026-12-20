@@ -24,10 +24,13 @@ jobs:
           db.executescript(open('schema.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0003_commerce_and_recovery.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0004_owner_recovery.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0005_subscriptions_and_plan_limits.sql', encoding='utf-8').read())
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
               'owner_recovery_codes': {'user_id', 'code_hash', 'expires_at', 'attempts', 'created_at'},
+              'stores': {'subscription_started_at', 'subscription_ends_at'},
+              'plans': {'products_limit', 'monthly_orders_limit', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support'},
           }
           for table, expected in required.items():
               actual = {row[1] for row in db.execute(f'PRAGMA table_info({table})')}
