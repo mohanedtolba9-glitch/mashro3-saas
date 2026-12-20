@@ -17,6 +17,9 @@ jobs:
         with:
           node-version: 22
       - name: Validate and build static site
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: npm run build
       - name: Apply customer support and renewal tables
         env:
