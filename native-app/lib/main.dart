@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -234,8 +235,5 @@ class _AdminHomeState extends State<AdminHome>{
     final ctrl=TextEditingController();
     final pin=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:Text('إنشاء PIN من $length أرقام'),content:TextField(controller:ctrl,keyboardType:TextInputType.number,maxLength:length,obscureText:true,decoration:const InputDecoration(hintText:'PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,ctrl.text),child:const Text('حفظ'))]));
     if(pin!=null&&RegExp(r'^[0-9]{' + length.toString() + r'}$').hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ PIN بأمان على الجهاز')));}
-  }
-}
-).hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ PIN بأمان على الجهاز')));}
   }
 }
