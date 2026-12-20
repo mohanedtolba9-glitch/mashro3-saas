@@ -6,7 +6,7 @@ on:
     branches: [main]
 jobs:
   validate:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     defaults:
       run:
         shell: bash
