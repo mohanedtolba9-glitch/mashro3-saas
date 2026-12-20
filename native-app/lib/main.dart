@@ -442,7 +442,7 @@ try {
     final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setDialog)=>AlertDialog(title:Text(_tx('تسجيل مصروف','Record expense')),content:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:_tx('القيمة بالجنيه','Amount in EGP'))),
       DropdownButtonFormField<String>(initialValue:category,items:const ['استضافة وخدمات','تسويق وإعلانات','عمولات ورسوم','تشغيل','أخرى'].map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v)=>setDialog(()=>category=v??'تشغيل')),
-      TextField(controller:description,decoration:const InputDecoration(labelText:_tx('وصف المصروف','Expense description'))),
+      TextField(controller:description,decoration:InputDecoration(labelText:_tx('وصف المصروف','Expense description'))),
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('حفظ'))])));
     if(ok!=true)return;
     try{await Api.request('/api/admin/finance',method:'POST',body:{'amount_egp':double.tryParse(amount.text),'category':category,'description':description.text},cookie:widget.cookie);await load();}
@@ -473,7 +473,7 @@ try {
     await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog)=>AlertDialog(
       title:Text(_tx('ابدأ محادثة مع عميل','Start a customer conversation')),
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        DropdownButtonFormField<String>(value:selected,decoration:InputDecoration(labelText:_tx('اختار المتجر / العميل','Select store / customer')),items:stores.map((st)=>DropdownMenuItem<String>(value:st['store_id'].toString(),child:Text('${st['store_name']??'متجر'} · ${st['owner_email']??''}',overflow:TextOverflow.ellipsis))).toList(),onChanged:(v){if(v!=null)setDialog(()=>selected=v);}),
+        DropdownButtonFormField<String>(initialValue:selected,decoration:InputDecoration(labelText:_tx('اختار المتجر / العميل','Select store / customer')),items:stores.map((st)=>DropdownMenuItem<String>(value:st['store_id'].toString(),child:Text('${st['store_name']??'متجر'} · ${st['owner_email']??''}',overflow:TextOverflow.ellipsis))).toList(),onChanged:(v){if(v!=null)setDialog(()=>selected=v);}),
         const SizedBox(height:10),
         TextField(controller:subject,decoration:InputDecoration(labelText:_tx('عنوان المحادثة','Conversation subject'))),
         const SizedBox(height:10),
@@ -500,7 +500,6 @@ try {
     final input=TextEditingController();
     Timer? timer;
     var messages=<dynamic>[];
-    var status=ticket['status']?.toString()??'open';
     try{
       final initial=await Api.request(path,cookie:widget.cookie);
       messages=(initial['messages'] as List?)??[];
