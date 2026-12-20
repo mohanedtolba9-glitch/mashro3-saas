@@ -1,9 +1,10 @@
-import {json,fail,body,clean,id} from "../../../_lib.js";
+import {json,fail,body,clean,id,getPublicStore,getPlan} from "../../../_lib.js";
 const phoneOK=v=>/^\+?[0-9\s()-]{8,20}$/.test(v);
 export async function onRequestPost({request,env,params}) {
  const d=await body(request);if(!d)return fail("بيانات الطلب غير صحيحة");
- const store=await env.DB.prepare("SELECT * FROM stores WHERE slug=? AND status='active'").bind(params.slug).first();
+ const store=await getPublicStore(env,params.slug);
  if(!store)return fail("المتجر غير متاح",404);
+ const plan=await getPlan(env,store.plan);if(plan&&Number(plan.monthly_orders_limit)>=0){const count=await env.DB.prepare("SELECT COUNT(*) total FROM orders WHERE store_id=? AND created_at>=date('now','start of month')").bind(store.id).first();if(Number(count?.total||0)>=Number(plan.monthly_orders_limit))return fail("This store has reached its monthly order limit. Please contact the store owner.",403)}
  const customer=clean(d.customer_name,100),phone=clean(d.customer_phone,24),phoneAlt=clean(d.customer_phone_alt,24),address=clean(d.customer_address,500),gov=clean(d.governorate,80),district=clean(d.district,100),note=clean(d.note,500),payment=String(d.payment_method||"cod");
  if(customer.length<2||!phoneOK(phone)||(phoneAlt&&!phoneOK(phoneAlt))||address.length<5||!gov||!district)return fail("راجع الاسم ورقم الهاتف والمحافظة والمنطقة والعنوان");
  if(!["cod","whatsapp"].includes(payment))return fail("طريقة الدفع غير متاحة");
