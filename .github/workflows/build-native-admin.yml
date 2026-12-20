@@ -1,4 +1,5 @@
 name: Build KHOFASH ADMIN Native Apps
+# Rebuild the final 1.1.0 source after the audio waveform type fix.
 permissions:
   contents: write
 on:
