@@ -73,3 +73,6 @@
 .trial-note{padding:9px 11px;border-radius:9px;background:#211a2c;border:1px solid #73508a;color:#e7ca9d;font-size:11px;line-height:1.7}
 @media(max-width:800px){.admin-console .dash{grid-template-columns:1fr}.admin-hero{padding:22px;gap:16px}.admin-hero-mark{width:78px;height:72px}.admin-hero-mark .bat-mark{width:64px}.admin-hero-status{display:none}}
 @media(max-width:520px){.admin-console .wrap{width:min(100% - 22px,1320px)}.admin-hero{align-items:flex-start}.admin-hero h1{font-size:25px}.admin-brand b{font-size:17px}.admin-brand small{letter-spacing:2px}}
+
+/* Per-account monthly price controls in platform admin. */
+.price-edit{display:grid;gap:6px;min-width:120px}.price-edit input{width:100%;min-width:90px;background:#11101b;color:#f5e8c8;border:1px solid #51436f;border-radius:8px;padding:8px}.price-edit .btn{white-space:nowrap}
