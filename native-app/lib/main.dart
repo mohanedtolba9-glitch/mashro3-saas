@@ -352,87 +352,56 @@ class _LightningBackdrop extends StatefulWidget {
   @override State<_LightningBackdrop> createState()=>_LightningBackdropState();
 }
 class _LightningBackdropState extends State<_LightningBackdrop> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller=AnimationController(vsync:this,duration:const Duration(milliseconds:4200))..repeat();
-  @override void dispose(){_controller.dispose();super.dispose();}
-  @override Widget build(BuildContext context)=>ValueListenableBuilder<int>(
-    valueListenable:selectedThemeIndex,
-    builder:(context,index,_) {
-      final preset=themePresets[index.clamp(0,themePresets.length-1).toInt()];
-      return AnimatedBuilder(
-        animation:_controller,
-        builder:(context,_)=>CustomPaint(
-          painter:_LightningPainter(_controller.value,preset.accent,preset.background),
-          child:const SizedBox.expand(),
-        ),
-      );
-    },
-  );
+  late final AnimationController _controller;
+  int _seed=math.Random().nextInt(1<<30);
+  double _lastPhase=0;
+  @override void initState(){super.initState();_controller=AnimationController(vsync:this,duration:const Duration(milliseconds:4200));_controller.addListener(_handleCycle);_controller.repeat();}
+  void _handleCycle(){final phase=_controller.value;if(phase<_lastPhase)_seed++;_lastPhase=phase;}
+  @override void dispose(){_controller.removeListener(_handleCycle);_controller.dispose();super.dispose();}
+  @override Widget build(BuildContext context)=>ValueListenableBuilder<int>(valueListenable:selectedThemeIndex,builder:(context,index,_) {
+    final preset=themePresets[index.clamp(0,themePresets.length-1).toInt()];
+    return AnimatedBuilder(animation:_controller,builder:(context,_)=>CustomPaint(painter:_LightningPainter(_controller.value,preset.accent,preset.background,_seed),child:const SizedBox.expand()));
+  });
 }
 class _LightningPainter extends CustomPainter {
-  final double phase;
-  final Color accent, background;
-  _LightningPainter(this.phase,this.accent,this.background);
-  double _pulse(double center,double width){
-    final distance=(phase-center).abs()/width;
-    return (1.0-distance).clamp(0.0,1.0).toDouble();
+  final double phase; final Color accent,background; final int seed;
+  _LightningPainter(this.phase,this.accent,this.background,this.seed);
+  double _pulse(double center,double width)=>(1-(phase-center).abs()/width).clamp(0.0,1.0).toDouble();
+  Path _randomBolt(math.Random r,Size size){
+    final edge=r.nextInt(4); late Offset point; late double dx,dy;
+    if(edge==0){point=Offset(size.width*(.06+r.nextDouble()*.88),-4);dx=0;dy=1;}
+    else if(edge==1){point=Offset(-4,size.height*(.06+r.nextDouble()*.88));dx=1;dy=0;}
+    else if(edge==2){point=Offset(size.width+4,size.height*(.06+r.nextDouble()*.88));dx=-1;dy=0;}
+    else{point=Offset(size.width*(.06+r.nextDouble()*.88),size.height+4);dx=0;dy=-1;}
+    final path=Path()..moveTo(point.dx,point.dy);
+    final step=(edge==0||edge==3?size.height:size.width)*(.075+r.nextDouble()*.025);
+    for(var i=0;i<8;i++){
+      final jitter=(r.nextDouble()-.5)*step*1.55;
+      point=dx==0?Offset((point.dx+jitter).clamp(0,size.width).toDouble(),point.dy+dy*step):Offset(point.dx+dx*step,(point.dy+jitter).clamp(0,size.height).toDouble());
+      path.lineTo(point.dx,point.dy);
+    }
+    var branchPoint=Offset((point.dx+(r.nextDouble()-.5)*size.width*.28).clamp(0,size.width).toDouble(),(point.dy+(r.nextDouble()-.5)*size.height*.22).clamp(0,size.height).toDouble());
+    final branch=Path()..moveTo(branchPoint.dx,branchPoint.dy);
+    for(var i=0;i<3;i++){branchPoint=Offset((branchPoint.dx+(r.nextDouble()-.5)*size.width*.11).clamp(0,size.width).toDouble(),(branchPoint.dy+(r.nextDouble()-.5)*size.height*.13).clamp(0,size.height).toDouble());branch.lineTo(branchPoint.dx,branchPoint.dy);}
+    path.addPath(branch,Offset.zero);return path;
   }
   @override void paint(Canvas canvas,Size size){
-    final rect=Offset.zero&size;
-    final primary=_pulse(.19,.035);
-    final afterFlash=_pulse(.235,.018)*.72;
-    final distant=_pulse(.69,.028)*.42;
-    final flash=(primary+afterFlash+distant).clamp(0.0,1.0).toDouble();
-    final tint=Color.lerp(accent,Colors.white,.18)!;
+    final rect=Offset.zero&size;final primary=_pulse(.19,.035),after=_pulse(.235,.018)*.72,far=_pulse(.69,.028)*.42;
+    final flash=(primary+after+far).clamp(0.0,1.0).toDouble();final tint=Color.lerp(accent,Colors.white,.18)!;
     canvas.drawRect(rect,Paint()..color=background);
-    canvas.drawRect(rect,Paint()..shader=RadialGradient(
-      center:Alignment(-.55,-.75),radius:1.25,
-      colors:[accent.withValues(alpha:.10),background.withValues(alpha:0)],
-    ).createShader(rect));
-    final cloud=Paint()..shader=RadialGradient(
-      center:const Alignment(.72,-.9),radius:1.0,
-      colors:[accent.withValues(alpha:.025+.16*flash),background.withValues(alpha:0)],
-    ).createShader(rect);
-    canvas.drawRect(rect,cloud);
-    final bolt=Path()
-      ..moveTo(size.width*.78,-8)
-      ..lineTo(size.width*.755,size.height*.075)
-      ..lineTo(size.width*.785,size.height*.105)
-      ..lineTo(size.width*.735,size.height*.19)
-      ..lineTo(size.width*.755,size.height*.205)
-      ..lineTo(size.width*.685,size.height*.34)
-      ..lineTo(size.width*.705,size.height*.355)
-      ..lineTo(size.width*.625,size.height*.49);
-    final branchA=Path()
-      ..moveTo(size.width*.735,size.height*.19)
-      ..lineTo(size.width*.665,size.height*.235)
-      ..lineTo(size.width*.635,size.height*.31);
-    final branchB=Path()
-      ..moveTo(size.width*.685,size.height*.34)
-      ..lineTo(size.width*.755,size.height*.39)
-      ..lineTo(size.width*.785,size.height*.47);
-    final branchC=Path()
-      ..moveTo(size.width*.625,size.height*.49)
-      ..lineTo(size.width*.565,size.height*.54)
-      ..lineTo(size.width*.545,size.height*.62);
-    final paths=[bolt,branchA,branchB,branchC];
+    canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.10),background.withValues(alpha:0)]).createShader(rect));
+    canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.9+(seed%17)/17*1.8,-.95+(seed%11)/11*.45),radius:1,colors:[accent.withValues(alpha:.025+.16*flash),background.withValues(alpha:0)]).createShader(rect));
+    final random=math.Random(seed),bolt=_randomBolt(random,size),secondary=_randomBolt(random,size);
     final glow=Paint()..color=accent.withValues(alpha:.02+.52*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=10..maskFilter=const MaskFilter.blur(BlurStyle.normal,18);
     final middle=Paint()..color=tint.withValues(alpha:.015+.72*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=3.2..maskFilter=const MaskFilter.blur(BlurStyle.normal,3.5);
     final core=Paint()..color=Colors.white.withValues(alpha:.01+.94*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=1.15;
-    for(final path in paths){canvas.drawPath(path,glow);canvas.drawPath(path,middle);canvas.drawPath(path,core);}
-    final distantBolt=Path()
-      ..moveTo(size.width*.18,size.height*.48)
-      ..lineTo(size.width*.205,size.height*.56)
-      ..lineTo(size.width*.185,size.height*.575)
-      ..lineTo(size.width*.245,size.height*.69)
-      ..lineTo(size.width*.225,size.height*.705)
-      ..lineTo(size.width*.275,size.height*.78);
-    final farGlow=Paint()..color=accent.withValues(alpha:.01+.24*distant)..style=PaintingStyle.stroke..strokeWidth=5..maskFilter=const MaskFilter.blur(BlurStyle.normal,12);
-    final farCore=Paint()..color=tint.withValues(alpha:.01+.38*distant)..style=PaintingStyle.stroke..strokeWidth=1;
-    canvas.drawPath(distantBolt,farGlow);canvas.drawPath(distantBolt,farCore);
+    canvas.drawPath(bolt,glow);canvas.drawPath(bolt,middle);canvas.drawPath(bolt,core);
+    final farGlow=Paint()..color=accent.withValues(alpha:.01+.24*far)..style=PaintingStyle.stroke..strokeWidth=5..maskFilter=const MaskFilter.blur(BlurStyle.normal,12);
+    final farCore=Paint()..color=tint.withValues(alpha:.01+.38*far)..style=PaintingStyle.stroke..strokeWidth=1;
+    canvas.drawPath(secondary,farGlow);canvas.drawPath(secondary,farCore);
   }
-  @override bool shouldRepaint(covariant _LightningPainter old)=>old.phase!=phase||old.accent!=accent||old.background!=background;
+  @override bool shouldRepaint(covariant _LightningPainter old)=>old.phase!=phase||old.accent!=accent||old.background!=background||old.seed!=seed;
 }
-
 class _UpdateResultDialog extends StatefulWidget {
   final bool success; final String version; final List<String> features; final String errorCode; final String errorMessage; final bool english; final VoidCallback onRetry;
   const _UpdateResultDialog({required this.success,required this.version,required this.features,required this.errorCode,required this.errorMessage,required this.english,required this.onRetry});
@@ -482,15 +451,36 @@ class _UpdateResultDialogState extends State<_UpdateResultDialog> with SingleTic
   }
 }
 
+class _DynamicIslandToast extends StatefulWidget {
+  final String title,detail;final IconData icon;final Color accent;final VoidCallback onDismiss;
+  const _DynamicIslandToast({required this.title,required this.detail,required this.icon,required this.accent,required this.onDismiss});
+  @override State<_DynamicIslandToast> createState()=>_DynamicIslandToastState();
+}
+class _DynamicIslandToastState extends State<_DynamicIslandToast> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;Timer? _timer;bool _closing=false;
+  @override void initState(){super.initState();_controller=AnimationController(vsync:this,duration:const Duration(milliseconds:420),reverseDuration:const Duration(milliseconds:260));_controller.forward();_timer=Timer(const Duration(milliseconds:3100),_dismiss);}
+  Future<void> _dismiss()async{if(_closing)return;_closing=true;await _controller.reverse();if(mounted)widget.onDismiss();}
+  @override void dispose(){_timer?.cancel();_controller.dispose();super.dispose();}
+  @override Widget build(BuildContext context){
+    final maxWidth=math.min(390.0,MediaQuery.sizeOf(context).width-24).toDouble();
+    final curve=CurvedAnimation(parent:_controller,curve:Curves.easeOutBack,reverseCurve:Curves.easeInCubic);
+    return AnimatedBuilder(animation:curve,builder:(context,child){final t=curve.value.clamp(0.0,1.0).toDouble();return Opacity(opacity:t,child:Transform.scale(scale:.82+.18*t,child:Container(
+      width:56+(maxWidth-56)*t,height:56+24*t,padding:EdgeInsets.symmetric(horizontal:12+7*t,vertical:8),
+      decoration:BoxDecoration(color:const Color(0xFF050607),borderRadius:BorderRadius.circular(32),border:Border.all(color:widget.accent.withValues(alpha:.72),width:1.15),boxShadow:[BoxShadow(color:widget.accent.withValues(alpha:.22*t),blurRadius:24,spreadRadius:1)]),
+      child:Row(children:[Container(width:38,height:38,decoration:BoxDecoration(color:widget.accent.withValues(alpha:.16),shape:BoxShape.circle),child:Icon(widget.icon,color:widget.accent,size:20)),if(t>.28)...[const SizedBox(width:11),Expanded(child:Opacity(opacity:((t-.28)/.72).clamp(0.0,1.0),child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(widget.title,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:12.5,fontWeight:FontWeight.w800)),const SizedBox(height:3),Text(widget.detail,maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:Colors.white.withValues(alpha:.66),fontSize:10.5))]))),const SizedBox(width:8),Container(width:6,height:6,decoration:BoxDecoration(color:widget.accent,shape:BoxShape.circle,boxShadow:[BoxShadow(color:widget.accent.withValues(alpha:.7),blurRadius:7)]))]]),
+    )));});
+  }
+}
+
 class AdminHome extends StatefulWidget {
   final String cookie; final VoidCallback onLogout;
   const AdminHome({super.key,required this.cookie,required this.onLogout});
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true, english=false; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  int tab=0; bool busy=true, english=false; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();_restoreLanguage();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
-  @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();super.dispose();}
+  @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
   String get _updateStatusPath {
     final base=Platform.environment['LOCALAPPDATA']??Platform.environment['APPDATA']??Directory.systemTemp.path;
@@ -769,7 +759,23 @@ try {
       await _showUpdateFailure(code,message);
     }
   }
-  Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??_ui('إشعار جديد')} · ${item['store_name']??''}')));}}}catch(_){}}
+  void _showDynamicIslandNotification(Map<String,dynamic> item){
+    if(!mounted)return;_notificationOverlay?.remove();
+    final accent=themePresets[selectedThemeIndex.value].accent,title=item['title']?.toString()??_tx('إشعار جديد','New notification');
+    final subtitle=[item['store_name']?.toString()??'',item['detail']?.toString()??''].where((x)=>x.trim().isNotEmpty).join(' · ');
+    late OverlayEntry entry;
+    entry=OverlayEntry(builder:(overlayContext)=>Positioned(top:MediaQuery.paddingOf(overlayContext).top+8,left:0,right:0,child:Material(color:Colors.transparent,child:Center(child:_DynamicIslandToast(title:title,detail:subtitle.isEmpty?_tx('لديك نشاط جديد','You have a new update'):subtitle,icon:_notificationIcon(item['type']?.toString()??''),accent:accent,onDismiss:(){if(identical(_notificationOverlay,entry)){entry.remove();_notificationOverlay=null;}})))));
+    _notificationOverlay=entry;Overlay.of(context,rootOverlay:true).insert(entry);
+  }
+  Future<void> _pollNotifications() async {
+    try{
+      final n=await Api.request('/api/admin/notifications',cookie:widget.cookie),chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);
+      if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);
+      final fresh=(n['notifications'] as List?)??[];
+      if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}
+      else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);_showDynamicIslandNotification(Map<String,dynamic>.from(unseen.first as Map));}}
+    }catch(_){}
+  }
   Future<void> load() async {
     setState(() { busy=true; error=null; });
     try {
