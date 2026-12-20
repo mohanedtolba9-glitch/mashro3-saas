@@ -19,6 +19,9 @@ export async function onRequestPost({request,env}) {
  if(await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first()) return fail("Email already exists",409);
  const base=slugify(d.slug||store)||"store"; let slug=base, n=2;
  while(await env.DB.prepare("SELECT id FROM stores WHERE slug=?").bind(slug).first()){slug=base+"-"+n++;}
+ const selectedPlan=await env.DB.prepare("SELECT monthly_price FROM plans WHERE code=? AND is_active=1").bind(plan).first();
+ if(!selectedPlan&&plan!=="free")return fail("This plan is not currently available",400);
+ const accountPrice=plan==="free"?99:Number(selectedPlan?.monthly_price??99);
  const uid=id(),sid=id(),record=await passwordRecord(password),now=Date.now();
  await env.DB.batch([
   env.DB.prepare("INSERT INTO users(id,name,email,password_hash) VALUES(?,?,?,?)").bind(uid,owner,email,record),
