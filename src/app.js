@@ -520,15 +520,33 @@ async function showAdminRenewals(){
  await load();
 }
 async function showAdminFinance(){
- const panel=document.querySelector(".admin-console .content");if(!panel)return;
+ const panel=document.querySelector(".admin-console .content");
+ if(!panel)return;
  panel.innerHTML='<div class="content-head"><div><div class="eyebrow">PLATFORM ANALYTICS</div><h2>التحليل المالي</h2><p class="muted small">الإيرادات المحصلة فعليًا والمصروفات وصافي الربح واتجاهه.</p></div><button class="btn secondary" id="financeRefresh">تحديث</button></div><div id="financeView">جاري تحميل التحليل...</div>';
- const load=async()=>{try{const d=await api("/api/admin/finance"),s=d.summary||{},money=n=>new Intl.NumberFormat("ar-EG",{style:"currency",currency:"EGP",maximumFractionDigits:0}).format(Number(n||0)),trend=n=>n===null||n===undefined?"لا توجد مقارنة":(Number(n)>=0?"↑ ":"↓ ")+Math.abs(Number(n)).toFixed(1)+"%";
- const cards=[["الإيرادات",s.revenue,s.revenue_change_pct],["المصروفات",s.expenses,s.expense_change_pct],["صافي الربح",s.profit,s.profit_change_pct]];
- const entries=(d.entries||[]).map(x=>'<tr><td>'+esc(x.description||"")+'</td><td>'+esc(x.category||x.source_type||"")+'</td><td>'+esc(x.created_at||"")+'</td><td class="'+(x.source_type==="expense"?"negative":"positive")+'">'+(x.source_type==="expense"?"−":"+")+money(x.amount_egp)+'</td></tr>').join("");
- document.querySelector("#financeView").innerHTML='<div class="grid2">'+cards.map(x=>'<div class="stat"><small>'+x[0]+'</small><b>'+money(x[1])+'</b><span class="muted small">'+trend(x[2])+' مقارنة بالشهر السابق</span></div>').join("")+'</div><section class="card" style="margin-top:18px"><div class="content-head"><h3>الأداء الشهري</h3><button class="btn secondary small" id="addExpense">+ تسجيل مصروف</button></div><div class="finance-bars">'+(d.monthly||[]).map(x=>{const max=Math.max(Number(x.revenue||0),Number(x.expenses||0),1),rv=Number(x.revenue||0),ex=Number(x.expenses||0);return '<div class="finance-month"><b>'+esc(x.month)+'</b><div><small>إيرادات '+money(rv)+'</small><i style="width:'+Math.round(rv/max*100)+'%"></i></div><div><small>مصروفات '+money(ex)+'</small><i class="expense-bar" style="width:'+Math.round(ex/max*100)+'%"></i></div><strong class="'+(Number(x.profit)>=0?"positive":"negative")+'">صافي '+money(x.profit)+'</strong></div>'}).join("")||'<p class="muted">لا توجد بيانات مالية بعد.</p>'}</div></section><section class="card" style="margin-top:18px"><h3>سجل الحركات المالية</h3><div class="table-wrap"><table class="table"><thead><tr><th>البيان</th><th>التصنيف</th><th>التاريخ</th><th>القيمة</th></tr></thead><tbody>'+entries+'</tbody></table></div></section>';
- document.querySelector("#addExpense").onclick=async()=>{const amount=prompt("قيمة المصروف بالجنيه");if(amount===null)return;const description=prompt("وصف المصروف");if(!description)return;const category=prompt("التصنيف: تشغيل / استضافة وخدمات / تسويق وإعلانات / عمولات ورسوم / أخرى","تشغيل")||"تشغيل";try{await api("/api/admin/finance",{method:"POST",body:JSON.stringify({amount_egp:Number(amount),description,category})});await load()}catch(e){alert(e.message)}};
- }catch(e){document.querySelector("#financeView").innerHTML='<p class="error">'+esc(e.message)+'</p>'}};
- document.querySelector("#financeRefresh").onclick=load;await load();
+ const load=async()=>{
+  let d;
+  try{d=await api("/api/admin/finance")}catch(error){const view=document.querySelector("#financeView");if(view)view.innerHTML='<p class="error">'+esc(error.message)+'</p>';return}
+  const summary=d.summary||{};
+  const money=value=>new Intl.NumberFormat("ar-EG",{style:"currency",currency:"EGP",maximumFractionDigits:0}).format(Number(value||0));
+  const trend=value=>value===null||value===undefined?"لا توجد مقارنة":(Number(value)>=0?"↑ ":"↓ ")+Math.abs(Number(value)).toFixed(1)+"%";
+  const cards=[["الإيرادات",summary.revenue,summary.revenue_change_pct],["المصروفات",summary.expenses,summary.expense_change_pct],["صافي الربح",summary.profit,summary.profit_change_pct]];
+  const cardHtml=cards.map(item=>'<div class="stat"><small>'+item[0]+'</small><b>'+money(item[1])+'</b><span class="muted small">'+trend(item[2])+' مقارنة بالشهر السابق</span></div>').join("");
+  const monthHtml=(d.monthly||[]).map(item=>{
+   const revenue=Number(item.revenue||0),expenses=Number(item.expenses||0),maximum=Math.max(revenue,expenses,1);
+   return '<div class="finance-month"><b>'+esc(item.month)+'</b><div><small>إيرادات '+money(revenue)+'</small><i style="width:'+Math.round(revenue/maximum*100)+'%"></i></div><div><small>مصروفات '+money(expenses)+'</small><i class="expense-bar" style="width:'+Math.round(expenses/maximum*100)+'%"></i></div><strong class="'+(Number(item.profit)>=0?"positive":"negative")+'">صافي '+money(item.profit)+'</strong></div>';
+  }).join("");
+  const rows=(d.entries||[]).map(item=>'<tr><td>'+esc(item.description||"")+'</td><td>'+esc(item.category||item.source_type||"")+'</td><td>'+esc(item.created_at||"")+'</td><td class="'+(item.source_type==="expense"?"negative":"positive")+'">'+(item.source_type==="expense"?"−":"+")+money(item.amount_egp)+'</td></tr>').join("");
+  const view=document.querySelector("#financeView");
+  view.innerHTML='<div class="grid2">'+cardHtml+'</div><section class="card" style="margin-top:18px"><div class="content-head"><h3>الأداء الشهري</h3><button class="btn secondary small" id="addExpense">+ تسجيل مصروف</button></div><div class="finance-bars">'+(monthHtml||'<p class="muted">لا توجد بيانات مالية بعد.</p>')+'</div></section><section class="card" style="margin-top:18px"><h3>سجل الحركات المالية</h3><div class="table-wrap"><table class="table"><thead><tr><th>البيان</th><th>التصنيف</th><th>التاريخ</th><th>القيمة</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';
+  document.querySelector("#addExpense").onclick=async()=>{
+   const amount=prompt("قيمة المصروف بالجنيه");if(amount===null)return;
+   const description=prompt("وصف المصروف");if(!description)return;
+   const category=prompt("التصنيف: تشغيل / استضافة وخدمات / تسويق وإعلانات / عمولات ورسوم / أخرى","تشغيل")||"تشغيل";
+   try{await api("/api/admin/finance",{method:"POST",body:JSON.stringify({amount_egp:Number(amount),description,category})});await load()}catch(error){alert(error.message)}
+  };
+ };
+ document.querySelector("#financeRefresh").onclick=load;
+ await load();
 }
 async function showAdminChatInbox(){
  const panel=document.querySelector(".admin-console .content");if(!panel)return;
