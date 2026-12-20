@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
@@ -235,7 +236,7 @@ class _PinGateState extends State<PinGate>{
         if(error!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(error!,style:const TextStyle(color:Colors.redAccent,fontWeight:FontWeight.w600))),
         const SizedBox(height:20),
         Row(mainAxisAlignment:MainAxisAlignment.center,children:[for(var i=0;i<3;i++)Container(margin:const EdgeInsets.symmetric(horizontal:4),width:5,height:5,decoration:BoxDecoration(color:const Color(0xFF69D8FF).withValues(alpha:.35+.2*i),shape:BoxShape.circle,boxShadow:[BoxShadow(color:const Color(0xFF69D8FF).withValues(alpha:.3),blurRadius:8)]))]),
-      ])))),
+      ]))))),
     ])
   );
 }
