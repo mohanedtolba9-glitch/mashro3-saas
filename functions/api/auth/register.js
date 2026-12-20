@@ -3,6 +3,7 @@ export async function onRequestPost({request,env}) {
   const data=await body(request);if(!data)return fail("Invalid data");
   const name=clean(data.name,80),email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
   if(name.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8)return fail("Enter a valid name, email address and password of at least 8 characters");
+  if(env.ADMIN_EMAIL&&email===String(env.ADMIN_EMAIL).trim().toLowerCase())return fail("This email is reserved for platform administration",403);
   const userId=id(),storeId=id();let base=slugify(name)||"my-store";let slug=base;
   try{
     const exists=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();if(exists)return fail("This email is already registered",409);

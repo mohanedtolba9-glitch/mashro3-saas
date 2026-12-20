@@ -52,3 +52,17 @@ INSERT OR IGNORE INTO plans(code,name,monthly_price,description,is_active,sort_o
  ('starter','Starter',0,'For small stores getting their first orders.',1,2),
  ('pro','Pro',0,'For growing stores that need more control.',1,3),
  ('business','Business',0,'For established stores with larger operations.',1,4);
+
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  token_hash TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_admin_sessions_expiry ON admin_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS admin_login_attempts (
+  ip_hash TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  window_started_at INTEGER NOT NULL,
+  blocked_until INTEGER NOT NULL DEFAULT 0
+);

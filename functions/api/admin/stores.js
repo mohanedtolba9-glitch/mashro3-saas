@@ -1,17 +1,17 @@
-import {json,fail,body,clean,id,slugify,passwordRecord,userFrom,isAdmin} from "../_lib.js";
+import {json,fail,body,clean,id,slugify,passwordRecord,requireAdmin} from "../_lib.js";
 const plans=["free","starter","pro","business"];
 export async function onRequestGet({request,env}) {
- const u=await userFrom(request,env); if(!isAdmin(u,env)) return fail("Administrator access required",403);
+ if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
  const r=await env.DB.prepare("SELECT s.id store_id,s.name store_name,s.slug,s.plan,s.status,s.created_at,u.name owner_name,u.email owner_email,(SELECT COUNT(*) FROM products p WHERE p.store_id=s.id) products_count,(SELECT COUNT(*) FROM orders o WHERE o.store_id=s.id) orders_count FROM stores s JOIN users u ON u.id=s.owner_id ORDER BY s.created_at DESC").all();
  const stats=await env.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,SUM(CASE WHEN status='suspended' THEN 1 ELSE 0 END) suspended FROM stores").first();
- const plans=await env.DB.prepare("SELECT code,name,monthly_price,description,is_active,sort_order FROM plans ORDER BY sort_order ASC").all();
- return json({stores:r.results||[],stats:stats||{},plans:plans.results||[]});
+ const planRows=await env.DB.prepare("SELECT code,name,monthly_price,description,is_active,sort_order FROM plans ORDER BY sort_order ASC").all();
+ return json({stores:r.results||[],stats:stats||{},plans:planRows.results||[]});
 }
 export async function onRequestPost({request,env}) {
- const u=await userFrom(request,env); if(!isAdmin(u,env)) return fail("Administrator access required",403);
+ if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
  const d=await body(request); if(!d) return fail("Invalid request");
  const owner=clean(d.owner_name,80),email=clean(d.email,190).toLowerCase(),store=clean(d.store_name,80),password=String(d.password||""),plan=String(d.plan||"free");
- if(owner.length<2||store.length<2||! /[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<10||!plans.includes(plan)) return fail("Check the owner name, email, store name, password (10+ characters) and plan.");
+ if(owner.length<2||store.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<10||!plans.includes(plan)) return fail("Check the owner name, email, store name, password (10+ characters) and plan.");
  if(await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first()) return fail("Email already exists",409);
  const base=slugify(d.slug||store)||"store"; let slug=base, n=2;
  while(await env.DB.prepare("SELECT id FROM stores WHERE slug=?").bind(slug).first()){slug=base+"-"+n++;}
