@@ -665,7 +665,7 @@ try {
                     title:Text(m['sender_type']=='admin'?_ui('الإدارة'):m['sender_type']=='assistant'?_ui('المساعد'):_ui('العميل')),
                     subtitle:Text(m['message']?.toString()??''),
                   ),
-                TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:_ui('اكتب رد الإدارة'))),
+                TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_ui('اكتب رد الإدارة'))),
               ],
             ),
           ),
