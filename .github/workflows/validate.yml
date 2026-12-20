@@ -25,8 +25,9 @@ jobs:
           db.executescript(open('migrations/0003_commerce_and_recovery.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0004_owner_recovery.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0005_subscriptions_and_plan_limits.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0006_account_monthly_pricing.sql', encoding='utf-8').read())
           required = {
-              'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at'},
+              'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
               'owner_recovery_codes': {'user_id', 'code_hash', 'expires_at', 'attempts', 'created_at'},
               'plans': {'products_limit', 'monthly_orders_limit', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support'},
@@ -61,5 +62,6 @@ jobs:
           grace_end = term_end + 432_000_000
           assert term_end + 1 <= grace_end
           assert grace_end + 1 > grace_end
-          print('D1 schema, plan entitlements, monthly quota query and subscription grace boundaries validated')
+          assert db.execute("SELECT monthly_price_egp FROM stores WHERE id='s-test'").fetchone()[0] == 99
+          print('D1 schema, plan entitlements, per-account monthly price, monthly quota query and subscription grace boundaries validated')
           PY
