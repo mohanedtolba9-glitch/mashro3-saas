@@ -5,7 +5,7 @@ async function telegram(env,method,payload){
  return result.result;
 }
 function requestIdFrom(text){
- const match=/(?:Request ID|Payment reference):\\s*([0-9a-f-]{36})/i.exec(String(text||""));
+ const match=/(?:Request ID|Payment reference):\s*([0-9a-f-]{36})/i.exec(String(text||""));
  return match?.[1]||"";
 }
 async function decidePlan(env,id,decision){
