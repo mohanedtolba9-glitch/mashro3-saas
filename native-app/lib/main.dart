@@ -268,7 +268,7 @@ class _AdminHomeState extends State<AdminHome>{
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(available?'يتوفر تحديث جديد: $latest':'أنت تستخدم أحدث إصدار ($current)')));
       }
     }catch(e){
-      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر فحص التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr('تعذر فحص التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }finally{if(mounted)setState(()=>updateChecking=false);}
   }
   bool _isNewerVersion(String latest,String current){
@@ -295,7 +295,7 @@ class _AdminHomeState extends State<AdminHome>{
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
         title:Text(_tr('تحديث التطبيق متاح')),
-        content:Text('الإصدار ${updateVersion??''} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
+        content:Text(_tr('الإصدار ${updateVersion??')'} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
         actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_tr('حسنًا')))],
       ));
     }
@@ -347,7 +347,7 @@ try {
       ],mode:ProcessStartMode.detached);
       exit(0);
     }catch(e){
-      if(mounted)messenger.showSnackBar(SnackBar(content:Text('فشل تثبيت التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(mounted)messenger.showSnackBar(SnackBar(content:Text(_tr('فشل تثبيت التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }
   }
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
@@ -419,8 +419,8 @@ try {
   String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
   String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _tr('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('التحليل المالي'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+    Text(_tr('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:14),
     Wrap(spacing:10,runSpacing:10,children:[
       _financeStat('الإيرادات',financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
@@ -429,21 +429,21 @@ try {
       _marginStat(),
     ]),
     const SizedBox(height:18),
-    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(_tr('السجل الشهري'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
       Text(_tr('إيرادات: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
       Text(_tr('مصروفات: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
       Text(_tr('صافي الربح: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
-    const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:12),Text(_tr('آخر الحركات'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_tr('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
     final value=double.tryParse(financeSummary['profit_margin_pct']?.toString()??'');
     final shown=value==null?'—':value.toStringAsFixed(1)+'%';
-    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),const Text('هامش الربح',style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),const Text('من إجمالي الإيرادات',style:TextStyle(fontSize:11,color:Colors.white60))]))));
+    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),Text(_tr('هامش الربح'),style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(_tr('من إجمالي الإيرادات'),style:TextStyle(fontSize:11,color:Colors.white60))]))));
   }
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
@@ -601,7 +601,7 @@ try {
   Widget _overview()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
-    const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('حسابات المتاجر'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_tr('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
@@ -614,10 +614,10 @@ try {
   }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
-    const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    Text(_tr('طلبات تغيير الباقة'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
     ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_tr('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_tr('حالة الطلب: ')}${r['status']??''} · ${_tr('الدفع: ')}${r['payment_status']??_tr('غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
-    const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('طلبات التجديد'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
     ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_tr('متجر')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
@@ -627,24 +627,24 @@ try {
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    Text(_tr('الإشعارات والنشاط'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     if(notifications.isEmpty)Text(_tr('لا توجد أنشطة مسجلة حاليًا')),
     ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??'نشاط جديد'),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
-    const Text('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text('اختيار الثيم',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('6 ثيمات مختلفة مع معاينة مباشرة.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tr('اختيار الثيم'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('6 ثيمات مختلفة مع معاينة مباشرة.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text('اختيار أيقونة الواجهة',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tr('اختيار أيقونة الواجهة'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
     ]))),
@@ -667,7 +667,7 @@ try {
   Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      Text(_tr('الأجهزة المسجل منها الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(devices.isEmpty)Text(_tr('لا توجد أجهزة مسجلة')),
       ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??'جهاز'),subtitle:Text('${d['platform']??''} · آخر نشاط: ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
       const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:Text(_tr('إغلاق')))
@@ -679,7 +679,7 @@ try {
       final events=(result['events'] as List?)??[];
       if(!mounted)return;
       await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
-        const Text('سجل تسجيلات الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        Text(_tr('سجل تسجيلات الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
         if(events.isEmpty)Text(_tr('لا توجد تسجيلات دخول مسجلة')),
         ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
       ])));
@@ -729,7 +729,7 @@ try {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(available?'يتوفر تحديث جديد: $latest':'أنت تستخدم أحدث إصدار ($current)')));
       }
     }catch(e){
-      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر فحص التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr('تعذر فحص التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }finally{if(mounted)setState(()=>updateChecking=false);}
   }
   bool _isNewerVersion(String latest,String current){
@@ -756,7 +756,7 @@ try {
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
         title:Text(_tr('تحديث التطبيق متاح')),
-        content:Text('الإصدار ${updateVersion??''} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
+        content:Text(_tr('الإصدار ${updateVersion??')'} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
         actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_tr('حسنًا')))],
       ));
     }
@@ -808,7 +808,7 @@ try {
       ],mode:ProcessStartMode.detached);
       exit(0);
     }catch(e){
-      if(mounted)messenger.showSnackBar(SnackBar(content:Text('فشل تثبيت التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(mounted)messenger.showSnackBar(SnackBar(content:Text(_tr('فشل تثبيت التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }
   }
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
@@ -880,8 +880,8 @@ try {
   String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
   String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _tr('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('التحليل المالي'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+    Text(_tr('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:14),
     Wrap(spacing:10,runSpacing:10,children:[
       _financeStat('الإيرادات',financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
@@ -890,21 +890,21 @@ try {
       _marginStat(),
     ]),
     const SizedBox(height:18),
-    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(_tr('السجل الشهري'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
       Text(_tr('إيرادات: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
       Text(_tr('مصروفات: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
       Text(_tr('صافي الربح: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
-    const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:12),Text(_tr('آخر الحركات'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_tr('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
     final value=double.tryParse(financeSummary['profit_margin_pct']?.toString()??'');
     final shown=value==null?'—':value.toStringAsFixed(1)+'%';
-    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),const Text('هامش الربح',style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),const Text('من إجمالي الإيرادات',style:TextStyle(fontSize:11,color:Colors.white60))]))));
+    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),Text(_tr('هامش الربح'),style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(_tr('من إجمالي الإيرادات'),style:TextStyle(fontSize:11,color:Colors.white60))]))));
   }
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
@@ -1062,7 +1062,7 @@ try {
   Widget _overview()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
-    const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('حسابات المتاجر'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_tr('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
@@ -1075,10 +1075,10 @@ try {
   }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
-    const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    Text(_tr('طلبات تغيير الباقة'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
     ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_tr('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_tr('حالة الطلب: ')}${r['status']??''} · ${_tr('الدفع: ')}${r['payment_status']??_tr('غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
-    const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('طلبات التجديد'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
     ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_tr('متجر')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
@@ -1088,24 +1088,24 @@ try {
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    Text(_tr('الإشعارات والنشاط'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     if(notifications.isEmpty)Text(_tr('لا توجد أنشطة مسجلة حاليًا')),
     ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??'نشاط جديد'),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
-    const Text('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text('اختيار الثيم',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('6 ثيمات مختلفة مع معاينة مباشرة.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tr('اختيار الثيم'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('6 ثيمات مختلفة مع معاينة مباشرة.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text('اختيار أيقونة الواجهة',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tr('اختيار أيقونة الواجهة'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
     ]))),
@@ -1128,7 +1128,7 @@ try {
   Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      Text(_tr('الأجهزة المسجل منها الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(devices.isEmpty)Text(_tr('لا توجد أجهزة مسجلة')),
       ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??'جهاز'),subtitle:Text('${d['platform']??''} · آخر نشاط: ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
       const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:Text(_tr('إغلاق')))
@@ -1140,7 +1140,7 @@ try {
       final events=(result['events'] as List?)??[];
       if(!mounted)return;
       await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
-        const Text('سجل تسجيلات الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        Text(_tr('سجل تسجيلات الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
         if(events.isEmpty)Text(_tr('لا توجد تسجيلات دخول مسجلة')),
         ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
       ])));
@@ -1188,7 +1188,7 @@ try {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(available?'يتوفر تحديث جديد: $latest':'أنت تستخدم أحدث إصدار ($current)')));
       }
     }catch(e){
-      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر فحص التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr('تعذر فحص التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }finally{if(mounted)setState(()=>updateChecking=false);}
   }
   bool _isNewerVersion(String latest,String current){
@@ -1215,7 +1215,7 @@ try {
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
         title:Text(_tr('تحديث التطبيق متاح')),
-        content:Text('الإصدار ${updateVersion??''} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
+        content:Text(_tr('الإصدار ${updateVersion??')'} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
         actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_tr('حسنًا')))],
       ));
     }
@@ -1267,7 +1267,7 @@ try {
       ],mode:ProcessStartMode.detached);
       exit(0);
     }catch(e){
-      if(mounted)messenger.showSnackBar(SnackBar(content:Text('فشل تثبيت التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(mounted)messenger.showSnackBar(SnackBar(content:Text(_tr('فشل تثبيت التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }
   }
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
@@ -1339,8 +1339,8 @@ try {
   String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
   String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _tr('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('التحليل المالي'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+    Text(_tr('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:14),
     Wrap(spacing:10,runSpacing:10,children:[
       _financeStat('الإيرادات',financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
@@ -1349,21 +1349,21 @@ try {
       _marginStat(),
     ]),
     const SizedBox(height:18),
-    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(_tr('السجل الشهري'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
       Text(_tr('إيرادات: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
       Text(_tr('مصروفات: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
       Text(_tr('صافي الربح: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
-    const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:12),Text(_tr('آخر الحركات'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_tr('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
     final value=double.tryParse(financeSummary['profit_margin_pct']?.toString()??'');
     final shown=value==null?'—':value.toStringAsFixed(1)+'%';
-    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),const Text('هامش الربح',style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),const Text('من إجمالي الإيرادات',style:TextStyle(fontSize:11,color:Colors.white60))]))));
+    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),Text(_tr('هامش الربح'),style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(_tr('من إجمالي الإيرادات'),style:TextStyle(fontSize:11,color:Colors.white60))]))));
   }
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
@@ -1521,7 +1521,7 @@ try {
   Widget _overview()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
-    const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('حسابات المتاجر'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_tr('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
@@ -1534,10 +1534,10 @@ try {
   }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
-    const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    Text(_tr('طلبات تغيير الباقة'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
     ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_tr('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_tr('حالة الطلب: ')}${r['status']??''} · ${_tr('الدفع: ')}${r['payment_status']??_tr('غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
-    const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('طلبات التجديد'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
     ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_tr('متجر')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
@@ -1547,24 +1547,24 @@ try {
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    Text(_tr('الإشعارات والنشاط'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     if(notifications.isEmpty)Text(_tr('لا توجد أنشطة مسجلة حاليًا')),
     ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??'نشاط جديد'),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
-    const Text('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text('اختيار الثيم',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('6 ثيمات مختلفة مع معاينة مباشرة.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tr('اختيار الثيم'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('6 ثيمات مختلفة مع معاينة مباشرة.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text('اختيار أيقونة الواجهة',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tr('اختيار أيقونة الواجهة'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
     ]))),
@@ -1587,7 +1587,7 @@ try {
   Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      Text(_tr('الأجهزة المسجل منها الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(devices.isEmpty)Text(_tr('لا توجد أجهزة مسجلة')),
       ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??'جهاز'),subtitle:Text('${d['platform']??''} · آخر نشاط: ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
       const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:Text(_tr('إغلاق')))
@@ -1599,7 +1599,7 @@ try {
       final events=(result['events'] as List?)??[];
       if(!mounted)return;
       await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
-        const Text('سجل تسجيلات الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        Text(_tr('سجل تسجيلات الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
         if(events.isEmpty)Text(_tr('لا توجد تسجيلات دخول مسجلة')),
         ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
       ])));
@@ -1647,7 +1647,7 @@ try {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(available?'يتوفر تحديث جديد: $latest':'أنت تستخدم أحدث إصدار ($current)')));
       }
     }catch(e){
-      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر فحص التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr('تعذر فحص التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }finally{if(mounted)setState(()=>updateChecking=false);}
   }
   bool _isNewerVersion(String latest,String current){
@@ -1674,7 +1674,7 @@ try {
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
         title:Text(_tr('تحديث التطبيق متاح')),
-        content:Text('الإصدار ${updateVersion??''} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
+        content:Text(_tr('الإصدار ${updateVersion??')'} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
         actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_tr('حسنًا')))],
       ));
     }
@@ -1726,7 +1726,7 @@ try {
       ],mode:ProcessStartMode.detached);
       exit(0);
     }catch(e){
-      if(mounted)messenger.showSnackBar(SnackBar(content:Text('فشل تثبيت التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(mounted)messenger.showSnackBar(SnackBar(content:Text(_tr('فشل تثبيت التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }
   }
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
@@ -1798,8 +1798,8 @@ try {
   String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
   String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _tr('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('التحليل المالي'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+    Text(_tr('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:14),
     Wrap(spacing:10,runSpacing:10,children:[
       _financeStat('الإيرادات',financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
@@ -1808,21 +1808,21 @@ try {
       _marginStat(),
     ]),
     const SizedBox(height:18),
-    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(_tr('السجل الشهري'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
       Text(_tr('إيرادات: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
       Text(_tr('مصروفات: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
       Text(_tr('صافي الربح: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
-    const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:12),Text(_tr('آخر الحركات'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_tr('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
     final value=double.tryParse(financeSummary['profit_margin_pct']?.toString()??'');
     final shown=value==null?'—':value.toStringAsFixed(1)+'%';
-    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),const Text('هامش الربح',style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),const Text('من إجمالي الإيرادات',style:TextStyle(fontSize:11,color:Colors.white60))]))));
+    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),Text(_tr('هامش الربح'),style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(_tr('من إجمالي الإيرادات'),style:TextStyle(fontSize:11,color:Colors.white60))]))));
   }
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
@@ -1980,7 +1980,7 @@ try {
   Widget _overview()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
-    const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('حسابات المتاجر'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_tr('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
@@ -1993,10 +1993,10 @@ try {
   }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
-    const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    Text(_tr('طلبات تغيير الباقة'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
     ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_tr('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_tr('حالة الطلب: ')}${r['status']??''} · ${_tr('الدفع: ')}${r['payment_status']??_tr('غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
-    const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('طلبات التجديد'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
     ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_tr('متجر')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
@@ -2006,24 +2006,24 @@ try {
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    Text(_tr('الإشعارات والنشاط'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     if(notifications.isEmpty)Text(_tr('لا توجد أنشطة مسجلة حاليًا')),
     ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??'نشاط جديد'),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
-    const Text('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text('اختيار الثيم',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('6 ثيمات مختلفة مع معاينة مباشرة.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tr('اختيار الثيم'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('6 ثيمات مختلفة مع معاينة مباشرة.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text('اختيار أيقونة الواجهة',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tr('اختيار أيقونة الواجهة'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
     ]))),
@@ -2046,7 +2046,7 @@ try {
   Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      Text(_tr('الأجهزة المسجل منها الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(devices.isEmpty)Text(_tr('لا توجد أجهزة مسجلة')),
       ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??'جهاز'),subtitle:Text('${d['platform']??''} · آخر نشاط: ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
       const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:Text(_tr('إغلاق')))
@@ -2058,7 +2058,7 @@ try {
       final events=(result['events'] as List?)??[];
       if(!mounted)return;
       await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
-        const Text('سجل تسجيلات الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        Text(_tr('سجل تسجيلات الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
         if(events.isEmpty)Text(_tr('لا توجد تسجيلات دخول مسجلة')),
         ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
       ])));
@@ -2108,7 +2108,7 @@ try {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(available?'يتوفر تحديث جديد: $latest':'أنت تستخدم أحدث إصدار ($current)')));
       }
     }catch(e){
-      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر فحص التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr('تعذر فحص التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }finally{if(mounted)setState(()=>updateChecking=false);}
   }
   bool _isNewerVersion(String latest,String current){
@@ -2135,7 +2135,7 @@ try {
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
         title:Text(_tr('تحديث التطبيق متاح')),
-        content:Text('الإصدار ${updateVersion??''} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
+        content:Text(_tr('الإصدار ${updateVersion??')'} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
         actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_tr('حسنًا')))],
       ));
     }
@@ -2187,7 +2187,7 @@ try {
       ],mode:ProcessStartMode.detached);
       exit(0);
     }catch(e){
-      if(mounted)messenger.showSnackBar(SnackBar(content:Text('فشل تثبيت التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(mounted)messenger.showSnackBar(SnackBar(content:Text(_tr('فشل تثبيت التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }
   }
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
@@ -2259,8 +2259,8 @@ try {
   String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
   String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _tr('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('التحليل المالي'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+    Text(_tr('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:14),
     Wrap(spacing:10,runSpacing:10,children:[
       _financeStat('الإيرادات',financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
@@ -2269,21 +2269,21 @@ try {
       _marginStat(),
     ]),
     const SizedBox(height:18),
-    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(_tr('السجل الشهري'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
       Text(_tr('إيرادات: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
       Text(_tr('مصروفات: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
       Text(_tr('صافي الربح: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
-    const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:12),Text(_tr('آخر الحركات'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_tr('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
     final value=double.tryParse(financeSummary['profit_margin_pct']?.toString()??'');
     final shown=value==null?'—':value.toStringAsFixed(1)+'%';
-    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),const Text('هامش الربح',style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),const Text('من إجمالي الإيرادات',style:TextStyle(fontSize:11,color:Colors.white60))]))));
+    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),Text(_tr('هامش الربح'),style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(_tr('من إجمالي الإيرادات'),style:TextStyle(fontSize:11,color:Colors.white60))]))));
   }
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
@@ -2441,7 +2441,7 @@ try {
   Widget _overview()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
-    const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('حسابات المتاجر'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_tr('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
@@ -2454,10 +2454,10 @@ try {
   }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
-    const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    Text(_tr('طلبات تغيير الباقة'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
     ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_tr('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_tr('حالة الطلب: ')}${r['status']??''} · ${_tr('الدفع: ')}${r['payment_status']??_tr('غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
-    const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('طلبات التجديد'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
     ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_tr('متجر')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
@@ -2467,24 +2467,24 @@ try {
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    Text(_tr('الإشعارات والنشاط'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     if(notifications.isEmpty)Text(_tr('لا توجد أنشطة مسجلة حاليًا')),
     ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??'نشاط جديد'),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
-    const Text('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text('اختيار الثيم',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('6 ثيمات مختلفة مع معاينة مباشرة.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tr('اختيار الثيم'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('6 ثيمات مختلفة مع معاينة مباشرة.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text('اختيار أيقونة الواجهة',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tr('اختيار أيقونة الواجهة'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
     ]))),
@@ -2507,7 +2507,7 @@ try {
   Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      Text(_tr('الأجهزة المسجل منها الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(devices.isEmpty)Text(_tr('لا توجد أجهزة مسجلة')),
       ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??'جهاز'),subtitle:Text('${d['platform']??''} · آخر نشاط: ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
       const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:Text(_tr('إغلاق')))
@@ -2519,7 +2519,7 @@ try {
       final events=(result['events'] as List?)??[];
       if(!mounted)return;
       await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
-        const Text('سجل تسجيلات الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        Text(_tr('سجل تسجيلات الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
         if(events.isEmpty)Text(_tr('لا توجد تسجيلات دخول مسجلة')),
         ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
       ])));
@@ -2569,7 +2569,7 @@ try {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(available?'يتوفر تحديث جديد: $latest':'أنت تستخدم أحدث إصدار ($current)')));
       }
     }catch(e){
-      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر فحص التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr('تعذر فحص التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }finally{if(mounted)setState(()=>updateChecking=false);}
   }
   bool _isNewerVersion(String latest,String current){
@@ -2596,7 +2596,7 @@ try {
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
         title:Text(_tr('تحديث التطبيق متاح')),
-        content:Text('الإصدار ${updateVersion??''} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
+        content:Text(_tr('الإصدار ${updateVersion??')'} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
         actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_tr('حسنًا')))],
       ));
     }
@@ -2648,7 +2648,7 @@ try {
       ],mode:ProcessStartMode.detached);
       exit(0);
     }catch(e){
-      if(mounted)messenger.showSnackBar(SnackBar(content:Text('فشل تثبيت التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(mounted)messenger.showSnackBar(SnackBar(content:Text(_tr('فشل تثبيت التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }
   }
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
@@ -2720,8 +2720,8 @@ try {
   String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
   String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _tr('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('التحليل المالي'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+    Text(_tr('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:14),
     Wrap(spacing:10,runSpacing:10,children:[
       _financeStat('الإيرادات',financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
@@ -2730,21 +2730,21 @@ try {
       _marginStat(),
     ]),
     const SizedBox(height:18),
-    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(_tr('السجل الشهري'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
       Text(_tr('إيرادات: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
       Text(_tr('مصروفات: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
       Text(_tr('صافي الربح: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
-    const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:12),Text(_tr('آخر الحركات'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_tr('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
     final value=double.tryParse(financeSummary['profit_margin_pct']?.toString()??'');
     final shown=value==null?'—':value.toStringAsFixed(1)+'%';
-    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),const Text('هامش الربح',style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),const Text('من إجمالي الإيرادات',style:TextStyle(fontSize:11,color:Colors.white60))]))));
+    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),Text(_tr('هامش الربح'),style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(_tr('من إجمالي الإيرادات'),style:TextStyle(fontSize:11,color:Colors.white60))]))));
   }
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
@@ -2902,7 +2902,7 @@ try {
   Widget _overview()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
-    const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('حسابات المتاجر'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_tr('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
@@ -2915,10 +2915,10 @@ try {
   }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
-    const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    Text(_tr('طلبات تغيير الباقة'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
     ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_tr('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_tr('حالة الطلب: ')}${r['status']??''} · ${_tr('الدفع: ')}${r['payment_status']??_tr('غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
-    const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('طلبات التجديد'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
     ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_tr('متجر')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
@@ -2928,24 +2928,24 @@ try {
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    Text(_tr('الإشعارات والنشاط'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     if(notifications.isEmpty)Text(_tr('لا توجد أنشطة مسجلة حاليًا')),
     ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??'نشاط جديد'),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
-    const Text('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text('اختيار الثيم',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('6 ثيمات مختلفة مع معاينة مباشرة.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tr('اختيار الثيم'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('6 ثيمات مختلفة مع معاينة مباشرة.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text('اختيار أيقونة الواجهة',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tr('اختيار أيقونة الواجهة'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
     ]))),
@@ -2968,7 +2968,7 @@ try {
   Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      Text(_tr('الأجهزة المسجل منها الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(devices.isEmpty)Text(_tr('لا توجد أجهزة مسجلة')),
       ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??'جهاز'),subtitle:Text('${d['platform']??''} · آخر نشاط: ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
       const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:Text(_tr('إغلاق')))
@@ -2980,7 +2980,7 @@ try {
       final events=(result['events'] as List?)??[];
       if(!mounted)return;
       await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
-        const Text('سجل تسجيلات الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        Text(_tr('سجل تسجيلات الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
         if(events.isEmpty)Text(_tr('لا توجد تسجيلات دخول مسجلة')),
         ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
       ])));
@@ -3028,7 +3028,7 @@ try {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(available?'يتوفر تحديث جديد: $latest':'أنت تستخدم أحدث إصدار ($current)')));
       }
     }catch(e){
-      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر فحص التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr('تعذر فحص التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }finally{if(mounted)setState(()=>updateChecking=false);}
   }
   bool _isNewerVersion(String latest,String current){
@@ -3055,7 +3055,7 @@ try {
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
         title:Text(_tr('تحديث التطبيق متاح')),
-        content:Text('الإصدار ${updateVersion??''} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
+        content:Text(_tr('الإصدار ${updateVersion??')'} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
         actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_tr('حسنًا')))],
       ));
     }
@@ -3107,7 +3107,7 @@ try {
       ],mode:ProcessStartMode.detached);
       exit(0);
     }catch(e){
-      if(mounted)messenger.showSnackBar(SnackBar(content:Text('فشل تثبيت التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(mounted)messenger.showSnackBar(SnackBar(content:Text(_tr('فشل تثبيت التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }
   }
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
@@ -3179,8 +3179,8 @@ try {
   String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
   String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _tr('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('التحليل المالي'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+    Text(_tr('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:14),
     Wrap(spacing:10,runSpacing:10,children:[
       _financeStat('الإيرادات',financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
@@ -3189,21 +3189,21 @@ try {
       _marginStat(),
     ]),
     const SizedBox(height:18),
-    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(_tr('السجل الشهري'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
       Text(_tr('إيرادات: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
       Text(_tr('مصروفات: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
       Text(_tr('صافي الربح: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
-    const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:12),Text(_tr('آخر الحركات'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_tr('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
     final value=double.tryParse(financeSummary['profit_margin_pct']?.toString()??'');
     final shown=value==null?'—':value.toStringAsFixed(1)+'%';
-    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),const Text('هامش الربح',style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),const Text('من إجمالي الإيرادات',style:TextStyle(fontSize:11,color:Colors.white60))]))));
+    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),Text(_tr('هامش الربح'),style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(_tr('من إجمالي الإيرادات'),style:TextStyle(fontSize:11,color:Colors.white60))]))));
   }
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
@@ -3361,7 +3361,7 @@ try {
   Widget _overview()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
-    const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('حسابات المتاجر'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_tr('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
@@ -3374,10 +3374,10 @@ try {
   }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
-    const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    Text(_tr('طلبات تغيير الباقة'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
     ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_tr('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_tr('حالة الطلب: ')}${r['status']??''} · ${_tr('الدفع: ')}${r['payment_status']??_tr('غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
-    const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('طلبات التجديد'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
     ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_tr('متجر')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
@@ -3387,24 +3387,24 @@ try {
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    Text(_tr('الإشعارات والنشاط'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     if(notifications.isEmpty)Text(_tr('لا توجد أنشطة مسجلة حاليًا')),
     ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??'نشاط جديد'),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
-    const Text('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text('اختيار الثيم',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('6 ثيمات مختلفة مع معاينة مباشرة.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tr('اختيار الثيم'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('6 ثيمات مختلفة مع معاينة مباشرة.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text('اختيار أيقونة الواجهة',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tr('اختيار أيقونة الواجهة'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
     ]))),
@@ -3427,7 +3427,7 @@ try {
   Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      Text(_tr('الأجهزة المسجل منها الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(devices.isEmpty)Text(_tr('لا توجد أجهزة مسجلة')),
       ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??'جهاز'),subtitle:Text('${d['platform']??''} · آخر نشاط: ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
       const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:Text(_tr('إغلاق')))
@@ -3439,7 +3439,7 @@ try {
       final events=(result['events'] as List?)??[];
       if(!mounted)return;
       await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
-        const Text('سجل تسجيلات الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        Text(_tr('سجل تسجيلات الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
         if(events.isEmpty)Text(_tr('لا توجد تسجيلات دخول مسجلة')),
         ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
       ])));
@@ -3489,7 +3489,7 @@ try {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(available?'يتوفر تحديث جديد: $latest':'أنت تستخدم أحدث إصدار ($current)')));
       }
     }catch(e){
-      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر فحص التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(!silent&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr('تعذر فحص التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }finally{if(mounted)setState(()=>updateChecking=false);}
   }
   bool _isNewerVersion(String latest,String current){
@@ -3516,7 +3516,7 @@ try {
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
         title:Text(_tr('تحديث التطبيق متاح')),
-        content:Text('الإصدار ${updateVersion??''} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
+        content:Text(_tr('الإصدار ${updateVersion??')'} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
         actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_tr('حسنًا')))],
       ));
     }
@@ -3568,7 +3568,7 @@ try {
       ],mode:ProcessStartMode.detached);
       exit(0);
     }catch(e){
-      if(mounted)messenger.showSnackBar(SnackBar(content:Text('فشل تثبيت التحديث: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(mounted)messenger.showSnackBar(SnackBar(content:Text(_tr('فشل تثبيت التحديث: ${e.toString().replaceFirst(')Exception: ','')}')));
     }
   }
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
@@ -3640,8 +3640,8 @@ try {
   String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
   String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _tr('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('التحليل المالي'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+    Text(_tr('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:14),
     Wrap(spacing:10,runSpacing:10,children:[
       _financeStat('الإيرادات',financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
@@ -3650,21 +3650,21 @@ try {
       _marginStat(),
     ]),
     const SizedBox(height:18),
-    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(_tr('السجل الشهري'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
       Text(_tr('إيرادات: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
       Text(_tr('مصروفات: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
       Text(_tr('صافي الربح: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
-    const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:12),Text(_tr('آخر الحركات'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_tr('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
     final value=double.tryParse(financeSummary['profit_margin_pct']?.toString()??'');
     final shown=value==null?'—':value.toStringAsFixed(1)+'%';
-    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),const Text('هامش الربح',style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),const Text('من إجمالي الإيرادات',style:TextStyle(fontSize:11,color:Colors.white60))]))));
+    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),Text(_tr('هامش الربح'),style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(_tr('من إجمالي الإيرادات'),style:TextStyle(fontSize:11,color:Colors.white60))]))));
   }
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
@@ -3822,7 +3822,7 @@ try {
   Widget _overview()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
-    const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('حسابات المتاجر'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_tr('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
@@ -3835,10 +3835,10 @@ try {
   }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
-    const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    Text(_tr('طلبات تغيير الباقة'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
     ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_tr('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_tr('حالة الطلب: ')}${r['status']??''} · ${_tr('الدفع: ')}${r['payment_status']??_tr('غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
-    const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(_tr('طلبات التجديد'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
     ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_tr('متجر')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
@@ -3848,24 +3848,24 @@ try {
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    Text(_tr('الإشعارات والنشاط'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     if(notifications.isEmpty)Text(_tr('لا توجد أنشطة مسجلة حاليًا')),
     ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??'نشاط جديد'),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
-    const Text('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tr('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text('اختيار الثيم',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('6 ثيمات مختلفة مع معاينة مباشرة.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tr('اختيار الثيم'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('6 ثيمات مختلفة مع معاينة مباشرة.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text('اختيار أيقونة الواجهة',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tr('اختيار أيقونة الواجهة'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tr('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
     ]))),
@@ -3888,7 +3888,7 @@ try {
   Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      Text(_tr('الأجهزة المسجل منها الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(devices.isEmpty)Text(_tr('لا توجد أجهزة مسجلة')),
       ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??'جهاز'),subtitle:Text('${d['platform']??''} · آخر نشاط: ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
       const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:Text(_tr('إغلاق')))
@@ -3900,7 +3900,7 @@ try {
       final events=(result['events'] as List?)??[];
       if(!mounted)return;
       await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
-        const Text('سجل تسجيلات الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        Text(_tr('سجل تسجيلات الدخول'),style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
         if(events.isEmpty)Text(_tr('لا توجد تسجيلات دخول مسجلة')),
         ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
       ])));
