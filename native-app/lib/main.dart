@@ -125,6 +125,32 @@ class _LoginPageState extends State<LoginPage> {
   @override void initState(){super.initState();_restoreLanguage();}
   Future<void> _restoreLanguage() async {final v=await storage.read(key:'app_language');if(mounted)setState(()=>english=v=='en');}
   String _tx(String ar,String en)=>english?en:ar;
+  String get _updateStatusPath {
+    final base=Platform.environment['LOCALAPPDATA']??Platform.environment['APPDATA']??Directory.systemTemp.path;
+    return '$base\\KHOFASH ADMIN\\update-status.json';
+  }
+  Future<void> _showPendingUpdateResult() async {
+    if(!Platform.isWindows)return;
+    try{
+      final file=File(_updateStatusPath); if(!await file.exists())return;
+      final data=jsonDecode(await file.readAsString()) as Map<String,dynamic>; await file.delete();
+      if(!mounted)return;
+      final success=data['status']=='success';
+      final notes=(data['notes']??'').toString();
+      final features=notes.split(RegExp(r'[\\r\\n]+|•')).map((x)=>x.replaceFirst(RegExp(r'^[-*]\\s*'),'').trim()).where((x)=>x.isNotEmpty).toList();
+      await showDialog<void>(context:context,barrierDismissible:true,builder:(c)=>_UpdateResultDialog(
+        success:success,version:(data['version']??appVersion).toString(),features:features,
+        errorCode:(data['error_code']??'UPDATE_FAILED').toString(),errorMessage:(data['error_message']??'سبب غير محدد').toString(),english:english,
+        onRetry:()=>Future<void>.delayed(const Duration(milliseconds:250),openAppUpdate)));
+    }catch(_){}
+  }
+  Future<void> _showUpdateFailure(String code,String message) async {
+    if(!mounted)return;
+    await showDialog<void>(context:context,barrierDismissible:true,builder:(c)=>_UpdateResultDialog(
+      success:false,version:updateVersion??appVersion,features:const [],errorCode:code,errorMessage:message,english:english,
+      onRetry:()=>Future<void>.delayed(const Duration(milliseconds:250),openAppUpdate)));
+  }
+
   String _message(String value){
     const labels=<String,String>{
       'تعذر تسجيل الدخول':'Unable to sign in',
@@ -304,6 +330,55 @@ class _LightningPainter extends CustomPainter {
   @override bool shouldRepaint(covariant _LightningPainter old)=>old.phase!=phase;
 }
 
+class _UpdateResultDialog extends StatefulWidget {
+  final bool success; final String version; final List<String> features; final String errorCode; final String errorMessage; final bool english; final VoidCallback onRetry;
+  const _UpdateResultDialog({required this.success,required this.version,required this.features,required this.errorCode,required this.errorMessage,required this.english,required this.onRetry});
+  @override State<_UpdateResultDialog> createState()=>_UpdateResultDialogState();
+}
+class _UpdateResultDialogState extends State<_UpdateResultDialog> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller=AnimationController(vsync:this,duration:const Duration(milliseconds:1500))..repeat(reverse:true);
+  @override void dispose(){_controller.dispose();super.dispose();}
+  @override Widget build(BuildContext context){
+    final gold=const Color(0xFFE8BD70), cyan=const Color(0xFF72D9FF);
+    final accent=widget.success?gold:const Color(0xFFFF7188);
+    final title=widget.success?(widget.english?'UPDATE INSTALLED':'تم التحديث بنجاح'):(widget.english?'UPDATE FAILED':'فشل التحديث');
+    final body=widget.success?(widget.english?'KHOFASH ADMIN is now up to date':'التطبيق الآن على أحدث إصدار'):(widget.english?'The update could not be completed':'تعذر إكمال التحديث');
+    return Dialog(backgroundColor:Colors.transparent,insetPadding:const EdgeInsets.symmetric(horizontal:22,vertical:24),
+      child:GestureDetector(behavior:HitTestBehavior.opaque,onTap:()=>Navigator.of(context).pop(),
+        child:AnimatedBuilder(animation:_controller,builder:(context,child)=>Transform.scale(scale:1+(_controller.value*.012),
+          child:Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(
+            borderRadius:BorderRadius.circular(26),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF171A27),Color(0xFF080A12),Color(0xFF17130D)]),
+            border:Border.all(color:accent.withValues(alpha:.75),width:1.25),
+            boxShadow:[BoxShadow(color:accent.withValues(alpha:.15+.12*_controller.value),blurRadius:32,spreadRadius:2),BoxShadow(color:cyan.withValues(alpha:.07),blurRadius:48)]),
+            child:Column(mainAxisSize:MainAxisSize.min,children:[
+              Stack(alignment:Alignment.center,children:[
+                Container(width:94,height:94,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:accent.withValues(alpha:.22)),boxShadow:[BoxShadow(color:accent.withValues(alpha:.13+.15*_controller.value),blurRadius:28,spreadRadius:5)])),
+                Icon(widget.success?Icons.workspace_premium_rounded:Icons.bolt_rounded,size:54,color:accent,shadows:[Shadow(color:accent.withValues(alpha:.75),blurRadius:20)]),
+                Positioned(top:2,right:5,child:Icon(Icons.auto_awesome,size:18,color:cyan.withValues(alpha:.55+.4*_controller.value))),
+                Positioned(bottom:4,left:2,child:Icon(Icons.star_rounded,size:15,color:gold.withValues(alpha:.55+.4*_controller.value))),
+              ]),
+              const SizedBox(height:14),Text(title,textAlign:TextAlign.center,style:TextStyle(color:accent,fontSize:18,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+              const SizedBox(height:7),Text(body,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontSize:15,fontWeight:FontWeight.w700)),
+              if(widget.success)...[
+                const SizedBox(height:7),Text('KHOFASH ADMIN  v${widget.version}',style:TextStyle(color:gold.withValues(alpha:.9),fontSize:12,fontWeight:FontWeight.w800,letterSpacing:1)),
+                if(widget.features.isNotEmpty)...[
+                  const SizedBox(height:16),Align(alignment:Alignment.centerRight,child:Text(widget.english?'WHAT’S NEW':'أهم مميزات التحديث',style:TextStyle(color:cyan,fontSize:11,fontWeight:FontWeight.w900,letterSpacing:1))),
+                  const SizedBox(height:8),...widget.features.take(5).map((feature)=>Padding(padding:const EdgeInsets.only(bottom:7),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.check_circle_rounded,size:16,color:gold),const SizedBox(width:8),Expanded(child:Text(feature,style:const TextStyle(color:Colors.white70,fontSize:12,height:1.35)))]))),
+                ],
+              ]else...[
+                const SizedBox(height:13),Container(width:double.infinity,padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:const Color(0x22FF7188),borderRadius:BorderRadius.circular(14),border:Border.all(color:const Color(0x66FF7188))),
+                  child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('CODE: ${widget.errorCode}',style:const TextStyle(color:Color(0xFFFF9AA9),fontWeight:FontWeight.w900,fontSize:12,letterSpacing:.7)),const SizedBox(height:5),Text(widget.errorMessage,style:const TextStyle(color:Colors.white70,fontSize:12,height:1.35))])),
+              ],
+              const SizedBox(height:18),Row(children:[
+                if(!widget.success)...[Expanded(child:OutlinedButton.icon(onPressed:()=>{Navigator.of(context).pop(),widget.onRetry()},icon:const Icon(Icons.refresh_rounded),label:Text(widget.english?'RETRY':'إعادة المحاولة'),style:OutlinedButton.styleFrom(foregroundColor:gold,side:BorderSide(color:gold.withValues(alpha:.65)),padding:const EdgeInsets.symmetric(vertical:13)))),const SizedBox(width:9)],
+                Expanded(child:FilledButton(onPressed:()=>Navigator.of(context).pop(),style:FilledButton.styleFrom(backgroundColor:accent,foregroundColor:const Color(0xFF090A0F),padding:const EdgeInsets.symmetric(vertical:13)),child:Text(widget.english?'OK':'حسنًا',style:const TextStyle(fontWeight:FontWeight.w900)))),
+              ]),
+              const SizedBox(height:5),Text(widget.english?'TAP OUTSIDE TO DISMISS':'اضغط خارج الرسالة لإغلاقها',style:TextStyle(color:Colors.white.withValues(alpha:.32),fontSize:9,letterSpacing:.8)),
+            ])))),
+      ));
+  }
+}
+
 class AdminHome extends StatefulWidget {
   final String cookie; final VoidCallback onLogout;
   const AdminHome({super.key,required this.cookie,required this.onLogout});
@@ -311,7 +386,7 @@ class AdminHome extends StatefulWidget {
 }
 class _AdminHomeState extends State<AdminHome>{
   int tab=0; bool busy=true, english=false; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
-  @override void initState(){super.initState();_restoreLanguage();load();checkForAppUpdate(silent:true);appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
+  @override void initState(){super.initState();_restoreLanguage();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
   String _ui(String ar){
@@ -483,63 +558,85 @@ class _AdminHomeState extends State<AdminHome>{
     final target=windowsUpdateUrl??'';
     final uri=Uri.tryParse(target);
     if(uri==null||uri.scheme!='https'||uri.host!='github.com'){
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('رابط تحديث Windows غير صالح أو غير آمن.'))));
-      return;
+      await _showUpdateFailure('INVALID_UPDATE_URL','رابط تحديث Windows غير صالح أو غير آمن.'); return;
     }
     final messenger=ScaffoldMessenger.of(context);
     messenger.showSnackBar(SnackBar(content:Text(_ui('جاري تنزيل التحديث... لا تغلق التطبيق.'))));
     try{
       final response=await http.get(uri).timeout(const Duration(minutes:5));
       if(response.statusCode!=200||response.bodyBytes.length<1000000){
-        throw Exception('${_ui('تعذر تنزيل ملف التحديث')} (HTTP ${response.statusCode}).');
+        throw Exception('DOWNLOAD_HTTP_\${response.statusCode}: تعذر تنزيل ملف التحديث.');
       }
       final temp=await Directory.systemTemp.createTemp('khofash_update_');
-      final archive=File('${temp.path}\\khofash-update.zip');
+      final archive=File('\${temp.path}\\khofash-update.zip');
       await archive.writeAsBytes(response.bodyBytes,flush:true);
       final installDir=File(Platform.resolvedExecutable).parent.path;
       final exeName=Platform.resolvedExecutable.split(Platform.pathSeparator).last;
-      final script=File('${temp.path}\\install-update.ps1');
+      final script=File('\${temp.path}\\install-update.ps1');
+      final statusPath=_updateStatusPath;
       await script.writeAsString(r'''
-param([int]$ProcessId,[string]$Archive,[string]$InstallDir,[string]$ExeName,[string]$WorkDir)
+param([int]$ProcessId,[string]$Archive,[string]$InstallDir,[string]$ExeName,[string]$WorkDir,[string]$StatusPath,[string]$Version,[string]$Notes)
 $ErrorActionPreference = 'Stop'
+function Write-Status([hashtable]$Data) {
+  $parent = Split-Path -Parent $StatusPath
+  New-Item -ItemType Directory -Force -Path $parent | Out-Null
+  $tmp = $StatusPath + '.tmp'
+  $Data | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $tmp -Encoding UTF8
+  Move-Item -LiteralPath $tmp -Destination $StatusPath -Force
+}
 try {
   $p = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
   if ($p) { $p.WaitForExit() }
+  if (-not (Test-Path -LiteralPath $Archive -PathType Leaf)) { throw 'PACKAGE_MISSING: ملف التحديث غير موجود.' }
   $extract = Join-Path $WorkDir 'expanded'
   New-Item -ItemType Directory -Force -Path $extract | Out-Null
   Expand-Archive -LiteralPath $Archive -DestinationPath $extract -Force
-  $files = Get-ChildItem -LiteralPath $extract -Force
-  if (-not ($files | Where-Object { $_.Name -eq $ExeName })) { throw 'Update package does not contain the application executable.' }
-  & robocopy $extract $InstallDir /E /R:2 /W:1 /NFL /NDL /NJH /NJS
-  $copyCode = $LASTEXITCODE
-  if ($copyCode -gt 7) { throw "File replacement failed (robocopy exit code $copyCode). Check folder permissions or files in use." }
   $sourceExe = Join-Path $extract $ExeName
+  if (-not (Test-Path -LiteralPath $sourceExe -PathType Leaf)) {
+    $found = Get-ChildItem -LiteralPath $extract -Filter $ExeName -File -Recurse | Select-Object -First 1
+    if ($found) { throw 'PACKAGE_LAYOUT_INVALID: ملف التشغيل موجود داخل مجلد فرعي غير متوقع.' }
+    throw "PACKAGE_INVALID: ملف التحديث لا يحتوي على $ExeName."
+  }
+  if (-not (Test-Path -LiteralPath $InstallDir -PathType Container)) { throw 'INSTALL_DIR_MISSING: مجلد التطبيق غير موجود.' }
+  $probe = Join-Path $InstallDir ('.khofash-write-test-' + [guid]::NewGuid().ToString('N'))
+  try { [System.IO.File]::WriteAllText($probe, 'test') }
+  catch { throw 'PERMISSION_DENIED: Windows لا يسمح بالكتابة داخل مجلد التطبيق.' }
+  finally { Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue }
+
+  & robocopy $extract $InstallDir /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /COPY:DAT /DCOPY:DAT
+  $copyCode = $LASTEXITCODE
+  if ($copyCode -gt 7) { throw "FILE_COPY_FAILED: فشل نسخ ملفات التحديث (Robocopy $copyCode)." }
   $installedExe = Join-Path $InstallDir $ExeName
-  if (-not (Test-Path -LiteralPath $sourceExe -PathType Leaf)) { throw "Update package does not contain $ExeName at its root." }
-  if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf)) { throw 'Update copy finished but the application executable is missing.' }
+  if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf)) { throw 'VERIFY_FAILED: ملف التشغيل غير موجود بعد النسخ.' }
   $sourceHash = (Get-FileHash -LiteralPath $sourceExe -Algorithm SHA256).Hash
   $installedHash = (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash
-  if ($sourceHash -ne $installedHash) { throw 'Update verification failed: installed executable does not match the downloaded update.' }
+  if ($sourceHash -ne $installedHash) { throw 'VERIFY_FAILED: النسخة المثبتة لا تطابق ملف التحديث.' }
+
+  Write-Status @{status='success';version=$Version;notes=$Notes;error_code='';error_message=''}
   Start-Process -FilePath $installedExe -WorkingDirectory $InstallDir
   Remove-Item -LiteralPath $WorkDir -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
   $message = $_.Exception.Message
-  $message | Out-File -FilePath (Join-Path $WorkDir 'update-error.txt') -Encoding utf8 -Force
-  try {
-    Add-Type -AssemblyName System.Windows.Forms
-    $dialogText = 'KHOFASH ADMIN update failed.' + [Environment]::NewLine + [Environment]::NewLine + $message
-    [System.Windows.Forms.MessageBox]::Show($dialogText, 'KHOFASH ADMIN - Update failed') | Out-Null
-  } catch {}
+  $code = 'UPDATE_INSTALL_FAILED'
+  if ($message -match '^([A-Z_]+):') { $code = $Matches[1]; $message = $message -replace '^[A-Z_]+:\s*','' }
+  try { Write-Status @{status='failed';version=$Version;notes='';error_code=$code;error_message=$message} } catch {}
+  $oldExe = Join-Path $InstallDir $ExeName
+  if (Test-Path -LiteralPath $oldExe -PathType Leaf) {
+    Start-Process -FilePath $oldExe -WorkingDirectory $InstallDir
+  } else {
+    try { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(($code + ': ' + $message),'KHOFASH ADMIN - Update failed') | Out-Null } catch {}
+  }
 }
 ''',flush:true);
-      await Process.start('powershell.exe',[
-        '-NoProfile','-ExecutionPolicy','Bypass','-File',script.path,
-        '-ProcessId',pid.toString(),'-Archive',archive.path,'-InstallDir',installDir,
-        '-ExeName',exeName,'-WorkDir',temp.path
-      ],mode:ProcessStartMode.detached);
+      await Process.start('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',script.path,
+        '-ProcessId',pid.toString(),'-Archive',archive.path,'-InstallDir',installDir,'-ExeName',exeName,
+        '-WorkDir',temp.path,'-StatusPath',statusPath,'-Version',updateVersion??'','-Notes',updateNotes??''],
+        mode:ProcessStartMode.detached);
       exit(0);
     }catch(e){
-      if(mounted)messenger.showSnackBar(SnackBar(content:Text('${_ui('فشل تثبيت التحديث')}: ${e.toString().replaceFirst('Exception: ','')}')));
+      final message=e.toString().replaceFirst('Exception: ','');
+      final code=message.startsWith('DOWNLOAD_HTTP_')?'DOWNLOAD_FAILED':'UPDATE_PREPARATION_FAILED';
+      await _showUpdateFailure(code,message);
     }
   }
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??_ui('إشعار جديد')} · ${item['store_name']??''}')));}}}catch(_){}}
