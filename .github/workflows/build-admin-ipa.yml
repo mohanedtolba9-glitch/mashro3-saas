@@ -18,8 +18,12 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Generate bat app icon
+        run: npm run ios:icon
       - name: Add iOS platform
         run: npx cap add ios
+      - name: Generate iOS icon assets
+        run: npx capacitor-assets generate --ios
       - name: Sync Capacitor
         run: npx cap sync ios
       - name: Build unsigned iOS app
