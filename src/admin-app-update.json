@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.0",
-  "release_notes": "• مؤثر صوتي برق خفيف عند فشل إدخال كلمة المرور، ونغمة نجاح مختلفة عند الدخول الصحيح.\n• زر ESC للتبديل بين وضع ملء الشاشة والوضع العادي على Windows.\n• انتقالات متحركة محسّنة بين القوائم.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.0/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.1",
+  "release_notes": "• إشعارات داخل التطبيق بتصميم Dynamic Island متحرك، يظهر أعلى الشاشة ويختفي تلقائيًا.\n• تأثير البرق أصبح بمسارات ونقاط انطلاق عشوائية متجددة في كل مرة.\n• يتضمن أيضًا انتقالات القوائم وأصوات النجاح والخطأ واختصار ESC على Windows.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.1/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
