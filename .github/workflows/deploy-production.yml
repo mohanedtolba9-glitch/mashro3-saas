@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     defaults:
       run:
         shell: bash
