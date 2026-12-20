@@ -29,6 +29,7 @@ jobs:
           db.executescript(open('migrations/0007_payment_settings_and_themes.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0008_customer_support.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0009_renewal_requests.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0010_support_agents.sql', encoding='utf-8').read())
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
@@ -36,6 +37,8 @@ jobs:
               'support_tickets': {'store_id', 'owner_id', 'subject', 'category', 'status', 'priority'},
               'support_messages': {'ticket_id', 'sender_type', 'sender_id', 'message'},
               'renewal_requests': {'store_id', 'owner_id', 'amount_egp', 'payment_method', 'transaction_reference', 'status', 'applied_at'},
+              'support_agents': {'name', 'email', 'password_hash', 'is_active'},
+              'support_agent_sessions': {'agent_id', 'token_hash', 'expires_at'},
               'plans': {'products_limit', 'monthly_orders_limit', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support', 'theme_count'},
           }
           for table, expected in required.items():
