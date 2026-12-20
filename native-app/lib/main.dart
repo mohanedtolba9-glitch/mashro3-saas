@@ -10,7 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.0.5';
+const appVersion = '1.0.7';
 const storage = FlutterSecureStorage();
 
 void main() => runApp(const KhofashApp());
@@ -21,7 +21,7 @@ class ThemePreset {
   const ThemePreset(this.name,this.accent,this.background,this.surface);
 }
 const themePresets=<ThemePreset>[
-  ThemePreset('برق الخفاش',Color(0xFF69D8FF),Color(0xFF070914),Color(0xFF15172B)),
+  ThemePreset('الذهبي الملكي',Color(0xFFE8BD70),Color(0xFF090807),Color(0xFF1D1912)),
   ThemePreset('البنفسجي السيبراني',Color(0xFFB78CFF),Color(0xFF0B0714),Color(0xFF1C1329)),
   ThemePreset('الأحمر الدموي',Color(0xFFFF657A),Color(0xFF12070B),Color(0xFF241018)),
   ThemePreset('الأخضر',Color(0xFF62D6A4),Color(0xFF06110E),Color(0xFF11231C)),
@@ -84,10 +84,8 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     final saved = await storage.read(key:'admin_cookie');
     final pin = await storage.read(key:'app_pin');
     final savedTheme=int.tryParse((await storage.read(key:'app_theme_index'))??'0')??0;
-    final themeMigrated=await storage.read(key:'app_electric_theme_migrated');
     final savedEmblem=int.tryParse((await storage.read(key:'app_emblem_index'))??'0')??0;
-    selectedThemeIndex.value=themeMigrated=='1'?savedTheme.clamp(0,themePresets.length-1).toInt():0;
-    if(themeMigrated!='1'){await storage.write(key:'app_theme_index',value:'0');await storage.write(key:'app_electric_theme_migrated',value:'1');}
+    selectedThemeIndex.value=savedTheme.clamp(0,themePresets.length-1).toInt();
     selectedEmblemIndex.value=savedEmblem.clamp(0,emblemIcons.length-1).toInt();
     if (saved != null) {
       try { await Api.request('/api/admin/auth/me', cookie:saved); cookie=saved; pinRequired=pin != null; }
@@ -246,21 +244,62 @@ class _LightningBackdrop extends StatefulWidget {
   @override State<_LightningBackdrop> createState()=>_LightningBackdropState();
 }
 class _LightningBackdropState extends State<_LightningBackdrop> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller=AnimationController(vsync:this,duration:const Duration(milliseconds:2600))..repeat(reverse:true);
+  late final AnimationController _controller=AnimationController(vsync:this,duration:const Duration(milliseconds:4200))..repeat();
   @override void dispose(){_controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>AnimatedBuilder(animation:_controller,builder:(context,_)=>CustomPaint(painter:_LightningPainter(_controller.value),child:const SizedBox.expand()));
 }
 class _LightningPainter extends CustomPainter {
   final double phase;
   _LightningPainter(this.phase);
+  double _pulse(double center,double width){
+    final distance=(phase-center).abs()/width;
+    return (1.0-distance).clamp(0.0,1.0).toDouble();
+  }
   @override void paint(Canvas canvas,Size size){
     final rect=Offset.zero&size;
-    canvas.drawRect(rect,Paint()..shader=const RadialGradient(center:Alignment(-.65,-.8),radius:1.15,colors:[Color(0x443E63B8),Color(0x00202A55)]).createShader(rect));
-    final glow=Paint()..color=const Color(0xFF64D8FF).withValues(alpha:.08+.12*phase)..style=PaintingStyle.stroke..strokeWidth=5..maskFilter=const MaskFilter.blur(BlurStyle.normal,13);
-    final core=Paint()..color=const Color(0xFFB6F0FF).withValues(alpha:.10+.18*phase)..style=PaintingStyle.stroke..strokeWidth=1.5;
-    final bolt=Path()..moveTo(size.width*.83,0)..lineTo(size.width*.77,size.height*.13)..lineTo(size.width*.81,size.height*.13)..lineTo(size.width*.72,size.height*.27)..lineTo(size.width*.76,size.height*.15)..lineTo(size.width*.73,size.height*.15)..lineTo(size.width*.83,0);
-    final second=Path()..moveTo(size.width*.13,size.height*.52)..lineTo(size.width*.18,size.height*.62)..lineTo(size.width*.145,size.height*.62)..lineTo(size.width*.22,size.height*.76);
-    canvas.drawPath(bolt,glow);canvas.drawPath(bolt,core);canvas.drawPath(second,glow);canvas.drawPath(second,core);
+    final primary=_pulse(.19,.035);
+    final afterFlash=_pulse(.235,.018)*.72;
+    final distant=_pulse(.69,.028)*.42;
+    final flash=(primary+afterFlash+distant).clamp(0.0,1.0).toDouble();
+    canvas.drawRect(rect,Paint()..shader=const RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[Color(0x553B4E86),Color(0x0010162D)]).createShader(rect));
+    final cloud=Paint()..shader=RadialGradient(center:const Alignment(.72,-.9),radius:1.0,colors:[Color(0xFF75BFFF).withValues(alpha:.015+.13*flash),const Color(0x00101830)]).createShader(rect);
+    canvas.drawRect(rect,cloud);
+    final bolt=Path()
+      ..moveTo(size.width*.78,-8)
+      ..lineTo(size.width*.755,size.height*.075)
+      ..lineTo(size.width*.785,size.height*.105)
+      ..lineTo(size.width*.735,size.height*.19)
+      ..lineTo(size.width*.755,size.height*.205)
+      ..lineTo(size.width*.685,size.height*.34)
+      ..lineTo(size.width*.705,size.height*.355)
+      ..lineTo(size.width*.625,size.height*.49);
+    final branchA=Path()
+      ..moveTo(size.width*.735,size.height*.19)
+      ..lineTo(size.width*.665,size.height*.235)
+      ..lineTo(size.width*.635,size.height*.31);
+    final branchB=Path()
+      ..moveTo(size.width*.685,size.height*.34)
+      ..lineTo(size.width*.755,size.height*.39)
+      ..lineTo(size.width*.785,size.height*.47);
+    final branchC=Path()
+      ..moveTo(size.width*.625,size.height*.49)
+      ..lineTo(size.width*.565,size.height*.54)
+      ..lineTo(size.width*.545,size.height*.62);
+    final paths=[bolt,branchA,branchB,branchC];
+    final glow=Paint()..color=const Color(0xFF62BFFF).withValues(alpha:.015+.48*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=9..maskFilter=const MaskFilter.blur(BlurStyle.normal,17);
+    final middle=Paint()..color=const Color(0xFF8DDCFF).withValues(alpha:.01+.68*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=3.2..maskFilter=const MaskFilter.blur(BlurStyle.normal,3.5);
+    final core=Paint()..color=Colors.white.withValues(alpha:.01+.92*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=1.15;
+    for(final path in paths){canvas.drawPath(path,glow);canvas.drawPath(path,middle);canvas.drawPath(path,core);}
+    final distantBolt=Path()
+      ..moveTo(size.width*.18,size.height*.48)
+      ..lineTo(size.width*.205,size.height*.56)
+      ..lineTo(size.width*.185,size.height*.575)
+      ..lineTo(size.width*.245,size.height*.69)
+      ..lineTo(size.width*.225,size.height*.705)
+      ..lineTo(size.width*.275,size.height*.78);
+    final farGlow=Paint()..color=const Color(0xFF78BFFF).withValues(alpha:.01+.22*distant)..style=PaintingStyle.stroke..strokeWidth=5..maskFilter=const MaskFilter.blur(BlurStyle.normal,12);
+    final farCore=Paint()..color=const Color(0xFFD7F4FF).withValues(alpha:.01+.32*distant)..style=PaintingStyle.stroke..strokeWidth=1;
+    canvas.drawPath(distantBolt,farGlow);canvas.drawPath(distantBolt,farCore);
   }
   @override bool shouldRepaint(covariant _LightningPainter old)=>old.phase!=phase;
 }
