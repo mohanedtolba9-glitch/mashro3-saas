@@ -32,8 +32,8 @@ The Telegram bot is private to the platform administrator. It is used only for t
    - Build command: `npm run build`
    - Output directory: `public`
    - D1 binding: `DB`, connected to `mashro3-db`
-6. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Pages → Settings → Variables and Secrets. Keep tokens/passwords private.
-7. Deploy, open `/admin`, and sign in using the configured platform-admin credentials.
+7. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Pages → Settings → Variables and Secrets. Keep tokens/passwords private.
+8. Deploy, open `/admin`, and sign in using the configured platform-admin credentials.
 
 For local development, copy `.dev.vars.example` to `.dev.vars` and provide local-only values. Never commit `.dev.vars` or production secrets.
 
