@@ -1,0 +1,59 @@
+name: Build KHOFASH ADMIN Native Apps
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'native-app/**'
+      - '.github/workflows/build-native-admin.yml'
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create iOS runner
+        working-directory: native-app
+        run: flutter create --platforms=ios .
+      - name: Resolve packages
+        working-directory: native-app
+        run: flutter pub get
+      - name: Build unsigned iOS app
+        working-directory: native-app
+        run: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        working-directory: native-app
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload khofash-admin-native-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: khofash-admin-native-unsigned-ipa
+          path: native-app/khofash-admin-native-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create Windows runner
+        working-directory: native-app
+        run: flutter create --platforms=windows .
+      - name: Resolve packages
+        working-directory: native-app
+        run: flutter pub get
+      - name: Build Windows x64
+        working-directory: native-app
+        run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: khofash-admin-windows-x64
+          path: native-app/build/windows/x64/runner/Release/**
+          if-no-files-found: error
+          retention-days: 30
