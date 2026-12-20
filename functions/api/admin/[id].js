@@ -23,7 +23,7 @@ export async function onRequestPatch({request,env,params}) {
  return json({ok:true});
  } catch(error) {
   console.error("Admin store update failed",error);
-  return fail("Admin store update failed: "+String(error?.message||error),500);
+  return fail("Unable to update this store. Please retry or contact platform support.",500);
  }
 }
 export async function onRequestDelete({request,env,params}) {
