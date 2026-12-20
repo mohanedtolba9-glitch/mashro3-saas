@@ -22,12 +22,13 @@ jobs:
         run: flutter pub get
       - name: Build unsigned iOS app
         working-directory: native-app
-        run: flutter build ios --release --no-codesign
+        run: |
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' PRODUCT_BUNDLE_IDENTIFIER=com.mashro3.khofashadmin
       - name: Package unsigned IPA
         working-directory: native-app
         run: |
           mkdir -p Payload
-          cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
+          cp -R build/ios/Build/Products/Release-iphoneos/Runner.app Payload/Runner.app
           /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload khofash-admin-native-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
