@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.0.8",
-  "release_notes": "• شاشة تأكيد سيبرانية فخمة بعد نجاح التحديث مع حركة احتفالية.\n• عرض أهم مميزات الإصدار الجديد تلقائيًا.\n• التحقق من تثبيت الملفات ومطابقة النسخة قبل إعلان النجاح.\n• عند الفشل يظهر كود وسبب واضحان مع زر إعادة المحاولة.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.0.8/khofash-admin-windows-x64.zip",
+  "latest_version": "1.0.9",
+  "release_notes": "• لون خلفية البرق والومضات يتبعان الثيم المختار بالكامل.\\n• إصلاح توليد وربط أيقونة Windows والتحقق من وجودها داخل ملف EXE.\\n• فحص إضافي يمنع نشر نسخة Windows بدون أيقونة صالحة.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.0.9/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
