@@ -1,4 +1,4 @@
-import {json,fail,body,clean,id,requireSupport} from "../../_lib.js";
+import {json,fail,body,clean,id,requireAdmin} from "../../_lib.js";
 export async function onRequestGet({request,env,params}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
  const ticket=await env.DB.prepare("SELECT t.*,s.name store_name,s.slug,u.name owner_name,u.email owner_email FROM support_tickets t JOIN stores s ON s.id=t.store_id JOIN users u ON u.id=t.owner_id WHERE t.id=?").bind(params.id).first();
