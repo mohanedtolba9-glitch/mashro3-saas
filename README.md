@@ -1,46 +1,41 @@
 # MASHRO3 — Store Management Platform
 
-English-language black-and-gold SaaS starter for Cloudflare Pages + Pages Functions + D1.
+Black-and-gold SaaS storefront and store-management platform built with Cloudflare Pages, Pages Functions and D1.
 
-## Super Admin
-Set the Cloudflare Pages environment variable `ADMIN_EMAIL` to the email address you will use for your own account. Register that account after deployment, then open `/admin`.
+## Platform admin
+The platform administrator is a separate account stored in D1. On first setup, configure both `ADMIN_EMAIL` and `ADMIN_PASSWORD` as Cloudflare Pages secrets/variables; the first admin authentication or recovery request bootstraps the account into `admin_accounts`. Then sign in at `/admin`.
 
-The Super Admin console supports:
-- Creating store-owner accounts with a temporary password
-- Assigning and changing plans: Free, Starter, Pro, Business
-- Suspending and reactivating store accounts
-- Permanently deleting a store and its owner account
-- Editing public monthly prices, plan names, descriptions and visibility
-- Viewing store counts, product counts and order counts
+The admin console supports store-owner creation, plan assignment, store suspension/reactivation, store removal and public plan-price editing. Plan prices are display-only; subscriptions are not charged automatically.
 
-Only the account whose email matches `ADMIN_EMAIL` can access the admin API. Store owners cannot self-assign admin privileges.
+## Store-owner dashboard
+Each store owner signs in at `/login` and manages their own products, store details, WhatsApp number, payment instructions, delivery fee and orders at `/dashboard`. The dashboard API scopes products and orders to the authenticated owner's store.
+
+## Customer storefront and checkout
+Each active store is available at `/s/<slug>`. Customers can browse products, add items to a cart, set quantities, and submit an order with their name, primary phone, optional secondary phone, governorate, district and detailed address. Location sharing is optional and requires the customer's browser permission.
+
+Checkout supports cash on delivery or arranging a transfer directly with the store through the store owner's WhatsApp number. No card details or payment gateway are collected. Orders are stored in D1 and appear in that store owner's dashboard only.
+
+## Telegram
+The Telegram bot is private to the platform administrator. It is used only for the platform administrator's account-recovery code. It does **not** receive customer orders and is not used to notify store owners. Configure `TELEGRAM_BOT_TOKEN` as a secret and `TELEGRAM_CHAT_ID` as the administrator's private chat ID.
 
 ## Setup
-1. Create a D1 database:
-   `npx wrangler d1 create mashro3-db`
-2. Put its database ID into `wrangler.toml`, replacing `REPLACE_WITH_YOUR_D1_DATABASE_ID`.
-3. Apply the schema:
+1. Create the D1 database and set its ID in `wrangler.toml`.
+2. Apply the base schema:
    `npx wrangler d1 execute mashro3-db --remote --file=./schema.sql`
-4. Install and build:
-   `npm install`
-   `npm run build`
-5. Cloudflare Pages settings:
+3. Apply the commerce and recovery migration **once**:
+   `npx wrangler d1 execute mashro3-db --remote --file=./migrations/0003_commerce_and_recovery.sql`
+   If this migration was already applied, do not run it again.
+4. Configure Cloudflare Pages:
    - Build command: `npm run build`
    - Output directory: `public`
-   - D1 binding name: `DB`
-6. Set `ADMIN_EMAIL` in Pages → Settings → Variables and Secrets.
-7. Optional Telegram variables: `TELEGRAM_BOT_TOKEN` (secret) and `TELEGRAM_CHAT_ID`.
-8. Deploy and register your admin account.
+   - D1 binding: `DB`, connected to `mashro3-db`
+5. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Pages → Settings → Variables and Secrets. Keep tokens/passwords private.
+6. Deploy, open `/admin`, and sign in using the configured platform-admin credentials.
 
-## GitHub / Cloudflare
-Create a separate GitHub repository named `mashro3-saas`, push the project contents, then connect that repository to a new Cloudflare Pages project.
+For local development, copy `.dev.vars.example` to `.dev.vars` and provide local-only values. Never commit `.dev.vars` or production secrets.
 
-## Important MVP limitations
-- Plans are assigned manually; the public pricing page displays the monthly prices you set in `/admin`, but no automatic billing or card processing is included.
-- Per-plan product/order limits and feature gating still need implementation before charging for subscriptions.
-- Add rate limiting, email verification, password reset, CSRF protections, audit logs, privacy/terms, backups and an independent security review before production use.
-- Checkout is cash-on-delivery / payment arranged directly with the store. Do not collect card data.
-- Never commit `.dev.vars` or production secrets.
-
-## Routes
-`/` landing page · `/register` · `/login` · `/admin` Super Admin · `/dashboard` store owner · `/s/<slug>` public store.
+## Important limitations before commercial launch
+- No automated subscription billing or card processing.
+- No per-plan usage limits or feature gating yet.
+- Store-owner self-service password reset/email verification is not configured; do not route store-owner recovery codes through the platform owner's Telegram bot.
+- Add CSRF protections, audit logs, privacy/terms, backups, monitoring and an independent security review before production use.
