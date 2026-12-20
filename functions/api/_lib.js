@@ -66,6 +66,27 @@ export async function adminFrom(request,env){
  const row=await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash,Date.now()).first();
  return row?{email:account.email}:null;
 }
+export async function supportAgentFrom(request,env){
+ const token=cookie(request,"mashro3_support");if(!token)return null;
+ const tokenHash=await digest(token);
+ const row=await env.DB.prepare("SELECT a.id,a.name,a.email FROM support_agent_sessions s JOIN support_agents a ON a.id=s.agent_id WHERE s.token_hash=? AND s.expires_at>? AND a.is_active=1").bind(tokenHash,Date.now()).first();
+ return row?{...row,role:"support"}:null;
+}
+export async function createSupportSession(agentId,env,request){
+ const token=crypto.randomUUID()+crypto.randomUUID(),tokenHash=await digest(token),expiry=Date.now()+8*60*60*1000;
+ await env.DB.prepare("INSERT INTO support_agent_sessions(token_hash,agent_id,expires_at) VALUES(?,?,?)").bind(tokenHash,agentId,expiry).run();
+ const secure=new URL(request.url).protocol==="https:"?"; Secure":"";
+ return `mashro3_support=${encodeURIComponent(token)}; Path=/; HttpOnly;${secure} SameSite=Strict; Max-Age=28800`;
+}
+export async function clearSupportSession(request,env){
+ const token=cookie(request,"mashro3_support");if(token)await env.DB.prepare("DELETE FROM support_agent_sessions WHERE token_hash=?").bind(await digest(token)).run();
+ const secure=new URL(request.url).protocol==="https:"?"; Secure":"";
+ return `mashro3_support=; Path=/; HttpOnly;${secure} SameSite=Strict; Max-Age=0`;
+}
+export async function requireSupport(request,env){
+ const admin=await adminFrom(request,env);if(admin)return {...admin,role:"admin"};
+ return supportAgentFrom(request,env);
+}
 export async function requireAdmin(request,env){return adminFrom(request,env)}
 export async function createAdminSession(env,request){const token=crypto.randomUUID()+crypto.randomUUID();const tokenHash=await digest(token);const expiry=Date.now()+8*60*60*1000;await env.DB.prepare("INSERT INTO admin_sessions(token_hash,expires_at) VALUES(?,?)").bind(tokenHash,expiry).run();const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_admin=${encodeURIComponent(token)}; Path=/; HttpOnly;${secure} SameSite=Strict; Max-Age=28800`}
 export async function clearAdminSession(request,env){const token=adminCookie(request);if(token)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await digest(token)).run();const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_admin=; Path=/; HttpOnly;${secure} SameSite=Strict; Max-Age=0`}
