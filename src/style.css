@@ -171,3 +171,132 @@
 .admin-menu-toggle,.admin-drawer-close,.admin-console button,.admin-console a{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
 .admin-menu-toggle{user-select:none;-webkit-user-select:none;}
 .admin-menu-toggle i{pointer-events:none;}
+
+
+/* KHOFASH ADMIN — Royal Gold theme */
+.admin-console{
+ --bg:#08070c;--panel:#100d16;--line:#3c2a35;--gold:#f2c66d;--muted:#b8aebc;--text:#fffaf0;
+ background:
+  radial-gradient(ellipse at 50% -18%,#5b351d66 0,transparent 38%),
+  radial-gradient(ellipse at 88% 12%,#51206e55 0,transparent 32%),
+  radial-gradient(ellipse at 5% 70%,#26123944 0,transparent 30%),
+  #08070c;
+ color:var(--text);
+}
+.admin-console .admin-top{height:88px;border-bottom:1px solid #e7bd6a30;position:relative}
+.admin-console .admin-brand b{font-size:22px;letter-spacing:4px;text-shadow:0 0 22px #e9bd6b44}
+.admin-console .admin-brand small{color:#d4b77f;letter-spacing:3px}
+.admin-console .bat-mark{filter:drop-shadow(0 0 10px #e9b95788) drop-shadow(0 0 22px #8e38bd55)}
+.admin-console .admin-tag{background:linear-gradient(120deg,#ffe5a0,#d49a3c);color:#211306;border:1px solid #fff0bd;box-shadow:0 0 18px #dca84b33}
+.admin-console .btn{background:linear-gradient(120deg,#fff0b5 0%,#e5b95e 45%,#a96d2c 100%);border:1px solid #ffe7a6;color:#1b1008;box-shadow:0 7px 24px #d99c3b35,inset 0 1px #fff8d8}
+.admin-console .btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.admin-console .btn.secondary{background:linear-gradient(145deg,#24152e,#120d18);border-color:#9b6a9f;color:#f4cd7c;box-shadow:inset 0 0 22px #9c49b51b,0 5px 18px #0007}
+.admin-console .btn.ghost{background:#120e17;border-color:#6b4d67;color:#f5e7cb}
+.admin-console .btn.danger{background:linear-gradient(120deg,#401526,#220d17);border-color:#91435a;color:#ffd2d8}
+.admin-console .admin-hero{
+ margin:28px 0 12px;padding:30px 34px;min-height:168px;
+ border:1px solid #c4934c88;border-radius:23px;
+ background:
+  radial-gradient(ellipse at 20% 110%,#8c39b855 0,transparent 48%),
+  radial-gradient(ellipse at 88% -20%,#d49a3c25 0,transparent 42%),
+  linear-gradient(112deg,#201322 0%,#100d16 55%,#1d1025 100%);
+ box-shadow:0 20px 60px #0009,inset 0 1px #f4d99d26,0 0 34px #7d36911c;
+}
+.admin-console .admin-hero:after{border-color:#e8bd6c40;box-shadow:0 0 0 28px #e8bd6c0c,0 0 0 58px #a64ac20a,0 0 80px #8c3bb322}
+.admin-console .admin-hero-mark{width:112px;height:102px;border-radius:23px;border:1px solid #e2b86799;background:linear-gradient(145deg,#39203d,#130d18);box-shadow:inset 0 0 35px #f1ca7920,0 0 35px #9b4bb533,0 12px 30px #0008}
+.admin-console .admin-hero-mark .bat-mark{width:90px;height:72px}
+.admin-console .admin-hero h1{color:#fff3d4;text-shadow:0 2px 22px #c58b3e44;letter-spacing:.2px}
+.admin-console .admin-hero p{color:#c5b5c9}
+.admin-console .admin-hero .eyebrow{color:#f2c66d;letter-spacing:2.6px}
+.admin-console .admin-hero-status span{color:#f3d58e}
+.admin-console .admin-hero-status i{background:#d9b86f;box-shadow:0 0 16px #eac879}
+.admin-console .dash{gap:24px}
+.admin-console .admin-side{
+ background:linear-gradient(160deg,#19101e 0%,#0e0b13 75%,#160d1b 100%);
+ border:1px solid #65465e;border-radius:19px;
+ box-shadow:0 18px 48px #0008,inset 0 1px #f4d99d12;
+ padding:15px 12px;
+}
+.admin-console .admin-side-label{color:#c6a66e;letter-spacing:2.2px}
+.admin-console .side a{display:flex;align-items:center;gap:11px;min-height:47px;padding:12px 13px;margin:5px 0;border-radius:11px;color:#c7bacb;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+.admin-console .side a span{font-weight:650}
+.admin-console .side a.active,.admin-console .side a:hover{
+ background:linear-gradient(100deg,#59351c 0%,#34203a 58%,#21152b 100%);
+ border:1px solid #c79b55;color:#ffe3a1;
+ box-shadow:inset 3px 0 #ffdf91,0 5px 18px #9b5b2c20,0 0 16px #a84ac01a;
+ transform:translateX(-2px);
+}
+.admin-console .stat,.admin-console .card{
+ position:relative;overflow:hidden;
+ background:linear-gradient(145deg,#19121e 0%,#100c14 68%,#17101c 100%);
+ border:1px solid #594052;border-radius:17px;
+ box-shadow:0 12px 32px #0006,inset 0 1px #f5d78b0b;
+}
+.admin-console .stat:before,.admin-console .card:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#f1c66d88,#a44ac366,transparent);pointer-events:none}
+.admin-console .stat:after{right:-28px;top:-34px;width:112px;height:112px;background:radial-gradient(circle,#b66bd326,transparent 70%)}
+.admin-console .stat small{color:#bdaec1}
+.admin-console .stat b{color:#ffe2a0;font-size:29px;text-shadow:0 0 18px #e6b86b24}
+.admin-console .eyebrow,.admin-console .table th{color:#f0c875}
+.admin-console .content-head h2{color:#fff1d5;letter-spacing:-.3px}
+.admin-console .content-head .muted{color:#b6a8bb}
+.admin-console .table th,.admin-console .table td{border-bottom-color:#ffffff17}
+.admin-console .table th{font-size:11px;letter-spacing:.3px}
+.admin-console .table td{color:#e9dfeb}
+.admin-console .table select,.admin-console .field input,.admin-console .field textarea,.admin-console .field select{
+ background:#0b0810;border:1px solid #61465d;color:#fff5df;border-radius:10px;
+}
+.admin-console .table select:focus,.admin-console .field input:focus,.admin-console .field textarea:focus,.admin-console .field select:focus{outline:2px solid #d7a95066;border-color:#e3b65e}
+.admin-console .pill{background:#38243c;border:1px solid #76517b;color:#f2d18b}
+.admin-console .green{background:#12352b;border:1px solid #2d775c;color:#a8f0d0}
+.admin-console .red{background:#3a1726;border:1px solid #88405b;color:#ffc0d0}
+.admin-console .plan-edit{border-top:2px solid #9b5ba6}
+.admin-console .plan-edit:first-child{border-top-color:#efc56e}
+.admin-console .trial-pill{background:#40283c;border:1px solid #9d6d76;color:#ffe2a0}
+.admin-console .notice{background:linear-gradient(120deg,#211429,#17101e);border-color:#815b7d;color:#f1d9a5;border-radius:12px}
+.admin-console .admin-login-card{background:linear-gradient(145deg,#211323,#100b14);border-color:#a47774;box-shadow:0 22px 70px #000a,0 0 40px #a14bc222}
+.admin-console .field label{color:#e9d2a0}
+.admin-console .modal{background:linear-gradient(145deg,#1a1120,#0e0a12);border-color:#9a704c;box-shadow:0 25px 80px #000c}
+.admin-console .admin-menu-toggle{background:linear-gradient(135deg,#2a1832,#120d18);border:1px solid #c99a55;color:#ffe2a0;box-shadow:0 8px 24px #0008,0 0 20px #a34ac033}
+.admin-console .admin-drawer-close{color:#f6d48a;background:#21142a;border:1px solid #77527d;border-radius:9px}
+.admin-console .admin-drawer-backdrop{background:#050308d9;backdrop-filter:blur(7px)}
+.admin-console .admin-side-head{border-bottom:1px solid #65465e}
+.admin-console .admin-side a:focus-visible,.admin-console button:focus-visible{outline:2px solid #f0c66f;outline-offset:3px}
+.admin-console .content .table-wrap,.admin-console .content .pricing-admin{border-radius:14px}
+.admin-console .footer{border-color:#4b354b;color:#a99aad}
+@media(max-width:800px){
+ .admin-console .admin-top{height:72px}
+ .admin-console .admin-hero{padding:19px 18px;min-height:132px;border-radius:18px;gap:13px}
+ .admin-console .admin-hero-mark{width:70px;height:70px;border-radius:16px}
+ .admin-console .admin-hero-mark .bat-mark{width:58px;height:48px}
+ .admin-console .admin-hero h1{font-size:22px}
+ .admin-console .admin-hero p{font-size:11px;line-height:1.6}
+ .admin-console .dash{display:grid;grid-template-columns:1fr;gap:14px;padding-top:18px}
+ .admin-console .admin-side{border-radius:0 18px 18px 0}
+ .admin-console .grid2{gap:10px}
+ .admin-console .stat{padding:15px}
+ .admin-console .stat b{font-size:24px}
+}
+@media(max-width:520px){
+ .admin-console .wrap{width:calc(100% - 20px)}
+ .admin-console .admin-brand b{font-size:16px;letter-spacing:2px}
+ .admin-console .admin-brand small{font-size:7px;letter-spacing:1.5px}
+ .admin-console .admin-brand .bat-mark{width:42px;height:36px}
+ .admin-console .admin-hero{margin-top:16px;padding:16px 14px}
+ .admin-console .admin-hero h1{font-size:20px}
+ .admin-console .admin-hero p{font-size:10px}
+ .admin-console .content-head{gap:10px}
+ .admin-console .content-head h2{font-size:19px}
+ .admin-console .content-head>.btn{width:100%}
+ .admin-console .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-console .stat b{font-size:21px}
+ .admin-console .card{padding:14px}
+ .admin-console .table-wrap{border:1px solid #4b354b;border-radius:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .admin-console .admin-hero-mark{animation:royalFloat 5s ease-in-out infinite}
+ .admin-console .admin-hero{animation:royalEnter .55s ease both}
+ .admin-console .stat,.admin-console .card{transition:transform .2s,border-color .2s,box-shadow .2s}
+ .admin-console .stat:hover,.admin-console .card:hover{transform:translateY(-2px);border-color:#b58b55;box-shadow:0 16px 38px #0008,0 0 20px #a44ac01b}
+}
+@keyframes royalFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes royalEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
