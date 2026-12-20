@@ -25,7 +25,7 @@ export async function onRequestPost({request,env}) {
  const uid=id(),sid=id(),record=await passwordRecord(password),now=Date.now();
  await env.DB.batch([
   env.DB.prepare("INSERT INTO users(id,name,email,password_hash) VALUES(?,?,?,?)").bind(uid,owner,email,record),
-  env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,subscription_started_at,subscription_ends_at,monthly_price_egp) VALUES(?,?,?,?,?,?,?,?)").bind(sid,uid,store,slug,plan,now,now+30*24*60*60*1000,99)
+  env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,subscription_started_at,subscription_ends_at,monthly_price_egp) VALUES(?,?,?,?,?,?,?,?)").bind(sid,uid,store,slug,plan,now,now+30*24*60*60*1000,accountPrice)
  ]);
  return json({ok:true,store:{id:sid,name:store,slug,plan}},201);
 }
