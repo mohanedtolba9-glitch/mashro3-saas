@@ -159,3 +159,10 @@
 @media(min-width:900px){.admin-menu-toggle{top:24px;left:24px}.admin-console .admin-top{padding-left:62px}.admin-console .content-head{gap:18px}}
 @media(max-width:600px){.admin-menu-toggle{top:13px;left:12px;width:42px;height:42px}.admin-console .admin-top{padding-left:54px;height:68px}.admin-console .admin-brand b{font-size:15px}.admin-console .admin-brand small{font-size:7px}.admin-console .admin-brand .bat-mark{width:42px;height:32px}.admin-console .admin-top .nav>span:first-child{display:none}.renewal-review-grid{grid-template-columns:1fr}.renewal-review-actions{display:grid;grid-template-columns:1fr}.admin-hero{padding:20px;gap:14px}.admin-hero-mark{width:72px;height:68px}.admin-hero-mark .bat-mark{width:60px;height:46px}.admin-hero-status{display:none}}
 @media(prefers-reduced-motion:reduce){.admin-console *, .admin-menu-toggle,.admin-side,.admin-drawer-backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+[dir=rtl] .admin-side{left:auto;right:0;border-radius:22px 0 0 22px!important;transform:translateX(110%);box-shadow:-18px 0 60px #0008!important}
+[dir=rtl] .admin-side.open{transform:translateX(0)}
+[dir=rtl] .admin-menu-toggle{left:auto;right:18px}
+[dir=rtl] .admin-console .side a:hover{transform:translateX(-4px)}
+@media(max-width:600px){[dir=rtl] .admin-menu-toggle{right:12px;left:auto}[dir=rtl] .admin-console .admin-top{padding-left:0;padding-right:54px}}
