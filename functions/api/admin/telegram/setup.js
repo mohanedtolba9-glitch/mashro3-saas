@@ -1,4 +1,4 @@
-import {json,fail,requireAdmin} from "../../../_lib.js";
+import {json,fail,requireAdmin} from "../../_lib.js";
 export async function onRequestPost({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
  if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID||!env.TELEGRAM_WEBHOOK_SECRET)return fail("Configure TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID and TELEGRAM_WEBHOOK_SECRET in this Cloudflare Pages project first.",503);
