@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -127,8 +128,10 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true; String? error; List<dynamic> stores=[], requests=[], notifications=[], devices=[];
-  @override void initState(){super.initState();load();}
+  int tab=0; bool busy=true; String? error; List<dynamic> stores=[], requests=[], notifications=[], devices=[]; Timer? notificationTimer; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  @override void initState(){super.initState();load();notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
+  @override void dispose(){notificationTimer?.cancel();super.dispose();}
+  Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
   Future<void> load() async {
     setState(() { busy=true; error=null; });
     try {
@@ -140,6 +143,7 @@ class _AdminHomeState extends State<AdminHome>{
       requests=(p['payment_intents'] as List?)??(p['requests'] as List?)??[];
       notifications=(n['notifications'] as List?)??[];
       devices=(d['devices'] as List?)??[];
+      if(!notificationsPrimed){seenNotificationIds.addAll(notifications.map((x)=>x['id'].toString()));notificationsPrimed=true;}
     }catch(e){error=e.toString().replaceFirst('Exception: ','');}
     if(mounted)setState(()=>busy=false);
   }
