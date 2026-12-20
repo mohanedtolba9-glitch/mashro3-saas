@@ -2,6 +2,7 @@ import { mkdir, cp, rm, writeFile } from "node:fs/promises";
 await rm("public", { recursive: true, force: true });
 await mkdir("public", { recursive: true });
 for (const file of ["index.html", "app.js", "style.css", "_routes.json"]) await cp(`src/${file}`, `public/${file}`);
+await cp("assets/khofash-admin-icon.svg", "public/khofash-admin-icon.svg");
 const release = {
   version: (process.env.GITHUB_SHA || "local-" + Date.now()).slice(0, 12),
   build: process.env.GITHUB_RUN_NUMBER || "local",
