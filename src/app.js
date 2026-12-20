@@ -213,7 +213,7 @@ async function showPlanComparison(){
  const panel=document.querySelector("#panel");panel.innerHTML='<div class="card">جاري تحميل الباقات وطلباتك...</div>';
  try{
   const [data,requestData,checkoutData]=await Promise.all([api("/api/plans"),api("/api/plan-requests"),api("/api/plan-payment-intents")]);
-  const plans=data.plans||[],requests=requestData.requests||[],pending=requests.find(x=>x.status==="pending"),pendingIntent=checkoutData.intent||null;
+  const plans=data.plans||[],requests=requestData.requests||[],effectiveCurrentPlan=requestData.current_plan||currentPlan?.code,pending=requests.find(x=>x.status==="pending"),pendingIntent=checkoutData.intent||null;
   const limit=n=>n<0?"غير محدود":Number(n).toLocaleString("ar-EG");
   const feature=(v,labels)=>labels[v]||v||"غير محدد";
   const statusName={pending:"قيد المراجعة",approved:"تمت الموافقة",rejected:"مرفوض"}; 
@@ -221,7 +221,7 @@ async function showPlanComparison(){
    (pending?'<div class="notice">عندك طلب تغيير باقة قيد المراجعة. هتقدر تبعت طلب جديد بعد ما الإدارة تراجع الطلب الحالي.</div>':'')+
    (pendingIntent?'<div class="notice"><b>عندك عملية دفع غير مكتملة</b><br>الباقة: '+esc(pendingIntent.plan_name||pendingIntent.requested_plan)+' · المبلغ: '+money(pendingIntent.amount_egp)+' جنيه<br><a class="btn full" style="margin-top:10px" href="'+esc(pendingIntent.payment_url)+'">استكمال الدفع</a></div>':'')+
    '<div class="plan-comparison-grid">'+plans.map(p=>{
-    const current=p.code===currentPlan?.code;
+    const current=p.code===effectiveCurrentPlan;
     return '<article class="card plan-comparison-card '+(current?"is-current":"")+'"><div class="plan-card-head">'+planMark(p.code)+'<div><h3>'+esc(p.name)+'</h3><small>'+(current?"باقتك الحالية":"باقة متاحة")+'</small></div></div><div class="plan-comparison-price">'+(p.monthly_price>0?money(p.monthly_price)+" / شهر":p.code==="free"?"تجربة 30 يومًا":"تواصل مع الإدارة")+'</div><p class="muted small">'+esc(p.description||"")+'</p><ul><li>عدد المنتجات: <b>'+limit(p.products_limit)+'</b></li><li>الطلبات شهريًا: <b>'+limit(p.monthly_orders_limit)+'</b></li><li>الثيمات: <b>'+Number(p.theme_count||({free:3,starter:5,pro:7,business:10}[p.code]||3))+'</b></li><li>إدارة المخزون: <b>'+feature(p.inventory_level,{basic:"أساسية",advanced:"متقدمة"})+'</b></li><li>التحليلات: <b>'+feature(p.analytics_level,{basic:"أساسية",advanced:"متقدمة"})+'</b></li><li>التخصيص: <b>'+feature(p.customization_level,{basic:"أساسي",advanced:"متقدم",full:"كامل"})+'</b></li><li>الدعم: <b>'+(p.priority_support?"أولوية":"عادي")+'</b></li></ul><div class="plan-comparison-note">'+(p.code==="free"?"تجربة مجانية لأول 30 يومًا وليست باقة مجانية دائمة.":"اشتراك لمدة 30 يومًا")+' · مهلة سماح 5 أيام</div>'+(current?'<span class="btn secondary full" aria-disabled="true">باقتك الحالية</span>':'<button type="button" class="btn full" data-request-plan="'+esc(p.code)+'" '+(pending||pendingIntent?"disabled":"")+'>اطلب هذه الباقة</button>')+'</article>';
    }).join("")+'</div>'+
    (requests.length?'<section class="card plan-request-history"><h3>متابعة طلبات تغيير الباقة</h3>'+requests.map(r=>'<div class="plan-request-row"><div><b>'+esc(r.requested_plan)+'</b><small>'+esc(r.created_at||"")+'</small></div><span class="pill '+(r.status==="approved"?"green":r.status==="rejected"?"red":"")+'">'+(statusName[r.status]||esc(r.status))+'</span>'+(r.admin_note?'<p class="muted small">'+esc(r.admin_note)+'</p>':'')+'</div>').join("")+'</section>':'')+
