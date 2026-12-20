@@ -1,4 +1,4 @@
-import {json,fail,body,clean,passwordRecord} from "../../../_lib.js";
+import {json,fail,body,clean,passwordRecord} from "../../_lib.js";
 async function hash(v){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(v)));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 export async function onRequestPost({request,env}){
  const d=await body(request);if(!d)return fail("Invalid request");
