@@ -2,7 +2,7 @@ import {json,fail,body,clean,id,slugify,passwordRecord,requireAdmin,isAdminEmail
 const plans=["free","starter","pro","business"];
 export async function onRequestGet({request,env}) {
  if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
- const r=await env.DB.prepare("SELECT s.id store_id,s.name store_name,s.slug,s.plan,s.status,s.created_at,u.name owner_name,u.email owner_email,(SELECT COUNT(*) FROM products p WHERE p.store_id=s.id) products_count,(SELECT COUNT(*) FROM orders o WHERE o.store_id=s.id) orders_count FROM stores s JOIN users u ON u.id=s.owner_id ORDER BY s.created_at DESC").all();
+ const r=await env.DB.prepare("SELECT s.id store_id,s.name store_name,s.slug,s.plan,s.status,s.created_at,u.id owner_id,u.name owner_name,u.email owner_email,(SELECT COUNT(*) FROM products p WHERE p.store_id=s.id) products_count,(SELECT COUNT(*) FROM orders o WHERE o.store_id=s.id) orders_count FROM stores s JOIN users u ON u.id=s.owner_id ORDER BY s.created_at DESC").all();
  const stats=await env.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,SUM(CASE WHEN status='suspended' THEN 1 ELSE 0 END) suspended FROM stores").first();
  const planRows=await env.DB.prepare("SELECT code,name,monthly_price,description,is_active,sort_order FROM plans ORDER BY sort_order ASC").all();
  return json({stores:r.results||[],stats:stats||{},plans:planRows.results||[]});
