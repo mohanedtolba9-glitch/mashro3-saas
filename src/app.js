@@ -165,18 +165,18 @@ Object.assign(translations,{
 });
 
 Object.assign(translations,{
- "افتح مساعد MASHRO3":"Open MASHRO3 assistant",
- "مساعد MASHRO3":"MASHRO3 assistant",
- "موجودين لمساعدتك":"We're here to help",
- "إغلاق":"Close",
- "اسمك (اختياري)":"Your name (optional)",
- "بريدك للرد عليك (اختياري)":"Email for our reply (optional)",
- "أهلًا بيك 👋 اسأل عن الباقات أو الاشتراك أو أي حاجة تخص المنصة.":"Hello 👋 Ask about plans, subscriptions, or anything about the platform.",
- "اكتب سؤالك هنا...":"Type your question...",
- "واتساب الدعم":"Support on WhatsApp",
- "أنت":"You",
- "المساعد":"Assistant",
- "خدمة العملاء":"Customer support"
+ "Open MASHRO3 assistant":"افتح مساعد MASHRO3",
+ "MASHRO3 assistant":"مساعد MASHRO3",
+ "We're here to help":"موجودين لمساعدتك",
+ "Close":"إغلاق",
+ "Your name (optional)":"اسمك (اختياري)",
+ "Email for our reply (optional)":"بريدك للرد عليك (اختياري)",
+ "Hello 👋 Ask about plans, subscriptions, or anything about the platform.":"أهلًا بيك 👋 اسأل عن الباقات أو الاشتراك أو أي حاجة تخص المنصة.",
+ "Type your question...":"اكتب سؤالك هنا...",
+ "Support on WhatsApp":"واتساب الدعم",
+ "You":"أنت",
+ "Assistant":"المساعد",
+ "Customer support":"خدمة العملاء"
 });
 
 function translateUI(){
