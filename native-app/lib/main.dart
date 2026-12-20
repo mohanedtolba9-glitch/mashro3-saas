@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -59,7 +60,7 @@ class _AppGateState extends State<AppGate> {
   }
   Future<void> _login(String email, String password, bool remember) async {
     final uri=Uri.parse('$apiBase/api/admin/auth/login');
-    final response=await http.post(uri,headers:{'Content-Type':'application/json'},body:jsonEncode({'email':email,'password':password}));
+    final response=await http.post(uri,headers:{'Content-Type':'application/json'},body:jsonEncode({'email':email,'password':password,'device_name':Platform.isIOS?'iPhone':Platform.isWindows?'Windows PC':'Admin device','device_platform':Platform.isIOS?'ios':Platform.isWindows?'windows':'other'}));
     final data=jsonDecode(response.body);
     if(response.statusCode<200||response.statusCode>=300) throw Exception(data['error']??'تعذر تسجيل الدخول');
     final setCookie=response.headers['set-cookie'];
@@ -124,26 +125,31 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true; String? error; List<dynamic> stores=[], requests=[];
+  int tab=0; bool busy=true; String? error; List<dynamic> stores=[], requests=[], notifications=[], devices=[];
   @override void initState(){super.initState();load();}
   Future<void> load() async {
     setState(() { busy=true; error=null; });
     try {
       final s=await Api.request('/api/admin/stores',cookie:widget.cookie);
       final p=await Api.request('/api/admin/plan-requests',cookie:widget.cookie);
+      final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);
+      final d=await Api.request('/api/admin/devices',cookie:widget.cookie);
       stores=(s['stores'] as List?)??[];
       requests=(p['payment_intents'] as List?)??(p['requests'] as List?)??[];
+      notifications=(n['notifications'] as List?)??[];
+      devices=(d['devices'] as List?)??[];
     }catch(e){error=e.toString().replaceFirst('Exception: ','');}
     if(mounted)setState(()=>busy=false);
   }
   @override Widget build(BuildContext context){
-    final pages=[_overview(),_requests(),_settings()];
+    final pages=[_overview(),_requests(),_notifications(),_settings()];
     return Scaffold(
       appBar:AppBar(title:const Text('KHOFASH ADMIN',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.4)),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),
       body:SafeArea(child:busy?const Center(child:CircularProgressIndicator()):error!=null?Center(child:Text(error!)):pages[tab]),
       bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
         NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:'الرئيسية'),
         NavigationDestination(icon:Icon(Icons.receipt_long_outlined),label:'الطلبات'),
+        NavigationDestination(icon:Icon(Icons.notifications_outlined),label:'الإشعارات'),
         NavigationDestination(icon:Icon(Icons.settings_outlined),label:'الإعدادات'),
       ]),
     );
@@ -167,14 +173,41 @@ class _AdminHomeState extends State<AdminHome>{
     if(requests.isEmpty)const Text('لا توجد طلبات مسجلة حاليًا'),
     ...requests.take(100).map((r)=>Card(child:ListTile(leading:const Icon(Icons.receipt_long,color:Color(0xFFD6AE6D)),title:Text('${r['plan_name']??r['requested_plan']??r['status']??'طلب'}'),subtitle:Text('${r['owner_email']??r['store_name']??''}'),trailing:Text('${r['amount_egp']??r['payment_amount']??''}'))))
   ]));
+  Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
+    const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    if(notifications.isEmpty)const Text('لا توجد أنشطة مسجلة حاليًا'),
+    ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??'نشاط جديد'),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
+  ]));
+  IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     const Text('إعدادات التطبيق',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     Card(child:ListTile(leading:const Icon(Icons.link),title:const Text('موقع العملاء الرئيسي'),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
     Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:const Text('قفل التطبيق برقم PIN'),subtitle:const Text('اختيار 4 أو 6 أو 8 أرقام'),onTap:_setPin)),
-    Card(child:const ListTile(leading:Icon(Icons.devices),title:Text('الأجهزة المسجل منها الدخول'),subtitle:Text('إدارة الأجهزة تحتاج تفعيل سجل الأجهزة الآمن على الخادم.'))),
+    Card(child:ListTile(leading:const Icon(Icons.devices),title:const Text('الأجهزة المسجل منها الدخول'),subtitle:Text('${devices.length} جهاز مسجل'),trailing:const Icon(Icons.chevron_right),onTap:_showDevices)),
+    Card(child:ListTile(leading:const Icon(Icons.history),title:const Text('سجل تسجيلات الدخول'),subtitle:const Text('عرض آخر نشاط دخول للإدارة'),onTap:_showLoginEvents)),
     Card(child:const ListTile(leading:Icon(Icons.notifications_active_outlined),title:Text('الإشعارات'),subtitle:Text('إشعارات iPhone الفورية تتطلب إعداد APNs؛ لم يتم تفعيلها بعد.'))),
     const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:const Text('تسجيل الخروج'))
   ]);
+  Future<void> _showDevices() async {
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
+      const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      if(devices.isEmpty)const Text('لا توجد أجهزة مسجلة'),
+      ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??'جهاز'),subtitle:Text('${d['platform']??''} · آخر نشاط: ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
+      const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:const Text('إغلاق'))
+    ])))));
+  }
+  Future<void> _showLoginEvents() async {
+    try {
+      final result=await Api.request('/api/admin/login-events',cookie:widget.cookie);
+      final events=(result['events'] as List?)??[];
+      if(!mounted)return;
+      await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
+        const Text('سجل تسجيلات الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        if(events.isEmpty)const Text('لا توجد تسجيلات دخول مسجلة'),
+        ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
+      ])));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+  }
   Widget _stat(String label,int value,IconData icon)=>Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:const Color(0xFFD6AE6D)),const SizedBox(height:12),Text('$value',style:const TextStyle(fontSize:28,fontWeight:FontWeight.bold)),Text(label,style:const TextStyle(color:Colors.white60))])));
   Future<void> _setPin() async {
     final length=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[for(final n in [4,6,8])ListTile(title:Text('$n أرقام'),onTap:()=>Navigator.pop(c,n)),ListTile(title:const Text('إلغاء القفل'),onTap:()=>Navigator.pop(c,0))])));
