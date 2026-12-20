@@ -230,6 +230,94 @@ class _AdminHomeState extends State<AdminHome>{
   @override void initState(){super.initState();_restoreLanguage();load();checkForAppUpdate(silent:true);appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
+  String _ui(String ar){
+    const labels=<String,String>{
+      'تعذر تسجيل الدخول':'Unable to sign in',
+      'الخادم لم يُرجع جلسة دخول':'The server did not return a login session',
+      'تم إرسال كود التحقق إلى تيليجرام.':'A verification code was sent to Telegram.',
+      'تم تحديث بيانات الإدارة. سجّل الدخول من جديد.':'Admin credentials updated. Please sign in again.',
+      'تعذر فحص التحديثات':'Unable to check for updates',
+      'يتوفر تحديث جديد':'An update is available',
+      'أنت تستخدم أحدث إصدار':'You are using the latest version',
+      'تعذر فحص التحديث':'Unable to check for updates',
+      'أنت تستخدم أحدث إصدار من التطبيق.':'You are using the latest app version.',
+      'تحديث التطبيق متاح':'App update available',
+      'حسنًا':'OK',
+      'رابط تحديث Windows غير صالح أو غير آمن.':'The Windows update link is invalid or unsafe.',
+      'جاري تنزيل التحديث... لا تغلق التطبيق.':'Downloading update… Do not close the app.',
+      'تعذر تنزيل ملف التحديث':'Unable to download the update file',
+      'فشل تثبيت التحديث':'Update installation failed',
+      'حركة مالية':'Financial transaction',
+      'لا توجد مقارنة':'No comparison available',
+      'تشغيل':'Operations',
+      'استضافة وخدمات':'Hosting and services',
+      'تسويق وإعلانات':'Marketing and advertising',
+      'عمولات ورسوم':'Commissions and fees',
+      'أخرى':'Other',
+      'إلغاء':'Cancel',
+      'حفظ':'Save',
+      'زائر':'Visitor',
+      'بدون بريد':'No email',
+      'محادثة':'Conversation',
+      'محادثة العميل':'Customer conversation',
+      'رسالة من إدارة المنصة':'Message from platform administration',
+      'لا توجد متاجر نشطة لبدء محادثة معها.':'There are no active stores to start a conversation with.',
+      'اكتب عنوانًا ورسالة لا تقل عن 5 أحرف.':'Enter a subject and a message of at least 5 characters.',
+      'تم إرسال أول رسالة للعميل وفتح المحادثة في حسابه.':'The first message was sent and the conversation was opened in the customer account.',
+      'الإدارة':'Admin',
+      'العميل':'Customer',
+      'المساعد':'Assistant',
+      'اكتب رد الإدارة':'Write an admin reply',
+      'إرسال الرد':'Send reply',
+      'إنهاء المحادثة':'Close conversation',
+      'تم تغيير الباقة وتحديث السعر والثيم':'Plan, price, and theme updated.',
+      'باقة':'Plan',
+      'غير مطلوب/غير مسجل':'Not required / not recorded',
+      'موافقة':'Approve',
+      'رفض':'Reject',
+      'جنيه':'EGP',
+      'حالة الطلب:':'Request status:',
+      'الدفع:':'Payment:',
+      'تم التحقق من الدفع':'Payment verified',
+      'بانتظار التحقق من الدفع':'Awaiting payment verification',
+      'لم يُنشأ بعد':'Not created yet',
+      'تمت الموافقة على تغيير الباقة':'Plan change approved',
+      'تم رفض طلب تغيير الباقة':'Plan change request rejected',
+      'تم اعتماد التجديد':'Renewal approved',
+      'تم رفض التجديد':'Renewal rejected',
+      'نشاط جديد':'New activity',
+      'يتوفر تحديث جديد:':'Update available:',
+      'أنت تستخدم أحدث إصدار (':'You are using the latest version (',
+      'جاري فحص الإصدار...':'Checking version…',
+      'الإصدار الحالي':'Current version',
+      'تحديث':'Update',
+      'فحص':'Check',
+      'جهاز':'Device',
+      'آخر نشاط:':'Last activity:',
+      'سجل تسجيلات الدخول':'Login history',
+      'الأجهزة المسجل منها الدخول':'Signed-in devices',
+      'أرقام':'digits',
+      'إلغاء القفل':'Disable PIN',
+      'تم إيقاف PIN':'PIN disabled',
+      'إنشاء PIN من ':'Create a ',
+      'تم حفظ PIN بأمان على الجهاز':'PIN saved securely on this device',
+      'الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.':'In-app notifications work while the app is open. Background notifications require APNs setup.',
+      'برق الخفاش':'Bat lightning',
+      'البنفسجي السيبراني':'Cyber purple',
+      'الأحمر الدموي':'Crimson red',
+      'الأخضر':'Green',
+      'الأزرق الجليدي':'Ice blue',
+      'الوردي':'Pink'
+    };
+    if(!english)return ar;
+    return labels[ar]??ar;
+  }
+  String _statusLabel(dynamic value){
+    final raw=value?.toString()??'';
+    const statuses=<String,String>{'pending':'Pending','approved':'Approved','rejected':'Rejected','resolved':'Resolved','open':'Open','closed':'Closed','completed':'Completed','active':'Active','suspended':'Suspended','paid':'Paid','failed':'Failed'};
+    return statuses[raw]??_ui(raw);
+  }
+  String _themeLabel(ThemePreset preset)=>_ui(preset.name);
   Future<void> _restoreLanguage() async {final saved=await storage.read(key:'app_language');if(mounted)setState(()=>english=saved=='en');}
   Future<void> _toggleLanguage() async {setState(()=>english=!english);await storage.write(key:'app_language',value:english?'en':'ar');}
   Future<void> checkForAppUpdate({bool silent=false}) async {
@@ -441,9 +529,9 @@ try {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
     final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setDialog)=>AlertDialog(title:Text(_tx('تسجيل مصروف','Record expense')),content:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:_tx('القيمة بالجنيه','Amount in EGP'))),
-      DropdownButtonFormField<String>(initialValue:category,items:const ['استضافة وخدمات','تسويق وإعلانات','عمولات ورسوم','تشغيل','أخرى'].map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v)=>setDialog(()=>category=v??'تشغيل')),
+      DropdownButtonFormField<String>(initialValue:category,items:const ['استضافة وخدمات','تسويق وإعلانات','عمولات ورسوم','تشغيل','أخرى'].map((x)=>DropdownMenuItem(value:x,child:Text(_ui(x)))).toList(),onChanged:(v)=>setDialog(()=>category=v??'تشغيل')),
       TextField(controller:description,decoration:InputDecoration(labelText:_tx('وصف المصروف','Expense description'))),
-    ]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('حفظ'))])));
+    ]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(_ui('إلغاء'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(_ui('حفظ')))])));
     if(ok!=true)return;
     try{await Api.request('/api/admin/finance',method:'POST',body:{'amount_egp':double.tryParse(amount.text),'category':category,'description':description.text},cookie:widget.cookie);await load();}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
@@ -458,11 +546,11 @@ try {
     const SizedBox(height:14),
     Text(_tx('رسائل زوار الموقع','Website visitor chats'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     if(chats.isEmpty)Text(_tx('لا توجد محادثات زوار حتى الآن.','No visitor chats yet.')),
-    ...chats.map((c)=>Card(child:ListTile(leading:Icon(c['needs_human']==1?Icons.priority_high:Icons.chat_bubble_outline,color:c['needs_human']==1?Colors.orangeAccent:themePresets[selectedThemeIndex.value].accent),title:Text(c['guest_name']?.toString()??'زائر'),subtitle:Text((c['guest_email']??'بدون بريد').toString()+' · '+(c['last_message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(c['status']?.toString()??''),onTap:()=>_openChat(c)))),
+    ...chats.map((c)=>Card(child:ListTile(leading:Icon(c['needs_human']==1?Icons.priority_high:Icons.chat_bubble_outline,color:c['needs_human']==1?Colors.orangeAccent:themePresets[selectedThemeIndex.value].accent),title:Text(c['guest_name']?.toString()??_ui('زائر')),subtitle:Text((c['guest_email']??_ui('بدون بريد')).toString()+' · '+(c['last_message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(_statusLabel(c['status'])),onTap:()=>_openChat(c)))),
     const SizedBox(height:18),
     Text(_tx('محادثات بدأتها الإدارة','Admin-initiated conversations'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     if(supportTickets.isEmpty)Text(_tx('لم تبدأ أي محادثات مع العملاء بعد.','No admin-initiated conversations yet.')),
-    ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??'محادثة'} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(t['status']?.toString()??''),onTap:()=>_openSupportConversation(t)))),
+    ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??'محادثة'} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(_statusLabel(t['status'])),onTap:()=>_openSupportConversation(t)))),
   ]));
   Future<void> _startCustomerConversation() async {
     if(stores.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('لا توجد متاجر نشطة لبدء محادثة معها.')));return;}
@@ -593,7 +681,7 @@ try {
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat(_tx('المتاجر','Stores'),stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat(_tx('الطلبات','Requests'),requests.length,Icons.notifications_active_outlined))]),
     const SizedBox(height:18),Text(_tx('حسابات المتاجر','Store accounts'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??'متجر'}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>const [PopupMenuItem(value:'free',child:Text('التجربة')),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
+    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_ui('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>const [PopupMenuItem(value:'free',child:Text('التجربة')),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
     if(store['plan']==plan)return;
@@ -607,13 +695,13 @@ try {
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Text(_tx('طلبات تغيير الباقة','Plan change requests'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tx('لا توجد طلبات تغيير باقة','No plan change requests')),
-    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??'باقة'} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · حالة الطلب: ${r['status']??''} · الدفع: ${r['payment_status']??'غير مطلوب/غير مسجل'}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text('موافقة')),PopupMenuItem(value:'rejected',child:Text('رفض'))]):Text(r['status']?.toString()??'')))),
+    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_ui('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · حالة الطلب: ${r['status']??''} · الدفع: ${r['payment_status']??'غير مطلوب/غير مسجل'}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text('موافقة')),PopupMenuItem(value:'rejected',child:Text('رفض'))]):Text(_statusLabel(r['status']))))),
     const SizedBox(height:18),Text(_tx('طلبات التجديد','Renewal requests'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tx('لا توجد طلبات تجديد','No renewal requests')),
-    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??'متجر'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text('موافقة')),PopupMenuItem(value:'rejected',child:Text('رفض'))]):Text(r['status']?.toString()??'')))),
+    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??'متجر'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text('موافقة')),PopupMenuItem(value:'rejected',child:Text('رفض'))]):Text(_statusLabel(r['status']))))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(requests.isEmpty)Text(_tx('لا توجد عمليات دفع','No payment transactions')),
-    ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??'طلب'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\n${r['payment_status']=='completed'?'تم التحقق من الدفع':'بانتظار التحقق من الدفع'} · حالة الطلب: ${r['request_status']??'لم يُنشأ بعد'}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(r['payment_status']?.toString()??''))))
+    ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??'طلب'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\n${r['payment_status']=='completed'?'تم التحقق من الدفع':'بانتظار التحقق من الدفع'} · حالة الطلب: ${r['request_status']??'لم يُنشأ بعد'}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(_statusLabel(r['payment_status'])))))
   ]));
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
@@ -631,7 +719,7 @@ try {
       Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tx('اختيار الثيم','Choose theme'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
       const SizedBox(height:5),Text(_tx('6 ثيمات مختلفة مع معاينة مباشرة.','Six themes with live preview.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
-      Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
+      Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(_themeLabel(themePresets[i])),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tx('اختيار أيقونة الواجهة','Choose app icon'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
@@ -641,9 +729,9 @@ try {
     ]))),
     Card(child:ListTile(
       leading:Icon(updateAvailable?Icons.system_update_alt:Icons.verified_outlined,color:updateAvailable?Colors.lightGreenAccent:Colors.white70),
-      title:Text(updateAvailable?'يتوفر تحديث جديد':'فحص تحديثات التطبيق'),
-      subtitle:Text(updateChecking?'جاري فحص الإصدار...':updateAvailable?'الإصدار ${updateVersion??''} · اضغط لعرض طريقة التحديث':'الإصدار الحالي $appVersion'),
-      trailing:FilledButton.tonal(onPressed:updateChecking?null:()=>updateAvailable?openAppUpdate():checkForAppUpdate(),child:Text(updateAvailable?'تحديث':'فحص')),
+      title:Text(updateAvailable?_ui('يتوفر تحديث جديد'):_ui('فحص تحديثات التطبيق')),
+      subtitle:Text(updateChecking?_ui('جاري فحص الإصدار...'):updateAvailable?_ui('الإصدار ${updateVersion??''} · اضغط لعرض طريقة التحديث'):_ui('الإصدار الحالي $appVersion')),
+      trailing:FilledButton.tonal(onPressed:updateChecking?null:()=>updateAvailable?openAppUpdate():checkForAppUpdate(),child:Text(updateAvailable?_ui('تحديث'):_ui('فحص'))),
       onTap:updateAvailable?openAppUpdate:()=>checkForAppUpdate(),
     )),
     Card(child:ListTile(leading:const Icon(Icons.translate),title:Text(_tx('لغة التطبيق','App language')),subtitle:Text(english?'English':'العربية'),trailing:const Icon(Icons.swap_horiz),onTap:_toggleLanguage)),
@@ -651,16 +739,16 @@ try {
     Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:Text(_tx('قفل التطبيق برقم PIN','Lock app with PIN')),subtitle:Text(_tx('اختيار 4 أو 6 أو 8 أرقام','Choose 4, 6, or 8 digits')),onTap:_setPin)),
     Card(child:ListTile(leading:const Icon(Icons.devices),title:Text(_tx('الأجهزة المسجل منها الدخول','Signed-in devices')),subtitle:Text('${devices.length} جهاز مسجل'),trailing:const Icon(Icons.chevron_right),onTap:_showDevices)),
     Card(child:ListTile(leading:const Icon(Icons.history),title:Text(_tx('سجل تسجيلات الدخول','Login history')),subtitle:Text(_tx('عرض آخر نشاط دخول للإدارة','View recent admin sign-in activity')),onTap:_showLoginEvents)),
-    Card(child:ListTile(leading:const Icon(Icons.notifications_active_outlined),title:Text(_tx('الإشعارات','Notifications')),subtitle:Text('الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.'))),
+    Card(child:ListTile(leading:const Icon(Icons.notifications_active_outlined),title:Text(_tx('الإشعارات','Notifications')),subtitle:Text(_ui('الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.')))),
     const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:Text(_tx('تسجيل الخروج','Sign out')))
   ]);
   Future<void> _saveTheme(int index) async {selectedThemeIndex.value=index;await storage.write(key:'app_theme_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      Text(_ui('الأجهزة المسجل منها الدخول'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
       if(devices.isEmpty)Text(_tx('لا توجد أجهزة مسجلة','No registered devices')),
-      ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??'جهاز'),subtitle:Text('${d['platform']??''} · آخر نشاط: ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
+      ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??_ui('جهاز')),subtitle:Text('${d['platform']??''} · ${_ui('آخر نشاط:')} ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
       const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:const Text('إغلاق'))
     ])))));
   }
@@ -670,7 +758,7 @@ try {
       final events=(result['events'] as List?)??[];
       if(!mounted)return;
       await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
-        const Text('سجل تسجيلات الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        Text(_ui('سجل تسجيلات الدخول'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
         if(events.isEmpty)Text(_tx('لا توجد تسجيلات دخول مسجلة','No login records')),
         ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
       ])));
@@ -678,12 +766,12 @@ try {
   }
   Widget _stat(String label,int value,IconData icon)=>Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:const Color(0xFFD6AE6D)),const SizedBox(height:12),Text('$value',style:const TextStyle(fontSize:28,fontWeight:FontWeight.bold)),Text(label,style:const TextStyle(color:Colors.white60))])));
   Future<void> _setPin() async {
-    final length=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[for(final n in [4,6,8])ListTile(title:Text('$n أرقام'),onTap:()=>Navigator.pop(c,n)),ListTile(title:const Text('إلغاء القفل'),onTap:()=>Navigator.pop(c,0))])));
+    final length=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[for(final n in [4,6,8])ListTile(title:Text('$n ${_ui('أرقام')}'),onTap:()=>Navigator.pop(c,n)),ListTile(title:Text(_ui('إلغاء القفل')),onTap:()=>Navigator.pop(c,0))])));
     if(!mounted)return;
     if(length==null)return;
-    if(length==0){await storage.delete(key:'app_pin');if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إيقاف PIN')));return;}
+    if(length==0){await storage.delete(key:'app_pin');if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم إيقاف PIN'))));return;}
     final ctrl=TextEditingController();
-    final pin=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:Text('إنشاء PIN من $length أرقام'),content:TextField(controller:ctrl,keyboardType:TextInputType.number,maxLength:length,obscureText:true,decoration:const InputDecoration(hintText:'PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,ctrl.text),child:const Text('حفظ'))]));
-    if(pin!=null&&RegExp(r'^[0-9]{' + length.toString() + r'}$').hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ PIN بأمان على الجهاز')));}
+    final pin=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:Text('${_ui('إنشاء PIN من ')}$length ${_ui('أرقام')}'),content:TextField(controller:ctrl,keyboardType:TextInputType.number,maxLength:length,obscureText:true,decoration:const InputDecoration(hintText:'PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_ui('إلغاء'))),FilledButton(onPressed:()=>Navigator.pop(c,ctrl.text),child:Text(_ui('حفظ')))]));
+    if(pin!=null&&RegExp(r'^[0-9]{' + length.toString() + r'}$').hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم حفظ PIN بأمان على الجهاز'))));}
   }
 }
