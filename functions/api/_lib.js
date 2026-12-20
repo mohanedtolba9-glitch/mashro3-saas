@@ -13,7 +13,35 @@ export async function userFrom(request,env){const token=cookie(request,"mashro3_
 export async function createSession(userId,env,request){const token=crypto.randomUUID()+crypto.randomUUID();const tokenHash=await digest(token);const expiry=Date.now()+30*24*60*60*1000;await env.DB.prepare("INSERT INTO sessions(id_hash,user_id,expires_at) VALUES(?,?,?)").bind(tokenHash,userId,expiry).run();const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_session=${encodeURIComponent(token)}; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=2592000`}
 export function clearSession(request){const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_session=; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=0`}
 export async function requireUser(request,env){return userFrom(request,env)}
-export async function getStore(env,userId){return env.DB.prepare("SELECT * FROM stores WHERE owner_id=? AND status='active'").bind(userId).first()}
+export async function getStore(env,userId){
+ const store=await env.DB.prepare("SELECT * FROM stores WHERE owner_id=? AND status='active'").bind(userId).first();
+ if(!store)return null;
+ const now=Date.now(),end=Number(store.subscription_ends_at||0);
+ if(end&&now>end+5*24*60*60*1000){
+  await env.DB.prepare("UPDATE stores SET status='suspended' WHERE id=? AND status='active'").bind(store.id).run();
+  return null;
+ }
+ return store;
+}
+export async function getPublicStore(env,slug){
+ const store=await env.DB.prepare("SELECT * FROM stores WHERE slug=? AND status='active'").bind(slug).first();
+ if(!store)return null;
+ const now=Date.now(),end=Number(store.subscription_ends_at||0);
+ if(end&&now>end+5*24*60*60*1000){
+  await env.DB.prepare("UPDATE stores SET status='suspended' WHERE id=? AND status='active'").bind(store.id).run();
+  return null;
+ }
+ return store;
+}
+export async function getPlan(env,code){
+ return await env.DB.prepare("SELECT code,name,monthly_price,description,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support FROM plans WHERE code=?").bind(code).first();
+}
+export function subscriptionState(store){
+ const end=Number(store?.subscription_ends_at||0),now=Date.now();
+ if(!end)return {state:"active",days_remaining:30,grace_days_remaining:5};
+ const graceEnd=end+5*24*60*60*1000;
+ return {state:now<=end?"active":now<=graceEnd?"grace":"expired",days_remaining:Math.max(0,Math.ceil((end-now)/86400000)),grace_days_remaining:Math.max(0,Math.ceil((graceEnd-now)/86400000))};
+}
 export async function telegram(env,text){if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID)return false;try{const r=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text,disable_web_page_preview:true})});return r.ok}catch{return false}}
 function adminCookie(request){return cookie(request,"mashro3_admin")}
 export async function ensureAdminAccount(env){
