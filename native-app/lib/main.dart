@@ -137,7 +137,7 @@ class _LoginPageState extends State<LoginPage> {
       if(!mounted)return;
       final success=data['status']=='success';
       final notes=(data['notes']??'').toString();
-      final features=notes.split(RegExp(r'[\\r\\n]+|•')).map((x)=>x.replaceFirst(RegExp(r'^[-*]\\s*'),'').trim()).where((x)=>x.isNotEmpty).toList();
+      final features=notes.split(RegExp(r'[\r\n]+|•')).map((x)=>x.replaceFirst(RegExp(r'^[-*]\s*'),'').trim()).where((x)=>x.isNotEmpty).toList();
       await showDialog<void>(context:context,barrierDismissible:true,builder:(c)=>_UpdateResultDialog(
         success:success,version:(data['version']??appVersion).toString(),features:features,
         errorCode:(data['error_code']??'UPDATE_FAILED').toString(),errorMessage:(data['error_message']??'سبب غير محدد').toString(),english:english,
@@ -370,7 +370,7 @@ class _UpdateResultDialogState extends State<_UpdateResultDialog> with SingleTic
                   child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('CODE: ${widget.errorCode}',style:const TextStyle(color:Color(0xFFFF9AA9),fontWeight:FontWeight.w900,fontSize:12,letterSpacing:.7)),const SizedBox(height:5),Text(widget.errorMessage,style:const TextStyle(color:Colors.white70,fontSize:12,height:1.35))])),
               ],
               const SizedBox(height:18),Row(children:[
-                if(!widget.success)...[Expanded(child:OutlinedButton.icon(onPressed:()=>{Navigator.of(context).pop(),widget.onRetry()},icon:const Icon(Icons.refresh_rounded),label:Text(widget.english?'RETRY':'إعادة المحاولة'),style:OutlinedButton.styleFrom(foregroundColor:gold,side:BorderSide(color:gold.withValues(alpha:.65)),padding:const EdgeInsets.symmetric(vertical:13)))),const SizedBox(width:9)],
+                if(!widget.success)...[Expanded(child:OutlinedButton.icon(onPressed:(){Navigator.of(context).pop();widget.onRetry();},icon:const Icon(Icons.refresh_rounded),label:Text(widget.english?'RETRY':'إعادة المحاولة'),style:OutlinedButton.styleFrom(foregroundColor:gold,side:BorderSide(color:gold.withValues(alpha:.65)),padding:const EdgeInsets.symmetric(vertical:13)))),const SizedBox(width:9)],
                 Expanded(child:FilledButton(onPressed:()=>Navigator.of(context).pop(),style:FilledButton.styleFrom(backgroundColor:accent,foregroundColor:const Color(0xFF090A0F),padding:const EdgeInsets.symmetric(vertical:13)),child:Text(widget.english?'OK':'حسنًا',style:const TextStyle(fontWeight:FontWeight.w900)))),
               ]),
               const SizedBox(height:5),Text(widget.english?'TAP OUTSIDE TO DISMISS':'اضغط خارج الرسالة لإغلاقها',style:TextStyle(color:Colors.white.withValues(alpha:.32),fontSize:9,letterSpacing:.8)),
@@ -565,14 +565,14 @@ class _AdminHomeState extends State<AdminHome>{
     try{
       final response=await http.get(uri).timeout(const Duration(minutes:5));
       if(response.statusCode!=200||response.bodyBytes.length<1000000){
-        throw Exception('DOWNLOAD_HTTP_\${response.statusCode}: تعذر تنزيل ملف التحديث.');
+        throw Exception('DOWNLOAD_HTTP_${response.statusCode}: تعذر تنزيل ملف التحديث.');
       }
       final temp=await Directory.systemTemp.createTemp('khofash_update_');
-      final archive=File('\${temp.path}\\khofash-update.zip');
+      final archive=File('${temp.path}\\khofash-update.zip');
       await archive.writeAsBytes(response.bodyBytes,flush:true);
       final installDir=File(Platform.resolvedExecutable).parent.path;
       final exeName=Platform.resolvedExecutable.split(Platform.pathSeparator).last;
-      final script=File('\${temp.path}\\install-update.ps1');
+      final script=File('${temp.path}\\install-update.ps1');
       final statusPath=_updateStatusPath;
       await script.writeAsString(r'''
 param([int]$ProcessId,[string]$Archive,[string]$InstallDir,[string]$ExeName,[string]$WorkDir,[string]$StatusPath,[string]$Version,[string]$Notes)
