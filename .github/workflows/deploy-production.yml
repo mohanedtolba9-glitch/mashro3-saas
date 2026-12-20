@@ -60,6 +60,46 @@ jobs:
           const me = await fetch(base+'/api/me',{headers:{cookie}});
           console.log('Session verification HTTP:',me.status,'Response:',await me.text());
           if(!me.ok) throw new Error('Customer session verification failed');
+
+          const dashboardResponse = await fetch(base+'/api/dashboard',{headers:{cookie}});
+          const dashboard = await dashboardResponse.json();
+          if(!dashboardResponse.ok || !dashboard.store?.slug) throw new Error('Customer dashboard/store verification failed');
+
+          const productResponse = await fetch(base+'/api/products',{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({name:'TEST ONLY smoke product',description:'Temporary automated test product',price:125,stock:5})});
+          const product = await productResponse.json();
+          if(productResponse.status!==201 || !product.id) throw new Error('Customer product creation failed: '+JSON.stringify(product));
+
+          const publicStoreResponse = await fetch(base+'/api/public/store/'+encodeURIComponent(dashboard.store.slug));
+          const publicStore = await publicStoreResponse.json();
+          if(!publicStoreResponse.ok || !publicStore.products?.some(p=>p.id===product.id)) throw new Error('Public buyer storefront/product visibility failed');
+
+          const buyerOrderResponse = await fetch(base+'/api/public/store/'+encodeURIComponent(dashboard.store.slug)+'/orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({customer_name:'TEST ONLY buyer',customer_phone:'01000000000',customer_phone_alt:'',customer_address:'TEST ONLY address, 123 Main Street',governorate:'Cairo',district:'Test District',note:'Automated smoke test only',payment_method:'cod',items:[{product_id:product.id,quantity:2}]})});
+          const buyerOrder = await buyerOrderResponse.json();
+          if(buyerOrderResponse.status!==201 || !buyerOrder.order_id || buyerOrder.total!==250) throw new Error('Buyer cash-on-delivery checkout failed: '+JSON.stringify(buyerOrder));
+
+          const dashboardAfterOrderResponse = await fetch(base+'/api/dashboard',{headers:{cookie}});
+          const dashboardAfterOrder = await dashboardAfterOrderResponse.json();
+          const savedOrder = dashboardAfterOrder.orders?.find(o=>o.id===buyerOrder.order_id);
+          if(!dashboardAfterOrderResponse.ok || !savedOrder || Number(savedOrder.total)!==250) throw new Error('Customer order inbox did not receive buyer order');
+          if(Number(dashboardAfterOrder.products?.find(p=>p.id===product.id)?.stock)!==3) throw new Error('Buyer order did not reserve product stock correctly');
+
+          const updateOrderResponse = await fetch(base+'/api/orders/'+encodeURIComponent(buyerOrder.order_id),{method:'PATCH',headers:{'content-type':'application/json',cookie},body:JSON.stringify({status:'confirmed'})});
+          if(!updateOrderResponse.ok) throw new Error('Customer order status update failed: '+await updateOrderResponse.text());
+
+          const plansResponse = await fetch(base+'/api/plans');
+          const plansData = await plansResponse.json();
+          const paidPlan = plansData.plans?.find(p=>Number(p.monthly_price)>0 && p.code!==dashboard.store.plan);
+          if(!paidPlan) throw new Error('No paid plan available for checkout smoke test');
+          const intentResponse = await fetch(base+'/api/plan-payment-intents',{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({requested_plan:paidPlan.code,note:'CI smoke test - no payment submitted'})});
+          const intent = await intentResponse.json();
+          if(!intentResponse.ok || !intent.intent_id || Number(intent.amount_egp)!==Number(paidPlan.monthly_price)) throw new Error('Paid plan intent creation failed: '+JSON.stringify(intent));
+          const checkout = new URL(intent.payment_url);
+          if(checkout.searchParams.get('order')!==intent.intent_id || Number(checkout.hash.slice(1))!==Number(paidPlan.monthly_price)) throw new Error('Paid plan redirect amount/order mismatch');
+
+          const bypassResponse = await fetch(base+'/api/plan-requests',{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({requested_plan:paidPlan.code,note:'must not bypass payment'})});
+          if(bypassResponse.status!==400) throw new Error('Paid plan request bypass was not blocked: HTTP '+bypassResponse.status);
+
+          console.log('PASS: customer auth, dashboard, product creation, public buyer storefront, COD order, stock reservation, customer order status update, paid checkout amount/redirect, paid-plan bypass protection');
           NODE
       - name: Deploy production Pages project
         env:
