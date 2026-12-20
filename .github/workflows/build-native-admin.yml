@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ['v*']
     paths:
       - 'native-app/**'
       - '.github/workflows/build-native-admin.yml'
@@ -74,3 +75,13 @@ jobs:
           path: native-app/build/windows/x64/runner/Release/**
           if-no-files-found: error
           retention-days: 30
+      - name: Package Windows update
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: Compress-Archive -Path native-app/build/windows/x64/runner/Release/* -DestinationPath khofash-admin-windows-x64.zip -Force
+      - name: Publish Windows update release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: khofash-admin-windows-x64.zip
+          generate_release_notes: true
