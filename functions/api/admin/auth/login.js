@@ -1,0 +1,15 @@
+import {json,fail,body,clean,checkAdminPassword,recordAdminAttempt,createAdminSession} from "../../_lib.js";
+export async function onRequestPost({request,env}){
+ if(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD)return fail("Admin authentication is not configured",503);
+ const data=await body(request);if(!data)return fail("Invalid request");
+ const attempt=await recordAdminAttempt(request,env);
+ if(!attempt.allowed)return fail("Too many login attempts. Try again in 15 minutes.",429);
+ const email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
+ if(!await checkAdminPassword(email,password,env)){
+  const result=await recordAdminAttempt(request,env);
+  return fail(result.allowed?"Incorrect admin email or password":"Too many login attempts. Try again in 15 minutes.",result.allowed?401:429);
+ }
+ await recordAdminAttempt(request,env,true);
+ const cookie=await createAdminSession(env,request);
+ return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Cache-Control":"no-store","Set-Cookie":cookie}});
+}
