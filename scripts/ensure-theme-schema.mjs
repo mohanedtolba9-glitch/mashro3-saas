@@ -21,3 +21,10 @@ if(!run(["--command","SELECT theme_count FROM plans LIMIT 1"],true)){
 run(["--command","UPDATE plans SET theme_count=CASE code WHEN 'free' THEN 3 WHEN 'starter' THEN 5 WHEN 'pro' THEN 7 WHEN 'business' THEN 10 ELSE 3 END"]);
 run(["--command","UPDATE stores SET monthly_price_egp=99 WHERE plan='free' AND monthly_price_egp=0"]);
 run(["--command","UPDATE stores SET theme_id=CASE plan WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' WHEN 'business' THEN 'obsidian-luxe' ELSE 'classic-white' END WHERE theme_id='classic-white' AND plan IN ('starter','pro','business')"]);
+
+run(["--command","CREATE TABLE IF NOT EXISTS platform_expenses (id TEXT PRIMARY KEY,amount_egp REAL NOT NULL CHECK(amount_egp>0),category TEXT NOT NULL,description TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"]);
+run(["--command","CREATE INDEX IF NOT EXISTS idx_platform_expenses_created ON platform_expenses(created_at DESC)"]);
+run(["--command","CREATE TABLE IF NOT EXISTS guest_chats (id TEXT PRIMARY KEY,guest_token_hash TEXT NOT NULL,guest_name TEXT NOT NULL,guest_email TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'open',needs_human INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"]);
+run(["--command","CREATE INDEX IF NOT EXISTS idx_guest_chats_updated ON guest_chats(needs_human DESC,updated_at DESC)"]);
+run(["--command","CREATE TABLE IF NOT EXISTS guest_chat_messages (id TEXT PRIMARY KEY,chat_id TEXT NOT NULL REFERENCES guest_chats(id) ON DELETE CASCADE,sender_type TEXT NOT NULL,message TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"]);
+run(["--command","CREATE INDEX IF NOT EXISTS idx_guest_chat_messages_chat ON guest_chat_messages(chat_id,created_at)"]);
