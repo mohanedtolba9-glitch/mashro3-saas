@@ -28,7 +28,10 @@ The Telegram bot is private to the platform administrator. It is used only for t
 4. Apply the store-owner recovery migration **once**:
    `npx wrangler d1 execute mashro3-db --remote --file=./migrations/0004_owner_recovery.sql`
    If this migration was already applied, do not run it again.
-5. Apply the subscription and plan limits migration **once**:\n   `npx wrangler d1 execute mashro3-db --remote --file=./migrations/0005_subscriptions_and_plan_limits.sql`\n   This migration is required before deploying the subscription release.\n6. Configure Cloudflare Pages:
+5. Apply the subscription and plan limits migration **once**:
+   `npx wrangler d1 execute mashro3-db --remote --file=./migrations/0005_subscriptions_and_plan_limits.sql`
+   This migration is required before deploying the subscription release.
+6. Configure Cloudflare Pages:
    - Build command: `npm run build`
    - Output directory: `public`
    - D1 binding: `DB`, connected to `mashro3-db`
@@ -38,7 +41,6 @@ The Telegram bot is private to the platform administrator. It is used only for t
 For local development, copy `.dev.vars.example` to `.dev.vars` and provide local-only values. Never commit `.dev.vars` or production secrets.
 
 ## Important limitations before commercial launch
-- No automated subscription billing or card processing.
 - No automated subscription billing or card processing.
 - Store-owner recovery is manual: the platform admin generates a one-time code in `/admin` and shares it privately with the verified owner. The owner enters it on `/login` to set a new password. The code expires after 15 minutes and is single-use.
 - Add CSRF protections, audit logs, privacy/terms, backups, monitoring and an independent security review before production use.
