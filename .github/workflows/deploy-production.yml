@@ -100,6 +100,12 @@ jobs:
           if(bypassResponse.status!==400) throw new Error('Paid plan request bypass was not blocked: HTTP '+bypassResponse.status);
 
           console.log('PASS: customer auth, dashboard, product creation, public buyer storefront, COD order, stock reservation, customer order status update, paid checkout amount/redirect, paid-plan bypass protection');
+
+          for (const [path,method] of [['/api/admin/stores','GET'],['/api/admin/plan-requests','GET'],['/api/admin/'+encodeURIComponent(dashboard.store.id),'PATCH'],['/api/admin/plan-requests/'+encodeURIComponent(intent.intent_id),'PATCH']]) {
+            const response = await fetch(base+path,{method,headers:{'content-type':'application/json',cookie},body:method==='PATCH'?JSON.stringify({plan:'pro',decision:'approved'}):undefined});
+            if(response.status!==401) throw new Error('Customer session unexpectedly accessed admin endpoint '+path+': HTTP '+response.status);
+          }
+          console.log('PASS: customer session is denied admin store and plan-approval endpoints with HTTP 401');
           NODE
       - name: Deploy production Pages project
         env:
