@@ -2,7 +2,7 @@ import {json,fail,body,clean,checkAdminPassword,recordAdminAttempt,createAdminSe
 export async function onRequestPost({request,env}){
  if(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD)return fail("Admin authentication is not configured",503);
  const data=await body(request);if(!data)return fail("Invalid request");
- const attempt=await recordAdminAttempt(request,env);
+ const attempt=await recordAdminAttempt(request,env,"check");
  if(!attempt.allowed)return fail("Too many login attempts. Try again in 15 minutes.",429);
  const email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
  if(!await checkAdminPassword(email,password,env)){
