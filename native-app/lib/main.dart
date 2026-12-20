@@ -128,7 +128,7 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true; String? error; List<dynamic> stores=[], requests=[], notifications=[], devices=[]; Timer? notificationTimer; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  int tab=0; bool busy=true; String? error; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[]; Timer? notificationTimer; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();load();notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();super.dispose();}
   Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
@@ -139,8 +139,11 @@ class _AdminHomeState extends State<AdminHome>{
       final p=await Api.request('/api/admin/plan-requests',cookie:widget.cookie);
       final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);
       final d=await Api.request('/api/admin/devices',cookie:widget.cookie);
+      final r=await Api.request('/api/admin/renewals',cookie:widget.cookie);
       stores=(s['stores'] as List?)??[];
-      requests=(p['payment_intents'] as List?)??(p['requests'] as List?)??[];
+      requests=(p['payment_intents'] as List?)??[];
+      planRequests=(p['requests'] as List?)??[];
+      renewals=(r['requests'] as List?)??[];
       notifications=(n['notifications'] as List?)??[];
       devices=(d['devices'] as List?)??[];
       if(!notificationsPrimed){seenNotificationIds.addAll(notifications.map((x)=>x['id'].toString()));notificationsPrimed=true;}
@@ -175,10 +178,19 @@ class _AdminHomeState extends State<AdminHome>{
     } catch(e) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ','')))); }
   }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('الطلبات والمدفوعات',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
-    if(requests.isEmpty)const Text('لا توجد طلبات مسجلة حاليًا'),
-    ...requests.take(100).map((r)=>Card(child:ListTile(leading:const Icon(Icons.receipt_long,color:Color(0xFFD6AE6D)),title:Text('${r['plan_name']??r['requested_plan']??r['status']??'طلب'}'),subtitle:Text('${r['owner_email']??r['store_name']??''}'),trailing:Text('${r['amount_egp']??r['payment_amount']??''}'))))
+    const Text('الطلبات والمدفوعات',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
+    const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    if(planRequests.isEmpty)const Text('لا توجد طلبات تغيير باقة'),
+    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??'باقة'} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · حالة الطلب: ${r['status']??''} · الدفع: ${r['payment_status']??'غير مطلوب/غير مسجل'}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text('موافقة')),PopupMenuItem(value:'rejected',child:Text('رفض'))]):Text(r['status']?.toString()??'')))),
+    const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    if(renewals.isEmpty)const Text('لا توجد طلبات تجديد'),
+    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??'متجر'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text('موافقة')),PopupMenuItem(value:'rejected',child:Text('رفض'))]):Text(r['status']?.toString()??'')))),
+    const SizedBox(height:18),const Text('عمليات دفع الباقات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    if(requests.isEmpty)const Text('لا توجد عمليات دفع'),
+    ...requests.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.receipt_long,color:Color(0xFFD6AE6D)),title:Text('${r['requested_plan']??'طلب'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · الدفع: ${r['payment_status']??''} · الطلب: ${r['request_status']??'—'}'))))
   ]));
+  Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
+  Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     if(notifications.isEmpty)const Text('لا توجد أنشطة مسجلة حاليًا'),
