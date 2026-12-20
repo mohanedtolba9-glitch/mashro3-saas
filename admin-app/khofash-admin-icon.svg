@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fff7c8"/><stop offset=".18" stop-color="#ffd96a"/><stop offset=".43" stop-color="#b96b13"/><stop offset=".62" stop-color="#fff0a0"/><stop offset=".82" stop-color="#a85a12"/><stop offset="1" stop-color="#ffe7a0"/></linearGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff5bf"/><stop offset=".5" stop-color="#b86b1c"/><stop offset="1" stop-color="#ffe7a0"/></linearGradient>
+ <radialGradient id="bg"><stop stop-color="#24102f"/><stop offset=".58" stop-color="#08070d"/><stop offset="1" stop-color="#100719"/></radialGradient>
+ <radialGradient id="violet"><stop stop-color="#b72dff" stop-opacity=".85"/><stop offset="1" stop-color="#6d16bc" stop-opacity="0"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<rect x="10" y="10" width="1004" height="1004" rx="190" fill="url(#bg)"/>
+<rect x="17" y="17" width="990" height="990" rx="184" fill="none" stroke="url(#rim)" stroke-width="18"/>
+<rect x="38" y="38" width="948" height="948" rx="165" fill="none" stroke="#f8d16d" stroke-opacity=".55" stroke-width="4"/>
+<g fill="none" stroke="#a52cff" stroke-width="9" opacity=".8" filter="url(#glow)">
+ <path d="M65 190 180 260 130 330 265 405 200 500 315 570 270 690"/>
+ <path d="M950 190 835 260 885 330 750 405 815 500 700 570 745 690"/>
+ <path d="M100 760 230 700 280 790 390 745M924 760 794 700 744 790 634 745"/>
+</g>
+<ellipse cx="512" cy="420" rx="345" ry="280" fill="url(#violet)"/>
+<!-- crown -->
+<path d="M382 222 365 126 448 178 512 65 576 178 659 126 642 222 704 245 682 275 342 275 320 245Z" fill="url(#gold)" stroke="#fff0b2" stroke-width="12" stroke-linejoin="round"/>
+<path d="M512 93 536 157 512 185 488 157Z" fill="#8f22d4" stroke="#ffe7a2" stroke-width="8"/>
+<path d="M512 197 533 224 512 249 491 224Z" fill="#9a2ce0" stroke="#ffe7a2" stroke-width="7"/>
+<!-- bat wings -->
+<path d="M512 282 C430 255 377 268 314 294 C235 245 151 237 65 250 C116 301 142 363 118 426 C183 411 244 385 294 348 C314 434 355 500 420 551 C455 583 485 626 512 682 C539 626 569 583 604 551 C669 500 710 434 730 348 C780 385 841 411 906 426 C882 363 908 301 959 250 C873 237 789 245 710 294 C647 268 594 255 512 282Z" fill="url(#gold)" stroke="url(#rim)" stroke-width="18" stroke-linejoin="round"/>
+<path d="M512 310 C445 295 396 307 337 342 C271 304 206 292 145 302 C181 343 194 382 184 402 C233 389 278 366 321 330 C344 422 397 480 512 592 C627 480 680 422 703 330 C746 366 791 389 840 402 C830 382 843 343 879 302 C818 292 753 304 687 342 C628 307 579 295 512 310Z" fill="#0b0810" stroke="#f5c45c" stroke-width="7"/>
+<!-- bat face -->
+<path d="M432 351 390 294 405 419 458 475 512 552 566 475 619 419 634 294 592 351 512 334Z" fill="#080710" stroke="#e9b64c" stroke-width="12" stroke-linejoin="round"/>
+<path d="M424 400 480 418 463 448 420 435Z M600 400 544 418 561 448 604 435Z" fill="#e14cff" filter="url(#glow)"/>
+<path d="M512 431 474 506 512 570 550 506Z" fill="url(#gold)" stroke="#fff0b2" stroke-width="8"/>
+<!-- wordmark -->
+<text x="512" y="790" text-anchor="middle" fill="url(#gold)" stroke="#7e430d" stroke-width="2" paint-order="stroke" font-family="Georgia,serif" font-size="104" font-weight="bold" letter-spacing="2">KHOFASH</text>
+<path d="M150 824 H874" stroke="url(#gold)" stroke-width="7"/>
+<text x="512" y="912" text-anchor="middle" fill="url(#gold)" font-family="Georgia,serif" font-size="76" letter-spacing="18">ADMIN</text>
+<path d="M330 950 H694" stroke="url(#gold)" stroke-width="5"/>
+</svg>
