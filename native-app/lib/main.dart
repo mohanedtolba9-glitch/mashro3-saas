@@ -1,0 +1,181 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
+
+const apiBase = 'https://mashro3-saas.pages.dev';
+const storage = FlutterSecureStorage();
+
+void main() => runApp(const KhofashApp());
+
+class KhofashApp extends StatelessWidget {
+  const KhofashApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'KHOFASH ADMIN',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: const Color(0xFF090711),
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFD6AE6D), brightness: Brightness.dark, surface: const Color(0xFF171120)),
+      useMaterial3: true,
+      cardTheme: CardThemeData(color: const Color(0xFF171120), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+    ),
+    home: const AppGate(),
+  );
+}
+
+class Api {
+  static Future<Map<String,dynamic>> request(String path, {String method='GET', Map<String,dynamic>? body, String? cookie}) async {
+    final uri = Uri.parse('$apiBase$path');
+    final headers = <String,String>{'Accept':'application/json','Content-Type':'application/json'};
+    if (cookie != null && cookie.isNotEmpty) headers['Cookie'] = cookie;
+    final response = await (method == 'POST'
+      ? http.post(uri, headers: headers, body: jsonEncode(body ?? {}))
+      : http.get(uri, headers: headers));
+    final raw = response.body.isEmpty ? <String,dynamic>{} : (jsonDecode(response.body) as Map<String,dynamic>);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(raw['error'] ?? 'HTTP ${response.statusCode}');
+    }
+    return raw;
+  }
+}
+
+class AppGate extends StatefulWidget {
+  const AppGate({super.key});
+  @override State<AppGate> createState() => _AppGateState();
+}
+class _AppGateState extends State<AppGate> {
+  String? cookie;
+  bool loading = true, pinRequired = false;
+  @override void initState() { super.initState(); _restore(); }
+  Future<void> _restore() async {
+    final saved = await storage.read(key:'admin_cookie');
+    final pin = await storage.read(key:'app_pin');
+    if (saved != null) {
+      try { await Api.request('/api/admin/auth/me', cookie:saved); cookie=saved; pinRequired=pin != null; }
+      catch (_) { await storage.delete(key:'admin_cookie'); }
+    }
+    if (mounted) setState(()=>loading=false);
+  }
+  Future<void> _login(String email, String password, bool remember) async {
+    final uri=Uri.parse('$apiBase/api/admin/auth/login');
+    final response=await http.post(uri,headers:{'Content-Type':'application/json'},body:jsonEncode({'email':email,'password':password}));
+    final data=jsonDecode(response.body);
+    if(response.statusCode<200||response.statusCode>=300) throw Exception(data['error']??'تعذر تسجيل الدخول');
+    final setCookie=response.headers['set-cookie'];
+    if(setCookie==null) throw Exception('الخادم لم يُرجع جلسة دخول');
+    final session=setCookie.split(';').first;
+    if(remember) await storage.write(key:'admin_cookie',value:session);
+    if(mounted) setState(()=>cookie=session);
+  }
+  @override Widget build(BuildContext context) {
+    if(loading) return const Scaffold(body:Center(child:CircularProgressIndicator()));
+    if(cookie==null) return LoginPage(onLogin:_login);
+    if(pinRequired) return PinGate(onUnlock:(){setState(()=>pinRequired=false);});
+    return AdminHome(cookie:cookie!, onLogout:() async {await storage.delete(key:'admin_cookie'); if(mounted)setState(()=>cookie=null);});
+  }
+}
+
+class LoginPage extends StatefulWidget {
+  final Future<void> Function(String,String,bool) onLogin;
+  const LoginPage({super.key,required this.onLogin});
+  @override State<LoginPage> createState()=>_LoginPageState();
+}
+class _LoginPageState extends State<LoginPage> {
+  final email=TextEditingController(), password=TextEditingController();
+  bool remember=true, busy=false, obscure=true;
+  String? error;
+  Future<void> submit() async {
+    setState(()=>{busy=true,error=null});
+    try { await widget.onLogin(email.text.trim(),password.text,remember); }
+    catch(e){setState(()=>error=e.toString().replaceFirst('Exception: ',''));}
+    if(mounted)setState(()=>busy=false);
+  }
+  @override Widget build(BuildContext context)=>Scaffold(body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    const Icon(Icons.bathtub_outlined,size:62,color:Color(0xFFD6AE6D)),
+    const SizedBox(height:18),const Text('KHOFASH ADMIN',textAlign:TextAlign.center,style:TextStyle(fontSize:25,fontWeight:FontWeight.w900,letterSpacing:3)),
+    const SizedBox(height:8),const Text('مركز التحكم الخاص بالمنصة',textAlign:TextAlign.center,style:TextStyle(color:Colors.white60)),
+    const SizedBox(height:36),TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'البريد الإلكتروني',prefixIcon:Icon(Icons.email_outlined),border:OutlineInputBorder())),
+    const SizedBox(height:14),TextField(controller:password,obscureText:obscure,decoration:InputDecoration(labelText:'كلمة المرور',prefixIcon:const Icon(Icons.lock_outline),suffixIcon:IconButton(icon:Icon(obscure?Icons.visibility:Icons.visibility_off),onPressed:()=>setState(()=>obscure=!obscure)),border:const OutlineInputBorder())),
+    CheckboxListTile(value:remember,onChanged:(v)=>setState(()=>remember=v??true),contentPadding:EdgeInsets.zero,title:const Text('حفظ تسجيل الدخول على هذا الجهاز')),
+    if(error!=null) Padding(padding:const EdgeInsets.only(bottom:12),child:Text(error!,style:const TextStyle(color:Colors.redAccent))),
+    FilledButton(onPressed:busy?null:submit,child:Padding(padding:const EdgeInsets.all(12),child:Text(busy?'جاري الدخول...':'تسجيل الدخول'))),
+  ])))));
+}
+
+class PinGate extends StatefulWidget {
+  final VoidCallback onUnlock;
+  const PinGate({super.key,required this.onUnlock});
+  @override State<PinGate> createState()=>_PinGateState();
+}
+class _PinGateState extends State<PinGate>{
+  final ctrl=TextEditingController(); String? error;
+  Future<void> check() async {final saved=await storage.read(key:'app_pin'); if(ctrl.text==saved){widget.onUnlock();}else{setState(()=>error='الرقم السري غير صحيح');ctrl.clear();}}
+  @override Widget build(BuildContext context)=>Scaffold(body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:340),child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+    const Icon(Icons.shield_outlined,size:60,color:Color(0xFFD6AE6D)),const SizedBox(height:20),const Text('أدخل رمز التطبيق',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),TextField(controller:ctrl,autofocus:true,obscureText:true,textAlign:TextAlign.center,keyboardType:TextInputType.number,decoration:const InputDecoration(border:OutlineInputBorder(),hintText:'PIN'),onSubmitted:(_)=>check()),
+    if(error!=null)Text(error!,style:const TextStyle(color:Colors.redAccent)),const SizedBox(height:14),FilledButton(onPressed:check,child:const Text('فتح التطبيق'))
+  ])))));
+}
+
+class AdminHome extends StatefulWidget {
+  final String cookie; final VoidCallback onLogout;
+  const AdminHome({super.key,required this.cookie,required this.onLogout});
+  @override State<AdminHome> createState()=>_AdminHomeState();
+}
+class _AdminHomeState extends State<AdminHome>{
+  int tab=0; bool busy=true; String? error; List<dynamic> stores=[], requests=[];
+  @override void initState(){super.initState();load();}
+  Future<void> load() async {
+    setState(()=>{busy=true,error=null});
+    try {
+      final s=await Api.request('/api/admin/stores',cookie:widget.cookie);
+      final p=await Api.request('/api/admin/plan-requests',cookie:widget.cookie);
+      stores=(s['stores'] as List?)??[];
+      requests=(p['payment_intents'] as List?)??(p['requests'] as List?)??[];
+    }catch(e){error=e.toString().replaceFirst('Exception: ','');}
+    if(mounted)setState(()=>busy=false);
+  }
+  @override Widget build(BuildContext context){
+    final pages=[_overview(),_requests(),_settings()];
+    return Scaffold(
+      appBar:AppBar(title:const Text('KHOFASH ADMIN',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.4)),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),
+      body:SafeArea(child:busy?const Center(child:CircularProgressIndicator()):error!=null?Center(child:Text(error!)):pages[tab]),
+      bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
+        NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:'الرئيسية'),
+        NavigationDestination(icon:Icon(Icons.receipt_long_outlined),label:'الطلبات'),
+        NavigationDestination(icon:Icon(Icons.settings_outlined),label:'الإعدادات'),
+      ]),
+    );
+  }
+  Widget _overview()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
+    const Text('نظرة عامة',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
+    Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
+    const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??s['name']??'متجر'}'),subtitle:Text('${s['owner_email']??''}'),trailing:Text('${s['plan']??''}'))))
+  ]));
+  Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
+    const Text('الطلبات والمدفوعات',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    if(requests.isEmpty)const Text('لا توجد طلبات مسجلة حاليًا'),
+    ...requests.take(100).map((r)=>Card(child:ListTile(leading:const Icon(Icons.receipt_long,color:Color(0xFFD6AE6D)),title:Text('${r['plan_name']??r['requested_plan']??r['status']??'طلب'}'),subtitle:Text('${r['owner_email']??r['store_name']??''}'),trailing:Text('${r['amount_egp']??r['payment_amount']??''}'))))
+  ]));
+  Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
+    const Text('إعدادات التطبيق',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    Card(child:ListTile(leading:const Icon(Icons.link),title:const Text('موقع العملاء الرئيسي'),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
+    Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:const Text('قفل التطبيق برقم PIN'),subtitle:const Text('اختيار 4 أو 6 أو 8 أرقام'),onTap:_setPin)),
+    Card(child:const ListTile(leading:Icon(Icons.devices),title:Text('الأجهزة المسجل منها الدخول'),subtitle:Text('إدارة الأجهزة تحتاج تفعيل سجل الأجهزة الآمن على الخادم.'))),
+    Card(child:const ListTile(leading:Icon(Icons.notifications_active_outlined),title:Text('الإشعارات'),subtitle:Text('إشعارات iPhone الفورية تتطلب إعداد APNs؛ لم يتم تفعيلها بعد.'))),
+    const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:const Text('تسجيل الخروج'))
+  ]);
+  Widget _stat(String label,int value,IconData icon)=>Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:const Color(0xFFD6AE6D)),const SizedBox(height:12),Text('$value',style:const TextStyle(fontSize:28,fontWeight:FontWeight.bold)),Text(label,style:const TextStyle(color:Colors.white60))])));
+  Future<void> _setPin() async {
+    final length=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[for(final n in [4,6,8])ListTile(title:Text('$n أرقام'),onTap:()=>Navigator.pop(c,n)),ListTile(title:const Text('إلغاء القفل'),onTap:()=>Navigator.pop(c,0))])));
+    if(length==null)return;
+    if(length==0){await storage.delete(key:'app_pin');if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إيقاف PIN')));return;}
+    final ctrl=TextEditingController();
+    final pin=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:Text('إنشاء PIN من $length أرقام'),content:TextField(controller:ctrl,keyboardType:TextInputType.number,maxLength:length,obscureText:true,decoration:const InputDecoration(hintText:'PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,ctrl.text),child:const Text('حفظ'))]));
+    if(pin!=null&&RegExp('^[0-9]{$length}$').hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ PIN بأمان على الجهاز')));}
+  }
+}
