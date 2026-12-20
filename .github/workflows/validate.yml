@@ -26,11 +26,12 @@ jobs:
           db.executescript(open('migrations/0004_owner_recovery.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0005_subscriptions_and_plan_limits.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0006_account_monthly_pricing.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0007_payment_settings_and_themes.sql', encoding='utf-8').read())
           required = {
-              'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp'},
+              'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
               'owner_recovery_codes': {'user_id', 'code_hash', 'expires_at', 'attempts', 'created_at'},
-              'plans': {'products_limit', 'monthly_orders_limit', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support'},
+              'plans': {'products_limit', 'monthly_orders_limit', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support', 'theme_count'},
           }
           for table, expected in required.items():
               actual = {row[1] for row in db.execute(f'PRAGMA table_info({table})')}
@@ -63,5 +64,10 @@ jobs:
           assert term_end + 1 <= grace_end
           assert grace_end + 1 > grace_end
           assert db.execute("SELECT monthly_price_egp FROM stores WHERE id='s-test'").fetchone()[0] == 99
-          print('D1 schema, plan entitlements, per-account monthly price, monthly quota query and subscription grace boundaries validated')
+          assert db.execute("SELECT theme_count FROM plans WHERE code='free'").fetchone()[0] == 3
+          assert db.execute("SELECT theme_count FROM plans WHERE code='starter'").fetchone()[0] == 5
+          assert db.execute("SELECT theme_count FROM plans WHERE code='pro'").fetchone()[0] == 7
+          assert db.execute("SELECT theme_count FROM plans WHERE code='business'").fetchone()[0] == 10
+          assert db.execute("SELECT setting_value FROM platform_settings WHERE setting_key='payment_wallet_number'").fetchone()[0] == '01013424033'
+          print('D1 schema, plan entitlements, per-account pricing, payment settings, tiered theme entitlements, monthly quota query and subscription grace boundaries validated')
           PY
