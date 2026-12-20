@@ -166,3 +166,8 @@
 [dir=rtl] .admin-menu-toggle{left:auto;right:18px}
 [dir=rtl] .admin-console .side a:hover{transform:translateX(-4px)}
 @media(max-width:600px){[dir=rtl] .admin-menu-toggle{right:12px;left:auto}[dir=rtl] .admin-console .admin-top{padding-left:0;padding-right:54px}}
+
+/* iOS touch and tap behavior for the admin command menu */
+.admin-menu-toggle,.admin-drawer-close,.admin-console button,.admin-console a{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.admin-menu-toggle{user-select:none;-webkit-user-select:none;}
+.admin-menu-toggle i{pointer-events:none;}
