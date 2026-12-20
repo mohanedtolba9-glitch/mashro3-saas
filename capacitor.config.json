@@ -1,0 +1,14 @@
+{
+  "appId": "com.mashro3.khofashadmin",
+  "appName": "KHOFASH ADMIN",
+  "webDir": "admin-app",
+  "server": {
+    "url": "https://mashro3-saas.pages.dev/admin",
+    "cleartext": false,
+    "allowNavigation": ["mashro3-saas.pages.dev"]
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "preferredContentMode": "mobile"
+  }
+}
