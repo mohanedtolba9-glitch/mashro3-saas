@@ -67,6 +67,12 @@ jobs:
       - name: Create Windows runner
         working-directory: native-app
         run: flutter create --platforms=windows .
+      - name: Prepare official KHOFASH app icon
+        working-directory: native-app
+        shell: bash
+        run: |
+          mkdir -p assets
+          node -e "const fs=require('fs');fs.writeFileSync('assets/khofash-admin-icon.png',Buffer.from(fs.readFileSync('assets/khofash-admin-icon.png.b64','utf8').trim(),'base64'))"
       - name: Set Windows app title
         working-directory: native-app
         shell: pwsh
@@ -74,6 +80,9 @@ jobs:
       - name: Resolve packages
         working-directory: native-app
         run: flutter pub get
+      - name: Generate native app icons
+        working-directory: native-app
+        run: dart run flutter_launcher_icons
       - name: Static analysis
         working-directory: native-app
         run: flutter analyze --no-pub
