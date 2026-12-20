@@ -216,7 +216,7 @@ class _AdminHomeState extends State<AdminHome>{
   @override Widget build(BuildContext context){
     final pages=[_overview(),_requests(),_notifications(),_settings()];
     return Scaffold(
-      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Icon(emblemIcons[selectedEmblemIndex.value],color:themePresets[selectedThemeIndex.value].accent),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),
+      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Icon(emblemIcons[selectedEmblemIndex.value],color:themePresets[selectedThemeIndex.value].accent),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:'الإعدادات',onPressed:()=>setState(()=>tab=3),icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:'تحديث البيانات',onPressed:load,icon:const Icon(Icons.refresh))]),
       body:SafeArea(child:busy?const Center(child:CircularProgressIndicator()):error!=null?Center(child:Padding(padding:const EdgeInsets.all(20),child:Text(error!,textAlign:TextAlign.center))):Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:980),child:pages[tab]))),
       bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
         NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:'الرئيسية'),
