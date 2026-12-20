@@ -35,7 +35,7 @@ jobs:
           const missing = [];
           for (const file of files) {
             const source = await (await import('node:fs/promises')).readFile(file, 'utf8');
-            const imports = source.matchAll(/(?:from\\s*|import\\s*\\()\\s*['"]((?:\\.{1,2})\\/[^'"]+)['"]/g);
+            const imports = source.matchAll(/(?:from\s*|import\s*\()\s*['"]((?:\.{1,2})\/[^'"]+)['"]/g);
             for (const match of imports) {
               try { await access(resolve(dirname(file), match[1])); }
               catch { missing.push(`${file}: ${match[1]}`); }
