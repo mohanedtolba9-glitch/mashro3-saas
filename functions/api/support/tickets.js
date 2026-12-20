@@ -1,4 +1,4 @@
-import {json,fail,body,clean,id,userFrom,getStore} from "../../_lib.js";
+import {json,fail,body,clean,id,userFrom,getStore} from "../_lib.js";
 export async function onRequestGet({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const store=await getStore(env,user.id);if(!store)return fail("Store subscription is inactive",403);
