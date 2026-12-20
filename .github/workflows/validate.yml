@@ -17,6 +17,36 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: find functions src -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Verify relative JavaScript imports resolve
+        run: |
+          node --input-type=module <<'NODE'
+          import { readdir, access } from 'node:fs/promises';
+          import { dirname, resolve } from 'node:path';
+          const roots = ['functions', 'src'];
+          const files = [];
+          async function walk(dir) {
+            for (const entry of await readdir(dir, { withFileTypes: true })) {
+              const path = resolve(dir, entry.name);
+              if (entry.isDirectory()) await walk(path);
+              else if (entry.isFile() && path.endsWith('.js')) files.push(path);
+            }
+          }
+          for (const root of roots) await walk(root);
+          const missing = [];
+          for (const file of files) {
+            const source = await (await import('node:fs/promises')).readFile(file, 'utf8');
+            const imports = source.matchAll(/(?:from\\s*|import\\s*\\()\\s*['"]((?:\\.{1,2})\\/[^'"]+)['"]/g);
+            for (const match of imports) {
+              try { await access(resolve(dirname(file), match[1])); }
+              catch { missing.push(`${file}: ${match[1]}`); }
+            }
+          }
+          if (missing.length) {
+            console.error('Unresolved relative imports:\\n' + missing.join('\\n'));
+            process.exit(1);
+          }
+          console.log(`Verified relative imports in ${files.length} JavaScript files`);
+          NODE
       - name: Build static assets
         run: npm run build
       - name: Validate D1 schema and commerce migration
