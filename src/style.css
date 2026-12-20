@@ -468,3 +468,20 @@
 .admin-auth .bat-mark{width:104px;height:104px;object-fit:contain;aspect-ratio:1/1}
 .admin-hero-mark .bat-mark{width:110px;height:110px;object-fit:contain;aspect-ratio:1/1}
 .appearance-icon-choice img{width:68px;height:68px;object-fit:contain;border-radius:14px;background:#09070d}
+
+
+/* Customer merchant dashboard: neutral light workspace, separate from KHOFASH admin branding. */
+body.customer-dashboard{--bg:#f4f7fb;--panel:#ffffff;--line:#dfe6ef;--gold:#315f91;--muted:#64748b;--text:#172334;background:#f4f7fb;color:#172334}
+body.customer-dashboard .top{border-bottom-color:#dce4ee}
+body.customer-dashboard .brand span,body.customer-dashboard .gold{color:#315f91}
+body.customer-dashboard .side,body.customer-dashboard .card,body.customer-dashboard .stat{background:#fff;border:1px solid #e0e7f0;box-shadow:0 5px 22px #24364b0a;color:#172334}
+body.customer-dashboard .side a{color:#42536a}
+body.customer-dashboard .side a.active,body.customer-dashboard .side a:hover{background:#edf4fb;color:#24517f}
+body.customer-dashboard .btn{background:#315f91;border-color:#315f91;color:#fff}
+body.customer-dashboard .btn.secondary{background:#edf4fb;border-color:#c8d8e9;color:#24517f}
+body.customer-dashboard .btn.ghost{background:transparent;border-color:#d5dfeb;color:#34465d}
+body.customer-dashboard .field label{color:#40536b}
+body.customer-dashboard .field input,body.customer-dashboard .field textarea,body.customer-dashboard .field select,body.customer-dashboard .table select{background:#fff;border-color:#d5dfeb;color:#172334}
+body.customer-dashboard .eyebrow{color:#315f91}
+body.customer-dashboard .pill{background:#eaf2fb;color:#24517f}
+body.customer-dashboard .product .btn{background:#315f91;color:#fff}
