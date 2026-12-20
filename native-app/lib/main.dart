@@ -346,7 +346,8 @@ try {
       final d=await Api.request('/api/admin/devices',cookie:widget.cookie);
       final r=await Api.request('/api/admin/renewals',cookie:widget.cookie);
       final f=await Api.request('/api/admin/finance',cookie:widget.cookie);
-      final c=await Api.request('/api/admin/chat',cookie:widget.cookie);\n      final st=await Api.request('/api/admin/support',cookie:widget.cookie);
+      final c=await Api.request('/api/admin/chat',cookie:widget.cookie);
+      final st=await Api.request('/api/admin/support',cookie:widget.cookie);
       stores=(s['stores'] as List?)??[];
       requests=(p['payment_intents'] as List?)??[];
       planRequests=(p['requests'] as List?)??[];
@@ -356,7 +357,8 @@ try {
       financeSummary=Map<String,dynamic>.from(f['summary']??{});
       financeMonthly=(f['monthly'] as List?)??[];
       financeEntries=(f['entries'] as List?)??[];
-      chats=(c['chats'] as List?)??[];\n      supportTickets=(st['tickets'] as List?)??[];
+      chats=(c['chats'] as List?)??[];
+      supportTickets=(st['tickets'] as List?)??[];
       if(!notificationsPrimed){seenNotificationIds.addAll(notifications.map((x)=>x['id'].toString()));notificationsPrimed=true;}
     }catch(e){error=e.toString().replaceFirst('Exception: ','');}
     if(mounted)setState(()=>busy=false);
