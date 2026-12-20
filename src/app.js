@@ -558,7 +558,7 @@ async function showAdminChatInbox(){
  const form=document.querySelector("#adminChatReply");form.onsubmit=async e=>{e.preventDefault();const message=new FormData(form).get("message");try{await api("/api/admin/chat/"+encodeURIComponent(id),{method:"POST",body:JSON.stringify({message})});await open(id);await load()}catch(err){alert(err.message)}};
  document.querySelector("#resolveChat").onclick=async()=>{try{await api("/api/admin/chat/"+encodeURIComponent(id),{method:"POST",body:JSON.stringify({status:"resolved"})});await open(id);await load()}catch(err){alert(err.message)}};
  }catch(e){area.innerHTML='<p class="error">'+esc(e.message)+'</p>'}};
- document.querySelector("#chatRefresh").onclick=load;await load();
+ document.querySelector("#chatRefresh").onclick=load;await load();const chatRefreshTimer=setInterval(()=>{if(document.querySelector("#adminChatList"))load();else clearInterval(chatRefreshTimer)},10000);
 }
 
 async function renderCustomerSupport(panel){
