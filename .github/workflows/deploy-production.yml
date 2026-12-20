@@ -38,11 +38,15 @@ jobs:
         run: |
           set -euo pipefail
           EMAIL="mashro3-smoke-${GITHUB_RUN_ID}@example.invalid"
-          export EMAIL
+          ADMIN_TEST_TOKEN="$(openssl rand -hex 32)"
+          ADMIN_TEST_HASH="$(printf '%s' "$ADMIN_TEST_TOKEN" | sha256sum | cut -d ' ' -f1)"
+          ADMIN_TEST_EXPIRY="$(( $(date +%s) * 1000 + 600000 ))"
+          export EMAIL ADMIN_TEST_TOKEN
           cleanup() {
-            npx --yes wrangler@4 d1 execute mashro3-db --remote --command="DELETE FROM stores WHERE owner_id IN (SELECT id FROM users WHERE email='$EMAIL'); DELETE FROM users WHERE email='$EMAIL';" --config wrangler.toml || true
+            npx --yes wrangler@4 d1 execute mashro3-db --remote --command="DELETE FROM admin_sessions WHERE token_hash='$ADMIN_TEST_HASH'; DELETE FROM stores WHERE owner_id IN (SELECT id FROM users WHERE email='$EMAIL'); DELETE FROM users WHERE email='$EMAIL';" --config wrangler.toml || true
           }
           trap cleanup EXIT
+          npx --yes wrangler@4 d1 execute mashro3-db --remote --command="INSERT INTO admin_sessions(token_hash,expires_at) VALUES('$ADMIN_TEST_HASH',$ADMIN_TEST_EXPIRY);" --config wrangler.toml
           node --input-type=module <<'NODE'
           const email = process.env.EMAIL;
           const base = 'https://mashro3-saas.pages.dev';
@@ -60,6 +64,36 @@ jobs:
           const me = await fetch(base+'/api/me',{headers:{cookie}});
           console.log('Session verification HTTP:',me.status,'Response:',await me.text());
           if(!me.ok) throw new Error('Customer session verification failed');
+
+          const adminCookie = 'mashro3_admin='+process.env.ADMIN_TEST_TOKEN;
+          const adminMe = await fetch(base+'/api/admin/auth/me',{headers:{cookie:adminCookie}});
+          if(!adminMe.ok) throw new Error('Temporary administrator session could not authenticate');
+          const adminStoresResponse = await fetch(base+'/api/admin/stores',{headers:{cookie:adminCookie}});
+          const adminStores = await adminStoresResponse.json();
+          const ownStore = adminStores.stores?.find(s=>s.owner_email===email);
+          if(!adminStoresResponse.ok || !ownStore) throw new Error('Administrator could not locate the test store');
+          const directPlanResponse = await fetch(base+'/api/admin/'+encodeURIComponent(ownStore.store_id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({plan:'starter'})});
+          if(!directPlanResponse.ok) throw new Error('Administrator direct plan change failed: '+await directPlanResponse.text());
+          const customerRelogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
+          if(!customerRelogin.ok) throw new Error('Customer could not sign in after direct plan change');
+          cookie = customerRelogin.headers.get('set-cookie')?.split(';')[0];
+          const starterDashboardResponse = await fetch(base+'/api/dashboard',{headers:{cookie}});
+          const starterDashboard = await starterDashboardResponse.json();
+          if(!starterDashboardResponse.ok || starterDashboard.store?.plan!=='starter' || starterDashboard.store?.status!=='active') throw new Error('Direct plan change did not activate and refresh the customer subscription');
+          const freeRequestResponse = await fetch(base+'/api/plan-requests',{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({requested_plan:'free',note:'CI plan change approval test'})});
+          const freeRequest = await freeRequestResponse.json();
+          if(freeRequestResponse.status!==201 || !freeRequest.request_id) throw new Error('Customer free-plan request failed: '+JSON.stringify(freeRequest));
+          const adminRequestsResponse = await fetch(base+'/api/admin/plan-requests',{headers:{cookie:adminCookie}});
+          const adminRequests = await adminRequestsResponse.json();
+          if(!adminRequestsResponse.ok || !adminRequests.requests?.some(r=>r.id===freeRequest.request_id)) throw new Error('Administrator did not receive the customer plan request');
+          const approveResponse = await fetch(base+'/api/admin/plan-requests/'+encodeURIComponent(freeRequest.request_id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({decision:'approved',admin_note:'CI approval test'})});
+          if(!approveResponse.ok) throw new Error('Administrator could not approve the customer plan request: '+await approveResponse.text());
+          const finalLogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
+          if(!finalLogin.ok) throw new Error('Customer could not sign in after plan approval');
+          cookie = finalLogin.headers.get('set-cookie')?.split(';')[0];
+          const finalDashboard = await (await fetch(base+'/api/dashboard',{headers:{cookie}})).json();
+          if(finalDashboard.store?.plan!=='free' || finalDashboard.store?.status!=='active') throw new Error('Approved plan change was not reflected in customer dashboard');
+          console.log('PASS: admin direct plan change, automatic 30-day activation, customer plan request, admin approval, and refreshed customer plan');
 
           const dashboardResponse = await fetch(base+'/api/dashboard',{headers:{cookie}});
           const dashboard = await dashboardResponse.json();
