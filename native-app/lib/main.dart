@@ -435,14 +435,14 @@ try {
   Widget _marginStat(){
     final value=double.tryParse(financeSummary['profit_margin_pct']?.toString()??'');
     final shown=value==null?'—':value.toStringAsFixed(1)+'%';
-    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),const Text('هامش الربح',style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),const Text('من إجمالي الإيرادات',style:TextStyle(fontSize:11,color:Colors.white60))]))));
+    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.percent,color:Color(0xFFD6AE6D)),Text(_tx('هامش الربح','Profit margin'),style:TextStyle(color:Colors.white60)),Text(shown,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(_tx('من إجمالي الإيرادات','of total revenue'),style:TextStyle(fontSize:11,color:Colors.white60))]))));
   }
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
-    final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setDialog)=>AlertDialog(title:const Text('تسجيل مصروف'),content:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'القيمة بالجنيه')),
+    final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setDialog)=>AlertDialog(title:Text(_tx('تسجيل مصروف','Record expense')),content:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:_tx('القيمة بالجنيه','Amount in EGP'))),
       DropdownButtonFormField<String>(initialValue:category,items:const ['استضافة وخدمات','تسويق وإعلانات','عمولات ورسوم','تشغيل','أخرى'].map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v)=>setDialog(()=>category=v??'تشغيل')),
-      TextField(controller:description,decoration:const InputDecoration(labelText:'وصف المصروف')),
+      TextField(controller:description,decoration:const InputDecoration(labelText:_tx('وصف المصروف','Expense description'))),
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('حفظ'))])));
     if(ok!=true)return;
     try{await Api.request('/api/admin/finance',method:'POST',body:{'amount_egp':double.tryParse(amount.text),'category':category,'description':description.text},cookie:widget.cookie);await load();}
@@ -619,24 +619,24 @@ try {
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
-    if(notifications.isEmpty)const Text('لا توجد أنشطة مسجلة حاليًا'),
+    Text(_tx('الإشعارات والنشاط','Notifications and activity'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+    if(notifications.isEmpty)Text(_tx('لا توجد أنشطة مسجلة حاليًا','No activity recorded yet.')),
     ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??'نشاط جديد'),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
-    const Text('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tx('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.','Customize KHOFASH ADMIN in one place. Your choices are saved on this device.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text('اختيار الثيم',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('6 ثيمات مختلفة مع معاينة مباشرة.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      const Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tx('اختيار الثيم','Choose theme'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tx('6 ثيمات مختلفة مع معاينة مباشرة.','Six themes with live preview.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text('اختيار أيقونة الواجهة',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
-      const SizedBox(height:5),const Text('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.',style:TextStyle(color:Colors.white60,fontSize:12)),
+      const Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tx('اختيار أيقونة الواجهة','Choose app icon'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tx('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.','Choose the emblem shown beside the app name.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
     ]))),
