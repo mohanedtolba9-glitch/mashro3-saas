@@ -153,24 +153,24 @@ class _LoginPageState extends State<LoginPage> {
   @override Widget build(BuildContext context)=>Scaffold(body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     const Icon(Icons.shield_moon_outlined,size:62,color:Color(0xFFD6AE6D)),
     const SizedBox(height:18),const Text('KHOFASH ADMIN',textAlign:TextAlign.center,style:TextStyle(fontSize:25,fontWeight:FontWeight.w900,letterSpacing:3)),
-    const SizedBox(height:8),const Text(_tx('مركز التحكم الخاص بالمنصة','Platform control center'),textAlign:TextAlign.center,style:TextStyle(color:Colors.white60)),
-    const SizedBox(height:36),TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:_tx('البريد الإلكتروني','Email address'),prefixIcon:Icon(Icons.email_outlined),border:OutlineInputBorder())),
+    const SizedBox(height:8),Text(_tx('مركز التحكم الخاص بالمنصة','Platform control center'),textAlign:TextAlign.center,style:TextStyle(color:Colors.white60)),
+    const SizedBox(height:36),TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:InputDecoration(labelText:_tx('البريد الإلكتروني','Email address'),prefixIcon:Icon(Icons.email_outlined),border:OutlineInputBorder())),
     const SizedBox(height:14),TextField(controller:password,obscureText:obscure,decoration:InputDecoration(labelText:_tx('كلمة المرور','Password'),prefixIcon:const Icon(Icons.lock_outline),suffixIcon:IconButton(icon:Icon(obscure?Icons.visibility:Icons.visibility_off),onPressed:()=>setState(()=>obscure=!obscure)),border:const OutlineInputBorder())),
-    CheckboxListTile(value:remember,onChanged:(v)=>setState(()=>remember=v??true),contentPadding:EdgeInsets.zero,title:const Text(_tx('حفظ تسجيل الدخول على هذا الجهاز','Remember me on this device'))),
+    CheckboxListTile(value:remember,onChanged:(v)=>setState(()=>remember=v??true),contentPadding:EdgeInsets.zero,title:Text(_tx('حفظ تسجيل الدخول على هذا الجهاز','Remember me on this device'))),
     if(error!=null) Padding(padding:const EdgeInsets.only(bottom:12),child:Text(error!,style:const TextStyle(color:Colors.redAccent))),
     FilledButton(onPressed:busy?null:submit,child:Padding(padding:const EdgeInsets.all(12),child:Text(busy?_tx('جاري الدخول...','Signing in...'):_tx('تسجيل الدخول','Sign in')))),
-    Align(alignment:Alignment.center,child:TextButton.icon(onPressed:()=>setState(()=>recoveryVisible=!recoveryVisible),icon:const Icon(Icons.key_outlined),label:const Text(_tx('نسيت كلمة المرور؟ استعادة عبر تيليجرام','Forgot password? Recover via Telegram')))),
+    Align(alignment:Alignment.center,child:TextButton.icon(onPressed:()=>setState(()=>recoveryVisible=!recoveryVisible),icon:const Icon(Icons.key_outlined),label:Text(_tx('نسيت كلمة المرور؟ استعادة عبر تيليجرام','Forgot password? Recover via Telegram')))),
     if(recoveryVisible) Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      const Text(_tx('استعادة بيانات الإدارة','Recover admin access'),style:TextStyle(fontWeight:FontWeight.bold,fontSize:17)),
-      const Text(_tx('سيتم إرسال كود صالح لمدة 5 دقائق إلى شات الإدارة على تيليجرام.','A code valid for 5 minutes will be sent to the admin Telegram chat.'),style:TextStyle(color:Colors.white60,fontSize:12)),
+      Text(_tx('استعادة بيانات الإدارة','Recover admin access'),style:TextStyle(fontWeight:FontWeight.bold,fontSize:17)),
+      Text(_tx('سيتم إرسال كود صالح لمدة 5 دقائق إلى شات الإدارة على تيليجرام.','A code valid for 5 minutes will be sent to the admin Telegram chat.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       if(recoveryCodeSent)...[
         const SizedBox(height:12),
-        TextField(controller:recoveryCode,keyboardType:TextInputType.number,maxLength:6,decoration:const InputDecoration(labelText:_tx('كود تيليجرام (6 أرقام)','Telegram code (6 digits)'))),
-        TextField(controller:recoveryEmail,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:_tx('البريد الإلكتروني الجديد','New email address'))),
+        TextField(controller:recoveryCode,keyboardType:TextInputType.number,maxLength:6,decoration:InputDecoration(labelText:_tx('كود تيليجرام (6 أرقام)','Telegram code (6 digits)'))),
+        TextField(controller:recoveryEmail,keyboardType:TextInputType.emailAddress,decoration:InputDecoration(labelText:_tx('البريد الإلكتروني الجديد','New email address'))),
         const SizedBox(height:10),
-        TextField(controller:recoveryPassword,obscureText:true,minLines:1,maxLines:1,decoration:const InputDecoration(labelText:_tx('كلمة المرور الجديدة (10 أحرف على الأقل)','New password (at least 10 characters)'))),
+        TextField(controller:recoveryPassword,obscureText:true,minLines:1,maxLines:1,decoration:InputDecoration(labelText:_tx('كلمة المرور الجديدة (10 أحرف على الأقل)','New password (at least 10 characters)'))),
         const SizedBox(height:10),
-        FilledButton(onPressed:recoveryBusy?null:resetAdminCredentials,child:const Text(_tx('تحديث البريد وكلمة المرور','Update email and password'))),
+        FilledButton(onPressed:recoveryBusy?null:resetAdminCredentials,child:Text(_tx('تحديث البريد وكلمة المرور','Update email and password'))),
       ]else
         FilledButton.tonal(onPressed:recoveryBusy?null:requestRecoveryCode,child:Text(recoveryBusy?_tx('جاري إرسال الكود...','Sending code...'):_tx('إرسال كود التحقق','Send verification code'))),
       if(recoveryMessage!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text(recoveryMessage!,style:TextStyle(color:recoveryMessage!.contains('تم')?Colors.greenAccent:Colors.orangeAccent,fontSize:12))),
@@ -190,9 +190,9 @@ class _PinGateState extends State<PinGate>{
   String _tx(String ar,String en)=>english?en:ar;
   Future<void> check() async {final saved=await storage.read(key:'app_pin'); if(ctrl.text==saved){widget.onUnlock();}else{setState(()=>error=_tx('الرقم السري غير صحيح','Incorrect PIN'));ctrl.clear();}}
   @override Widget build(BuildContext context)=>Scaffold(body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:340),child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-    const Icon(Icons.shield_outlined,size:60,color:Color(0xFFD6AE6D)),const SizedBox(height:20),const Text(_tx('أدخل رمز التطبيق','Enter app PIN'),style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+    const Icon(Icons.shield_outlined,size:60,color:Color(0xFFD6AE6D)),const SizedBox(height:20),Text(_tx('أدخل رمز التطبيق','Enter app PIN'),style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:18),TextField(controller:ctrl,autofocus:true,obscureText:true,textAlign:TextAlign.center,keyboardType:TextInputType.number,decoration:const InputDecoration(border:OutlineInputBorder(),hintText:'PIN'),onSubmitted:(_)=>check()),
-    if(error!=null)Text(error!,style:const TextStyle(color:Colors.redAccent)),const SizedBox(height:14),FilledButton(onPressed:check,child:const Text(_tx('فتح التطبيق','Unlock app')))
+    if(error!=null)Text(error!,style:const TextStyle(color:Colors.redAccent)),const SizedBox(height:14),FilledButton(onPressed:check,child:Text(_tx('فتح التطبيق','Unlock app')))
   ])))));
 }
 
