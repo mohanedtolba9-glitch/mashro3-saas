@@ -37,6 +37,7 @@ jobs:
           npx wrangler d1 execute mashro3-db --remote --file=migrations/0009_renewal_requests.sql --config wrangler.toml
           npx wrangler d1 execute mashro3-db --remote --file=migrations/0010_support_agents.sql --config wrangler.toml
           npx wrangler d1 execute mashro3-db --remote --file=migrations/0011_plan_change_requests.sql --config wrangler.toml
+          npx wrangler d1 execute mashro3-db --remote --file=migrations/0012_plan_payment_intents.sql --config wrangler.toml
       - name: Test live customer registration and login
         run: |
           set -euo pipefail
