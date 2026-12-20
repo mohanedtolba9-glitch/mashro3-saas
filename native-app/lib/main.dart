@@ -195,7 +195,7 @@ class _AdminHomeState extends State<AdminHome>{
   int tab=0; bool busy=true; String? error; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();load();notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();super.dispose();}
-  Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
+  Future<void> _pollNotifications() async {try{final n=await Api.request('/api/admin/notifications',cookie:widget.cookie);final chatResult=await Api.request('/api/admin/chat',cookie:widget.cookie);if(mounted)setState(()=>chats=(chatResult['chats'] as List?)??[]);final fresh=(n['notifications'] as List?)??[];if(!notificationsPrimed){seenNotificationIds.addAll(fresh.map((x)=>x['id'].toString()));notificationsPrimed=true;}else{final unseen=fresh.where((x)=>!seenNotificationIds.contains(x['id'].toString())).toList();seenNotificationIds.addAll(unseen.map((x)=>x['id'].toString()));if(unseen.isNotEmpty&&mounted){setState(()=>notifications=fresh);final item=unseen.first;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${item['title']??'إشعار جديد'} · ${item['store_name']??''}')));}}}catch(_){}}
   Future<void> load() async {
     setState(() { busy=true; error=null; });
     try {
@@ -223,16 +223,39 @@ class _AdminHomeState extends State<AdminHome>{
   @override Widget build(BuildContext context){
     final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings()];
     return Scaffold(
-      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Icon(emblemIcons[selectedEmblemIndex.value],color:themePresets[selectedThemeIndex.value].accent),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:'الإعدادات',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:'تحديث البيانات',onPressed:load,icon:const Icon(Icons.refresh))]),
-      body:SafeArea(child:busy?const Center(child:CircularProgressIndicator()):error!=null?Center(child:Padding(padding:const EdgeInsets.all(20),child:Text(error!,textAlign:TextAlign.center))):Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:980),child:pages[tab]))),
-      bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
+      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(width:38,height:38,decoration:BoxDecoration(shape:BoxShape.circle,color:themePresets[selectedThemeIndex.value].surface,border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.65))),child:Icon(emblemIcons[selectedEmblemIndex.value],color:themePresets[selectedThemeIndex.value].accent)),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:'الإعدادات',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:'تحديث البيانات',onPressed:load,icon:const Icon(Icons.refresh))]),
+      body:SafeArea(child:LayoutBuilder(builder:(context,constraints){
+        if(busy)return const Center(child:CircularProgressIndicator());
+        if(error!=null)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Text(error!,textAlign:TextAlign.center)));
+        final content=Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1180),child:pages[tab]));
+        if(constraints.maxWidth<900)return content;
+        return Row(children:[
+          NavigationRail(
+            backgroundColor:themePresets[selectedThemeIndex.value].surface,
+            selectedIndex:tab,
+            onDestinationSelected:(v)=>setState(()=>tab=v),
+            labelType:NavigationRailLabelType.all,
+            destinations:const [
+              NavigationRailDestination(icon:Icon(Icons.dashboard_outlined),label:Text('الرئيسية')),
+              NavigationRailDestination(icon:Icon(Icons.insights_outlined),label:Text('التحليل')),
+              NavigationRailDestination(icon:Icon(Icons.forum_outlined),label:Text('الشات')),
+              NavigationRailDestination(icon:Icon(Icons.receipt_long_outlined),label:Text('الطلبات')),
+              NavigationRailDestination(icon:Icon(Icons.notifications_outlined),label:Text('الإشعارات')),
+              NavigationRailDestination(icon:Icon(Icons.settings_outlined),label:Text('الإعدادات')),
+            ],
+          ),
+          const VerticalDivider(width:1),
+          Expanded(child:content),
+        ]);
+      })),
+      bottomNavigationBar:MediaQuery.of(context).size.width<900?NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
         NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:'الرئيسية'),
         NavigationDestination(icon:Icon(Icons.insights_outlined),label:'التحليل'),
         NavigationDestination(icon:Icon(Icons.forum_outlined),label:'الشات'),
         NavigationDestination(icon:Icon(Icons.receipt_long_outlined),label:'الطلبات'),
         NavigationDestination(icon:Icon(Icons.notifications_outlined),label:'الإشعارات'),
         NavigationDestination(icon:Icon(Icons.settings_outlined),label:'الإعدادات'),
-      ]),
+      ]):null,
     );
   }
 
@@ -263,7 +286,7 @@ class _AdminHomeState extends State<AdminHome>{
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
     final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setDialog)=>AlertDialog(title:const Text('تسجيل مصروف'),content:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'القيمة بالجنيه')),
-      DropdownButtonFormField<String>(value:category,items:const ['استضافة وخدمات','تسويق وإعلانات','عمولات ورسوم','تشغيل','أخرى'].map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v)=>setDialog(()=>category=v??'تشغيل')),
+      DropdownButtonFormField<String>(initialValue:category,items:const ['استضافة وخدمات','تسويق وإعلانات','عمولات ورسوم','تشغيل','أخرى'].map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v)=>setDialog(()=>category=v??'تشغيل')),
       TextField(controller:description,decoration:const InputDecoration(labelText:'وصف المصروف')),
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('حفظ'))])));
     if(ok!=true)return;
