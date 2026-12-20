@@ -52,7 +52,7 @@ Uint8List _feedbackWave(bool success) {
     if (success) {
       final frequency = t < .19 ? 660.0 : 990.0;
       final localTime = t < .19 ? t : t - .19;
-      final envelope = math.min(1.0, localTime / .012) *
+      final envelope = math.min(1.0, localTime / .012).toDouble() *
           math.exp(-(t < .19 ? 8.0 : 5.0) * localTime);
       sample = (math.sin(2 * math.pi * frequency * t) +
               .42 * math.sin(2 * math.pi * frequency * 2 * t)) *
