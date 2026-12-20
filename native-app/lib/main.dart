@@ -208,7 +208,7 @@ class _PinGateState extends State<PinGate>{
   @override void initState(){super.initState();_restore();}
   Future<void> _restore() async {
     final values=await Future.wait([storage.read(key:'app_language'),storage.read(key:'app_pin')]);
-    if(mounted)setState(()=>{english=values[0]=='en',savedPin=values[1]});
+    if(mounted)setState((){english=values[0]=='en';savedPin=values[1];});
   }
   String _tx(String ar,String en)=>english?en:ar;
   void check() {
