@@ -163,6 +163,22 @@ Object.assign(translations,{
  "Change plans":"تغيير الباقات",
  "No store accounts yet.":"لا توجد حسابات متاجر حتى الآن."
 });
+
+Object.assign(translations,{
+ "افتح مساعد MASHRO3":"Open MASHRO3 assistant",
+ "مساعد MASHRO3":"MASHRO3 assistant",
+ "موجودين لمساعدتك":"We're here to help",
+ "إغلاق":"Close",
+ "اسمك (اختياري)":"Your name (optional)",
+ "بريدك للرد عليك (اختياري)":"Email for our reply (optional)",
+ "أهلًا بيك 👋 اسأل عن الباقات أو الاشتراك أو أي حاجة تخص المنصة.":"Hello 👋 Ask about plans, subscriptions, or anything about the platform.",
+ "اكتب سؤالك هنا...":"Type your question...",
+ "واتساب الدعم":"Support on WhatsApp",
+ "أنت":"You",
+ "المساعد":"Assistant",
+ "خدمة العملاء":"Customer support"
+});
+
 function translateUI(){
  const lang=getLanguage(),map=translations;
  const reverse=Object.fromEntries(Object.entries(map).map(([a,b])=>[b,a]));
@@ -172,10 +188,15 @@ function translateUI(){
  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
  document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(el=>{const d=lang==="ar"?map:reverse;for(const [from,to] of Object.entries(d))el.placeholder=el.placeholder.split(from).join(to)});
 }
+let uiTranslationObserver;
 function addLanguageControl(){
  if(!document.querySelector("#languageToggle")){document.body.insertAdjacentHTML("beforeend",languageControl());}
  const b=document.querySelector("#languageToggle");if(b)b.onclick=()=>{localStorage.setItem("mashro3_language",getLanguage()==="en"?"ar":"en");location.reload()};
  translateUI();
+ if(!uiTranslationObserver){
+  uiTranslationObserver=new MutationObserver(()=>translateUI());
+  uiTranslationObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
+ }
 }
 
 function mountPublicChat(){
