@@ -34,7 +34,7 @@ jobs:
         run: flutter pub get
       - name: Generate native app icons
         working-directory: native-app
-        run: dart run flutter_launcher_icons
+        run: dart run flutter_launcher_icons -f flutter_launcher_icons_ios.yaml
       - name: Install iOS CocoaPods
         working-directory: native-app
         run: pod install --project-directory=ios
@@ -82,7 +82,7 @@ jobs:
         run: flutter pub get
       - name: Generate native app icons
         working-directory: native-app
-        run: dart run flutter_launcher_icons
+        run: dart run flutter_launcher_icons -f flutter_launcher_icons_windows.yaml
       - name: Static analysis
         working-directory: native-app
         run: flutter analyze --no-pub
