@@ -64,6 +64,7 @@ export async function onRequestPost({request,env}){
   const tg=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:adminMessage,reply_markup:keyboard,disable_web_page_preview:true})});
   const tgResult=await tg.json().catch(()=>({ok:false}));
   if(!tg.ok||!tgResult.ok)console.error("Telegram paid plan notification failed",tgResult.description||tg.status);
+  else await env.DB.prepare("INSERT OR IGNORE INTO telegram_plan_notifications(intent_id,telegram_chat_id,telegram_message_id) VALUES(?,?,?)").bind(paymentId,String(tgResult.result.chat.id),tgResult.result.message_id).run();
  }
 
  return json({ok:true,status:"pending_admin_review",request_id:paymentId},201);
