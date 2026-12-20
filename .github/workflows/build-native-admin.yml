@@ -103,9 +103,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.5
+          tag_name: v1.0.6
           target_commitish: main
-          name: KHOFASH ADMIN v1.0.5
+          name: KHOFASH ADMIN v1.0.6
           files: khofash-admin-windows-x64.zip
           overwrite_files: true
           make_latest: true
