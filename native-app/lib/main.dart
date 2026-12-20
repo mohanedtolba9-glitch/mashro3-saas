@@ -276,9 +276,6 @@ class _AdminHomeState extends State<AdminHome>{
       'محادثة':'Conversation',
       'محادثة العميل':'Customer conversation',
       'رسالة من إدارة المنصة':'Message from platform administration',
-      'لا توجد متاجر نشطة لبدء محادثة معها.':'There are no active stores to start a conversation with.',
-      'اكتب عنوانًا ورسالة لا تقل عن 5 أحرف.':'Enter a subject and a message of at least 5 characters.',
-      'تم إرسال أول رسالة للعميل وفتح المحادثة في حسابه.':'The first message was sent and the conversation was opened in the customer account.',
       'الإدارة':'Admin',
       'العميل':'Customer',
       'المساعد':'Assistant',
@@ -630,7 +627,7 @@ try {
       return AlertDialog(title:Text(ticket['subject']?.toString()??_ui('محادثة العميل')),content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text('${ticket['store_name']??''} · ${ticket['owner_email']??''}',style:const TextStyle(color:Colors.white60,fontSize:12)),
         for(final m in messages)ListTile(dense:true,title:Text(m['sender_type']=='admin'?_ui('الإدارة'):_ui('العميل')),subtitle:Text(m['message']?.toString()??'')),
-        TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:_ui('اكتب رد الإدارة'))),
+        TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_ui('اكتب رد الإدارة'))),
       ]))),actions:[
         TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tx('إغلاق','Close'))),
         FilledButton(onPressed:()async{final msg=input.text.trim();if(msg.length<2)return;try{await Api.request(path,method:'PATCH',body:{'message':msg},cookie:widget.cookie);input.clear();final fresh=await Api.request(path,cookie:widget.cookie);if(dialog.mounted)setDialog(()=>messages=(fresh['messages'] as List?)??[]);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:Text(_ui('إرسال الرد'))),
