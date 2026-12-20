@@ -9,7 +9,7 @@ body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 2
 .launch{width:min(440px,90vw);display:grid;justify-items:center;gap:20px;text-align:center;animation:appear .9s ease both}
 .logo{width:150px;height:132px;display:grid;place-items:center;border:1px solid #c99b5e88;border-radius:36px;background:linear-gradient(145deg,#30203d,#130e1b);box-shadow:0 0 70px #a66bd133,inset 0 0 35px #f3d48a12;animation:float 3.2s ease-in-out infinite}
 .logo svg{width:116px;filter:drop-shadow(0 0 18px #d6ae6d99)}
-.logo img{width:100%;height:100%;object-fit:contain;border-radius:24px;filter:drop-shadow(0 0 18px #a34bff66)}h1{font-size:23px;letter-spacing:5px;margin:0;font-weight:950}p{margin:0;color:#b7a7c6;font-size:11px;letter-spacing:2px}
+.logo img{width:100%;height:100%;object-fit:contain;border-radius:24px;filter:drop-shadow(0 0 18px #a34bff66);animation:khofashEmblemPulse 3.8s ease-in-out infinite}@keyframes khofashEmblemPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 12px #a34bff66)}50%{transform:scale(1.045);filter:drop-shadow(0 0 24px #f2ca66cc) drop-shadow(0 0 30px #a34bff88)}}h1{font-size:23px;letter-spacing:5px;margin:0;font-weight:950}p{margin:0;color:#b7a7c6;font-size:11px;letter-spacing:2px}
 .loader{width:110px;height:3px;background:#34243e;border-radius:9px;overflow:hidden}.loader i{display:block;height:100%;width:40%;background:linear-gradient(90deg,#b48bd5,#f2d28a);animation:load 1.3s ease-in-out infinite}
 .orbit{position:absolute;width:194px;height:194px;border:1px solid #d6ae6d22;border-radius:50%;animation:spin 14s linear infinite}.orbit:before{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#f0d18b;top:23px;left:28px;box-shadow:0 0 16px #f0d18b}
 @keyframes float{50%{transform:translateY(-8px) rotate(-1deg)}}@keyframes load{from{transform:translateX(-110%)}to{transform:translateX(260%)}}@keyframes appear{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}@keyframes spin{to{transform:rotate(360deg)}}
@@ -18,4 +18,4 @@ body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 2
 <!-- KHOFASH ADMIN official crowned-bat identity. -->
 <!-- Official KHOFASH brand assets bundled locally for iOS. -->
 </head>
-<body><main class="launch"><div class="orbit"></div><div class="logo"><img src="khofash-admin-icon.svg" alt="KHOFASH ADMIN" /></div><h1>KHOFASH ADMIN</h1><p>مركز التحكم الخاص بالمنصة</p><div class="loader"><i></i></div></main></body></html>
+<body><main class="launch"><div class="orbit"></div><div class="logo"><img src="khofash-admin-icon.png" alt="KHOFASH ADMIN" /></div><h1>KHOFASH ADMIN</h1><p>مركز التحكم الخاص بالمنصة</p><div class="loader"><i></i></div></main></body></html>
