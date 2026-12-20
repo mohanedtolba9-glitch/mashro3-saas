@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.0.5",
-  "release_notes": "KHOFASH ADMIN 1.0.5: توحيد أيقونة التطبيق مع شعار KHOFASH، وتحسين شاشة PIN وإضافة فتح تلقائي عند إدخال الرمز الصحيح.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.0.5/khofash-admin-windows-x64.zip",
+  "latest_version": "1.0.6",
+  "release_notes": "KHOFASH ADMIN 1.0.6: إصلاح تجهيز أيقونة iOS وإزالة قناة الشفافية مع الحفاظ على تحسينات الإصدار الخامس.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.0.6/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
