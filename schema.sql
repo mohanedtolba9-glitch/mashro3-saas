@@ -66,3 +66,18 @@ CREATE TABLE IF NOT EXISTS admin_login_attempts (
   window_started_at INTEGER NOT NULL,
   blocked_until INTEGER NOT NULL DEFAULT 0
 );
+
+-- Platform administrator account and one-time Telegram recovery code.
+CREATE TABLE IF NOT EXISTS admin_accounts (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS admin_recovery_codes (
+  id TEXT PRIMARY KEY,
+  code_hash TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
