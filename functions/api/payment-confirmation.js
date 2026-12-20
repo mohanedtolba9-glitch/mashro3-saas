@@ -1,5 +1,5 @@
 import {json,fail,telegram} from "./_lib.js";
-const PAYMENT_STATUS="https://da5b9e87.khofash-site.pages.dev/api/status";
+const PAYMENT_STATUS="https://khofash-site.pages.dev/api/status";
 export async function onRequestPost({request,env}){
  let data;try{data=await request.json()}catch{return fail("Invalid request")}
  const paymentId=String(data?.payment_request_id||"");
