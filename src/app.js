@@ -24,7 +24,7 @@ function themeOptionsMarkup(planCode,selected){
 }
 function planMark(code){return '<span class="plan-mark plan-mark-'+esc(code)+'" aria-label="'+esc(code)+'">'+({free:"◇",starter:"✦",pro:"♛",business:"⬡"}[code]||"◇")+'</span>'}
 
-const getLanguage=()=>localStorage.getItem("mashro3_language")||"en";
+const getLanguage=()=>localStorage.getItem("mashro3_language")||(location.pathname.startsWith("/admin")?"ar":"en");
 const languageControl=()=>`<button id="languageToggle" class="language-toggle" type="button">${getLanguage()==="en"?"العربية":"English"}</button>`;
 const translations={
  "Your business. Under control.":"عملك تحت السيطرة","Run your store.":"أدر متجرك.","Grow your business.":"وطوّر تجارتك.","Manage products, receive orders and track your store from one elegant dashboard. Start with a 30-day free trial, then continue from EGP 99/month by default. Your account price can be adjusted by the platform administrator.":"أدر المنتجات واستقبل الطلبات وتابع متجرك من لوحة تحكم واحدة. ابدأ مجانًا وتوسع حسب احتياجك.",
@@ -95,6 +95,74 @@ translations["SUPER ADMIN ACCESS"]="صلاحية المدير الأعلى";
 translations["COMMAND MENU"]="قائمة التحكم";
 translations["SYSTEM OVERVIEW"]="نظرة عامة على النظام";
 translations["The Trial gives each new store 30 days at no cost. It is not a permanent Free tier. Every subscription runs for 30 days, followed by a five-day grace period. Online payment processing is not connected."]="تمنح التجربة كل متجر جديد 30 يومًا دون تكلفة. هذه ليست باقة مجانية دائمة. مدة كل اشتراك 30 يومًا تليها مهلة سماح خمسة أيام. الدفع الإلكتروني غير مربوط حاليًا.";
+
+Object.assign(translations,{
+ "Own the platform.":"تحكم في المنصة بالكامل",
+ "One command center for every store, subscription and customer experience.":"مركز واحد لإدارة كل المتاجر والاشتراكات وتجربة العملاء",
+ "Platform control":"إدارة المنصة",
+ "Manage store owners, account access and subscription plan pricing.":"إدارة أصحاب المتاجر وصلاحيات الحسابات وأسعار الاشتراكات",
+ "Add store owner":"+ إضافة مالك متجر",
+ "Total stores":"إجمالي المتاجر",
+ "Active stores":"المتاجر النشطة",
+ "Suspended stores":"المتاجر الموقوفة",
+ "Paid-plan stores":"المتاجر ذات الباقات المدفوعة",
+ "Subscription plan pricing":"أسعار باقات الاشتراك",
+ "Set public pricing and descriptions. The first 30 days are a trial period, not a permanent free plan.":"حدد أسعار الباقات وأوصافها. أول 30 يومًا فترة تجريبية وليست باقة مجانية دائمة.",
+ "30-day free trial":"تجربة مجانية لمدة 30 يومًا",
+ "Trial label":"اسم التجربة",
+ "Plan name":"اسم الباقة",
+ "Trial price (EGP)":"سعر التجربة (جنيه)",
+ "Monthly price (EGP)":"السعر الشهري (جنيه)",
+ "Description":"الوصف",
+ "Limits: ":"الحدود: ",
+ " products · ":" منتجات · ",
+ " orders/month":" طلب شهريًا",
+ "Inventory: ":"المخزون: ",
+ " · Analytics: ":" · التحليلات: ",
+ " · Customization: ":" · التخصيص: ",
+ " · Support: ":" · الدعم: ",
+ "Top priority":"أولوية قصوى",
+ "Priority":"أولوية",
+ "Standard":"عادي",
+ "Show on public pricing page":"إظهار في صفحة الأسعار",
+ "Save plan settings":"حفظ إعدادات الباقات",
+ "Platform payment destinations":"وسائل الدفع الخاصة بالمنصة",
+ "These details are reserved for subscription renewals. They are not shown on merchant storefronts.":"هذه البيانات مخصصة لتجديد الاشتراكات فقط ولا تظهر في متاجر العملاء.",
+ "All mobile wallets · Vodafone / Etisalat / Orange / WE Pay":"جميع المحافظ الإلكترونية · فودافون / اتصالات / أورنج / WE Pay",
+ "InstaPay address":"عنوان إنستاباي",
+ "Telda username":"اسم مستخدم تلدا",
+ "Save payment details":"حفظ بيانات الدفع",
+ "Connect Telegram approval bot":"ربط بوت موافقات تيليجرام",
+ "Store accounts":"حسابات المتاجر",
+ "Change plans, suspend access or permanently remove an account.":"تغيير الباقات أو إيقاف الوصول أو حذف الحساب نهائيًا.",
+ "Refresh":"تحديث",
+ "Store / Owner":"المتجر / المالك",
+ "Email":"البريد الإلكتروني",
+ "Plan":"الباقة",
+ "Status":"الحالة",
+ "Products":"المنتجات",
+ "Orders":"الطلبات",
+ "Subscription ends":"انتهاء الاشتراك",
+ "Actions · monthly price":"الإجراءات · السعر الشهري",
+ "EGP / month":"جنيه / شهريًا",
+ "Renew 30 days":"تجديد 30 يومًا",
+ "Suspend":"إيقاف",
+ "Activate":"تفعيل",
+ "Remove":"حذف",
+ "The Trial gives each new store 30 days at no cost. It is not a permanent Free tier. Every subscription runs for 30 days, followed by a five-day grace period. Online payment processing is not connected.":"تمنح التجربة كل متجر جديد 30 يومًا مجانًا، وليست باقة مجانية دائمة. مدة الاشتراك 30 يومًا تليها مهلة سماح خمسة أيام. الدفع الإلكتروني غير مربوط حاليًا.",
+ "No store accounts yet.":"لا توجد حسابات متاجر حتى الآن.",
+ "Sign out":"تسجيل الخروج",
+ "SUPER ADMIN":"المدير الأعلى",
+ "NIGHTSHIFT · SECURE COMMAND":"نايت شيفت · مركز تحكم آمن",
+ "CONTROL SYSTEM ONLINE":"نظام التحكم يعمل",
+ "SUPER ADMIN ACCESS":"صلاحية المدير الأعلى",
+ "SYSTEM OVERVIEW":"نظرة عامة على النظام",
+ "COMMAND MENU":"قائمة التحكم",
+ "All mobile wallets":"جميع المحافظ الإلكترونية",
+ "Save price":"حفظ السعر",
+ "Change plans":"تغيير الباقات",
+ "No store accounts yet.":"لا توجد حسابات متاجر حتى الآن."
+});
 function translateUI(){
  const lang=getLanguage(),map=translations;
  const reverse=Object.fromEntries(Object.entries(map).map(([a,b])=>[b,a]));
