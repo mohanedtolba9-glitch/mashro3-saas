@@ -411,24 +411,24 @@ try {
   String _money(dynamic value)=>'ج.م '+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
   String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return 'لا توجد مقارنة';return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tx('التحليل المالي','Financial analytics'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+    Text(_tx('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.','Collected revenue, recorded expenses, and net profit compared with the previous month.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:14),
     Wrap(spacing:10,runSpacing:10,children:[
-      _financeStat('الإيرادات',financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
-      _financeStat('المصروفات',financeSummary['expenses'],_trend(financeSummary['expense_change_pct']),Icons.north_east),
-      _financeStat('صافي الربح',financeSummary['profit'],_trend(financeSummary['profit_change_pct']),Icons.account_balance_wallet_outlined),
+      _financeStat(_tx('الإيرادات','Revenue'),financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
+      _financeStat(_tx('المصروفات','Expenses'),financeSummary['expenses'],_trend(financeSummary['expense_change_pct']),Icons.north_east),
+      _financeStat(_tx('صافي الربح','Net profit'),financeSummary['profit'],_trend(financeSummary['profit_change_pct']),Icons.account_balance_wallet_outlined),
       _marginStat(),
     ]),
     const SizedBox(height:18),
-    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:const Text('مصروف'))]),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(_tx('السجل الشهري','Monthly ledger'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:const Text('مصروف'))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
-      Text('إيرادات: '+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
-      Text('مصروفات: '+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
-      Text('صافي الربح: '+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
+      Text(_tx('إيرادات: ','Revenue: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
+      Text(_tx('مصروفات: ','Expenses: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
+      Text(_tx('صافي الربح: ','Net profit: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
-    const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:12),Text(_tx('آخر الحركات','Recent transactions'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??'حركة مالية'),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
