@@ -405,8 +405,8 @@ try {
     ));
   }
 
-  String _money(dynamic value)=>'ج.م '+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
-  String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return 'لا توجد مقارنة';return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
+  String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
+  String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _tr('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
     const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
@@ -421,12 +421,12 @@ try {
     Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
-      Text('إيرادات: '+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
-      Text('مصروفات: '+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
-      Text('صافي الربح: '+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
+      Text(_tr('إيرادات: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
+      Text(_tr('مصروفات: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
+      Text(_tr('صافي الربح: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
     const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??'حركة مالية'),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
+    ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_tr('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
@@ -455,22 +455,22 @@ try {
     const SizedBox(height:14),
     Text(_tx('رسائل زوار الموقع','Website visitor chats'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     if(chats.isEmpty)Text(_tx('لا توجد محادثات زوار حتى الآن.','No visitor chats yet.')),
-    ...chats.map((c)=>Card(child:ListTile(leading:Icon(c['needs_human']==1?Icons.priority_high:Icons.chat_bubble_outline,color:c['needs_human']==1?Colors.orangeAccent:themePresets[selectedThemeIndex.value].accent),title:Text(c['guest_name']?.toString()??'زائر'),subtitle:Text((c['guest_email']??'بدون بريد').toString()+' · '+(c['last_message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(c['status']?.toString()??''),onTap:()=>_openChat(c)))),
+    ...chats.map((c)=>Card(child:ListTile(leading:Icon(c['needs_human']==1?Icons.priority_high:Icons.chat_bubble_outline,color:c['needs_human']==1?Colors.orangeAccent:themePresets[selectedThemeIndex.value].accent),title:Text(c['guest_name']?.toString()??_tr('زائر')),subtitle:Text((c['guest_email']??_tr('بدون بريد')).toString()+' · '+(c['last_message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(c['status']?.toString()??''),onTap:()=>_openChat(c)))),
     const SizedBox(height:18),
     Text(_tx('محادثات بدأتها الإدارة','Admin-initiated conversations'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     if(supportTickets.isEmpty)Text(_tx('لم تبدأ أي محادثات مع العملاء بعد.','No admin-initiated conversations yet.')),
-    ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??'محادثة'} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(t['status']?.toString()??''),onTap:()=>_openSupportConversation(t)))),
+    ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??_tr('محادثة')} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(t['status']?.toString()??''),onTap:()=>_openSupportConversation(t)))),
   ]));
   Future<void> _startCustomerConversation() async {
     if(stores.isEmpty){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr('لا توجد متاجر نشطة لبدء محادثة معها.'))));return;}
     String selected=stores.first['store_id'].toString();
-    final subject=TextEditingController(text:'رسالة من إدارة المنصة');
+    final subject=TextEditingController(text:_tr('رسالة من إدارة المنصة'));
     final message=TextEditingController();
     bool sending=false;
     await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog)=>AlertDialog(
       title:Text(_tx('ابدأ محادثة مع عميل','Start a customer conversation')),
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        DropdownButtonFormField<String>(value:selected,decoration:InputDecoration(labelText:_tx('اختار المتجر / العميل','Select store / customer')),items:stores.map((st)=>DropdownMenuItem<String>(value:st['store_id'].toString(),child:Text('${st['store_name']??'متجر'} · ${st['owner_email']??''}',overflow:TextOverflow.ellipsis))).toList(),onChanged:(v){if(v!=null)setDialog(()=>selected=v);}),
+        DropdownButtonFormField<String>(value:selected,decoration:InputDecoration(labelText:_tx('اختار المتجر / العميل','Select store / customer')),items:stores.map((st)=>DropdownMenuItem<String>(value:st['store_id'].toString(),child:Text('${st['store_name']??_tr('متجر')} · ${st['owner_email']??''}',overflow:TextOverflow.ellipsis))).toList(),onChanged:(v){if(v!=null)setDialog(()=>selected=v);}),
         const SizedBox(height:10),
         TextField(controller:subject,decoration:InputDecoration(labelText:_tx('عنوان المحادثة','Conversation subject'))),
         const SizedBox(height:10),
@@ -505,9 +505,9 @@ try {
     if(!mounted){input.dispose();return;}
     await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog){
       timer??=Timer.periodic(const Duration(seconds:5),(_)async{try{final fresh=await Api.request(path,cookie:widget.cookie);if(dialog.mounted)setDialog(()=>messages=(fresh['messages'] as List?)??[]);}catch(_){}});
-      return AlertDialog(title:Text(ticket['subject']?.toString()??'محادثة العميل'),content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      return AlertDialog(title:Text(ticket['subject']?.toString()??_tr('محادثة العميل')),content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text('${ticket['store_name']??''} · ${ticket['owner_email']??''}',style:const TextStyle(color:Colors.white60,fontSize:12)),
-        for(final m in messages)ListTile(dense:true,title:Text(m['sender_type']=='admin'?'الإدارة':'العميل'),subtitle:Text(m['message']?.toString()??'')),
+        for(final m in messages)ListTile(dense:true,title:Text(m['sender_type']=='admin'?_tr('الإدارة'):_tr('العميل')),subtitle:Text(m['message']?.toString()??'')),
         TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_tr('اكتب رد الإدارة'))),
       ]))),actions:[
         TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tr('إغلاق'))),
@@ -533,7 +533,7 @@ try {
           }catch(_){}
         });
         return AlertDialog(
-        title:Text(chat['guest_name']?.toString()??'محادثة العميل'),
+        title:Text(chat['guest_name']?.toString()??_tr('محادثة العميل')),
         content:SizedBox(
           width:520,
           child:SingleChildScrollView(
@@ -543,7 +543,7 @@ try {
                 for(final m in messages)
                   ListTile(
                     dense:true,
-                    title:Text(m['sender_type']=='admin'?'الإدارة':m['sender_type']=='assistant'?'المساعد':'العميل'),
+                    title:Text(m['sender_type']=='admin'?_tr('الإدارة'):m['sender_type']=='assistant'?_tr('المساعد'):_tr('العميل')),
                     subtitle:Text(m['message']?.toString()??''),
                   ),
                 TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_tr('اكتب رد الإدارة'))),
@@ -591,7 +591,7 @@ try {
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
     const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??'متجر'}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
+    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_tr('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
     if(store['plan']==plan)return;
@@ -605,13 +605,13 @@ try {
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
-    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??'باقة'} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · حالة الطلب: ${r['status']??''} · الدفع: ${r['payment_status']??'غير مطلوب/غير مسجل'}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
+    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_tr('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_tr('حالة الطلب: ')}${r['status']??''} · ${_tr('الدفع: ')}${r['payment_status']??_tr('غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
-    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??'متجر'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
+    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_tr('متجر')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(requests.isEmpty)Text(_tr('لا توجد عمليات دفع')),
-    ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??'طلب'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\n${r['payment_status']=='completed'?'تم التحقق من الدفع':'بانتظار التحقق من الدفع'} · حالة الطلب: ${r['request_status']??'لم يُنشأ بعد'}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(r['payment_status']?.toString()??''))))
+    ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??_tr('طلب')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\n${r['payment_status']=='completed'?_tr('تم التحقق من الدفع'):_tr('بانتظار التحقق من الدفع')} · ${_tr('حالة الطلب: ')}${r['request_status']??_tr('لم يُنشأ بعد')}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(r['payment_status']?.toString()??''))))
   ]));
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
@@ -864,8 +864,8 @@ try {
     ));
   }
 
-  String _money(dynamic value)=>'ج.م '+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
-  String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return 'لا توجد مقارنة';return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
+  String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
+  String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _tr('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
     const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
@@ -880,12 +880,12 @@ try {
     Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
-      Text('إيرادات: '+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
-      Text('مصروفات: '+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
-      Text('صافي الربح: '+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
+      Text(_tr('إيرادات: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
+      Text(_tr('مصروفات: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
+      Text(_tr('صافي الربح: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
     const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??'حركة مالية'),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
+    ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_tr('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
@@ -914,22 +914,22 @@ try {
     const SizedBox(height:14),
     Text(_tx('رسائل زوار الموقع','Website visitor chats'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     if(chats.isEmpty)Text(_tx('لا توجد محادثات زوار حتى الآن.','No visitor chats yet.')),
-    ...chats.map((c)=>Card(child:ListTile(leading:Icon(c['needs_human']==1?Icons.priority_high:Icons.chat_bubble_outline,color:c['needs_human']==1?Colors.orangeAccent:themePresets[selectedThemeIndex.value].accent),title:Text(c['guest_name']?.toString()??'زائر'),subtitle:Text((c['guest_email']??'بدون بريد').toString()+' · '+(c['last_message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(c['status']?.toString()??''),onTap:()=>_openChat(c)))),
+    ...chats.map((c)=>Card(child:ListTile(leading:Icon(c['needs_human']==1?Icons.priority_high:Icons.chat_bubble_outline,color:c['needs_human']==1?Colors.orangeAccent:themePresets[selectedThemeIndex.value].accent),title:Text(c['guest_name']?.toString()??_tr('زائر')),subtitle:Text((c['guest_email']??_tr('بدون بريد')).toString()+' · '+(c['last_message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(c['status']?.toString()??''),onTap:()=>_openChat(c)))),
     const SizedBox(height:18),
     Text(_tx('محادثات بدأتها الإدارة','Admin-initiated conversations'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     if(supportTickets.isEmpty)Text(_tx('لم تبدأ أي محادثات مع العملاء بعد.','No admin-initiated conversations yet.')),
-    ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??'محادثة'} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(t['status']?.toString()??''),onTap:()=>_openSupportConversation(t)))),
+    ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??_tr('محادثة')} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(t['status']?.toString()??''),onTap:()=>_openSupportConversation(t)))),
   ]));
   Future<void> _startCustomerConversation() async {
     if(stores.isEmpty){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr('لا توجد متاجر نشطة لبدء محادثة معها.'))));return;}
     String selected=stores.first['store_id'].toString();
-    final subject=TextEditingController(text:'رسالة من إدارة المنصة');
+    final subject=TextEditingController(text:_tr('رسالة من إدارة المنصة'));
     final message=TextEditingController();
     bool sending=false;
     await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog)=>AlertDialog(
       title:Text(_tx('ابدأ محادثة مع عميل','Start a customer conversation')),
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        DropdownButtonFormField<String>(value:selected,decoration:InputDecoration(labelText:_tx('اختار المتجر / العميل','Select store / customer')),items:stores.map((st)=>DropdownMenuItem<String>(value:st['store_id'].toString(),child:Text('${st['store_name']??'متجر'} · ${st['owner_email']??''}',overflow:TextOverflow.ellipsis))).toList(),onChanged:(v){if(v!=null)setDialog(()=>selected=v);}),
+        DropdownButtonFormField<String>(value:selected,decoration:InputDecoration(labelText:_tx('اختار المتجر / العميل','Select store / customer')),items:stores.map((st)=>DropdownMenuItem<String>(value:st['store_id'].toString(),child:Text('${st['store_name']??_tr('متجر')} · ${st['owner_email']??''}',overflow:TextOverflow.ellipsis))).toList(),onChanged:(v){if(v!=null)setDialog(()=>selected=v);}),
         const SizedBox(height:10),
         TextField(controller:subject,decoration:InputDecoration(labelText:_tx('عنوان المحادثة','Conversation subject'))),
         const SizedBox(height:10),
@@ -964,9 +964,9 @@ try {
     if(!mounted){input.dispose();return;}
     await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog){
       timer??=Timer.periodic(const Duration(seconds:5),(_)async{try{final fresh=await Api.request(path,cookie:widget.cookie);if(dialog.mounted)setDialog(()=>messages=(fresh['messages'] as List?)??[]);}catch(_){}});
-      return AlertDialog(title:Text(ticket['subject']?.toString()??'محادثة العميل'),content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      return AlertDialog(title:Text(ticket['subject']?.toString()??_tr('محادثة العميل')),content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text('${ticket['store_name']??''} · ${ticket['owner_email']??''}',style:const TextStyle(color:Colors.white60,fontSize:12)),
-        for(final m in messages)ListTile(dense:true,title:Text(m['sender_type']=='admin'?'الإدارة':'العميل'),subtitle:Text(m['message']?.toString()??'')),
+        for(final m in messages)ListTile(dense:true,title:Text(m['sender_type']=='admin'?_tr('الإدارة'):_tr('العميل')),subtitle:Text(m['message']?.toString()??'')),
         TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_tr('اكتب رد الإدارة'))),
       ]))),actions:[
         TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tr('إغلاق'))),
@@ -992,7 +992,7 @@ try {
           }catch(_){}
         });
         return AlertDialog(
-        title:Text(chat['guest_name']?.toString()??'محادثة العميل'),
+        title:Text(chat['guest_name']?.toString()??_tr('محادثة العميل')),
         content:SizedBox(
           width:520,
           child:SingleChildScrollView(
@@ -1002,7 +1002,7 @@ try {
                 for(final m in messages)
                   ListTile(
                     dense:true,
-                    title:Text(m['sender_type']=='admin'?'الإدارة':m['sender_type']=='assistant'?'المساعد':'العميل'),
+                    title:Text(m['sender_type']=='admin'?_tr('الإدارة'):m['sender_type']=='assistant'?_tr('المساعد'):_tr('العميل')),
                     subtitle:Text(m['message']?.toString()??''),
                   ),
                 TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_tr('اكتب رد الإدارة'))),
@@ -1050,7 +1050,7 @@ try {
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
     const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??'متجر'}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
+    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_tr('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
     if(store['plan']==plan)return;
@@ -1064,13 +1064,13 @@ try {
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
-    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??'باقة'} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · حالة الطلب: ${r['status']??''} · الدفع: ${r['payment_status']??'غير مطلوب/غير مسجل'}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
+    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_tr('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_tr('حالة الطلب: ')}${r['status']??''} · ${_tr('الدفع: ')}${r['payment_status']??_tr('غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
-    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??'متجر'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
+    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_tr('متجر')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(requests.isEmpty)Text(_tr('لا توجد عمليات دفع')),
-    ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??'طلب'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\n${r['payment_status']=='completed'?'تم التحقق من الدفع':'بانتظار التحقق من الدفع'} · حالة الطلب: ${r['request_status']??'لم يُنشأ بعد'}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(r['payment_status']?.toString()??''))))
+    ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??_tr('طلب')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\n${r['payment_status']=='completed'?_tr('تم التحقق من الدفع'):_tr('بانتظار التحقق من الدفع')} · ${_tr('حالة الطلب: ')}${r['request_status']??_tr('لم يُنشأ بعد')}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(r['payment_status']?.toString()??''))))
   ]));
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
@@ -1325,8 +1325,8 @@ try {
     ));
   }
 
-  String _money(dynamic value)=>'ج.م '+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
-  String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return 'لا توجد مقارنة';return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
+  String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
+  String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _tr('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('التحليل المالي',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
     const Text('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.',style:TextStyle(color:Colors.white60,fontSize:12)),
@@ -1341,12 +1341,12 @@ try {
     Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
-      Text('إيرادات: '+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
-      Text('مصروفات: '+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
-      Text('صافي الربح: '+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
+      Text(_tr('إيرادات: ')+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
+      Text(_tr('مصروفات: ')+_money(exp)),LinearProgressIndicator(value:(exp/maxv).clamp(0,1),minHeight:7),
+      Text(_tr('صافي الربح: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
     const SizedBox(height:12),const Text('آخر الحركات',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??'حركة مالية'),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
+    ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_tr('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+(e['category']??e['source_type']??'').toString()),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
   ]));
   Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
   Widget _marginStat(){
@@ -1375,22 +1375,22 @@ try {
     const SizedBox(height:14),
     Text(_tx('رسائل زوار الموقع','Website visitor chats'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     if(chats.isEmpty)Text(_tx('لا توجد محادثات زوار حتى الآن.','No visitor chats yet.')),
-    ...chats.map((c)=>Card(child:ListTile(leading:Icon(c['needs_human']==1?Icons.priority_high:Icons.chat_bubble_outline,color:c['needs_human']==1?Colors.orangeAccent:themePresets[selectedThemeIndex.value].accent),title:Text(c['guest_name']?.toString()??'زائر'),subtitle:Text((c['guest_email']??'بدون بريد').toString()+' · '+(c['last_message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(c['status']?.toString()??''),onTap:()=>_openChat(c)))),
+    ...chats.map((c)=>Card(child:ListTile(leading:Icon(c['needs_human']==1?Icons.priority_high:Icons.chat_bubble_outline,color:c['needs_human']==1?Colors.orangeAccent:themePresets[selectedThemeIndex.value].accent),title:Text(c['guest_name']?.toString()??_tr('زائر')),subtitle:Text((c['guest_email']??_tr('بدون بريد')).toString()+' · '+(c['last_message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(c['status']?.toString()??''),onTap:()=>_openChat(c)))),
     const SizedBox(height:18),
     Text(_tx('محادثات بدأتها الإدارة','Admin-initiated conversations'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     if(supportTickets.isEmpty)Text(_tx('لم تبدأ أي محادثات مع العملاء بعد.','No admin-initiated conversations yet.')),
-    ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??'محادثة'} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(t['status']?.toString()??''),onTap:()=>_openSupportConversation(t)))),
+    ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??_tr('محادثة')} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(t['status']?.toString()??''),onTap:()=>_openSupportConversation(t)))),
   ]));
   Future<void> _startCustomerConversation() async {
     if(stores.isEmpty){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr('لا توجد متاجر نشطة لبدء محادثة معها.'))));return;}
     String selected=stores.first['store_id'].toString();
-    final subject=TextEditingController(text:'رسالة من إدارة المنصة');
+    final subject=TextEditingController(text:_tr('رسالة من إدارة المنصة'));
     final message=TextEditingController();
     bool sending=false;
     await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog)=>AlertDialog(
       title:Text(_tx('ابدأ محادثة مع عميل','Start a customer conversation')),
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        DropdownButtonFormField<String>(value:selected,decoration:InputDecoration(labelText:_tx('اختار المتجر / العميل','Select store / customer')),items:stores.map((st)=>DropdownMenuItem<String>(value:st['store_id'].toString(),child:Text('${st['store_name']??'متجر'} · ${st['owner_email']??''}',overflow:TextOverflow.ellipsis))).toList(),onChanged:(v){if(v!=null)setDialog(()=>selected=v);}),
+        DropdownButtonFormField<String>(value:selected,decoration:InputDecoration(labelText:_tx('اختار المتجر / العميل','Select store / customer')),items:stores.map((st)=>DropdownMenuItem<String>(value:st['store_id'].toString(),child:Text('${st['store_name']??_tr('متجر')} · ${st['owner_email']??''}',overflow:TextOverflow.ellipsis))).toList(),onChanged:(v){if(v!=null)setDialog(()=>selected=v);}),
         const SizedBox(height:10),
         TextField(controller:subject,decoration:InputDecoration(labelText:_tx('عنوان المحادثة','Conversation subject'))),
         const SizedBox(height:10),
@@ -1425,9 +1425,9 @@ try {
     if(!mounted){input.dispose();return;}
     await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog){
       timer??=Timer.periodic(const Duration(seconds:5),(_)async{try{final fresh=await Api.request(path,cookie:widget.cookie);if(dialog.mounted)setDialog(()=>messages=(fresh['messages'] as List?)??[]);}catch(_){}});
-      return AlertDialog(title:Text(ticket['subject']?.toString()??'محادثة العميل'),content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      return AlertDialog(title:Text(ticket['subject']?.toString()??_tr('محادثة العميل')),content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text('${ticket['store_name']??''} · ${ticket['owner_email']??''}',style:const TextStyle(color:Colors.white60,fontSize:12)),
-        for(final m in messages)ListTile(dense:true,title:Text(m['sender_type']=='admin'?'الإدارة':'العميل'),subtitle:Text(m['message']?.toString()??'')),
+        for(final m in messages)ListTile(dense:true,title:Text(m['sender_type']=='admin'?_tr('الإدارة'):_tr('العميل')),subtitle:Text(m['message']?.toString()??'')),
         TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_tr('اكتب رد الإدارة'))),
       ]))),actions:[
         TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tr('إغلاق'))),
@@ -1453,7 +1453,7 @@ try {
           }catch(_){}
         });
         return AlertDialog(
-        title:Text(chat['guest_name']?.toString()??'محادثة العميل'),
+        title:Text(chat['guest_name']?.toString()??_tr('محادثة العميل')),
         content:SizedBox(
           width:520,
           child:SingleChildScrollView(
@@ -1463,7 +1463,7 @@ try {
                 for(final m in messages)
                   ListTile(
                     dense:true,
-                    title:Text(m['sender_type']=='admin'?'الإدارة':m['sender_type']=='assistant'?'المساعد':'العميل'),
+                    title:Text(m['sender_type']=='admin'?_tr('الإدارة'):m['sender_type']=='assistant'?_tr('المساعد'):_tr('العميل')),
                     subtitle:Text(m['message']?.toString()??''),
                   ),
                 TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_tr('اكتب رد الإدارة'))),
@@ -1511,7 +1511,7 @@ try {
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
     const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??'متجر'}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
+    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_tr('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>[PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
     if(store['plan']==plan)return;
@@ -1525,13 +1525,13 @@ try {
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
-    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??'باقة'} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · حالة الطلب: ${r['status']??''} · الدفع: ${r['payment_status']??'غير مطلوب/غير مسجل'}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
+    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_tr('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_tr('حالة الطلب: ')}${r['status']??''} · ${_tr('الدفع: ')}${r['payment_status']??_tr('غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
-    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??'متجر'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
+    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_tr('متجر')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(requests.isEmpty)Text(_tr('لا توجد عمليات دفع')),
-    ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??'طلب'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\n${r['payment_status']=='completed'?'تم التحقق من الدفع':'بانتظار التحقق من الدفع'} · حالة الطلب: ${r['request_status']??'لم يُنشأ بعد'}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(r['payment_status']?.toString()??''))))
+    ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??_tr('طلب')} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\n${r['payment_status']=='completed'?_tr('تم التحقق من الدفع'):_tr('بانتظار التحقق من الدفع')} · ${_tr('حالة الطلب: ')}${r['request_status']??_tr('لم يُنشأ بعد')}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(r['payment_status']?.toString()??''))))
   ]));
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
