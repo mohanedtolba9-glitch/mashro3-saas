@@ -63,7 +63,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
   }
   Future<void> _login(String email, String password, bool remember) async {
     final uri=Uri.parse('$apiBase/api/admin/auth/login');
-    final response=await http.post(uri,headers:{'Content-Type':'application/json'},body:jsonEncode({'email':email,'password':password,'device_name':Platform.isIOS?'iPhone':Platform.isWindows?'Windows PC':'Admin device','device_platform':Platform.isIOS?'ios':Platform.isWindows?'windows':'other'}));
+    final response=await http.post(uri,headers:{'Content-Type':'application/json'},body:jsonEncode({'email':email,'password':password,'device_name':Platform.isIOS?'iPhone':Platform.isWindows?'Windows PC':'Admin device','device_platform':Platform.isIOS?'ios':Platform.isWindows?'windows':'other','remember':remember}));
     final data=jsonDecode(response.body);
     if(response.statusCode<200||response.statusCode>=300) throw Exception(data['error']??'تعذر تسجيل الدخول');
     final setCookie=response.headers['set-cookie'];
