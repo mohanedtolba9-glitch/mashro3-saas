@@ -31,9 +31,7 @@ class Api {
     final uri = Uri.parse('$apiBase$path');
     final headers = <String,String>{'Accept':'application/json','Content-Type':'application/json'};
     if (cookie != null && cookie.isNotEmpty) headers['Cookie'] = cookie;
-    final response = await (method == 'POST'
-      ? http.post(uri, headers: headers, body: jsonEncode(body ?? {}))
-      : http.get(uri, headers: headers));
+    final response = method == 'POST' ? await http.post(uri, headers: headers, body: jsonEncode(body ?? {})) : method == 'PATCH' ? await http.patch(uri, headers: headers, body: jsonEncode(body ?? {})) : method == 'DELETE' ? await http.delete(uri, headers: headers) : await http.get(uri, headers: headers);
     final raw = response.body.isEmpty ? <String,dynamic>{} : (jsonDecode(response.body) as Map<String,dynamic>);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(raw['error'] ?? 'HTTP ${response.statusCode}');
@@ -154,8 +152,16 @@ class _AdminHomeState extends State<AdminHome>{
     const Text('نظرة عامة',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
     const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??s['name']??'متجر'}'),subtitle:Text('${s['owner_email']??''}'),trailing:Text('${s['plan']??''}'))))
+    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??'متجر'}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>const [PopupMenuItem(value:'free',child:Text('التجربة')),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
+  Future<void> _changePlan(dynamic store,String plan) async {
+    if(store['plan']==plan)return;
+    try {
+      await Api.request('/api/admin/${Uri.encodeComponent(store['store_id'].toString())}',method:'PATCH',body:{'plan':plan},cookie:widget.cookie);
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تغيير الباقة وتحديث السعر والثيم')));
+      await load();
+    } catch(e) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ','')))); }
+  }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('الطلبات والمدفوعات',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
     if(requests.isEmpty)const Text('لا توجد طلبات مسجلة حاليًا'),
