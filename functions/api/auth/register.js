@@ -11,7 +11,7 @@ export async function onRequestPost({request,env}) {
     const record=await passwordRecord(password);
     await env.DB.batch([
       env.DB.prepare("INSERT INTO users(id,name,email,password_hash) VALUES(?,?,?,?)").bind(userId,name,email,record),
-      env.DB.prepare("undefined").bind(storeId,userId,`${name} Store`,slug)
+      env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,subscription_started_at,subscription_ends_at) VALUES(?,?,?,?,?,?)").bind(storeId,userId,`${name} Store`,slug,now,now+30*24*60*60*1000)
     ]);
     return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":await createSession(userId,env,request)}});
   }catch(e){return fail("Could not create the account",500)}
