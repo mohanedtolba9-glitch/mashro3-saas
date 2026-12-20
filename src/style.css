@@ -509,3 +509,21 @@ body.customer-dashboard .product .btn{background:#315f91;color:#fff}
 .plan-comparison-note{font-size:12px;line-height:1.7;color:#64748b;background:#f2f6fa;padding:10px;border-radius:9px;margin-top:auto}
 body:not(.customer-dashboard) .customer-tour{background:#fff;color:#172334}
 @media(max-width:620px){.customer-tour-actions{flex-direction:column-reverse}.customer-tour-actions .btn{width:100%}.plan-comparison-grid{grid-template-columns:1fr}}
+
+
+/* Clear subscription controls and mobile tap behavior */
+html{touch-action:manipulation}
+button,a,input,select,textarea,[role="button"]{touch-action:manipulation}
+.admin-plan-control{display:grid;gap:7px;min-width:132px}
+.admin-plan-control select{width:100%;min-width:125px}
+.admin-plan-control .btn{width:100%;white-space:nowrap}
+.plan-request-history{margin-top:18px}
+.plan-request-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 0;border-bottom:1px solid #e6edf5}
+.plan-request-row:last-child{border-bottom:0}
+.plan-request-row>div{display:grid;gap:5px}
+.plan-request-row small{font-size:11px;color:#64748b}
+.admin-plan-request{margin:12px 0;display:grid;gap:12px}
+.admin-plan-request .grid2>div{display:grid;gap:6px;padding:10px;background:#f3f6fa;border-radius:9px}
+.admin-plan-request .grid2 small{font-size:11px;color:#64748b}
+.admin-plan-request .grid2 b{overflow-wrap:anywhere}
+@media(max-width:700px){.admin-plan-control{min-width:145px}.admin-plan-control .btn{font-size:11px;padding:8px}.admin-plan-request .actions{display:grid;grid-template-columns:1fr}.admin-plan-request .actions .btn{width:100%}}
