@@ -315,3 +315,33 @@
 @keyframes releaseNoticeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:520px){.release-update{right:10px;bottom:10px;gap:8px;padding:10px}.release-update-icon{flex-basis:32px;height:32px}.release-update-copy b{font-size:11px}.release-update-copy small{font-size:9px}.release-update-open{padding:8px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.release-update{animation:none}}
+
+
+/* Final mobile drawer correction: isolate admin navigation from generic horizontal sidebars. */
+@media(max-width:800px){
+ .admin-console aside.admin-side{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:flex-start!important;flex-wrap:nowrap!important;gap:0!important;
+  width:min(320px,88vw)!important;max-width:88vw!important;min-width:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;white-space:normal!important;
+  padding:22px 16px!important;
+ }
+ .admin-console aside.admin-side>a{
+  display:flex!important;flex:0 0 auto!important;width:100%!important;
+  min-height:50px!important;white-space:normal!important;justify-content:flex-start!important;
+ }
+ .admin-console .admin-side-head{flex:0 0 auto}
+ .admin-console .admin-drawer-backdrop{z-index:79}
+ .admin-console aside.admin-side{z-index:85}
+}
+@media(max-width:600px){
+ .admin-console .admin-top{gap:8px}
+ .admin-console .admin-top .nav{gap:7px}
+ .admin-console .admin-tag{font-size:8px;padding:5px 7px}
+ .admin-console .admin-top .btn{padding:8px 10px;font-size:11px}
+ .admin-console .admin-hero{display:flex;align-items:center}
+ .admin-console .admin-hero>div:nth-child(2){min-width:0}
+ .admin-console .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.admin-console .admin-side{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.admin-console .admin-side a{flex:0 0 auto}
