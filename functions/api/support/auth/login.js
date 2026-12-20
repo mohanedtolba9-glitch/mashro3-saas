@@ -1,4 +1,4 @@
-import {json,fail,body,clean,verifyPassword,createSupportSession} from "../../../_lib.js";
+import {json,fail,body,clean,verifyPassword,createSupportSession} from "../../_lib.js";
 export async function onRequestPost({request,env}){
  const d=await body(request);if(!d)return fail("Invalid request");
  const email=clean(d.email,190).toLowerCase(),password=String(d.password||"");
