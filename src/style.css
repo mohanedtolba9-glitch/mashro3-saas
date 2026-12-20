@@ -601,3 +601,31 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 .account-plan-chip.tier-pro{color:#e9c477;background:#e9c47718}
 .account-plan-chip.tier-business{color:#c9a0f1;background:#c9a0f118}
 @media(max-width:600px){.customer-dashboard .customer-console .top{align-items:center;gap:8px}.customer-dashboard .customer-console .top .nav{gap:7px;flex-wrap:wrap;justify-content:flex-end}.account-plan-chip{font-size:9px;padding:5px 8px}.customer-dashboard .customer-console .dash{grid-template-columns:1fr}.customer-dashboard .customer-console .content{min-width:0;overflow-wrap:anywhere}}
+
+/* Floating customer support assistant */
+#mashro3ChatRoot{position:fixed;z-index:9998;bottom:22px;inset-inline-end:22px;font-family:inherit}
+.m3-chat-launch{position:relative;width:64px;height:64px;border:1px solid #d8b36d;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#21172c,#09070e);color:#f4d58e;box-shadow:0 12px 38px #09061166,0 0 0 5px #d6ae6d18;cursor:pointer;animation:m3Float 3.2s ease-in-out infinite}
+.m3-chat-glyph{font-size:28px;filter:drop-shadow(0 0 8px #d6ae6d)}
+.m3-chat-orbit{position:absolute;inset:-6px;border:1px solid #d6ae6d77;border-radius:50%;animation:m3Orbit 3.8s linear infinite}
+.m3-chat-ping{position:absolute;top:3px;inset-inline-start:4px;width:10px;height:10px;border-radius:50%;background:#63d6a0;box-shadow:0 0 12px #63d6a0}
+.m3-chat-panel{position:absolute;bottom:78px;inset-inline-end:0;width:min(360px,calc(100vw - 30px));height:min(500px,calc(100dvh - 130px));border:1px solid #d6ae6d55;border-radius:22px;overflow:hidden;background:#100d17;color:#f6f1e8;box-shadow:0 24px 80px #0008;display:flex;flex-direction:column}
+.m3-chat-panel[hidden]{display:none}
+.m3-chat-panel header{display:flex;align-items:center;justify-content:space-between;padding:15px 17px;background:linear-gradient(120deg,#241a30,#12101a);border-bottom:1px solid #d6ae6d33}
+.m3-chat-panel header div{display:grid;gap:3px}.m3-chat-panel header small,.m3-chat-foot{font-size:10px;color:#b9adca}
+.m3-chat-panel header button{border:0;border-radius:50%;width:34px;height:34px;background:#ffffff12;color:#fff;font-size:22px}
+.m3-chat-body{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:9px}
+.m3-chat-welcome{padding:12px;border-radius:15px;background:#ffffff0b;color:#dcd3e8;font-size:13px;line-height:1.8}
+.m3-chat-msg{max-width:88%;padding:10px 12px;border-radius:15px;background:#ffffff0c;border:1px solid #ffffff10}
+.m3-chat-msg.mine{align-self:flex-start;background:#2b1e38;border-color:#b88aff33}.m3-chat-msg.agent{align-self:flex-end;background:#17352e;border-color:#63d6a044}
+.m3-chat-msg small{font-size:10px;color:#d6ae6d}.m3-chat-msg p{margin:4px 0 0;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.m3-chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid #ffffff12}.m3-chat-form input{min-width:0;flex:1;border:1px solid #ffffff1b;border-radius:14px;background:#ffffff0b;color:#fff;padding:11px}.m3-chat-form button{width:42px;border:0;border-radius:14px;background:#d6ae6d;color:#17111b;font-size:20px}
+.m3-chat-foot{text-align:center;padding:0 12px 10px}
+@keyframes m3Float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes m3Orbit{to{transform:rotate(360deg)}}
+.finance-bars{display:grid;gap:12px}.finance-month{padding:12px;border:1px solid var(--line);border-radius:16px;display:grid;gap:7px}.finance-month>div{display:grid;gap:5px}.finance-month i{height:7px;display:block;border-radius:99px;background:linear-gradient(90deg,#d6ae6d,#8d5cff)}.finance-month i.expense-bar{background:linear-gradient(90deg,#ff657a,#b92d4b)}.positive{color:#38b985}.negative{color:#ef6879}
+.admin-chat-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.admin-chat-row{text-align:right;width:100%;padding:15px;border-radius:16px;display:grid;gap:6px;background:var(--panel);color:inherit;border:1px solid var(--line)}.admin-chat-row p{margin:0;color:var(--muted);font-size:12px}
+.admin-console .btn,.admin-console .icon-button,.admin-console .admin-menu-toggle,.admin-console .admin-drawer-close{border-radius:14px}
+.brand-icon{border-radius:15px}
+.ico,.feature .ico{border-radius:17px}
+@media(max-width:600px){#mashro3ChatRoot{bottom:14px;inset-inline-end:14px}.m3-chat-launch{width:58px;height:58px}.m3-chat-panel{width:calc(100vw - 28px)}}
+@media(prefers-reduced-motion:reduce){.m3-chat-launch,.m3-chat-orbit{animation:none}}
