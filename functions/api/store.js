@@ -1,6 +1,6 @@
 import {json,fail,body,clean,slugify,userFrom,getStore} from "./_lib.js";
 export async function onRequestPut({request,env}){
- const u=await userFrom(request,env);if(!u)return fail("Please sign in",401);
+ const u=await userFrom(request,env);if(!u)return fail("Please sign in",401);const activeStore=await getStore(env,u.id);if(!activeStore)return fail("Store subscription is inactive",403);
  const d=await body(request);if(!d)return fail("Invalid data");
  const name=clean(d.name,80),slug=slugify(d.slug),description=clean(d.description,500),phone=clean(d.phone,30);
  const whatsapp=clean(d.whatsapp_phone,30),instructions=clean(d.payment_instructions,1000);
