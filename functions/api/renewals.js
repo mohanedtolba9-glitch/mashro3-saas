@@ -27,6 +27,7 @@ export async function onRequestPost({request,env}){
  const textMessage=["NEW SUBSCRIPTION RENEWAL","Store: "+store.name,"Owner: "+user.name,"Email: "+user.email,"Plan: "+store.plan,"Amount: EGP "+amount,"Method: "+methodLabel,"Payment destination: "+setting.setting_value,"Transaction reference: "+reference,"Request ID: "+requestId,"Verify the payment before approving."].join("\n");
  const keyboard={inline_keyboard:[[{text:"✅ Accept · Renew 30 days",callback_data:"renew:approve:"+requestId},{text:"✖ Reject",callback_data:"renew:reject:"+requestId}]]};
  try{
+  await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:new URL(request.url).origin+"/api/telegram-webhook",secret_token:env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["callback_query","message"],drop_pending_updates:false})}).catch(()=>null);
   const tg=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:textMessage,reply_markup:keyboard,disable_web_page_preview:true})});
   const result=await tg.json();
   if(!tg.ok||!result.ok)throw new Error("Telegram delivery failed");
