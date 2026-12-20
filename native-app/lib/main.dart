@@ -200,8 +200,14 @@ class _AdminHomeState extends State<AdminHome>{
     if(updateChecking)return;
     if(mounted)setState(()=>updateChecking=true);
     try{
-      final response=await http.get(Uri.parse('$apiBase/admin-app-update.json'),headers:{'Cache-Control':'no-cache'});
-      if(response.statusCode!=200)throw Exception('تعذر فحص التحديثات');
+      final manifestUri=Uri.parse('$apiBase/admin-app-update.json').replace(queryParameters:{
+        'check':DateTime.now().millisecondsSinceEpoch.toString(),
+      });
+      final response=await http.get(manifestUri,headers:{
+        'Cache-Control':'no-cache, no-store, max-age=0',
+        'Pragma':'no-cache',
+      }).timeout(const Duration(seconds:12));
+      if(response.statusCode!=200)throw Exception('تعذر فحص التحديثات (HTTP ${response.statusCode})');
       final data=jsonDecode(response.body) as Map<String,dynamic>;
       final latest=(data['latest_version']??'1.0.0').toString();
       final current=appVersion;
@@ -249,7 +255,11 @@ class _AdminHomeState extends State<AdminHome>{
       return;
     }
     final uri=Uri.tryParse(target);
-    if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication)){
+    if(uri==null||uri.scheme!='https'||uri.host.isEmpty){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('رابط التحديث غير صالح أو غير آمن.')));
+      return;
+    }
+    if(!await launchUrl(uri,mode:LaunchMode.externalApplication)){
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر فتح رابط التحديث.')));
     }
   }
