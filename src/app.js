@@ -198,7 +198,7 @@ Object.assign(translations,{
 
 function translateUI(){
  const lang=getLanguage(),entries=Object.entries(translations);
- const hasArabic=value=>/[\\u0600-\\u06FF]/.test(value);
+ const hasArabic=value=>/[\u0600-\u06FF]/.test(value);
  const dict={};
  for(const [key,value] of entries){
   if(typeof key!=="string"||typeof value!=="string")continue;
