@@ -17,6 +17,9 @@ jobs:
       - name: Create iOS runner
         working-directory: native-app
         run: flutter create --platforms=ios .
+      - name: Set iOS display name
+        working-directory: native-app
+        run: /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName KHOFASH ADMIN' ios/Runner/Info.plist
       - name: Resolve packages
         working-directory: native-app
         run: flutter pub get
@@ -49,6 +52,10 @@ jobs:
       - name: Create Windows runner
         working-directory: native-app
         run: flutter create --platforms=windows .
+      - name: Set Windows app title
+        working-directory: native-app
+        shell: pwsh
+        run: (Get-Content windows/runner/main.cpp -Raw).Replace('khofash_admin','KHOFASH ADMIN') | Set-Content windows/runner/main.cpp
       - name: Resolve packages
         working-directory: native-app
         run: flutter pub get
