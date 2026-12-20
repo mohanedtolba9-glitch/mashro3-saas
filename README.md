@@ -25,17 +25,20 @@ The Telegram bot is private to the platform administrator. It is used only for t
 3. Apply the commerce and recovery migration **once**:
    `npx wrangler d1 execute mashro3-db --remote --file=./migrations/0003_commerce_and_recovery.sql`
    If this migration was already applied, do not run it again.
-4. Configure Cloudflare Pages:
+4. Apply the store-owner recovery migration **once**:
+   `npx wrangler d1 execute mashro3-db --remote --file=./migrations/0004_owner_recovery.sql`
+   If this migration was already applied, do not run it again.
+5. Configure Cloudflare Pages:
    - Build command: `npm run build`
    - Output directory: `public`
    - D1 binding: `DB`, connected to `mashro3-db`
-5. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Pages → Settings → Variables and Secrets. Keep tokens/passwords private.
-6. Deploy, open `/admin`, and sign in using the configured platform-admin credentials.
+6. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Pages → Settings → Variables and Secrets. Keep tokens/passwords private.
+7. Deploy, open `/admin`, and sign in using the configured platform-admin credentials.
 
 For local development, copy `.dev.vars.example` to `.dev.vars` and provide local-only values. Never commit `.dev.vars` or production secrets.
 
 ## Important limitations before commercial launch
 - No automated subscription billing or card processing.
 - No per-plan usage limits or feature gating yet.
-- Store-owner self-service password reset/email verification is not configured; do not route store-owner recovery codes through the platform owner's Telegram bot.
+- Store-owner recovery is manual: the platform admin generates a one-time code in `/admin` and shares it privately with the verified owner. The owner enters it on `/login` to set a new password. The code expires after 15 minutes and is single-use.
 - Add CSRF protections, audit logs, privacy/terms, backups, monitoring and an independent security review before production use.
