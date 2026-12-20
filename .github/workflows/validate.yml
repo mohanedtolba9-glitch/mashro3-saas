@@ -1,7 +1,7 @@
 name: Validate MASHRO3
 on:
   push:
-    branches: [main, commerce-upgrade]
+    branches: [main, commerce-upgrade, commerce-upgrade-final]
   pull_request:
     branches: [main]
 jobs:
