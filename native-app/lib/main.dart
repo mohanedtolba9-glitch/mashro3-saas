@@ -153,7 +153,7 @@ class _LoginPageState extends State<LoginPage> {
     const Icon(Icons.shield_moon_outlined,size:62,color:Color(0xFFD6AE6D)),
     const SizedBox(height:18),const Text('KHOFASH ADMIN',textAlign:TextAlign.center,style:TextStyle(fontSize:25,fontWeight:FontWeight.w900,letterSpacing:3)),
     const SizedBox(height:8),Text(_tx('مركز التحكم الخاص بالمنصة','Platform control center'),textAlign:TextAlign.center,style:TextStyle(color:Colors.white60)),
-    const SizedBox(height:36),TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:_tx('البريد الإلكتروني','Email address'),prefixIcon:Icon(Icons.email_outlined),border:OutlineInputBorder())),
+    const SizedBox(height:36),TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:InputDecoration(labelText:_tx('البريد الإلكتروني','Email address'),prefixIcon:Icon(Icons.email_outlined),border:OutlineInputBorder())),
     const SizedBox(height:14),TextField(controller:password,obscureText:obscure,decoration:InputDecoration(labelText:_tx('كلمة المرور','Password'),prefixIcon:const Icon(Icons.lock_outline),suffixIcon:IconButton(icon:Icon(obscure?Icons.visibility:Icons.visibility_off),onPressed:()=>setState(()=>obscure=!obscure)),border:const OutlineInputBorder())),
     CheckboxListTile(value:remember,onChanged:(v)=>setState(()=>remember=v??true),contentPadding:EdgeInsets.zero,title:Text(_tx('حفظ تسجيل الدخول على هذا الجهاز','Remember me on this device'))),
     if(error!=null) Padding(padding:const EdgeInsets.only(bottom:12),child:Text(error!,style:const TextStyle(color:Colors.redAccent))),
@@ -164,10 +164,10 @@ class _LoginPageState extends State<LoginPage> {
       Text(_tx('سيتم إرسال كود صالح لمدة 5 دقائق إلى شات الإدارة على تيليجرام.','A code valid for 5 minutes will be sent to the admin Telegram chat.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       if(recoveryCodeSent)...[
         const SizedBox(height:12),
-        TextField(controller:recoveryCode,keyboardType:TextInputType.number,maxLength:6,decoration:const InputDecoration(labelText:_tx('كود تيليجرام (6 أرقام)','Telegram code (6 digits)'))),
-        TextField(controller:recoveryEmail,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:_tx('البريد الإلكتروني الجديد','New email address'))),
+        TextField(controller:recoveryCode,keyboardType:TextInputType.number,maxLength:6,decoration:InputDecoration(labelText:_tx('كود تيليجرام (6 أرقام)','Telegram code (6 digits)'))),
+        TextField(controller:recoveryEmail,keyboardType:TextInputType.emailAddress,decoration:InputDecoration(labelText:_tx('البريد الإلكتروني الجديد','New email address'))),
         const SizedBox(height:10),
-        TextField(controller:recoveryPassword,obscureText:true,minLines:1,maxLines:1,decoration:const InputDecoration(labelText:_tx('كلمة المرور الجديدة (10 أحرف على الأقل)','New password (at least 10 characters)'))),
+        TextField(controller:recoveryPassword,obscureText:true,minLines:1,maxLines:1,decoration:InputDecoration(labelText:_tx('كلمة المرور الجديدة (10 أحرف على الأقل)','New password (at least 10 characters)'))),
         const SizedBox(height:10),
         FilledButton(onPressed:recoveryBusy?null:resetAdminCredentials,child:Text(_tx('تحديث البريد وكلمة المرور','Update email and password'))),
       ]else
@@ -440,7 +440,7 @@ try {
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
     final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setDialog)=>AlertDialog(title:Text(_tx('تسجيل مصروف','Record expense')),content:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:_tx('القيمة بالجنيه','Amount in EGP'))),
+      TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:_tx('القيمة بالجنيه','Amount in EGP'))),
       DropdownButtonFormField<String>(initialValue:category,items:const ['استضافة وخدمات','تسويق وإعلانات','عمولات ورسوم','تشغيل','أخرى'].map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v)=>setDialog(()=>category=v??'تشغيل')),
       TextField(controller:description,decoration:const InputDecoration(labelText:_tx('وصف المصروف','Expense description'))),
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('حفظ'))])));
@@ -629,13 +629,13 @@ try {
     Text(_tx('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.','Customize KHOFASH ADMIN in one place. Your choices are saved on this device.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tx('اختيار الثيم','Choose theme'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tx('اختيار الثيم','Choose theme'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
       const SizedBox(height:5),Text(_tx('6 ثيمات مختلفة مع معاينة مباشرة.','Six themes with live preview.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(themePresets[i].name),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tx('اختيار أيقونة الواجهة','Choose app icon'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tx('اختيار أيقونة الواجهة','Choose app icon'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
       const SizedBox(height:5),Text(_tx('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.','Choose the emblem shown beside the app name.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
@@ -652,7 +652,7 @@ try {
     Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:Text(_tx('قفل التطبيق برقم PIN','Lock app with PIN')),subtitle:Text(_tx('اختيار 4 أو 6 أو 8 أرقام','Choose 4, 6, or 8 digits')),onTap:_setPin)),
     Card(child:ListTile(leading:const Icon(Icons.devices),title:Text(_tx('الأجهزة المسجل منها الدخول','Signed-in devices')),subtitle:Text('${devices.length} جهاز مسجل'),trailing:const Icon(Icons.chevron_right),onTap:_showDevices)),
     Card(child:ListTile(leading:const Icon(Icons.history),title:Text(_tx('سجل تسجيلات الدخول','Login history')),subtitle:Text(_tx('عرض آخر نشاط دخول للإدارة','View recent admin sign-in activity')),onTap:_showLoginEvents)),
-    Card(child:const ListTile(leading:Icon(Icons.notifications_active_outlined),title:Text(_tx('الإشعارات','Notifications')),subtitle:Text('الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.'))),
+    Card(child:ListTile(leading:const Icon(Icons.notifications_active_outlined),title:Text(_tx('الإشعارات','Notifications')),subtitle:Text('الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.'))),
     const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:Text(_tx('تسجيل الخروج','Sign out')))
   ]);
   Future<void> _saveTheme(int index) async {selectedThemeIndex.value=index;await storage.write(key:'app_theme_index',value:index.toString());if(mounted)setState((){});}
