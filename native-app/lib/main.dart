@@ -182,6 +182,9 @@ class _AdminHomeState extends State<AdminHome>{
     if(length==0){await storage.delete(key:'app_pin');if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إيقاف PIN')));return;}
     final ctrl=TextEditingController();
     final pin=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:Text('إنشاء PIN من $length أرقام'),content:TextField(controller:ctrl,keyboardType:TextInputType.number,maxLength:length,obscureText:true,decoration:const InputDecoration(hintText:'PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,ctrl.text),child:const Text('حفظ'))]));
-    if(pin!=null&&RegExp('^[0-9]{$length}$').hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ PIN بأمان على الجهاز')));}
+    if(pin!=null&&RegExp(r'^[0-9]{' + length.toString() + r'}.hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ PIN بأمان على الجهاز')));}
+  }
+}
+).hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ PIN بأمان على الجهاز')));}
   }
 }
