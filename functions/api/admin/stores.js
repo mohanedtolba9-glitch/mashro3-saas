@@ -1,4 +1,4 @@
-import {json,fail,body,clean,id,slugify,passwordRecord,requireAdmin} from "../_lib.js";
+import {json,fail,body,clean,id,slugify,passwordRecord,requireAdmin,isAdminEmail} from "../_lib.js";
 const plans=["free","starter","pro","business"];
 export async function onRequestGet({request,env}) {
  if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
