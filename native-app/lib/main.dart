@@ -83,8 +83,10 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     final saved = await storage.read(key:'admin_cookie');
     final pin = await storage.read(key:'app_pin');
     final savedTheme=int.tryParse((await storage.read(key:'app_theme_index'))??'0')??0;
+    final themeMigrated=await storage.read(key:'app_electric_theme_migrated');
     final savedEmblem=int.tryParse((await storage.read(key:'app_emblem_index'))??'0')??0;
-    selectedThemeIndex.value=savedTheme.clamp(0,themePresets.length-1).toInt();
+    selectedThemeIndex.value=themeMigrated=='1'?savedTheme.clamp(0,themePresets.length-1).toInt():0;
+    if(themeMigrated!='1'){await storage.write(key:'app_theme_index',value:'0');await storage.write(key:'app_electric_theme_migrated',value:'1');}
     selectedEmblemIndex.value=savedEmblem.clamp(0,emblemIcons.length-1).toInt();
     if (saved != null) {
       try { await Api.request('/api/admin/auth/me', cookie:saved); cookie=saved; pinRequired=pin != null; }
