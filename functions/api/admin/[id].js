@@ -12,7 +12,7 @@ export async function onRequestPatch({request,env,params}) {
   if(!store)return fail("Store not found",404);
   if(store.plan!==d.plan){
    const now=Date.now();
-   const changed=await env.DB.prepare("UPDATE stores SET plan=?,monthly_price_egp=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=? AND plan=?").bind(d.plan,Number(p.monthly_price||0),d.plan,now,now+30*24*60*60*1000,params.id,store.plan).run();
+   const changed=await env.DB.prepare("UPDATE stores SET plan=?,monthly_price_egp=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=? AND plan=?").bind(d.plan,(d.plan==="free"?99:Number(p.monthly_price||0)),d.plan,now,now+30*24*60*60*1000,params.id,store.plan).run();
    if(!changed.meta.changes)return fail("Plan was not changed. Refresh the store list and try again.",409);
   }
  }
