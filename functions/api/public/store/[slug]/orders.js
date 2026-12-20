@@ -1,5 +1,5 @@
 import {json,fail,body,clean,id} from "../../../_lib.js";
-const phoneOK=v=>/^\\+?[0-9\\s()-]{8,20}$/.test(v);
+const phoneOK=v=>/^\+?[0-9\s()-]{8,20}$/.test(v);
 export async function onRequestPost({request,env,params}) {
  const d=await body(request);if(!d)return fail("بيانات الطلب غير صحيحة");
  const store=await env.DB.prepare("SELECT * FROM stores WHERE slug=? AND status='active'").bind(params.slug).first();
@@ -7,7 +7,7 @@ export async function onRequestPost({request,env,params}) {
  const customer=clean(d.customer_name,100),phone=clean(d.customer_phone,24),phoneAlt=clean(d.customer_phone_alt,24),address=clean(d.customer_address,500),gov=clean(d.governorate,80),district=clean(d.district,100),note=clean(d.note,500),payment=String(d.payment_method||"cod");
  if(customer.length<2||!phoneOK(phone)||(phoneAlt&&!phoneOK(phoneAlt))||address.length<5||!gov||!district)return fail("راجع الاسم ورقم الهاتف والمحافظة والمنطقة والعنوان");
  if(!["cod","whatsapp"].includes(payment))return fail("طريقة الدفع غير متاحة");
- const wa=String(store.whatsapp_phone||"").replace(/\\D/g,"");
+ const wa=String(store.whatsapp_phone||"").replace(/\D/g,"");
  if(payment==="whatsapp"&&!wa)return fail("المتجر لم يضف رقم واتساب لاستقبال التحويلات بعد. اختار الدفع عند الاستلام أو تواصل مع المتجر.");
  const raw=Array.isArray(d.items)?d.items:[{product_id:d.product_id,quantity:d.quantity||1}];
  if(!raw.length||raw.length>30)return fail("السلة فارغة أو تحتوي منتجات كثيرة");
