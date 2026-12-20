@@ -126,11 +126,26 @@ class _LoginPageState extends State<LoginPage> {
   @override void initState(){super.initState();_restoreLanguage();}
   Future<void> _restoreLanguage() async {final v=await storage.read(key:'app_language');if(mounted)setState(()=>english=v=='en');}
   String _tx(String ar,String en)=>english?en:ar;
+  String _message(String value){
+    const labels=<String,String>{
+      'تعذر تسجيل الدخول':'Unable to sign in',
+      'الخادم لم يُرجع جلسة دخول':'The server did not return a login session',
+      'بيانات الدخول غير صحيحة':'The email or password is incorrect',
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة':'The email or password is incorrect',
+      'الحساب غير موجود':'Account not found',
+      'تم إرسال كود التحقق إلى تيليجرام.':'A verification code was sent to Telegram.',
+      'تم تحديث بيانات الإدارة. سجّل الدخول من جديد.':'Admin credentials updated. Please sign in again.',
+      'تعذر إرسال كود التحقق':'Unable to send the verification code',
+      'كود التحقق غير صحيح أو انتهت صلاحيته':'The verification code is invalid or expired',
+      'تم تحديث بيانات الدخول':'Login details updated'
+    };
+    return english?(labels[value]??value):value;
+  }
   @override void dispose(){email.dispose();password.dispose();recoveryCode.dispose();recoveryEmail.dispose();recoveryPassword.dispose();super.dispose();}
   Future<void> requestRecoveryCode() async {
     setState(()=>recoveryBusy=true);
-    try{final r=await Api.request('/api/admin/auth/recovery/request',method:'POST',body:{});if(!mounted)return;setState(() { recoveryCodeSent=true; recoveryMessage=r['message']?.toString()??'تم إرسال كود التحقق إلى تيليجرام.'; });}
-    catch(e){if(mounted)setState(()=>recoveryMessage=e.toString().replaceFirst('Exception: ',''));}
+    try{final r=await Api.request('/api/admin/auth/recovery/request',method:'POST',body:{});if(!mounted)return;setState(() { recoveryCodeSent=true; recoveryMessage=_message(r['message']?.toString()??'تم إرسال كود التحقق إلى تيليجرام.'); });}
+    catch(e){if(mounted)setState(()=>recoveryMessage=_message(e.toString().replaceFirst('Exception: ','')));}
     if(mounted)setState(()=>recoveryBusy=false);
   }
   Future<void> resetAdminCredentials() async {
@@ -138,15 +153,15 @@ class _LoginPageState extends State<LoginPage> {
     try{
       final r=await Api.request('/api/admin/auth/recovery/reset',method:'POST',body:{'code':recoveryCode.text.trim(),'email':recoveryEmail.text.trim(),'password':recoveryPassword.text});
       if(!mounted)return;
-      setState(() { email.text=recoveryEmail.text.trim(); password.text=recoveryPassword.text; recoveryVisible=false; recoveryCodeSent=false; recoveryMessage=r['message']?.toString()??'تم تحديث بيانات الإدارة. سجّل الدخول من جديد.'; });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(r['message']?.toString()??'تم تحديث بيانات الإدارة. سجّل الدخول من جديد.')));
+      setState(() { email.text=recoveryEmail.text.trim(); password.text=recoveryPassword.text; recoveryVisible=false; recoveryCodeSent=false; recoveryMessage=_message(r['message']?.toString()??'تم تحديث بيانات الإدارة. سجّل الدخول من جديد.'); });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_message(r['message']?.toString()??'تم تحديث بيانات الإدارة. سجّل الدخول من جديد.'))));
     }catch(e){if(mounted)setState(()=>recoveryMessage=e.toString().replaceFirst('Exception: ',''));}
     if(mounted)setState(()=>recoveryBusy=false);
   }
   Future<void> submit() async {
     setState(() { busy=true; error=null; });
     try { await widget.onLogin(email.text.trim(),password.text,remember); }
-    catch(e){setState(()=>error=e.toString().replaceFirst('Exception: ',''));}
+    catch(e){setState(()=>error=_message(e.toString().replaceFirst('Exception: ','')));}
     if(mounted)setState(() { busy=false; });
   }
   @override Widget build(BuildContext context)=>Scaffold(body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
