@@ -1,4 +1,4 @@
-import {json,fail,body,clean,id,requireAdmin} from "./_lib.js";
+import {json,fail,body,clean,id,requireAdmin} from "../_lib.js";
 export async function onRequestGet({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
  const [paid,renewals,expenses]=await Promise.all([
