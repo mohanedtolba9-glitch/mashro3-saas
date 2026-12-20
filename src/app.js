@@ -326,6 +326,52 @@ async function storefront(slug){
   shell('<main class="auth"><a class="brand" href="/">MASHRO3<span>.</span></a><div class="card"><h2>المتجر غير متاح</h2><p class="muted">'+esc(error.message)+'</p><a class="btn" href="/">العودة للرئيسية</a></div></main>');
  }
 }
+
+/* Release watcher: notify users when a newer web build is live. */
+(function initReleaseWatcher(){
+ let currentRelease="";
+ let notice=null;
+ const labels=()=>getLanguage()==="ar"
+  ?{title:"تحديث جديد جاهز",detail:"تم نشر تحسينات جديدة للمنصة.",action:"عرض التحديث",reload:"تحديث الآن",close:"لاحقًا"}
+  :{title:"Update available",detail:"A newer version of the platform is ready.",action:"View update",reload:"Update now",close:"Later"};
+ async function readRelease(){
+  const response=await fetch("/release.json?check="+Date.now(),{cache:"no-store",credentials:"same-origin"});
+  if(!response.ok)throw Error("Release check failed");
+  return response.json();
+ }
+ function showUpdate(release){
+  if(notice?.isConnected)return;
+  const t=labels();
+  notice=document.createElement("aside");
+  notice.className="release-update";
+  notice.setAttribute("role","status");
+  notice.innerHTML='<span class="release-update-icon" aria-hidden="true">↻</span><span class="release-update-copy"><b>'+t.title+'</b><small>'+t.detail+' · '+String(release.version||"").slice(0,10)+'</small></span><button type="button" class="release-update-open">'+t.action+'</button><button type="button" class="release-update-dismiss" aria-label="'+t.close+'">×</button>';
+  document.body.append(notice);
+  notice.querySelector(".release-update-open").onclick=()=>{
+   const panel=document.createElement("div");
+   panel.className="release-update-backdrop";
+   panel.innerHTML='<section class="release-update-dialog" role="dialog" aria-modal="true" aria-labelledby="releaseUpdateTitle"><button class="release-update-x" aria-label="'+t.close+'">×</button><span class="release-update-emblem">✦</span><h2 id="releaseUpdateTitle">'+t.title+'</h2><p>'+t.detail+'</p><small>Version '+String(release.version||"").slice(0,12)+'</small><button class="release-update-confirm" type="button">'+t.reload+'</button></section>';
+   document.body.append(panel);
+   const close=()=>panel.remove();
+   panel.querySelector(".release-update-x").onclick=close;
+   panel.addEventListener("click",e=>{if(e.target===panel)close()});
+   panel.querySelector(".release-update-confirm").onclick=()=>location.reload();
+  };
+  notice.querySelector(".release-update-dismiss").onclick=()=>notice.remove();
+ }
+ async function check(first=false){
+  try{
+   const release=await readRelease();
+   if(!release.version)return;
+   if(!currentRelease){currentRelease=release.version;return;}
+   if(release.version!==currentRelease)showUpdate(release);
+  }catch{}
+ }
+ check(true);
+ window.setInterval(()=>check(false),60000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)check(false)});
+})();
+
 const path=location.pathname;
 if(path==="/")landing();
 else if(path==="/login")authPage("login");
