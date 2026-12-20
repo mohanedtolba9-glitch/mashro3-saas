@@ -332,12 +332,12 @@ class _AdminHomeState extends State<AdminHome>{
             onDestinationSelected:(v)=>setState(()=>tab=v),
             labelType:NavigationRailLabelType.all,
             destinations:const [
-              NavigationRailDestination(icon:Icon(Icons.dashboard_outlined),label:Text('الرئيسية')),
-              NavigationRailDestination(icon:Icon(Icons.insights_outlined),label:Text('التحليل')),
-              NavigationRailDestination(icon:Icon(Icons.forum_outlined),label:Text('الشات')),
-              NavigationRailDestination(icon:Icon(Icons.receipt_long_outlined),label:Text('الطلبات')),
-              NavigationRailDestination(icon:Icon(Icons.notifications_outlined),label:Text('الإشعارات')),
-              NavigationRailDestination(icon:Icon(Icons.settings_outlined),label:Text('الإعدادات')),
+              NavigationRailDestination(icon:Icon(Icons.dashboard_outlined),label:Text(_tx('الرئيسية','Home'))),
+              NavigationRailDestination(icon:Icon(Icons.insights_outlined),label:Text(_tx('التحليل','Analytics'))),
+              NavigationRailDestination(icon:Icon(Icons.forum_outlined),label:Text(_tx('الشات','Chats'))),
+              NavigationRailDestination(icon:Icon(Icons.receipt_long_outlined),label:Text(_tx('الطلبات','Requests'))),
+              NavigationRailDestination(icon:Icon(Icons.notifications_outlined),label:Text(_tx('الإشعارات','Alerts'))),
+              NavigationRailDestination(icon:Icon(Icons.settings_outlined),label:Text(_tx('الإعدادات','Settings'))),
             ],
           ),
           const VerticalDivider(width:1),
@@ -345,12 +345,12 @@ class _AdminHomeState extends State<AdminHome>{
         ]);
       })),
       bottomNavigationBar:MediaQuery.of(context).size.width<900?NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
-        NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:'الرئيسية'),
-        NavigationDestination(icon:Icon(Icons.insights_outlined),label:'التحليل'),
-        NavigationDestination(icon:Icon(Icons.forum_outlined),label:'الشات'),
-        NavigationDestination(icon:Icon(Icons.receipt_long_outlined),label:'الطلبات'),
-        NavigationDestination(icon:Icon(Icons.notifications_outlined),label:'الإشعارات'),
-        NavigationDestination(icon:Icon(Icons.settings_outlined),label:'الإعدادات'),
+        NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:_tx('الرئيسية','Home')),
+        NavigationDestination(icon:Icon(Icons.insights_outlined),label:_tx('التحليل','Analytics')),
+        NavigationDestination(icon:Icon(Icons.forum_outlined),label:_tx('الشات','Chats')),
+        NavigationDestination(icon:Icon(Icons.receipt_long_outlined),label:_tx('الطلبات','Requests')),
+        NavigationDestination(icon:Icon(Icons.notifications_outlined),label:_tx('الإشعارات','Alerts')),
+        NavigationDestination(icon:Icon(Icons.settings_outlined),label:_tx('الإعدادات','Settings')),
       ]):null,
     );
   }
@@ -396,7 +396,7 @@ class _AdminHomeState extends State<AdminHome>{
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
   Widget _chatInbox()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('محادثات العملاء',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+    Text(_tx('محادثات العملاء','Customer conversations'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
     const Text('رسائل الزوار من فقاعة الشات بالموقع. المحادثات التي تحتاج تدخلًا بشريًا تظهر أولًا.',style:TextStyle(color:Colors.white60,fontSize:12)),
     if(chats.isEmpty)const Text('لا توجد محادثات حتى الآن.'),
     ...chats.map((c)=>Card(child:ListTile(leading:Icon(c['needs_human']==1?Icons.priority_high:Icons.chat_bubble_outline,color:c['needs_human']==1?Colors.orangeAccent:themePresets[selectedThemeIndex.value].accent),title:Text(c['guest_name']?.toString()??'زائر'),subtitle:Text((c['guest_email']??'بدون بريد').toString()+' · '+(c['last_message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(c['status']?.toString()??''),onTap:()=>_openChat(c)))),
@@ -472,7 +472,7 @@ class _AdminHomeState extends State<AdminHome>{
   }
 
   Widget _overview()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('نظرة عامة',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
+    Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
     const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??'متجر'}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>const [PopupMenuItem(value:'free',child:Text('التجربة')),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
@@ -486,7 +486,7 @@ class _AdminHomeState extends State<AdminHome>{
     } catch(e) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ','')))); }
   }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('الطلبات والمدفوعات',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
+    Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)const Text('لا توجد طلبات تغيير باقة'),
     ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??'باقة'} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · حالة الطلب: ${r['status']??''} · الدفع: ${r['payment_status']??'غير مطلوب/غير مسجل'}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text('موافقة')),PopupMenuItem(value:'rejected',child:Text('رفض'))]):Text(r['status']?.toString()??'')))),
@@ -506,7 +506,7 @@ class _AdminHomeState extends State<AdminHome>{
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('إعدادات التطبيق',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
+    Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
     const Text('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.',style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -528,7 +528,8 @@ class _AdminHomeState extends State<AdminHome>{
       trailing:FilledButton.tonal(onPressed:updateChecking?null:()=>updateAvailable?openAppUpdate():checkForAppUpdate(),child:Text(updateAvailable?'تحديث':'فحص')),
       onTap:updateAvailable?openAppUpdate:()=>checkForAppUpdate(),
     )),
-    Card(child:ListTile(leading:const Icon(Icons.link),title:const Text('موقع العملاء الرئيسي'),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
+    Card(child:ListTile(leading:const Icon(Icons.translate),title:Text(_tx('لغة التطبيق','App language')),subtitle:Text(english?'English':'العربية'),trailing:const Icon(Icons.swap_horiz),onTap:_toggleLanguage)),
+     Card(child:ListTile(leading:const Icon(Icons.link),title:const Text('موقع العملاء الرئيسي'),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
     Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:const Text('قفل التطبيق برقم PIN'),subtitle:const Text('اختيار 4 أو 6 أو 8 أرقام'),onTap:_setPin)),
     Card(child:ListTile(leading:const Icon(Icons.devices),title:const Text('الأجهزة المسجل منها الدخول'),subtitle:Text('${devices.length} جهاز مسجل'),trailing:const Icon(Icons.chevron_right),onTap:_showDevices)),
     Card(child:ListTile(leading:const Icon(Icons.history),title:const Text('سجل تسجيلات الدخول'),subtitle:const Text('عرض آخر نشاط دخول للإدارة'),onTap:_showLoginEvents)),
