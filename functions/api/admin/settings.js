@@ -1,0 +1,24 @@
+import {json,fail,body,requireAdmin} from "../_lib.js";
+const KEYS=["payment_wallet_number","payment_instapay_username","payment_telda_username"];
+export async function onRequestGet({request,env}){
+ if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN (?,?,?)").bind(...KEYS).all();
+ const settings=Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]));
+ return json({settings});
+}
+export async function onRequestPatch({request,env}){
+ if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ const d=await body(request);if(!d)return fail("Invalid settings payload");
+ const wallet=String(d.payment_wallet_number??"").trim();
+ const insta=String(d.payment_instapay_username??"").trim();
+ const telda=String(d.payment_telda_username??"").trim();
+ if(!/^01[0-2,5][0-9]{8}$/.test(wallet))return fail("Enter a valid 11-digit Egyptian mobile wallet number");
+ if(insta.length<5||insta.length>100||/\s/.test(insta))return fail("Enter a valid InstaPay address");
+ if(telda.length<3||telda.length>100||/\s/.test(telda))return fail("Enter a valid Telda username");
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('payment_wallet_number',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(wallet),
+  env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('payment_instapay_username',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(insta),
+  env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('payment_telda_username',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(telda)
+ ]);
+ return json({ok:true});
+}
