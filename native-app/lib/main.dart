@@ -223,6 +223,8 @@ class _AdminHomeState extends State<AdminHome>{
   int tab=0; bool busy=true, english=false; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();_restoreLanguage();load();checkForAppUpdate(silent:true);appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();super.dispose();}
+
+  String _tr(String ar)=>english?const <String,String>{"التحليل المالي":"Financial analytics","الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.":"Collected revenue, recorded expenses, and net profit compared with the previous month.","الإيرادات":"Revenue","المصروفات":"Expenses","صافي الربح":"Net profit","السجل الشهري":"Monthly ledger","مصروف":"Expense","إيرادات: ":"Revenue: ","مصروفات: ":"Expenses: ","صافي الربح: ":"Net profit: ","آخر الحركات":"Recent transactions","حركة مالية":"Financial transaction","هامش الربح":"Profit margin","من إجمالي الإيرادات":"of total revenue","تسجيل مصروف":"Record expense","القيمة بالجنيه":"Amount in EGP","وصف المصروف":"Expense description","إلغاء":"Cancel","حفظ":"Save","زائر":"Visitor","بدون بريد":"No email","لا توجد متاجر نشطة لبدء محادثة معها.":"No active stores are available to start a conversation.","رسالة من إدارة المنصة":"Message from platform administration","اكتب عنوانًا ورسالة لا تقل عن 5 أحرف.":"Enter a subject and a message of at least 5 characters.","تم إرسال أول رسالة للعميل وفتح المحادثة في حسابه.":"The first message was sent and the conversation is now available in the customer account.","محادثة":"Conversation","محادثة العميل":"Customer conversation","الإدارة":"Admin","العميل":"Customer","اكتب رد الإدارة":"Write an admin reply","إغلاق":"Close","إرسال الرد":"Send reply","إنهاء المحادثة":"Close conversation","المساعد":"Assistant","المتاجر":"Stores","الطلبات":"Orders","حسابات المتاجر":"Store accounts","التجربة":"Trial","تم تغيير الباقة وتحديث السعر والثيم":"Plan, price, and theme updated","طلبات تغيير الباقة":"Plan change requests","لا توجد طلبات تغيير باقة":"No plan change requests","حالة الطلب: ":"Request status: ","الدفع: ":"Payment: ","غير مطلوب/غير مسجل":"Not required / not recorded","موافقة":"Approve","رفض":"Reject","طلبات التجديد":"Renewal requests","لا توجد طلبات تجديد":"No renewal requests","جنيه":"EGP","لا توجد عمليات دفع":"No payment transactions","طلب":"Request","تم التحقق من الدفع":"Payment verified","بانتظار التحقق من الدفع":"Awaiting payment verification","لم يُنشأ بعد":"Not created yet","تمت الموافقة على تغيير الباقة":"Plan change approved","تم رفض طلب تغيير الباقة":"Plan change request rejected","تم اعتماد التجديد":"Renewal approved","تم رفض التجديد":"Renewal rejected","الإشعارات والنشاط":"Notifications and activity","لا توجد أنشطة مسجلة حاليًا":"No activity recorded yet","نشاط جديد":"New activity","خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.":"Customize KHOFASH ADMIN in one place. Your choices are saved on this device.","اختيار الثيم":"Choose theme","6 ثيمات مختلفة مع معاينة مباشرة.":"Six themes with live preview.","اختيار أيقونة الواجهة":"Choose app icon","اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.":"Choose the emblem shown beside the app name.","يتوفر تحديث جديد":"A new update is available","فحص تحديثات التطبيق":"Check for app updates","جاري فحص الإصدار...":"Checking version...","الإصدار ":"Version ","اضغط لعرض طريقة التحديث":"Tap to view update instructions","الإصدار الحالي ":"Current version ","تحديث":"Update","فحص":"Check","لغة التطبيق":"App language","العربية":"Arabic","موقع العملاء الرئيسي":"Main customer website","قفل التطبيق برقم PIN":"Lock app with PIN","اختيار 4 أو 6 أو 8 أرقام":"Choose 4, 6, or 8 digits","الأجهزة المسجل منها الدخول":"Signed-in devices","جهاز مسجل":"registered device(s)","سجل تسجيلات الدخول":"Login history","عرض آخر نشاط دخول للإدارة":"View recent admin sign-in activity","الإشعارات":"Notifications","الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.":"In-app notifications work while the app is open; background notifications require APNs configuration.","تسجيل الخروج":"Sign out","لا توجد أجهزة مسجلة":"No registered devices","جهاز":"Device","آخر نشاط: ":"Last activity: ","لا توجد تسجيلات دخول مسجلة":"No login records","أرقام":"digits","إلغاء القفل":"Disable lock","تم إيقاف PIN":"PIN disabled","إنشاء PIN من ":"Create PIN with ","تم حفظ PIN بأمان على الجهاز":"PIN securely saved on this device"}[ar]??ar:ar;
   String _tx(String ar,String en)=>english?en:ar;
   Future<void> _restoreLanguage() async {final saved=await storage.read(key:'app_language');if(mounted)setState(()=>english=saved=='en');}
   Future<void> _toggleLanguage() async {setState(()=>english=!english);await storage.write(key:'app_language',value:english?'en':'ar');}
@@ -270,7 +272,7 @@ class _AdminHomeState extends State<AdminHome>{
     await checkForAppUpdate(silent:true);
     if(!mounted)return;
     if(!updateAvailable){
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('أنت تستخدم أحدث إصدار من التطبيق.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(_tr('أنت تستخدم أحدث إصدار من التطبيق.'))));
       return;
     }
     if(Platform.isWindows){
@@ -280,9 +282,9 @@ class _AdminHomeState extends State<AdminHome>{
     if(Platform.isIOS){
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
-        title:const Text('تحديث التطبيق متاح'),
+        title:Text(_tr('تحديث التطبيق متاح')),
         content:Text('الإصدار ${updateVersion??''} متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.\\n\\n${updateNotes??''}'),
-        actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('حسنًا'))],
+        actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_tr('حسنًا')))],
       ));
     }
   }
@@ -291,11 +293,11 @@ class _AdminHomeState extends State<AdminHome>{
     final target=windowsUpdateUrl??'';
     final uri=Uri.tryParse(target);
     if(uri==null||uri.scheme!='https'||uri.host!='github.com'){
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('رابط تحديث Windows غير صالح أو غير آمن.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(_tr('رابط تحديث Windows غير صالح أو غير آمن.'))));
       return;
     }
     final messenger=ScaffoldMessenger.of(context);
-    messenger.showSnackBar(const SnackBar(content:Text('جاري تنزيل التحديث... لا تغلق التطبيق.')));
+    messenger.showSnackBar(const SnackBar(content:Text(_tr('جاري تنزيل التحديث... لا تغلق التطبيق.'))));
     try{
       final response=await http.get(uri).timeout(const Duration(minutes:5));
       if(response.statusCode!=200||response.bodyBytes.length<1000000){
@@ -366,7 +368,7 @@ try {
   @override Widget build(BuildContext context){
     final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings()];
     return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
-      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(width:38,height:38,decoration:BoxDecoration(shape:BoxShape.circle,color:themePresets[selectedThemeIndex.value].surface,border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.65))),child:Icon(Icons.bolt,color:themePresets[selectedThemeIndex.value].accent,size:29)),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:_tx('محادثات العملاء','Customer chats'),onPressed:()=>setState(()=>tab=2),icon:Badge(isLabelVisible:chats.isNotEmpty,label:Text('${chats.length}'),child:const Icon(Icons.forum_outlined))),IconButton(tooltip:_tx('تغيير اللغة','Change language'),onPressed:_toggleLanguage,icon:Text(english?'ع':'EN',style:const TextStyle(fontWeight:FontWeight.w900))),if(updateAvailable)IconButton(tooltip:'تحديث التطبيق متاح',onPressed:openAppUpdate,icon:const Icon(Icons.system_update_alt,color:Colors.lightGreenAccent)),IconButton(tooltip:'فحص تحديث التطبيق',onPressed:()=>checkForAppUpdate(),icon:const Icon(Icons.update)),IconButton(tooltip:'الإعدادات',onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:'تحديث البيانات',onPressed:load,icon:const Icon(Icons.refresh))]),
+      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(width:38,height:38,decoration:BoxDecoration(shape:BoxShape.circle,color:themePresets[selectedThemeIndex.value].surface,border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.65))),child:Icon(Icons.bolt,color:themePresets[selectedThemeIndex.value].accent,size:29)),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:_tx('محادثات العملاء','Customer chats'),onPressed:()=>setState(()=>tab=2),icon:Badge(isLabelVisible:chats.isNotEmpty,label:Text('${chats.length}'),child:const Icon(Icons.forum_outlined))),IconButton(tooltip:_tx('تغيير اللغة','Change language'),onPressed:_toggleLanguage,icon:Text(english?'ع':'EN',style:const TextStyle(fontWeight:FontWeight.w900))),if(updateAvailable)IconButton(tooltip:_tr('تحديث التطبيق متاح'),onPressed:openAppUpdate,icon:const Icon(Icons.system_update_alt,color:Colors.lightGreenAccent)),IconButton(tooltip:_tr('فحص تحديث التطبيق'),onPressed:()=>checkForAppUpdate(),icon:const Icon(Icons.update)),IconButton(tooltip:_tr('الإعدادات'),onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:_tr('تحديث البيانات'),onPressed:load,icon:const Icon(Icons.refresh))]),
       body:SafeArea(child:LayoutBuilder(builder:(context,constraints){
         if(busy)return const Center(child:CircularProgressIndicator());
         if(error!=null)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Text(error!,textAlign:TextAlign.center)));
@@ -415,7 +417,7 @@ try {
       _marginStat(),
     ]),
     const SizedBox(height:18),
-    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:const Text('مصروف'))]),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('السجل الشهري',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),FilledButton.tonalIcon(onPressed:_addExpense,icon:const Icon(Icons.add),label:Text(_tr('مصروف')))]),
     ...financeMonthly.map((m){final rev=double.tryParse(m['revenue'].toString())??0,exp=double.tryParse(m['expenses'].toString())??0,profit=rev-exp,maxv=[rev,exp,profit.abs(),1.0].reduce((a,b)=>a>b?a:b);return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(m['month']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.bold)),
       Text('إيرادات: '+_money(rev)),LinearProgressIndicator(value:(rev/maxv).clamp(0,1),minHeight:7),
@@ -433,11 +435,11 @@ try {
   }
   Future<void> _addExpense() async {
     final amount=TextEditingController(),description=TextEditingController();String category='تشغيل';
-    final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setDialog)=>AlertDialog(title:const Text('تسجيل مصروف'),content:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'القيمة بالجنيه')),
+    final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setDialog)=>AlertDialog(title:Text(_tr('تسجيل مصروف')),content:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:_tr('القيمة بالجنيه'))),
       DropdownButtonFormField<String>(initialValue:category,items:const ['استضافة وخدمات','تسويق وإعلانات','عمولات ورسوم','تشغيل','أخرى'].map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v)=>setDialog(()=>category=v??'تشغيل')),
-      TextField(controller:description,decoration:const InputDecoration(labelText:'وصف المصروف')),
-    ]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('حفظ'))])));
+      TextField(controller:description,decoration:const InputDecoration(labelText:_tr('وصف المصروف'))),
+    ]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(_tr('إلغاء'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(_tr('حفظ')))])));
     if(ok!=true)return;
     try{await Api.request('/api/admin/finance',method:'POST',body:{'amount_egp':double.tryParse(amount.text),'category':category,'description':description.text},cookie:widget.cookie);await load();}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
@@ -459,7 +461,7 @@ try {
     ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??'محادثة'} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(t['status']?.toString()??''),onTap:()=>_openSupportConversation(t)))),
   ]));
   Future<void> _startCustomerConversation() async {
-    if(stores.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('لا توجد متاجر نشطة لبدء محادثة معها.')));return;}
+    if(stores.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(_tr('لا توجد متاجر نشطة لبدء محادثة معها.'))));return;}
     String selected=stores.first['store_id'].toString();
     final subject=TextEditingController(text:'رسالة من إدارة المنصة');
     final message=TextEditingController();
@@ -476,13 +478,13 @@ try {
       actions:[
         TextButton(onPressed:sending?null:()=>Navigator.pop(dialog),child:Text(_tx('إلغاء','Cancel'))),
         FilledButton(onPressed:sending?null:()async{
-          if(message.text.trim().length<5||subject.text.trim().length<4){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('اكتب عنوانًا ورسالة لا تقل عن 5 أحرف.')));return;}
+          if(message.text.trim().length<5||subject.text.trim().length<4){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(_tr('اكتب عنوانًا ورسالة لا تقل عن 5 أحرف.'))));return;}
           setDialog(()=>sending=true);
           try{
             await Api.request('/api/admin/support',method:'POST',body:{'store_id':selected,'subject':subject.text.trim(),'message':message.text.trim()},cookie:widget.cookie);
             if(dialog.mounted)Navigator.pop(dialog);
             await load();
-            if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إرسال أول رسالة للعميل وفتح المحادثة في حسابه.')));
+            if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(_tr('تم إرسال أول رسالة للعميل وفتح المحادثة في حسابه.'))));
           }catch(e){if(dialog.mounted)setDialog(()=>sending=false);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
         },child:Text(sending?_tx('جاري الإرسال...','Sending...'):_tx('إرسال وبدء المحادثة','Send and start chat'))),
       ],
@@ -505,11 +507,11 @@ try {
       return AlertDialog(title:Text(ticket['subject']?.toString()??'محادثة العميل'),content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text('${ticket['store_name']??''} · ${ticket['owner_email']??''}',style:const TextStyle(color:Colors.white60,fontSize:12)),
         for(final m in messages)ListTile(dense:true,title:Text(m['sender_type']=='admin'?'الإدارة':'العميل'),subtitle:Text(m['message']?.toString()??'')),
-        TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:'اكتب رد الإدارة')),
+        TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:_tr('اكتب رد الإدارة'))),
       ]))),actions:[
-        TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('إغلاق')),
-        FilledButton(onPressed:()async{final msg=input.text.trim();if(msg.length<2)return;try{await Api.request(path,method:'PATCH',body:{'message':msg},cookie:widget.cookie);input.clear();final fresh=await Api.request(path,cookie:widget.cookie);if(dialog.mounted)setDialog(()=>messages=(fresh['messages'] as List?)??[]);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:const Text('إرسال الرد')),
-        TextButton(onPressed:()async{try{await Api.request(path,method:'PATCH',body:{'status':'resolved'},cookie:widget.cookie);if(dialog.mounted)Navigator.pop(dialog);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:const Text('إنهاء المحادثة')),
+        TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tr('إغلاق'))),
+        FilledButton(onPressed:()async{final msg=input.text.trim();if(msg.length<2)return;try{await Api.request(path,method:'PATCH',body:{'message':msg},cookie:widget.cookie);input.clear();final fresh=await Api.request(path,cookie:widget.cookie);if(dialog.mounted)setDialog(()=>messages=(fresh['messages'] as List?)??[]);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:Text(_tr('إرسال الرد'))),
+        TextButton(onPressed:()async{try{await Api.request(path,method:'PATCH',body:{'status':'resolved'},cookie:widget.cookie);if(dialog.mounted)Navigator.pop(dialog);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:Text(_tr('إنهاء المحادثة'))),
       ]);
     }));
     timer?.cancel();input.dispose();
@@ -543,13 +545,13 @@ try {
                     title:Text(m['sender_type']=='admin'?'الإدارة':m['sender_type']=='assistant'?'المساعد':'العميل'),
                     subtitle:Text(m['message']?.toString()??''),
                   ),
-                TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:'اكتب رد الإدارة')),
+                TextField(controller:input,minLines:1,maxLines:3,decoration:const InputDecoration(hintText:_tr('اكتب رد الإدارة'))),
               ],
             ),
           ),
         ),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('إغلاق')),
+          TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tr('إغلاق'))),
           FilledButton(
             onPressed:()async{
               final message=input.text.trim();
@@ -562,7 +564,7 @@ try {
                 if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));
               }
             },
-            child:const Text('إرسال الرد'),
+            child:Text(_tr('إرسال الرد')),
           ),
           TextButton(
             onPressed:()async{
@@ -574,7 +576,7 @@ try {
                 if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));
               }
             },
-            child:const Text('إنهاء المحادثة'),
+            child:Text(_tr('إنهاء المحادثة')),
           ),
         ],
       );
@@ -588,33 +590,33 @@ try {
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat('المتاجر',stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat('الطلبات',requests.length,Icons.notifications_active_outlined))]),
     const SizedBox(height:18),const Text('حسابات المتاجر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??'متجر'}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>const [PopupMenuItem(value:'free',child:Text('التجربة')),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
+    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??'متجر'}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>const [PopupMenuItem(value:'free',child:Text(_tr('التجربة'))),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
   ]));
   Future<void> _changePlan(dynamic store,String plan) async {
     if(store['plan']==plan)return;
     try {
       await Api.request('/api/admin/${Uri.encodeComponent(store['store_id'].toString())}',method:'PATCH',body:{'plan':plan},cookie:widget.cookie);
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تغيير الباقة وتحديث السعر والثيم')));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(_tr('تم تغيير الباقة وتحديث السعر والثيم'))));
       await load();
     } catch(e) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ','')))); }
   }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     const Text('طلبات تغيير الباقة',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    if(planRequests.isEmpty)const Text('لا توجد طلبات تغيير باقة'),
-    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??'باقة'} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · حالة الطلب: ${r['status']??''} · الدفع: ${r['payment_status']??'غير مطلوب/غير مسجل'}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text('موافقة')),PopupMenuItem(value:'rejected',child:Text('رفض'))]):Text(r['status']?.toString()??'')))),
+    if(planRequests.isEmpty)Text(_tr('لا توجد طلبات تغيير باقة')),
+    ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??'باقة'} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · حالة الطلب: ${r['status']??''} · الدفع: ${r['payment_status']??'غير مطلوب/غير مسجل'}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),const Text('طلبات التجديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    if(renewals.isEmpty)const Text('لا توجد طلبات تجديد'),
-    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??'متجر'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text('موافقة')),PopupMenuItem(value:'rejected',child:Text('رفض'))]):Text(r['status']?.toString()??'')))),
+    if(renewals.isEmpty)Text(_tr('لا توجد طلبات تجديد')),
+    ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??'متجر'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['owner_email']??''} · ${r['status']??''}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>const [PopupMenuItem(value:'approved',child:Text(_tr('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_tr('رفض')))]):Text(r['status']?.toString()??'')))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    if(requests.isEmpty)const Text('لا توجد عمليات دفع'),
+    if(requests.isEmpty)Text(_tr('لا توجد عمليات دفع')),
     ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??'طلب'} · ${r['amount_egp']??0} جنيه'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\n${r['payment_status']=='completed'?'تم التحقق من الدفع':'بانتظار التحقق من الدفع'} · حالة الطلب: ${r['request_status']??'لم يُنشأ بعد'}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(r['payment_status']?.toString()??''))))
   ]));
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد')));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Widget _notifications()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('الإشعارات والنشاط',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
-    if(notifications.isEmpty)const Text('لا توجد أنشطة مسجلة حاليًا'),
+    if(notifications.isEmpty)Text(_tr('لا توجد أنشطة مسجلة حاليًا')),
     ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??'نشاط جديد'),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
@@ -642,21 +644,21 @@ try {
       onTap:updateAvailable?openAppUpdate:()=>checkForAppUpdate(),
     )),
     Card(child:ListTile(leading:const Icon(Icons.translate),title:Text(_tx('لغة التطبيق','App language')),subtitle:Text(english?'English':'العربية'),trailing:const Icon(Icons.swap_horiz),onTap:_toggleLanguage)),
-     Card(child:ListTile(leading:const Icon(Icons.link),title:const Text('موقع العملاء الرئيسي'),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
-    Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:const Text('قفل التطبيق برقم PIN'),subtitle:const Text('اختيار 4 أو 6 أو 8 أرقام'),onTap:_setPin)),
-    Card(child:ListTile(leading:const Icon(Icons.devices),title:const Text('الأجهزة المسجل منها الدخول'),subtitle:Text('${devices.length} جهاز مسجل'),trailing:const Icon(Icons.chevron_right),onTap:_showDevices)),
-    Card(child:ListTile(leading:const Icon(Icons.history),title:const Text('سجل تسجيلات الدخول'),subtitle:const Text('عرض آخر نشاط دخول للإدارة'),onTap:_showLoginEvents)),
-    Card(child:const ListTile(leading:Icon(Icons.notifications_active_outlined),title:Text('الإشعارات'),subtitle:Text('الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.'))),
-    const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:const Text('تسجيل الخروج'))
+     Card(child:ListTile(leading:const Icon(Icons.link),title:Text(_tr('موقع العملاء الرئيسي')),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
+    Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:Text(_tr('قفل التطبيق برقم PIN')),subtitle:Text(_tr('اختيار 4 أو 6 أو 8 أرقام')),onTap:_setPin)),
+    Card(child:ListTile(leading:const Icon(Icons.devices),title:Text(_tr('الأجهزة المسجل منها الدخول')),subtitle:Text(_tr('${devices.length} جهاز مسجل')),trailing:const Icon(Icons.chevron_right),onTap:_showDevices)),
+    Card(child:ListTile(leading:const Icon(Icons.history),title:Text(_tr('سجل تسجيلات الدخول')),subtitle:Text(_tr('عرض آخر نشاط دخول للإدارة')),onTap:_showLoginEvents)),
+    Card(child:const ListTile(leading:Icon(Icons.notifications_active_outlined),title:Text(_tr('الإشعارات')),subtitle:Text(_tr('الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.')))),
+    const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:Text(_tr('تسجيل الخروج')))
   ]);
   Future<void> _saveTheme(int index) async {selectedThemeIndex.value=index;await storage.write(key:'app_theme_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
       const Text('الأجهزة المسجل منها الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
-      if(devices.isEmpty)const Text('لا توجد أجهزة مسجلة'),
+      if(devices.isEmpty)Text(_tr('لا توجد أجهزة مسجلة')),
       ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??'جهاز'),subtitle:Text('${d['platform']??''} · آخر نشاط: ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
-      const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:const Text('إغلاق'))
+      const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:Text(_tr('إغلاق')))
     ])))));
   }
   Future<void> _showLoginEvents() async {
@@ -666,19 +668,19 @@ try {
       if(!mounted)return;
       await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
         const Text('سجل تسجيلات الدخول',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
-        if(events.isEmpty)const Text('لا توجد تسجيلات دخول مسجلة'),
+        if(events.isEmpty)Text(_tr('لا توجد تسجيلات دخول مسجلة')),
         ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
       ])));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
   }
   Widget _stat(String label,int value,IconData icon)=>Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:const Color(0xFFD6AE6D)),const SizedBox(height:12),Text('$value',style:const TextStyle(fontSize:28,fontWeight:FontWeight.bold)),Text(label,style:const TextStyle(color:Colors.white60))])));
   Future<void> _setPin() async {
-    final length=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[for(final n in [4,6,8])ListTile(title:Text('$n أرقام'),onTap:()=>Navigator.pop(c,n)),ListTile(title:const Text('إلغاء القفل'),onTap:()=>Navigator.pop(c,0))])));
+    final length=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[for(final n in [4,6,8])ListTile(title:Text(_tr('$n أرقام')),onTap:()=>Navigator.pop(c,n)),ListTile(title:Text(_tr('إلغاء القفل')),onTap:()=>Navigator.pop(c,0))])));
     if(!mounted)return;
     if(length==null)return;
-    if(length==0){await storage.delete(key:'app_pin');if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إيقاف PIN')));return;}
+    if(length==0){await storage.delete(key:'app_pin');if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(_tr('تم إيقاف PIN'))));return;}
     final ctrl=TextEditingController();
-    final pin=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:Text('إنشاء PIN من $length أرقام'),content:TextField(controller:ctrl,keyboardType:TextInputType.number,maxLength:length,obscureText:true,decoration:const InputDecoration(hintText:'PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,ctrl.text),child:const Text('حفظ'))]));
-    if(pin!=null&&RegExp(r'^[0-9]{' + length.toString() + r'}$').hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ PIN بأمان على الجهاز')));}
+    final pin=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:Text(_tr('إنشاء PIN من $length أرقام')),content:TextField(controller:ctrl,keyboardType:TextInputType.number,maxLength:length,obscureText:true,decoration:const InputDecoration(hintText:'PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_tr('إلغاء'))),FilledButton(onPressed:()=>Navigator.pop(c,ctrl.text),child:Text(_tr('حفظ')))]));
+    if(pin!=null&&RegExp(r'^[0-9]{' + length.toString() + r'}$').hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(_tr('تم حفظ PIN بأمان على الجهاز'))));}
   }
 }
