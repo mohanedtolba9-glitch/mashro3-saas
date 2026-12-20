@@ -511,15 +511,29 @@ try {
   $files = Get-ChildItem -LiteralPath $extract -Force
   if (-not ($files | Where-Object { $_.Name -eq $ExeName })) { throw 'Update package does not contain the application executable.' }
   & robocopy $extract $InstallDir /E /R:2 /W:1 /NFL /NDL /NJH /NJS
-  if ($LASTEXITCODE -gt 7) { throw "File replacement failed (robocopy $LASTEXITCODE)." }
-  Start-Process -FilePath (Join-Path $InstallDir $ExeName) -WorkingDirectory $InstallDir
+  $copyCode = $LASTEXITCODE
+  if ($copyCode -gt 7) { throw "File replacement failed (robocopy exit code $copyCode). Check folder permissions or files in use." }
+  $sourceExe = Join-Path $extract $ExeName
+  $installedExe = Join-Path $InstallDir $ExeName
+  if (-not (Test-Path -LiteralPath $sourceExe -PathType Leaf)) { throw "Update package does not contain $ExeName at its root." }
+  if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf)) { throw 'Update copy finished but the application executable is missing.' }
+  $sourceHash = (Get-FileHash -LiteralPath $sourceExe -Algorithm SHA256).Hash
+  $installedHash = (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash
+  if ($sourceHash -ne $installedHash) { throw 'Update verification failed: installed executable does not match the downloaded update.' }
+  Start-Process -FilePath $installedExe -WorkingDirectory $InstallDir
   Remove-Item -LiteralPath $WorkDir -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
-  $_ | Out-File -FilePath (Join-Path $WorkDir 'update-error.txt') -Encoding utf8
+  $message = $_.Exception.Message
+  $message | Out-File -FilePath (Join-Path $WorkDir 'update-error.txt') -Encoding utf8 -Force
+  try {
+    Add-Type -AssemblyName System.Windows.Forms
+    $dialogText = 'KHOFASH ADMIN update failed.' + [Environment]::NewLine + [Environment]::NewLine + $message
+    [System.Windows.Forms.MessageBox]::Show($dialogText, 'KHOFASH ADMIN - Update failed') | Out-Null
+  } catch {}
 }
 ''',flush:true);
       await Process.start('powershell.exe',[
-        '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',script.path,
+        '-NoProfile','-ExecutionPolicy','Bypass','-File',script.path,
         '-ProcessId',pid.toString(),'-Archive',archive.path,'-InstallDir',installDir,
         '-ExeName',exeName,'-WorkDir',temp.path
       ],mode:ProcessStartMode.detached);
