@@ -68,7 +68,7 @@ class _AppGateState extends State<AppGate> {
     if(setCookie==null) throw Exception('الخادم لم يُرجع جلسة دخول');
     final session=setCookie.split(';').first;
     if(remember) await storage.write(key:'admin_cookie',value:session);
-    if(mounted) setState(()=>cookie=session);
+    if(mounted) setState(() { cookie=session; });
   }
   @override Widget build(BuildContext context) {
     if(loading) return const Scaffold(body:Center(child:CircularProgressIndicator()));
@@ -88,13 +88,13 @@ class _LoginPageState extends State<LoginPage> {
   bool remember=true, busy=false, obscure=true;
   String? error;
   Future<void> submit() async {
-    setState(()=>{busy=true,error=null});
+    setState(() { busy=true; error=null; });
     try { await widget.onLogin(email.text.trim(),password.text,remember); }
     catch(e){setState(()=>error=e.toString().replaceFirst('Exception: ',''));}
-    if(mounted)setState(()=>busy=false);
+    if(mounted)setState(() { busy=false; });
   }
   @override Widget build(BuildContext context)=>Scaffold(body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    const Icon(Icons.bathtub_outlined,size:62,color:Color(0xFFD6AE6D)),
+    const Icon(Icons.shield_moon_outlined,size:62,color:Color(0xFFD6AE6D)),
     const SizedBox(height:18),const Text('KHOFASH ADMIN',textAlign:TextAlign.center,style:TextStyle(fontSize:25,fontWeight:FontWeight.w900,letterSpacing:3)),
     const SizedBox(height:8),const Text('مركز التحكم الخاص بالمنصة',textAlign:TextAlign.center,style:TextStyle(color:Colors.white60)),
     const SizedBox(height:36),TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'البريد الإلكتروني',prefixIcon:Icon(Icons.email_outlined),border:OutlineInputBorder())),
@@ -129,7 +129,7 @@ class _AdminHomeState extends State<AdminHome>{
   int tab=0; bool busy=true; String? error; List<dynamic> stores=[], requests=[];
   @override void initState(){super.initState();load();}
   Future<void> load() async {
-    setState(()=>{busy=true,error=null});
+    setState(() { busy=true; error=null; });
     try {
       final s=await Api.request('/api/admin/stores',cookie:widget.cookie);
       final p=await Api.request('/api/admin/plan-requests',cookie:widget.cookie);
