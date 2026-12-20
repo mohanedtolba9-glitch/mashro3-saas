@@ -1,6 +1,7 @@
-import {json,fail,body,clean,checkAdminPassword,recordAdminAttempt,createAdminSession} from "../../_lib.js";
+import {fail,body,clean,checkAdminPassword,recordAdminAttempt,createAdminSession,ensureAdminAccount} from "../../_lib.js";
 export async function onRequestPost({request,env}){
- if(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD)return fail("Admin authentication is not configured",503);
+ const account=await ensureAdminAccount(env);
+ if(!account)return fail("Admin authentication is not configured",503);
  const data=await body(request);if(!data)return fail("Invalid request");
  const attempt=await recordAdminAttempt(request,env,"check");
  if(!attempt.allowed)return fail("Too many login attempts. Try again in 15 minutes.",429);
