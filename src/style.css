@@ -426,3 +426,38 @@
  .admin-console .content>p.muted.small{font-size:12px;line-height:1.7}
 }
 @media(prefers-reduced-motion:reduce){.admin-console .admin-hero-mark,.admin-console .admin-hero{animation:none!important}}
+
+
+/* KHOFASH ADMIN appearance studio and six selectable palettes */
+.admin-console{background:radial-gradient(ellipse at 85% 0,var(--admin-glow,rgba(221,158,49,.18)),transparent 42%),var(--admin-bg,#09070d);color:#fbf7ff;min-height:100vh}
+.admin-console .top,.admin-console .admin-hero,.admin-console .side,.admin-console .card,.admin-console .stat,.admin-console .plan-edit,.admin-console .payment-admin{border-color:color-mix(in srgb,var(--admin-accent,#e9b94f) 30%,transparent)}
+.admin-console .side,.admin-console .card,.admin-console .stat,.admin-console .plan-edit,.admin-console .payment-admin{background:linear-gradient(145deg,var(--admin-panel,#17111d),color-mix(in srgb,var(--admin-bg,#09070d) 88%,#fff 12%))}
+.admin-console .eyebrow,.admin-console .table th,.admin-console .admin-side a.active,.admin-console .admin-side a:hover{color:var(--admin-accent,#e9b94f)}
+.admin-console .btn:not(.ghost):not(.danger){background:linear-gradient(135deg,var(--admin-accent,#e9b94f),var(--admin-accent-2,#8d5cff));border-color:var(--admin-accent,#e9b94f);color:#100b12}
+.admin-console .btn.secondary,.admin-console .btn.ghost{border-color:color-mix(in srgb,var(--admin-accent,#e9b94f) 55%,transparent);color:var(--admin-accent,#e9b94f)}
+.admin-console .admin-tag,.admin-console .pill:not(.green):not(.red){background:color-mix(in srgb,var(--admin-accent,#e9b94f) 18%,#100b12);color:var(--admin-accent,#e9b94f)}
+.admin-console .admin-side a.active,.admin-console .admin-side a:hover{background:color-mix(in srgb,var(--admin-accent,#e9b94f) 14%,transparent)}
+.admin-console .field input,.admin-console .field textarea,.admin-console .field select,.admin-console .table select{border-color:color-mix(in srgb,var(--admin-accent,#e9b94f) 32%,#302b36);background:#0b0910}
+.admin-console .admin-hero{background:linear-gradient(120deg,color-mix(in srgb,var(--admin-accent-2,#8d5cff) 13%,var(--admin-panel,#17111d)),var(--admin-panel,#17111d))}
+.admin-console .admin-hero-status i{background:var(--admin-accent,#e9b94f);box-shadow:0 0 15px var(--admin-accent,#e9b94f)}
+.admin-console .bat-mark{filter:var(--admin-logo-filter,none)}
+.khofash-appearance-back{z-index:1000}
+.khofash-appearance{width:min(680px,100%);max-height:88vh;overflow:auto;background:#100c16;border:1px solid #8d5cff66;color:#fbf7ff}
+.khofash-appearance h3{font-size:15px;margin:22px 0 12px}
+.khofash-appearance .modal-head{align-items:flex-start}
+.appearance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.appearance-choice{min-width:0;text-align:right;border:1px solid #ffffff20;background:#17121f;color:#fff;border-radius:13px;padding:10px;display:grid;gap:8px}
+.appearance-choice.selected,.appearance-icon-choice.selected{border:2px solid var(--admin-accent,#e9b94f);box-shadow:0 0 0 2px color-mix(in srgb,var(--admin-accent,#e9b94f) 16%,transparent)}
+.appearance-preview{height:64px;border-radius:8px;background:radial-gradient(circle at 50% 0,var(--swatch2),transparent 70%),#08070b;border:1px solid var(--swatch);display:flex;align-items:end;gap:5px;padding:8px}
+.appearance-preview i{height:20px;flex:1;border-radius:4px;background:var(--swatch);opacity:.9}
+.appearance-preview i:nth-child(2){height:34px;opacity:.65}.appearance-preview i:nth-child(3){height:26px;opacity:.8}
+.appearance-choice b{font-size:12px}.appearance-choice small{font-size:10px;color:#bcb2c8}
+.appearance-icons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.appearance-icon-choice{border:1px solid #ffffff20;background:#17121f;color:#fff;border-radius:12px;padding:10px;display:grid;justify-items:center;gap:8px;font-size:11px}
+.appearance-icon-choice img{width:54px;height:54px;object-fit:contain}
+.appearance-icon-choice[data-icon="violet"] img{filter:hue-rotate(35deg) saturate(1.35)}
+.appearance-icon-choice[data-icon="red"] img{filter:hue-rotate(135deg) saturate(1.5)}
+.appearance-icon-choice[data-icon="green"] img{filter:hue-rotate(245deg) saturate(1.3)}
+.appearance-icon-choice[data-icon="blue"] img{filter:hue-rotate(185deg) saturate(1.4)}
+.appearance-icon-choice[data-icon="pink"] img{filter:hue-rotate(300deg) saturate(1.35)}
+@media(max-width:520px){.appearance-grid,.appearance-icons{grid-template-columns:repeat(2,minmax(0,1fr))}.khofash-appearance{padding:16px}.admin-console #adminAppearanceOpen{font-size:10px;padding:7px 8px;min-height:38px}}
