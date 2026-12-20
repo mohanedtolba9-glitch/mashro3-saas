@@ -1,6 +1,21 @@
-import {json,fail,requireSupport} from "../_lib.js";
+import {json,fail,requireSupport,body,clean,id} from "../_lib.js";
 export async function onRequestGet({request,env}){
  if(!await requireSupport(request,env))return fail("Support staff sign-in required",401);
  const rows=await env.DB.prepare("SELECT t.id,t.subject,t.category,t.status,t.priority,t.created_at,t.updated_at,s.name store_name,s.slug,u.name owner_name,u.email owner_email,(SELECT message FROM support_messages m WHERE m.ticket_id=t.id ORDER BY m.created_at DESC LIMIT 1) last_message,(SELECT sender_type FROM support_messages m WHERE m.ticket_id=t.id ORDER BY m.created_at DESC LIMIT 1) last_sender,(SELECT COUNT(*) FROM support_messages m WHERE m.ticket_id=t.id) message_count FROM support_tickets t JOIN stores s ON s.id=t.store_id JOIN users u ON u.id=t.owner_id ORDER BY CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 ELSE 2 END,t.updated_at DESC LIMIT 200").all();
  return json({tickets:rows.results||[]});
+}
+
+export async function onRequestPost({request,env}){
+ const actor=await requireSupport(request,env);if(!actor)return fail("Support staff sign-in required",401);
+ const d=await body(request);if(!d)return fail("Invalid request");
+ const storeId=clean(d.store_id,80),subject=clean(d.subject,120),message=clean(d.message,3000);
+ if(!storeId||subject.length<4||message.length<5)return fail("اختار العميل واكتب عنوانًا ورسالة واضحة");
+ const store=await env.DB.prepare("SELECT s.id,s.owner_id FROM stores s JOIN users u ON u.id=s.owner_id WHERE s.id=? AND s.status='active'").bind(storeId).first();
+ if(!store)return fail("العميل أو المتجر غير موجود أو غير نشط",404);
+ const ticketId=id();
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO support_tickets(id,store_id,owner_id,subject,category,status,priority) VALUES(?,?,?,?,'general','waiting_customer','normal')").bind(ticketId,store.id,store.owner_id,subject),
+  env.DB.prepare("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message) VALUES(?,?,'admin',?,?)").bind(id(),ticketId,actor.role==='admin'?'platform-admin':actor.id,message)
+ ]);
+ return json({ok:true,ticket_id:ticketId},201);
 }
