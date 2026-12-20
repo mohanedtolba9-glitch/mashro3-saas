@@ -23,9 +23,18 @@ jobs:
       - name: Set iOS display name
         working-directory: native-app
         run: /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName KHOFASH ADMIN' ios/Runner/Info.plist
+      - name: Prepare official KHOFASH app icon
+        working-directory: native-app
+        shell: bash
+        run: |
+          mkdir -p assets
+          node -e "const fs=require('fs');fs.writeFileSync('assets/khofash-admin-icon.png',Buffer.from(fs.readFileSync('assets/khofash-admin-icon.png.b64','utf8').trim(),'base64'))"
       - name: Resolve packages
         working-directory: native-app
         run: flutter pub get
+      - name: Generate native app icons
+        working-directory: native-app
+        run: dart run flutter_launcher_icons
       - name: Install iOS CocoaPods
         working-directory: native-app
         run: pod install --project-directory=ios
@@ -85,9 +94,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.4
+          tag_name: v1.0.5
           target_commitish: main
-          name: KHOFASH ADMIN v1.0.4
+          name: KHOFASH ADMIN v1.0.5
           files: khofash-admin-windows-x64.zip
           overwrite_files: true
           make_latest: true
