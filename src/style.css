@@ -91,3 +91,29 @@
 .store-shell.theme-obsidian-luxe{background:radial-gradient(ellipse at 50% 0%,#39313d 0,transparent 35%),#050507}.theme-obsidian-luxe .store-hero{background:linear-gradient(120deg,#242128,#0b0b0e);border-color:#81727e}.theme-obsidian-luxe .store-hero-art{background:linear-gradient(145deg,#49404a,#121115);border-color:#a69aa8;color:#f1e7f3}.theme-obsidian-luxe .store-product{background:linear-gradient(145deg,#211e23,#0b0b0e);border-color:#5e535f}
 .store-shell.theme-midnight-violet{background:radial-gradient(ellipse at 10% 0%,#4a2465 0,transparent 38%),#0b0812}.theme-midnight-violet .store-hero{background:linear-gradient(120deg,#30203f,#110e1b);border-color:#8054a1}.theme-midnight-violet .store-hero-art{background:linear-gradient(145deg,#633c80,#1d142b);border-color:#9a70b8;color:#f0d8ff}.theme-midnight-violet .store-product{background:linear-gradient(145deg,#24182f,#100d19);border-color:#62417b}
 .store-shell.theme-emerald-elite{background:radial-gradient(ellipse at 12% 0%,#175c49 0,transparent 38%),#06120f}.theme-emerald-elite .store-hero{background:linear-gradient(120deg,#123d31,#0a1713);border-color:#428a70}.theme-emerald-elite .store-hero-art{background:linear-gradient(145deg,#1e765a,#0d2b21);border-color:#54a98a;color:#d0ffeb}.theme-emerald-elite .store-product{background:linear-gradient(145deg,#123126,#091812);border-color:#33745c}
+
+/* Customer support workspace and motion details */
+.support-ticket-list{display:grid;gap:10px}
+.support-ticket{display:grid;width:100%;gap:7px;text-align:start;cursor:pointer;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.support-ticket:hover{transform:translateY(-2px);border-color:#a77bc4;box-shadow:0 12px 28px #0003}
+.support-ticket small{color:var(--muted);font-size:11px}
+.support-chat{margin-top:18px;animation:supportIn .28s ease both}
+.support-messages{display:grid;gap:10px;max-height:420px;overflow:auto;padding:12px 0}
+.support-message{max-width:min(88%,620px);padding:12px 14px;border-radius:15px;border:1px solid var(--line);background:var(--panel)}
+.support-message.mine{justify-self:end;background:linear-gradient(145deg,#332242,#201629);border-color:#76518e}
+.support-message.theirs{justify-self:start}
+.support-message small{font-size:10px;color:var(--muted)}
+.support-message p{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0 0;line-height:1.65}
+.admin-support-modal{width:min(920px,100%);max-height:min(90vh,900px);overflow:auto}
+.admin-support-modal .support-ticket{background:linear-gradient(145deg,#1b1425,#100d18);color:#fbf7ff;border-color:#453151}
+.admin-support-modal .support-ticket b{color:#f3d69e}
+.admin-support-modal .support-chat{background:linear-gradient(145deg,#1b1425,#100d18);border-color:#453151;color:#fbf7ff}
+.admin-support-modal .support-message{background:#100d18;border-color:#453151}
+.admin-support-modal .support-message.mine{background:linear-gradient(145deg,#382444,#241b31);border-color:#8a63a1}
+.admin-support-modal .field input,.admin-support-modal .field textarea,.admin-support-modal .field select{background:#0d0a13;border-color:#493653;color:#fff}
+.admin-support-modal .pill{background:#34253e;color:#e8c17d}
+.admin-console .support-ticket{background:linear-gradient(145deg,#1b1425,#100d18);color:#fbf7ff;border-color:#453151}
+@keyframes supportIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.admin-console .admin-hero-mark{animation:batFloat 5s ease-in-out infinite}
+@keyframes batFloat{50%{transform:translateY(-4px)}}
+@media(max-width:700px){.support-message{max-width:96%}.admin-support-modal{padding:18px}.admin-support-modal .modal-head{align-items:flex-start}}
