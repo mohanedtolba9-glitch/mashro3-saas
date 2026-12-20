@@ -531,8 +531,8 @@ async function showAdminFinance(){
   const summary=d.summary||{};
   const money=value=>new Intl.NumberFormat("ar-EG",{style:"currency",currency:"EGP",maximumFractionDigits:0}).format(Number(value||0));
   const trend=value=>value===null||value===undefined?"لا توجد مقارنة":(Number(value)>=0?"↑ ":"↓ ")+Math.abs(Number(value)).toFixed(1)+"%";
-  const cards=[["الإيرادات",summary.revenue,summary.revenue_change_pct],["المصروفات",summary.expenses,summary.expense_change_pct],["صافي الربح",summary.profit,summary.profit_change_pct],["هامش الربح",summary.profit_margin_pct===null?"—":summary.profit_margin_pct.toFixed(1)+"%",null]];
-  const cardHtml=cards.map(item=>'<div class="stat"><small>'+item[0]+'</small><b>'+money(item[1])+'</b><span class="muted small">'+trend(item[2])+' مقارنة بالشهر السابق</span></div>').join("");
+  const cards=[["الإيرادات",summary.revenue,summary.revenue_change_pct],["المصروفات",summary.expenses,summary.expense_change_pct],["صافي الربح",summary.profit,summary.profit_change_pct],["هامش الربح",summary.profit_margin_pct,null]];
+  const cardHtml=cards.map((item,index)=>'<div class="stat"><small>'+item[0]+'</small><b>'+(index===3?(item[1]===null?"—":Number(item[1]).toFixed(1)+"%"):money(item[1]))+'</b><span class="muted small">'+(index===3?"من إجمالي الإيرادات":trend(item[2])+" مقارنة بالشهر السابق")+'</span></div>').join("");
   const monthHtml=(d.monthly||[]).map(item=>{
    const revenue=Number(item.revenue||0),expenses=Number(item.expenses||0),maximum=Math.max(revenue,expenses,1);
    return '<div class="finance-month"><b>'+esc(item.month)+'</b><div><small>إيرادات '+money(revenue)+'</small><i style="width:'+Math.round(revenue/maximum*100)+'%"></i></div><div><small>مصروفات '+money(expenses)+'</small><i class="expense-bar" style="width:'+Math.round(expenses/maximum*100)+'%"></i></div><strong class="'+(Number(item.profit)>=0?"positive":"negative")+'">صافي '+money(item.profit)+'</strong></div>';
