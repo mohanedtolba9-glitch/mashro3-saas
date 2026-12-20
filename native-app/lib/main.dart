@@ -18,7 +18,7 @@ const appVersion = '1.1.0';
 const storage = FlutterSecureStorage();
 
 
-final AudioPlayer _feedbackPlayer = AudioPlayer();
+late final AudioPlayer _feedbackPlayer;
 
 Uint8List _feedbackWave(bool success) {
   const rate = 22050;
@@ -77,7 +77,7 @@ void _playFeedback(bool success) {
   unawaited(_feedbackPlayer
       .play(BytesSource(_feedbackWave(success)),
           volume: success ? .62 : .82)
-      .catchError((_) => {}));
+      .catchError((_) {}));
 }
 
 Future<void> _toggleFullscreen() async {
@@ -90,6 +90,7 @@ Future<void> _toggleFullscreen() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _feedbackPlayer = AudioPlayer();
   if (Platform.isWindows) {
     await windowManager.ensureInitialized();
   }
