@@ -207,6 +207,38 @@ Object.assign(translations,{
  "محادثات الموقع":"Website conversations","رسائل الزوار والعملاء والمحادثات التي حوّلها المساعد لخدمة العملاء.":"Visitor and customer messages, including conversations escalated by the assistant.","جاري تحميل المحادثات...":"Loading conversations...","يتطلب رد الإدارة":"Admin response required","لا توجد محادثات بعد.":"No conversations yet.","اكتب ردك للعميل":"Write your reply to the customer","إرسال الرد":"Send reply","إنهاء المحادثة":"End conversation","صندوق خدمة العملاء":"Customer support inbox","كل طلبات الدعم الواردة من أصحاب المتاجر.":"All support requests from store owners.","افتح تذكرة، تابع الردود، واحتفظ بكل محادثات الدعم في مكان واحد.":"Open a ticket, follow replies, and keep all support conversations in one place.","فتح طلب دعم جديد":"Open a new support ticket","عنوان المشكلة":"Issue title","اكتب عنوانًا واضحًا للمشكلة":"Enter a clear issue title","نوع الطلب":"Request type","استفسار عام":"General inquiry","الاشتراكات والفواتير":"Subscriptions and billing","مشكلة تقنية":"Technical issue","الحساب":"Account","اشرح المشكلة":"Describe the issue","إرسال إلى خدمة العملاء":"Send to customer support","تذاكر الدعم السابقة":"Previous support tickets","جاري تحميل التذاكر...":"Loading tickets...","جاري الإرسال...":"Sending...","تم إرسال التذكرة بنجاح.":"Ticket submitted successfully.","جاري فتح المحادثة...":"Opening conversation...","تم حل هذه التذكرة. افتح تذكرة جديدة إذا احتجت مساعدة أخرى.":"This ticket is resolved. Open a new ticket if you need further help.","ردك":"Your reply","الرد على العميل":"Reply to customer","اكتب ردًا واضحًا ومهنيًا...":"Write a clear and professional reply...","حالة التذكرة":"Ticket status","الأولوية":"Priority","عادية":"Normal","مهمة":"High","عاجلة":"Urgent","حفظ وإرسال الرد":"Save and send reply","الموافقة وتجديد 30 يوم":"Approve and renew for 30 days","تاريخ الطلب":"Request date","المبلغ":"Amount","مرجع التحويل":"Transfer reference","تاريخ بدء الدفع":"Payment start date","تاريخ الطلب":"Request date","الطلبات والمدفوعات":"Requests and payments","المتجر / المالك":"Store / Owner","الحالة":"Status","الإجراءات":"Actions","لا توجد حسابات متاجر حتى الآن.":"No store accounts yet."
 });
 
+
+/* Egyptian governorates and commonly used districts in English checkout forms. */
+Object.assign(translations,{
+ "القاهرة":"Cairo","الجيزة":"Giza","الإسكندرية":"Alexandria","القليوبية":"Qalyubia","الشرقية":"Sharqia","الدقهلية":"Dakahlia","الغربية":"Gharbia","المنوفية":"Monufia","البحيرة":"Beheira","كفر الشيخ":"Kafr El Sheikh","دمياط":"Damietta","بورسعيد":"Port Said","الإسماعيلية":"Ismailia","السويس":"Suez","الفيوم":"Fayoum","بني سويف":"Beni Suef","المنيا":"Minya","أسيوط":"Assiut","سوهاج":"Sohag","قنا":"Qena","الأقصر":"Luxor","أسوان":"Aswan","البحر الأحمر":"Red Sea","الوادي الجديد":"New Valley","مطروح":"Matrouh","شمال سيناء":"North Sinai","جنوب سيناء":"South Sinai",
+ "مدينة نصر":"Nasr City","مصر الجديدة":"Heliopolis","النزهة":"Nozha","المطار":"Airport","التجمع الأول":"First Settlement","التجمع الخامس":"Fifth Settlement","المعادي":"Maadi","حلوان":"Helwan","شبرا":"Shubra","العباسية":"Abbassia","وسط البلد":"Downtown","الزيتون":"Zeitoun","عين شمس":"Ain Shams","المطرية":"Matariya","السلام":"El Salam","المرج":"El Marg","الوايلي":"El Waily","البساتين":"Basatin","دار السلام":"Dar El Salam",
+ "الدقي":"Dokki","المهندسين":"Mohandessin","العجوزة":"Agouza","الهرم":"Haram","فيصل":"Faisal","6 أكتوبر":"6th of October","الشيخ زايد":"Sheikh Zayed","حدائق الأهرام":"Pyramids Gardens","إمبابة":"Imbaba","بولاق الدكرور":"Bulaq El Dakrour","الوراق":"Warraq","أوسيم":"Oseem","الحوامدية":"Hawamdeya",
+ "سيدي جابر":"Sidi Gaber","سموحة":"Smouha","محطة الرمل":"Raml Station","العجمي":"Agami","ميامي":"Miami","المندرة":"Mandara","المنتزه":"Montaza","برج العرب":"Borg El Arab","محرم بك":"Moharram Bek","العامرية":"Amreya","الإبراهيمية":"Ibrahimia",
+ "بنها":"Banha","شبرا الخيمة":"Shubra El Kheima","قليوب":"Qalyub","القناطر الخيرية":"El Qanater El Khayreya","الخصوص":"El Khusus","الخانكة":"El Khanka","العبور":"Obour","قها":"Qaha","طوخ":"Toukh",
+ "الزقازيق":"Zagazig","العاشر من رمضان":"10th of Ramadan","بلبيس":"Belbeis","منيا القمح":"Minya El Qamh","أبو حماد":"Abu Hammad","فاقوس":"Faqous","ههيا":"Hehya","ديرب نجم":"Deirb Negm",
+ "المنصورة":"Mansoura","طلخا":"Talkha","ميت غمر":"Mit Ghamr","دكرنس":"Dekernes","أجا":"Aga","السنبلاوين":"El Senbellawein","بلقاس":"Belqas","شربين":"Sherbin",
+ "طنطا":"Tanta","المحلة الكبرى":"El Mahalla El Kubra","كفر الزيات":"Kafr El Zayat","زفتى":"Zefta","السنطة":"El Santa","سمنود":"Samannoud","بسيون":"Basyoun",
+ "شبين الكوم":"Shebin El Kom","منوف":"Menouf","أشمون":"Ashmoun","السادات":"Sadat City","قويسنا":"Quesna","الباجور":"El Bagour","تلا":"Tala","بركة السبع":"Berkat El Saba",
+ "دمنهور":"Damanhour","كفر الدوار":"Kafr El Dawwar","رشيد":"Rosetta","إدكو":"Edku","أبو المطامير":"Abu El Matamir","حوش عيسى":"Hosh Essa","إيتاي البارود":"Itay El Barud",
+ "دسوق":"Desouk","فوه":"Fouh","بلطيم":"Baltim","بيلا":"Biala","سيدي سالم":"Sidi Salem","الحامول":"El Hamoul",
+ "دمياط الجديدة":"New Damietta","رأس البر":"Ras El Bar","فارسكور":"Faraskour","الزرقا":"El Zarqa","كفر سعد":"Kafr Saad",
+ "حي الشرق":"El Sharq District","حي العرب":"El Arab District","حي المناخ":"El Manakh District","حي الضواحي":"El Dawahi District","حي الزهور":"El Zohour District","بورفؤاد":"Port Fouad",
+ "فايد":"Fayed","القنطرة شرق":"East Qantara","القنطرة غرب":"West Qantara","التل الكبير":"El Tal El Kebir","أبو صوير":"Abu Suweir",
+ "حي السويس":"Suez District","حي الأربعين":"Arbaeen District","عتاقة":"Ataqah","الجناين":"El Ganayen",
+ "سنورس":"Sannuris","إطسا":"Itsa","طامية":"Tamia","أبشواي":"Ibshaway","ناصر":"Nasser","إهناسيا":"Ihnasia","ببا":"Biba","الفشن":"El Fashn","سمسطا":"Samasta",
+ "ملوي":"Mallawi","مغاغة":"Maghagha","سمالوط":"Samalut","أبو قرقاص":"Abu Qurqas","بني مزار":"Beni Mazar",
+ "ديروط":"Dayrout","القوصية":"El Qusiya","أبنوب":"Abnoub","منفلوط":"Manfalut","الفتح":"El Fath",
+ "أخميم":"Akhmim","جرجا":"Girga","طهطا":"Tahta","البلينا":"El Balyana","المراغة":"El Maragha",
+ "نجع حمادي":"Nag Hammadi","دشنا":"Deshna","قوص":"Qus","قفط":"Qift","أبو تشت":"Abu Tesht",
+ "القرنة":"El Qurna","إسنا":"Esna","أرمنت":"Armant","البياضية":"El Bayadiya",
+ "كوم أمبو":"Kom Ombo","إدفو":"Edfu","دراو":"Daraw","نصر النوبة":"Nasr El Nuba",
+ "الغردقة":"Hurghada","سفاجا":"Safaga","القصير":"El Quseir","مرسى علم":"Marsa Alam","رأس غارب":"Ras Gharib",
+ "الخارجة":"Kharga","الداخلة":"Dakhla","الفرافرة":"Farafra","باريس":"Paris Oasis",
+ "مرسى مطروح":"Marsa Matrouh","العلمين":"El Alamein","سيدي عبد الرحمن":"Sidi Abdel Rahman","الضبعة":"El Dabaa","الحمام":"El Hammam","سيوة":"Siwa",
+ "العريش":"El Arish","بئر العبد":"Bir El Abd","الشيخ زويد":"Sheikh Zuweid","رفح":"Rafah",
+ "شرم الشيخ":"Sharm El Sheikh","دهب":"Dahab","نويبع":"Nuweiba","طابا":"Taba","الطور":"El Tor","سانت كاترين":"Saint Catherine"
+});
+
 function translateUI(){
  const lang=getLanguage(),entries=Object.entries(translations);
  const hasArabic=value=>/[\u0600-\u06FF]/.test(value);
