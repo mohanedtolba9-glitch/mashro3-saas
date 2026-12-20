@@ -2,9 +2,9 @@ import {json,fail,body,clean,id,slugify,passwordRecord,requireAdmin,isAdminEmail
 const plans=["free","starter","pro","business"];
 export async function onRequestGet({request,env}) {
  if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
- const r=await env.DB.prepare("SELECT s.id store_id,s.name store_name,s.slug,s.plan,s.status,s.created_at,u.id owner_id,u.name owner_name,u.email owner_email,(SELECT COUNT(*) FROM products p WHERE p.store_id=s.id) products_count,(SELECT COUNT(*) FROM orders o WHERE o.store_id=s.id) orders_count FROM stores s JOIN users u ON u.id=s.owner_id ORDER BY s.created_at DESC").all();
+ const r=await env.DB.prepare("SELECT s.id store_id,s.name store_name,s.slug,s.plan,s.status,s.created_at,s.subscription_started_at,s.subscription_ends_at,u.id owner_id,u.name owner_name,u.email owner_email,(SELECT COUNT(*) FROM products p WHERE p.store_id=s.id) products_count,(SELECT COUNT(*) FROM orders o WHERE o.store_id=s.id) orders_count FROM stores s JOIN users u ON u.id=s.owner_id ORDER BY s.created_at DESC").all();
  const stats=await env.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,SUM(CASE WHEN status='suspended' THEN 1 ELSE 0 END) suspended FROM stores").first();
- const planRows=await env.DB.prepare("SELECT code,name,monthly_price,description,is_active,sort_order FROM plans ORDER BY sort_order ASC").all();
+ const planRows=await env.DB.prepare("SELECT code,name,monthly_price,description,is_active,sort_order,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support FROM plans ORDER BY sort_order ASC").all();
  return json({stores:r.results||[],stats:stats||{},plans:planRows.results||[]});
 }
 export async function onRequestPost({request,env}) {
@@ -16,10 +16,10 @@ export async function onRequestPost({request,env}) {
  if(await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first()) return fail("Email already exists",409);
  const base=slugify(d.slug||store)||"store"; let slug=base, n=2;
  while(await env.DB.prepare("SELECT id FROM stores WHERE slug=?").bind(slug).first()){slug=base+"-"+n++;}
- const uid=id(),sid=id(),record=await passwordRecord(password);
+ const uid=id(),sid=id(),record=await passwordRecord(password),now=Date.now();
  await env.DB.batch([
   env.DB.prepare("INSERT INTO users(id,name,email,password_hash) VALUES(?,?,?,?)").bind(uid,owner,email,record),
-  env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,plan) VALUES(?,?,?,?,?)").bind(sid,uid,store,slug,plan)
+  env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,subscription_started_at,subscription_ends_at) VALUES(?,?,?,?,?,?,?)").bind(sid,uid,store,slug,plan,now,now+30*24*60*60*1000)
  ]);
  return json({ok:true,store:{id:sid,name:store,slug,plan}},201);
 }
