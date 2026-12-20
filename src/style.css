@@ -20,3 +20,56 @@
 
 .language-toggle{position:fixed;right:16px;bottom:16px;z-index:20;border:1px solid var(--gold);background:#17140f;color:var(--gold);padding:10px 14px;border-radius:30px;font-weight:800;box-shadow:0 8px 24px #0009}.language-toggle:hover{background:#2b2111}
 [dir=rtl] .table th,[dir=rtl] .table td{text-align:right}
+
+
+/* MASHRO3 signature admin experience */
+.admin-console{--bg:#090711;--panel:#15101f;--line:#382844;--gold:#e6b86b;--muted:#aaa0b8;--text:#fbf7ff;min-height:100vh;padding-bottom:40px;background:radial-gradient(ellipse at 88% 2%,#38204d 0,transparent 34%),radial-gradient(ellipse at 5% 30%,#132e38 0,transparent 30%),#090711;color:var(--text)}
+.admin-console .wrap{width:min(1320px,calc(100% - 36px))}
+.admin-top{height:84px;border-bottom-color:#c49bdf24}
+.admin-brand{display:inline-flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.admin-brand>span{display:grid;gap:3px}
+.admin-brand b{font-size:20px;letter-spacing:3px;font-weight:950}
+.admin-brand small{font-size:8px;letter-spacing:3px;color:#bda6d5;font-weight:800}
+.bat-mark{width:54px;height:42px;filter:drop-shadow(0 5px 14px #d9a34a55)}
+.admin-auth .bat-mark{width:66px;height:48px}
+.admin-auth .admin-brand{margin-bottom:8px}
+.admin-console .admin-tag{background:linear-gradient(120deg,#e9c77c,#a66bd1);color:#160f20}
+.admin-console .btn{background:linear-gradient(120deg,#e9c77c,#bf8a45);border-color:#f4d99d;color:#1a1020;box-shadow:0 6px 22px #d59b4430}
+.admin-console .btn.secondary{background:linear-gradient(120deg,#21182c,#17111f);color:#e9c77c;border-color:#6c4a79;box-shadow:none}
+.admin-console .btn.ghost{background:#17111f;color:#e7d9f2;border-color:#51405e;box-shadow:none}
+.admin-console .btn.danger{background:#3a1728;color:#ffc2d2;border-color:#843a5b;box-shadow:none}
+.admin-hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:25px;margin:28px 0 10px;padding:28px 32px;border:1px solid #8e64a366;border-radius:22px;background:linear-gradient(112deg,#25152f 0%,#15101f 52%,#10252b 100%);box-shadow:0 20px 60px #0006}
+.admin-hero:after{content:"";position:absolute;width:330px;height:330px;right:9%;top:-245px;border:1px solid #e6b86b30;border-radius:50%;box-shadow:0 0 0 28px #e6b86b08,0 0 0 58px #e6b86b06}
+.admin-hero-mark{width:108px;height:90px;display:grid;place-items:center;border:1px solid #d6ac6d55;border-radius:20px;background:linear-gradient(145deg,#3a2445,#17111f);box-shadow:inset 0 0 30px #d9a34a12,0 10px 35px #0005;flex:0 0 auto}
+.admin-hero-mark .bat-mark{width:82px;height:62px}
+.admin-hero h1{font-size:clamp(25px,4vw,38px);margin:7px 0 3px;letter-spacing:-1px}
+.admin-hero p{margin:0;color:#b9acc7;font-size:13px}
+.admin-hero-status{margin-left:auto;display:grid;gap:7px;text-align:right;z-index:1}
+.admin-hero-status i{width:8px;height:8px;border-radius:50%;background:#75e0ba;box-shadow:0 0 14px #75e0ba;justify-self:end}
+.admin-hero-status span{font-size:9px;letter-spacing:2px;color:#a8f0d4;font-weight:900}
+.admin-hero-status small{font-size:8px;letter-spacing:1.5px;color:#a99ab6}
+.admin-console .dash{padding-top:22px;grid-template-columns:230px minmax(0,1fr);gap:22px}
+.admin-side{background:linear-gradient(160deg,#1c1427,#100d18);border-color:#493354;box-shadow:0 14px 36px #0004}
+.admin-side-label{font-size:9px;letter-spacing:2px;color:#8f7c9f;font-weight:900;padding:7px 10px 13px}
+.admin-console .side a{padding:13px 14px;margin:3px 0;border:1px solid transparent;font-size:12px}
+.admin-console .side a.active,.admin-console .side a:hover{background:linear-gradient(100deg,#382444,#241b31);border-color:#6d4a7a;color:#f0ca85;box-shadow:inset 3px 0 #e6b86b}
+.admin-console .stat,.admin-console .card{background:linear-gradient(145deg,#1b1425,#100d18);border-color:#453151;box-shadow:0 12px 32px #0003}
+.admin-console .stat{position:relative;overflow:hidden}
+.admin-console .stat:after{content:"";position:absolute;right:-20px;top:-25px;width:85px;height:85px;border-radius:50%;background:#a66bd112}
+.admin-console .stat b{color:#f3d69e}
+.admin-console .eyebrow,.admin-console .table th{color:#e6b86b}
+.admin-console .table th,.admin-console .table td{border-bottom-color:#ffffff12}
+.admin-console .table select{background:#100c18;border-color:#574264;color:#f7efff}
+.admin-console .pill{background:#34253e;color:#e8c17d}
+.admin-console .green{background:#15352f;color:#9be4c9}
+.admin-console .red{background:#401d30;color:#ffb4cb}
+.admin-console .plan-edit{border-top:2px solid #a56fbd}
+.admin-console .plan-edit:first-child{border-top-color:#e6b86b}
+.admin-console .trial-pill{background:#4a2b43;color:#ffdca0}
+.admin-console .field input,.admin-console .field textarea,.admin-console .field select{background:#0d0a13;border-color:#493653}
+.admin-console .notice{background:#21182c;border-color:#6b4a78;color:#e5c8f0}
+.admin-auth .admin-login-card{background:linear-gradient(145deg,#21152d,#100d18);border-color:#7a5787;box-shadow:0 20px 65px #0008}
+.admin-auth .admin-login-card .eyebrow{color:#e6b86b}
+.trial-note{padding:9px 11px;border-radius:9px;background:#211a2c;border:1px solid #73508a;color:#e7ca9d;font-size:11px;line-height:1.7}
+@media(max-width:800px){.admin-console .dash{grid-template-columns:1fr}.admin-hero{padding:22px;gap:16px}.admin-hero-mark{width:78px;height:72px}.admin-hero-mark .bat-mark{width:64px}.admin-hero-status{display:none}}
+@media(max-width:520px){.admin-console .wrap{width:min(100% - 22px,1320px)}.admin-hero{align-items:flex-start}.admin-hero h1{font-size:25px}.admin-brand b{font-size:17px}.admin-brand small{letter-spacing:2px}}
