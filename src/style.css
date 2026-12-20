@@ -30,8 +30,8 @@
 .admin-brand>span{display:grid;gap:3px}
 .admin-brand b{font-size:20px;letter-spacing:3px;font-weight:950}
 .admin-brand small{font-size:8px;letter-spacing:3px;color:#bda6d5;font-weight:800}
-.bat-mark{width:54px;height:42px;filter:drop-shadow(0 5px 14px #d9a34a55)}
-.admin-auth .bat-mark{width:66px;height:48px}
+.bat-mark{width:54px;height:54px;object-fit:contain;display:block;flex:none;filter:drop-shadow(0 5px 14px #d9a34a55)}
+.admin-auth .bat-mark{width:66px;height:66px}
 .admin-auth .admin-brand{margin-bottom:8px}
 .admin-console .admin-tag{background:linear-gradient(120deg,#e9c77c,#a66bd1);color:#160f20}
 .admin-console .btn{background:linear-gradient(120deg,#e9c77c,#bf8a45);border-color:#f4d99d;color:#1a1020;box-shadow:0 6px 22px #d59b4430}
