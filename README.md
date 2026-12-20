@@ -16,34 +16,27 @@ Each active store is available at `/s/<slug>`. Customers can browse products, ad
 Checkout supports cash on delivery or arranging a transfer directly with the store through the store owner's WhatsApp number. No card details or payment gateway are collected. Orders are stored in D1 and appear in that store owner's dashboard only.
 
 ## Telegram
-The Telegram bot is private to the platform administrator. It is used only for the platform administrator's account-recovery code. It does **not** receive customer orders and is not used to notify store owners. Configure `TELEGRAM_BOT_TOKEN` as a secret and `TELEGRAM_CHAT_ID` as the administrator's private chat ID.
+The Telegram bot is used for private platform-administrator workflows: account recovery, renewal review and paid-plan approval notifications. It does **not** receive customer orders. Configure `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` and `TELEGRAM_WEBHOOK_SECRET` as Cloudflare Pages secrets; never commit their values.
 
 ## Setup
+For a new database, apply the schema and one-time migrations in order. Do not rerun an `ALTER TABLE` migration that has already been applied:
+
 1. Create the D1 database and set its ID in `wrangler.toml`.
-2. Apply the base schema:
-   `npx wrangler d1 execute mashro3-db --remote --file=./schema.sql`
-3. Apply the commerce and recovery migration **once**:
-   `npx wrangler d1 execute mashro3-db --remote --file=./migrations/0003_commerce_and_recovery.sql`
-   If this migration was already applied, do not run it again.
-4. Apply the store-owner recovery migration **once**:
-   `npx wrangler d1 execute mashro3-db --remote --file=./migrations/0004_owner_recovery.sql`
-   If this migration was already applied, do not run it again.
-5. Apply the subscription and plan limits migration **once**:
-   `npx wrangler d1 execute mashro3-db --remote --file=./migrations/0005_subscriptions_and_plan_limits.sql`
-   This migration is required before deploying the subscription release.
-6. Configure Cloudflare Pages:
-   - Build command: `npm run build`
-   - Output directory: `public`
-   - D1 binding: `DB`, connected to `mashro3-db`
-7. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Pages → Settings → Variables and Secrets. Keep tokens/passwords private.
-8. Deploy, open `/admin`, and sign in using the configured platform-admin credentials.
+2. Apply `schema.sql`.
+3. Apply migrations `0002_admin_security.sql`, `0003_commerce_and_recovery.sql`, `0004_owner_recovery.sql`, `0005_subscriptions_and_plan_limits.sql`, `0006_account_monthly_pricing.sql` and `0007_payment_settings_and_themes.sql`, in that order.
+4. Configure Cloudflare Pages with build command `npm run build`, output directory `public`, and D1 binding `DB` connected to `mashro3-db`.
+5. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` and `TELEGRAM_WEBHOOK_SECRET` in Pages → Settings → Variables and Secrets. Keep all credentials private.
+6. Deploy the `main` branch. The production workflow applies the later support, renewal and plan-payment migrations (`0008`–`0012)); the schema-ensure step also maintains the platform settings, admin-device and related support tables.
+7. Open `/admin` and sign in using the configured platform-admin credentials. Connect the Telegram bot from the admin console.
+
+For an existing production database, do not repeat the one-time setup migrations. Let the production deployment workflow apply its managed migrations.
 
 For local development, copy `.dev.vars.example` to `.dev.vars` and provide local-only values. Never commit `.dev.vars` or production secrets.
 
 ## Important limitations before commercial launch
 - No automated subscription billing or card processing.
 - Store-owner recovery is manual: the platform admin generates a one-time code in `/admin` and shares it privately with the verified owner. The owner enters it on `/login` to set a new password. The code expires after 15 minutes and is single-use.
-- Add CSRF protections, audit logs, privacy/terms, backups, monitoring and an independent security review before production use.
+- Before a commercial launch, complete an independent security review and verify CSRF protections, audit-log coverage, privacy/terms, database backups and monitoring. Passing automated smoke tests is not a substitute for these checks.
 
 
 ## Deployment previews
@@ -56,14 +49,15 @@ Non-production branches are deployed as Cloudflare Pages preview deployments; th
 - Platform administrators can review tickets, reply, set priority and resolve them from the admin console.
 - Subscription renewals are submitted with a transfer reference. A request is not approved merely because a merchant submits it; the administrator must verify receipt of payment.
 - Telegram approval uses inline Accept / Reject buttons. Accepting a pending request renews the subscription for 30 days; repeated callbacks cannot extend the same request more than once.
-- Support schema: apply migrations through `0009_renewal_requests.sql`.
+- Support, renewal, support-agent, plan-change and payment-intent schema is managed by the production workflow through migrations `0008`–`0012`.
 
-## KHOFASH ADMIN iOS app
+## KHOFASH ADMIN native apps
 
-- The iOS wrapper is built with Capacitor and loads the live, authenticated admin console at `/admin`.
-- The app does not add a second local password prompt. Server-side administrator authentication remains required for all privileged APIs.
-- GitHub Actions builds an **unsigned** IPA artifact. It must be signed with an Apple distribution/development certificate and a matching provisioning profile before ordinary installation on an iPhone. A signed, installable IPA cannot be produced without the owner's Apple signing credentials.
-- Build workflow: `.github/workflows/build-admin-ipa.yml`.
+- The Flutter app loads the live administrator console at `/admin`; server-side administrator authentication remains required for privileged APIs.
+- The app checks the published update manifest and can direct users to the relevant update/release destination. iOS distribution still requires Apple signing and an appropriate distribution method.
+- GitHub Actions builds a Windows x64 app artifact. A tagged `v*` release packages the Windows build for the update flow.
+- The iOS workflow produces an **unsigned** IPA only when manually dispatched or for a version tag. It must be signed with an Apple certificate and matching provisioning profile before normal installation; the repository workflow cannot create a signed installable app without the owner's Apple signing credentials.
+- Main build workflow: `.github/workflows/build-native-admin.yml`.
 
 ## Required Cloudflare Pages secrets for Telegram
 
