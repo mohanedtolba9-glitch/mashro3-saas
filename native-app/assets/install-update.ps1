@@ -62,8 +62,11 @@ try {
   if ($copyCode -gt 7) { throw "FILE_COPY_FAILED: فشل نسخ ملفات التحديث (Robocopy $copyCode)." }
   $installedExe = Join-Path $InstallDir $ExeName
   if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf)) { throw 'VERIFY_FAILED: ملف التشغيل غير موجود بعد النسخ.' }
-  $sourceHash = (Get-FileHash -LiteralPath $sourceExe -Algorithm SHA256).Hash
-  $installedHash = (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $sourceHash = [System.BitConverter]::ToString($sha.ComputeHash([System.IO.File]::ReadAllBytes($sourceExe))).Replace('-', '')
+    $installedHash = [System.BitConverter]::ToString($sha.ComputeHash([System.IO.File]::ReadAllBytes($installedExe))).Replace('-', '')
+  } finally { $sha.Dispose() }
   if ($sourceHash -ne $installedHash) { throw 'VERIFY_FAILED: النسخة المثبتة لا تطابق ملف التحديث.' }
   Write-Log 'File copy and SHA256 verification succeeded.'
   Write-Status @{status='success';version=$Version;notes=$Notes;error_code='';error_message=''}
