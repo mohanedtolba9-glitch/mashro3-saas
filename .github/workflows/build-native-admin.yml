@@ -132,7 +132,7 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseInput($match.Groups['script'].Value, [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { throw ("UPDATER_POWERSHELL_SYNTAX: " + (($errors | ForEach-Object { $_.Message }) -join "; ")) }
-          $ready = $match.Groups['script'].Value.IndexOf("WriteAllText($ReadyPath, 'ready'")
+          $ready = $match.Groups['script'].Value.IndexOf('WriteAllText($ReadyPath, ''ready''')
           $expand = $match.Groups['script'].Value.IndexOf("Expand-Archive")
           if ($expand -lt 0 -or $ready -lt 0 -or $expand -gt $ready) { throw "UPDATER_PREFLIGHT_ORDER_INVALID: package extraction must happen before ready handshake." }
           Write-Host "Embedded updater PowerShell syntax and preflight order verified."
