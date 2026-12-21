@@ -1,7 +1,7 @@
 import {json,fail,body,clean,id,requireAdmin} from "../_lib.js";
 export async function onRequestGet({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
- const rows=await env.DB.prepare("SELECT c.id,c.code,c.discount_percent,c.max_uses,c.is_active,c.expires_at,c.created_at,(SELECT COUNT(*) FROM coupon_redemptions r WHERE r.coupon_id=c.id AND r.status='redeemed') used_count,(SELECT COUNT(*) FROM coupon_redemptions r WHERE r.coupon_id=c.id AND r.status='reserved' AND r.created_at>datetime('now','-24 hours')) reserved_count FROM subscription_coupons c ORDER BY c.created_at DESC").all();
+ const rows=await env.DB.prepare("SELECT c.id,c.code,c.discount_percent,c.max_uses,c.is_active,c.expires_at,c.created_at,(SELECT COUNT(*) FROM coupon_redemptions r WHERE r.coupon_id=c.id AND r.status='redeemed') used_count,(SELECT COUNT(*) FROM coupon_redemptions r WHERE r.coupon_id=c.id AND r.status='reserved') reserved_count FROM subscription_coupons c ORDER BY c.created_at DESC").all();
  return json({coupons:rows.results||[]});
 }
 export async function onRequestPost({request,env}){
