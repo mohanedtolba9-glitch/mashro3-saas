@@ -5,6 +5,7 @@ export async function onRequestPatch({request,env,params}) {
  if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
  try {
  const d=await body(request); if(!d) return fail("Invalid request");
+ if(d.telegram_chat_id!==undefined){const chat=String(d.telegram_chat_id||"").trim();if(chat&&!/^-?[0-9]{1,20}$/.test(chat))return fail("Enter a valid Telegram Chat ID");const saved=await env.DB.prepare("UPDATE stores SET telegram_chat_id=? WHERE id=?").bind(chat,params.id).run();if(!saved.meta?.changes)return fail("Store not found",404);}
  if(d.plan!==undefined){
   if(!plans.includes(d.plan))return fail("Invalid plan");
   const p=await env.DB.prepare("SELECT is_active,monthly_price FROM plans WHERE code=?").bind(d.plan).first();
