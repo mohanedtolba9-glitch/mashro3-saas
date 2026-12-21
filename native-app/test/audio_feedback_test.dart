@@ -29,7 +29,7 @@ void main() {
     final error = buildFeedbackWave(false);
     verifyWave(success);
     verifyWave(error);
-    expect(success.length, isNot(error.length));
+    expect(success.length, isNot(equals(error.length)));
   });
 
   test('notification sound is valid non-silent PCM WAV', () {
