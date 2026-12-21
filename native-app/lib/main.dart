@@ -15,7 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.35';
+const appVersion = '1.1.36';
 const storage = FlutterSecureStorage();
 
 
@@ -1081,7 +1081,7 @@ class _AdminHomeState extends State<AdminHome>{
   Future<void> _downloadAndInstallWindowsUpdate() async {
     final target=windowsUpdateUrl??'';
     final uri=Uri.tryParse(target);
-    if(uri==null||uri.scheme!='https'||uri.host!='github.com'){
+    if(uri==null||uri.scheme!='https'||!(uri.host=='github.com'||(uri.host=='mashro3-saas.pages.dev'&&uri.path=='/api/admin-app-update/download'))){
       await _showUpdateFailure('INVALID_UPDATE_URL','رابط تحديث Windows غير صالح أو غير آمن.'); return;
     }
     final temp=await Directory.systemTemp.createTemp('khofash_update_');
