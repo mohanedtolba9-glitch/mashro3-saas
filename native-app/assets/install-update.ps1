@@ -16,7 +16,29 @@ try {
   $extract = Join-Path $WorkDir 'expanded'
   New-Item -ItemType Directory -Force -Path $extract | Out-Null
   Write-Log ('Expanding archive before shutdown: ' + $Archive)
-  Expand-Archive -LiteralPath $Archive -DestinationPath $extract -Force
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $zip = [System.IO.Compression.ZipFile]::OpenRead($Archive)
+  try {
+    $rootFull = [System.IO.Path]::GetFullPath($extract).TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+    foreach ($entry in $zip.Entries) {
+      $relative = $entry.FullName.Replace('/', [System.IO.Path]::DirectorySeparatorChar)
+      $destination = [System.IO.Path]::GetFullPath((Join-Path $extract $relative))
+      if (-not $destination.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw 'PACKAGE_PATH_INVALID: ملف التحديث يحتوي على مسار خارج مجلد التثبيت المؤقت.'
+      }
+      if ($entry.FullName.EndsWith('/')) {
+        New-Item -ItemType Directory -Force -Path $destination | Out-Null
+        continue
+      }
+      $parent = Split-Path -Parent $destination
+      New-Item -ItemType Directory -Force -Path $parent | Out-Null
+      $inputStream = $entry.Open()
+      try {
+        $outputStream = [System.IO.File]::Open($destination, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+        try { $inputStream.CopyTo($outputStream) } finally { $outputStream.Dispose() }
+      } finally { $inputStream.Dispose() }
+    }
+  } finally { $zip.Dispose() }
   $sourceExe = Join-Path $extract $ExeName
   if (-not (Test-Path -LiteralPath $sourceExe -PathType Leaf)) {
     $found = Get-ChildItem -LiteralPath $extract -Filter $ExeName -File -Recurse | Select-Object -First 1
