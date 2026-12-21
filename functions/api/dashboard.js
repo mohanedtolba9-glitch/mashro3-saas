@@ -18,7 +18,7 @@ export async function onRequestGet({request,env}){
  const subState=subscriptionState(store);
  const reminders=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_expiry_reminders'").first().catch(()=>null);
  if(reminders?.setting_value!=="0"){
-  const day=subState.state==="grace"?0:[1,3,7,14,30].find(n=>subState.days_remaining<=n)??null;
+  const day=subState.state==="grace"?0:[1,3,7,14].find(n=>subState.days_remaining<=n)??null;
   if(day!==null){
    const kind=day===0?"subscription_grace_period":"subscription_expiry_"+day;
    const expiryKey=String(store.subscription_ends_at||"unknown");
