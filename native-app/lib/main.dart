@@ -1089,6 +1089,8 @@ class _AdminHomeState extends State<AdminHome>{
     double progress=0;
     int received=0,total=0;
     StateSetter? updateProgress;
+    var speedBytesPerSecond=0.0;
+    var etaSeconds=0;
     final progressDialog=showDialog<void>(
       context:context,barrierDismissible:false,
       builder:(dialogContext)=>StatefulBuilder(builder:(dialogContext,setDialogState){
@@ -1107,9 +1109,7 @@ class _AdminHomeState extends State<AdminHome>{
       }),
     );
     try{
-      var speedBytesPerSecond=0.0;
-    var etaSeconds=0;
-    final downloadClock=Stopwatch()..start();
+      final downloadClock=Stopwatch()..start();
     var lastSpeedSample=0;
     var lastSpeedBytes=0;
     received=await archive.exists()?await archive.length():0;
