@@ -1095,7 +1095,7 @@ try {
      leading:const Icon(Icons.storefront_outlined),
      title:Text('${s['store_name']??_ui('متجر')}'),
      subtitle:Text('${s['owner_name']??''} · ${s['owner_email']??''}',maxLines:2,overflow:TextOverflow.ellipsis),
-     trailing:Wrap(mainAxisSize:MainAxisSize.min,spacing:4,children:[
+     trailing:Wrap(spacing:4,children:[
        Chip(label:Text('${s['plan']??''}')),
        PopupMenuButton<String>(tooltip:_tx('تغيير الباقة','Change plan'),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>const [PopupMenuItem(value:'free',child:Text('التجربة')),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))]),
      ]),
