@@ -117,6 +117,21 @@ jobs:
           const dashboard = await dashboardResponse.json();
           if(!dashboardResponse.ok || !dashboard.store?.slug) throw new Error('Customer dashboard/store verification failed');
 
+          const referralResponse = await fetch(base+'/api/referrals',{headers:{cookie}});
+          const referralData = await referralResponse.json();
+          if(!referralResponse.ok || !referralData.code || Number(referralData.reward_points)<1) throw new Error('Customer referral code generation failed: '+JSON.stringify(referralData));
+          const invoiceResponse = await fetch(base+'/api/invoices',{headers:{cookie}});
+          const invoiceData = await invoiceResponse.json();
+          if(!invoiceResponse.ok || !Array.isArray(invoiceData.invoices)) throw new Error('Customer invoice history endpoint failed: '+JSON.stringify(invoiceData));
+          const referredEmail = 'ci-referral-'+String(process.env.GITHUB_RUN_NUMBER||Date.now())+'@example.com';
+          const referredResponse = await fetch(base+'/api/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:'CI Referral Customer',email:referredEmail,password:'CI-Test-Password-2026',referral_code:referralData.code})});
+          if(referredResponse.status!==200) throw new Error('Referral signup failed: '+await referredResponse.text());
+          const referralAfterResponse = await fetch(base+'/api/referrals',{headers:{cookie}});
+          const referralAfter = await referralAfterResponse.json();
+          if(!referralAfter.referrals?.some(x=>x.referred_email===referredEmail && x.status==='pending')) throw new Error('Referral attribution was not recorded');
+          console.log('PASS: customer referral code, referred signup attribution, loyalty wallet, and invoice history endpoint');
+
+
           const productResponse = await fetch(base+'/api/products',{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({name:'TEST ONLY smoke product',description:'Temporary automated test product',price:125,stock:5})});
           const product = await productResponse.json();
           if(productResponse.status!==201 || !product.id) throw new Error('Customer product creation failed: '+JSON.stringify(product));
