@@ -1101,6 +1101,7 @@ class _AdminHomeState extends State<AdminHome>{
             Text(_tx('التطبيق سيظل مفتوحًا حتى يكتمل التنزيل.','The app will stay open until the download is complete.'),style:const TextStyle(color:Colors.white70)),
             const SizedBox(height:18),LinearProgressIndicator(value:total>0?progress:null,minHeight:7),const SizedBox(height:10),
             Text(total>0?'${(progress*100).toStringAsFixed(0)}%  •  $receivedMb$totalText':'$receivedMb MB',textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w700)),
+            if(speedBytesPerSecond>0)Text('${(speedBytesPerSecond/1048576).toStringAsFixed(2)} MB/s  •  ${etaSeconds>0?'~${(etaSeconds/60).ceil()} min متبقية':'جارٍ الحساب'}',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white60,fontSize:12)),
           ]),
         ));
       }),
