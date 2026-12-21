@@ -4,7 +4,7 @@ async function discountRate(env,cycle){const key=cycle==="yearly"?"discount_year
 export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const d=await body(request);if(!d)return fail("Invalid request");
- const requested=clean(d.requested_plan,30),note=clean(d.note,500),billingCycle=String(d.billing_cycle||"monthly");
+ const requested=clean(d.requested_plan,30),note=clean(d.note,500),billingCycle=String(d.billing_cycle||"monthly"),couponCode=clean(d.coupon_code,32).toUpperCase().replace(/\\s+/g,"");
  if(!["monthly","yearly"].includes(billingCycle)||requested==="free")return fail("Choose a valid paid-plan billing cycle");
  const durationMonths=billingCycle==="yearly"?12:1;
  const store=await env.DB.prepare("SELECT id,name,plan,status FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
@@ -17,17 +17,36 @@ export async function onRequestPost({request,env}){
  if(!Number.isSafeInteger(monthlyPrice)||monthlyPrice<=0)return fail("This plan does not require online payment",400);
  const discountPercent=await discountRate(env,billingCycle);
  const baseAmount=billingCycle==="yearly"?monthlyPrice*12:monthlyPrice;
- const amount=Math.round(baseAmount*(100-discountPercent)/100);
+ const afterPlanDiscount=Math.round(baseAmount*(100-discountPercent)/100);
+ let coupon=null,amount=afterPlanDiscount;
+ if(couponCode){
+  coupon=await env.DB.prepare("SELECT id,code,discount_percent,max_uses,is_active,expires_at FROM subscription_coupons WHERE code=?").bind(couponCode).first();
+  if(!coupon||!coupon.is_active)return fail("كود الخصم غير صحيح أو غير متاح",400);
+  if(coupon.expires_at&&Number(coupon.expires_at)<=Date.now())return fail("انتهت صلاحية كود الخصم",400);
+  const used=await env.DB.prepare("SELECT COUNT(*) count FROM coupon_redemptions WHERE coupon_id=? AND (status='redeemed' OR (status='reserved' AND created_at>datetime('now','-24 hours')))").bind(coupon.id).first();
+  if(Number(used?.count||0)>=Number(coupon.max_uses))return fail("تم استخدام الحد الأقصى لهذا الكوبون",409);
+  amount=Math.round(afterPlanDiscount*(100-Number(coupon.discount_percent))/100);
+ }
+ if(!Number.isSafeInteger(amount)||amount<=0)return fail("قيمة الدفع بعد الخصم غير صالحة",400);
  const pendingRequest=await env.DB.prepare("SELECT id FROM plan_change_requests WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
  if(pendingRequest)return fail("You already have a plan change request waiting for review",409);
  const pendingIntent=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
  if(pendingIntent)return fail("You already have a payment checkout in progress. Finish it before starting another.",409);
  const intentId=id();
- await env.DB.prepare("INSERT INTO plan_payment_intents(id,store_id,owner_id,current_plan,requested_plan,amount_egp,billing_cycle,duration_months) VALUES(?,?,?,?,?,?,?,?)").bind(intentId,store.id,user.id,store.plan,requested,amount,billingCycle,durationMonths).run();
+ if(coupon){
+  const reservation=await env.DB.prepare("INSERT INTO coupon_redemptions(id,coupon_id,store_id,reference_id,reference_type,status) SELECT ?,id,?,?,'plan','reserved' FROM subscription_coupons c WHERE c.id=? AND c.is_active=1 AND (c.expires_at IS NULL OR c.expires_at>?) AND (SELECT COUNT(*) FROM coupon_redemptions r WHERE r.coupon_id=c.id AND (r.status='redeemed' OR (r.status='reserved' AND r.created_at>datetime('now','-24 hours'))))<c.max_uses").bind(id(),store.id,intentId,coupon.id,Date.now()).run();
+  if(!reservation.meta?.changes)return fail("الكوبون وصل للحد الأقصى من الاستخدام",409);
+ }
+ try{
+  await env.DB.prepare("INSERT INTO plan_payment_intents(id,store_id,owner_id,current_plan,requested_plan,amount_egp,billing_cycle,duration_months,base_amount_egp,coupon_id,coupon_code,coupon_discount_percent) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(intentId,store.id,user.id,store.plan,requested,amount,billingCycle,durationMonths,afterPlanDiscount,coupon?.id||null,coupon?.code||"",Number(coupon?.discount_percent||0)).run();
+ }catch(e){
+  if(coupon)await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='plan' AND reference_id=?").bind(intentId).run();
+  throw e;
+ }
  const url=new URL(PAYMENT_ORIGIN+"/");
  url.searchParams.set("order",intentId);
  url.hash=String(amount);
- return json({ok:true,intent_id:intentId,amount_egp:amount,monthly_price_egp:monthlyPrice,billing_cycle:billingCycle,duration_months:durationMonths,discount_percent:discountPercent,base_amount_egp:baseAmount,payment_url:url.toString()});
+ return json({ok:true,intent_id:intentId,amount_egp:amount,monthly_price_egp:monthlyPrice,billing_cycle:billingCycle,duration_months:durationMonths,discount_percent:discountPercent,base_amount_egp:baseAmount,coupon_code:coupon?.code||"",coupon_discount_percent:Number(coupon?.discount_percent||0),payment_url:url.toString()});
 }
 
 export async function onRequestGet({request,env}){
