@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.8';
+const appVersion = '1.1.10';
 const storage = FlutterSecureStorage();
 
 
@@ -882,22 +882,43 @@ try {
 ''',flush:true);
       final readyFile=File('${temp.path}\\installer-ready.flag');
       final logFile=File('${temp.path}\\installer.log');
-      final installer=await Process.start('powershell.exe',[
-        '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',script.path,
+      await logFile.writeAsString('[DART] Preparing installer process.\\r\\n',flush:true);
+      final windowsRoot=Platform.environment['WINDIR']??r'C:\\Windows';
+      final powershellPath='${windowsRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+      if(!await File(powershellPath).exists()){
+        throw Exception('POWERSHELL_NOT_FOUND: تعذر العثور على Windows PowerShell في المسار الافتراضي.');
+      }
+      final installer=await Process.start(powershellPath,[
+        '-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',script.path,
         '-ProcessId',pid.toString(),'-Archive',archive.path,'-InstallDir',installDir,'-ExeName',exeName,
         '-WorkDir',temp.path,'-StatusPath',statusPath,'-Version',updateVersion??'','-Notes',updateNotes??'',
         '-ReadyPath',readyFile.path,'-LogPath',logFile.path
-      ],mode:ProcessStartMode.detached);
+      ],workingDirectory:temp.path,mode:ProcessStartMode.normal);
+      final stdoutBuffer=StringBuffer(),stderrBuffer=StringBuffer();
+      installer.stdout.transform(utf8.decoder).listen(stdoutBuffer.write);
+      installer.stderr.transform(utf8.decoder).listen(stderrBuffer.write);
+      var installerExitCode;
+      unawaited(installer.exitCode.then((value){installerExitCode=value;}));
       if(installer.pid<=0)throw Exception('INSTALLER_START_FAILED: تعذر تشغيل أداة تثبيت التحديث.');
+      await logFile.writeAsString('[DART] PowerShell started with PID ${installer.pid}.\\r\\n',mode:FileMode.append,flush:true);
       var installerReady=false;
       for(var attempt=0;attempt<75;attempt++){
         if(await readyFile.exists()){installerReady=true;break;}
+        if(installerExitCode!=null)break;
         await Future<void>.delayed(const Duration(milliseconds:200));
       }
       if(!installerReady){
-        final detail=await logFile.exists()?await logFile.readAsString():'لم تستجب أداة التثبيت خلال 15 ثانية.';
-        throw Exception('INSTALLER_NOT_READY: تعذر تأكيد بدء أداة التثبيت. $detail');
+        final logDetail=await logFile.exists()?await logFile.readAsString().catchError((_)=>''):'';
+        final diagnostics=[
+          if(logDetail.trim().isNotEmpty)logDetail.trim(),
+          if(stdoutBuffer.toString().trim().isNotEmpty)'STDOUT: ${stdoutBuffer.toString().trim()}',
+          if(stderrBuffer.toString().trim().isNotEmpty)'STDERR: ${stderrBuffer.toString().trim()}',
+          if(installerExitCode!=null)'PowerShell exit code: $installerExitCode',
+          if(installerExitCode==null)'لم تظهر إشارة الجاهزية خلال 15 ثانية.'
+        ].join('\\n');
+        throw Exception('INSTALLER_NOT_READY: تعذر تأكيد بدء أداة التثبيت. $diagnostics');
       }
+      await logFile.writeAsString('[DART] Installer ready handshake received.\\r\\n',mode:FileMode.append,flush:true);
       exit(0);
     }catch(e){
       final message=e.toString().replaceFirst('Exception: ','');
