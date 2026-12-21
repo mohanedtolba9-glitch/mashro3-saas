@@ -18,13 +18,14 @@ export async function onRequestPatch({request,env,params}) {
   }
  }
  if(d.subscription_started_at!==undefined||d.subscription_ends_at!==undefined||d.subscription_cycle!==undefined){
-  const current=await env.DB.prepare("SELECT subscription_started_at,subscription_ends_at,subscription_cycle FROM stores WHERE id=?").bind(params.id).first();
+  const current=await env.DB.prepare("SELECT subscription_started_at,subscription_ends_at,subscription_cycle,monthly_price_egp FROM stores WHERE id=?").bind(params.id).first();
   if(!current)return fail("Store not found",404);
   const start=d.subscription_started_at===undefined?Number(current.subscription_started_at||Date.now()):Number(d.subscription_started_at);
   const end=d.subscription_ends_at===undefined?Number(current.subscription_ends_at||addMonths(start,1)):Number(d.subscription_ends_at);
   const cycle=d.subscription_cycle===undefined?(current.subscription_cycle||"monthly"):String(d.subscription_cycle);
   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<=start||end-start>5*366*24*60*60*1000||!["monthly","yearly"].includes(cycle))return fail("Enter valid subscription dates and billing cycle");
-  const updated=await env.DB.prepare("UPDATE stores SET subscription_started_at=?,subscription_ends_at=?,subscription_cycle=?,status=CASE WHEN ?=1 THEN 'active' ELSE status END WHERE id=?").bind(start,end,cycle,d.reactivate===true?1:0,params.id).run();
+  const billedAmount=cycle==="yearly"?Math.round(Number(current.monthly_price_egp||99)*12*.7):Number(current.monthly_price_egp||99);
+  const updated=await env.DB.prepare("UPDATE stores SET subscription_started_at=?,subscription_ends_at=?,subscription_cycle=?,subscription_amount_egp=?,status=CASE WHEN ?=1 THEN 'active' ELSE status END WHERE id=?").bind(start,end,cycle,billedAmount,d.reactivate===true?1:0,params.id).run();
   if(!updated.meta.changes)return fail("Store not found",404);
  }
  if(d.monthly_price_egp!==undefined){const price=Number(d.monthly_price_egp);if(!Number.isSafeInteger(price)||price<0||price>10000000)return fail("Monthly account price must be a whole EGP amount between 0 and 10000000");const r=await env.DB.prepare("UPDATE stores SET monthly_price_egp=? WHERE id=?").bind(price,params.id).run();if(!r.meta.changes)return fail("Store not found",404);}
