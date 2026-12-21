@@ -3,7 +3,7 @@ export async function onRequestGet({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const store=await env.DB.prepare("SELECT id,plan FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
  if(!store)return fail("Store not found",404);
- const rows=await env.DB.prepare("SELECT id,current_plan,requested_plan,status,customer_note,admin_note,created_at,decided_at FROM plan_change_requests WHERE store_id=? ORDER BY created_at DESC LIMIT 20").bind(store.id).all();
+ const rows=await env.DB.prepare("SELECT id,current_plan,requested_plan,billing_cycle,duration_months,status,customer_note,admin_note,created_at,decided_at FROM plan_change_requests WHERE store_id=? ORDER BY created_at DESC LIMIT 20").bind(store.id).all();
  return json({requests:rows.results||[],current_plan:store.plan});
 }
 export async function onRequestPost({request,env}){
