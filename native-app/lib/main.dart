@@ -15,7 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.26';
+const appVersion = '1.1.27';
 const storage = FlutterSecureStorage();
 
 
@@ -969,8 +969,12 @@ class _AdminHomeState extends State<AdminHome>{
       final expectedInstallerBytes=installerScriptBytes.takeBytes();
       await script.writeAsBytes(expectedInstallerBytes,flush:true);
       final actualInstallerBytes=await script.readAsBytes();
-      if(actualInstallerBytes.length!=expectedInstallerBytes.length||
-          !List<int>.generate(expectedInstallerBytes.length,(i)=>expectedInstallerBytes[i]).every((i)=>actualInstallerBytes[i]==i)){
+      final installerBytesMatch =
+          actualInstallerBytes.length == expectedInstallerBytes.length &&
+          expectedInstallerBytes.asMap().entries.every(
+            (entry) => actualInstallerBytes[entry.key] == entry.value,
+          );
+      if (!installerBytesMatch) {
         throw Exception('INSTALLER_SCRIPT_WRITE_MISMATCH: تعذر التحقق من سلامة ملف التثبيت بعد كتابته.');
       }
       final readyFile=File('${temp.path}\\installer-ready.flag');
