@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.15';
+const appVersion = '1.1.16';
 const storage = FlutterSecureStorage();
 
 
@@ -442,6 +442,26 @@ class _LightningPainter extends CustomPainter {
     canvas.drawRect(rect,Paint()..color=background);
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.10),background.withValues(alpha:0)]).createShader(rect));
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.9+(seed%17)/17*1.8,-.95+(seed%11)/11*.45),radius:1,colors:[accent.withValues(alpha:.025+.16*flash),background.withValues(alpha:0)]).createShader(rect));
+    // Fine, continuous rain: warm translucent streaks with a subtle lightning response.
+    final rainRandom=math.Random(0x4B484F46);
+    final rainTint=Color.lerp(accent,const Color(0xFFFFF3DD),.72)!;
+    final rainPaint=Paint()
+      ..color=rainTint
+      ..style=PaintingStyle.stroke
+      ..strokeCap=StrokeCap.round
+      ..strokeWidth=.78;
+    for(var i=0;i<190;i++){
+      final baseX=rainRandom.nextDouble()*size.width;
+      final baseY=rainRandom.nextDouble()*size.height;
+      final length=8+rainRandom.nextDouble()*11;
+      final speed=.72+rainRandom.nextDouble()*.78;
+      final opacity=.10+rainRandom.nextDouble()*.07;
+      final travel=phase*size.height*speed;
+      final y=(baseY+travel)%(size.height+length)-length;
+      final x=baseX+travel*.16;
+      rainPaint.color=rainTint.withValues(alpha:(opacity*(1+1.15*flash)).clamp(0.0,.32).toDouble());
+      canvas.drawLine(Offset(x,y),Offset(x+2.5,y+length),rainPaint);
+    }
     final random=math.Random(seed),bolt=_randomBolt(random,size),secondary=_randomBolt(random,size);
     final glow=Paint()..color=accent.withValues(alpha:.02+.52*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=10..maskFilter=const MaskFilter.blur(BlurStyle.normal,18);
     final middle=Paint()..color=tint.withValues(alpha:.015+.72*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=3.2..maskFilter=const MaskFilter.blur(BlurStyle.normal,3.5);
