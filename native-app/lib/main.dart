@@ -1434,6 +1434,43 @@ class _AdminHomeState extends State<AdminHome>{
     await storage.write(key:key,value:v.toStringAsFixed(2));
     if(mounted)setState((){});
   }
+  Future<void> _showServiceStatus() async {
+    Map<String,dynamic> settings={};
+    try{
+      final result=await Api.request('/api/admin/settings',cookie:widget.cookie);
+      settings=Map<String,dynamic>.from(result['settings']??{});
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));return;}
+    var status=(settings['service_status']??'operational').toString();
+    final message=TextEditingController(text:settings['service_message']?.toString()??'');
+    var saving=false;
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet)=>SafeArea(child:Padding(
+      padding:EdgeInsets.fromLTRB(16,18,16,MediaQuery.viewInsetsOf(ctx).bottom+14),
+      child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Row(children:[const Icon(Icons.health_and_safety_outlined,color:Color(0xFFD6AE6D)),const SizedBox(width:9),Expanded(child:Text(_tx('حالة الخدمة والصيانة','Service status & maintenance'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+        DropdownButtonFormField<String>(initialValue:status,decoration:InputDecoration(labelText:_tx('حالة المنصة','Platform status')),items:[
+          DropdownMenuItem(value:'operational',child:Text(_tx('تعمل بشكل طبيعي','Operational'))),
+          DropdownMenuItem(value:'degraded',child:Text(_tx('أداء أبطأ من المعتاد','Degraded performance'))),
+          DropdownMenuItem(value:'maintenance',child:Text(_tx('صيانة','Maintenance'))),
+        ],onChanged:(v)=>setSheet(()=>status=v??'operational')),
+        const SizedBox(height:12),
+        TextField(controller:message,maxLength:240,maxLines:3,decoration:InputDecoration(labelText:_tx('رسالة تظهر للعملاء','Customer-facing message'),hintText:_tx('اكتب تفاصيل الحالة أو موعد الصيانة','Describe the service status or maintenance window'))),
+        const SizedBox(height:10),
+        FilledButton.icon(onPressed:saving?null:()async{
+          setSheet(()=>saving=true);
+          try{
+            await Api.request('/api/admin/settings',method:'PATCH',body:{'service_status':status,'service_message':message.text.trim()},cookie:widget.cookie);
+            if(ctx.mounted)Navigator.pop(ctx);
+            if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تم تحديث حالة الخدمة','Service status updated'))));
+          }catch(e){
+            if(ctx.mounted)setSheet(()=>saving=false);
+            if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+          }
+        },icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save),label:Text(_tx('حفظ حالة الخدمة','Save service status'))),
+      ]),
+    ))));
+    message.dispose();
+  }
+
   Future<void> _showAutomationRules() async {
     var loading=true,saving=false,started=false;
     List<Map<String,dynamic>> rules=[];
@@ -1632,6 +1669,7 @@ class _AdminHomeState extends State<AdminHome>{
     Card(child:ListTile(leading:const Icon(Icons.telegram,color:Color(0xFF55B9E8)),title:Text(_tx('ربط بوت تيليجرام','Connect Telegram bot')),subtitle:Text(_tx('إدخال التوكن والتحقق من الاتصال وإدارة Webhook','Enter token, verify connection and manage webhook')),trailing:const Icon(Icons.chevron_right),onTap:_showTelegramSettings)),
     Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD6AE6D)),title:Text(_tx('سجل نشاط الإدارة','Admin activity log')),subtitle:Text(_tx('مراجعة تغييرات الباقات والكوبونات والإعدادات والمكالمات','Review plan, coupon, settings and call-permission changes')),trailing:const Icon(Icons.chevron_right),onTap:_showAuditLog)),
     Card(child:ListTile(leading:const Icon(Icons.auto_awesome,color:Color(0xFF69D8FF)),title:Text(_tx('الأتمتة الذكية','Automation rules')),subtitle:Text(_tx('الترحيب بالعملاء وتنبيهات الاشتراك وردود الدعم','Welcome messages, subscription reminders and support updates')),trailing:const Icon(Icons.chevron_right),onTap:_showAutomationRules)),
+    Card(child:ListTile(leading:const Icon(Icons.health_and_safety_outlined,color:Color(0xFF69D8FF)),title:Text(_tx('حالة الخدمة والصيانة','Service status & maintenance')),subtitle:Text(_tx('إظهار تنبيه حالة المنصة للعملاء','Show platform status notices to customers')),trailing:const Icon(Icons.chevron_right),onTap:_showServiceStatus)),
  
     Card(child:ListTile(leading:const Icon(Icons.translate),title:Text(_tx('لغة التطبيق','App language')),subtitle:Text(english?'English':'العربية'),trailing:const Icon(Icons.swap_horiz),onTap:_toggleLanguage)),
      Card(child:ListTile(leading:const Icon(Icons.link),title:Text(_tx('موقع العملاء الرئيسي','Main customer website')),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
