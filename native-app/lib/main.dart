@@ -882,8 +882,8 @@ try {
 ''',flush:true);
       final readyFile=File('${temp.path}\\installer-ready.flag');
       final logFile=File('${temp.path}\\installer.log');
-      await logFile.writeAsString('[DART] Preparing installer process.\\r\\n',flush:true);
-      final windowsRoot=Platform.environment['WINDIR']??r'C:\\Windows';
+      await logFile.writeAsString('[DART] Preparing installer process.\r\n',flush:true);
+      final windowsRoot=Platform.environment['WINDIR']??r'C:\Windows';
       final powershellPath='${windowsRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
       if(!await File(powershellPath).exists()){
         throw Exception('POWERSHELL_NOT_FOUND: تعذر العثور على Windows PowerShell في المسار الافتراضي.');
@@ -900,7 +900,7 @@ try {
       var installerExitCode;
       unawaited(installer.exitCode.then((value){installerExitCode=value;}));
       if(installer.pid<=0)throw Exception('INSTALLER_START_FAILED: تعذر تشغيل أداة تثبيت التحديث.');
-      await logFile.writeAsString('[DART] PowerShell started with PID ${installer.pid}.\\r\\n',mode:FileMode.append,flush:true);
+      await logFile.writeAsString('[DART] PowerShell started with PID ${installer.pid}.\r\n',mode:FileMode.append,flush:true);
       var installerReady=false;
       for(var attempt=0;attempt<75;attempt++){
         if(await readyFile.exists()){installerReady=true;break;}
@@ -915,10 +915,10 @@ try {
           if(stderrBuffer.toString().trim().isNotEmpty)'STDERR: ${stderrBuffer.toString().trim()}',
           if(installerExitCode!=null)'PowerShell exit code: $installerExitCode',
           if(installerExitCode==null)'لم تظهر إشارة الجاهزية خلال 15 ثانية.'
-        ].join('\\n');
+        ].join('\n');
         throw Exception('INSTALLER_NOT_READY: تعذر تأكيد بدء أداة التثبيت. $diagnostics');
       }
-      await logFile.writeAsString('[DART] Installer ready handshake received.\\r\\n',mode:FileMode.append,flush:true);
+      await logFile.writeAsString('[DART] Installer ready handshake received.\r\n',mode:FileMode.append,flush:true);
       exit(0);
     }catch(e){
       final message=e.toString().replaceFirst('Exception: ','');
@@ -1306,7 +1306,7 @@ try {
     ...renewals.take(50).map((r)=>Card(child:ListTile(leading:const Icon(Icons.autorenew,color:Color(0xFFD6AE6D)),title:Text('${r['store_name']??_ui('متجر')} · ${r['amount_egp']??0} ${_ui('جنيه')}'),subtitle:Text('${r['owner_email']??''} · ${_ui(r['billing_cycle']=='yearly'?'سنوي · 12 شهرًا':'شهري · شهر واحد')} · ${_statusLabel(r['status'])}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewRenewal(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_ui('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_ui('رفض')))]):Text(_statusLabel(r['status']))))),
     const SizedBox(height:18),Text(_tx('مراجعة عمليات الدفع','Payment review'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(requests.isEmpty)Text(_tx('لا توجد عمليات دفع','No payment transactions')),
-    ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??_ui('طلب')} · ${r['amount_egp']??0} ${_ui('جنيه')}'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\\n${_ui(r['billing_cycle']=='yearly'?'سنوي · 12 شهرًا':'شهري · شهر واحد')} · ${_ui(r['payment_status']=='completed'?'تم التحقق من الدفع':'بانتظار التحقق من الدفع')} · ${_ui('حالة الطلب:')} ${_statusLabel(r['request_status']??'لم يُنشأ بعد')}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(_statusLabel(r['payment_status'])))))
+    ...requests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:Icon(r['payment_status']=='completed'?Icons.verified:Icons.hourglass_top,color:r['payment_status']=='completed'?Colors.greenAccent:Colors.orangeAccent),title:Text('${r['requested_plan']??_ui('طلب')} · ${r['amount_egp']??0} ${_ui('جنيه')}'),subtitle:Text('${r['store_name']??''} · ${r['owner_email']??''}\n${_ui(r['billing_cycle']=='yearly'?'سنوي · 12 شهرًا':'شهري · شهر واحد')} · ${_ui(r['payment_status']=='completed'?'تم التحقق من الدفع':'بانتظار التحقق من الدفع')} · ${_ui('حالة الطلب:')} ${_statusLabel(r['request_status']??'لم يُنشأ بعد')}'),trailing:r['request_status']=='pending'&&r['payment_status']=='completed'?Wrap(spacing:4,children:[IconButton(tooltip:_tx('موافقة على الباقة','Approve plan'),onPressed:()=>_reviewPlan(r['id'].toString(),'approved'),icon:const Icon(Icons.check_circle,color:Colors.greenAccent)),IconButton(tooltip:_tx('رفض الطلب','Reject request'),onPressed:()=>_reviewPlan(r['id'].toString(),'rejected'),icon:const Icon(Icons.cancel_outlined,color:Colors.redAccent))]):Text(_statusLabel(r['payment_status'])))))
   ]));
   Future<void> _reviewPlan(String id,String decision) async {try{await Api.request('/api/admin/plan-requests/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui(decision=='approved'?'تمت الموافقة على تغيير الباقة':'تم رفض طلب تغيير الباقة'))));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
   Future<void> _reviewRenewal(String id,String decision) async {try{await Api.request('/api/admin/renewals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'decision':decision},cookie:widget.cookie);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui(decision=='approved'?'تم اعتماد التجديد':'تم رفض التجديد'))));await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
