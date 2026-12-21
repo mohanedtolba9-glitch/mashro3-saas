@@ -767,7 +767,7 @@ class _LightningPainter extends CustomPainter {
           +math.sin(flightPhase*.53+i*1.9)*size.height*.018;
         final scale=(.76+(i%3)*.12)*(1+.04*math.sin(flightPhase));
         // Uneven power strokes alternate with short, smooth glides.
-        final wingCycle=phase*rate*4.6+i*.237;
+        final wingCycle=phase*rate*5.0+i*.237;
         final wingWave=(math.sin(wingCycle*math.pi*2)+.24*math.sin(wingCycle*math.pi*4+1.1)).clamp(-1.0,1.0);
         final bank=math.sin(flightPhase)*.11;
         canvas.save();canvas.translate(x,y);canvas.rotate(bank);canvas.scale(scale,scale);
