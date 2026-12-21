@@ -314,7 +314,8 @@ function mountPublicChat(){
  root.querySelector("#m3ChatClose").onclick=()=>panel.hidden=true;
  form.onsubmit=e=>{e.preventDefault();const input=form.elements.message,message=input.value.trim();if(!message)return;add("mine",message);input.value="";send(message)};
  if(window.__m3ChatTimer)clearInterval(window.__m3ChatTimer);
- window.__m3ChatTimer=setInterval(()=>{if(!panel.hidden){poll();refreshAvailability()}},7000);\n refreshAvailability();
+ window.__m3ChatTimer=setInterval(()=>{if(!panel.hidden){poll();refreshAvailability()}},7000);
+ refreshAvailability();
 }
 
 function shell(content){app.innerHTML=content;addLanguageControl();if(!location.pathname.startsWith('/admin'))mountPublicChat()}
