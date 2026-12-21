@@ -120,6 +120,11 @@ const emblemIcons=<IconData>[Icons.shield_moon,Icons.nightlight_round,Icons.bolt
 final selectedThemeIndex=ValueNotifier<int>(0);
 final selectedEmblemIndex=ValueNotifier<int>(0);
 final selectedSurfaceOpacity=ValueNotifier<double>(.78);
+final backdropRainEnabled=ValueNotifier<bool>(true);
+final backdropBatsEnabled=ValueNotifier<bool>(true);
+final backdropLightningEnabled=ValueNotifier<bool>(true);
+final backdropReducedMotion=ValueNotifier<bool>(false);
+final backdropAdaptivePerformance=ValueNotifier<bool>(true);
 
 class KhofashApp extends StatelessWidget {
   const KhofashApp({super.key});
@@ -536,10 +541,19 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
   @override void initState(){super.initState();_controller=AnimationController(vsync:this,duration:const Duration(milliseconds:4200));_controller.addListener(_handleCycle);_controller.repeat();}
   void _handleCycle(){final phase=_controller.value;if(phase<_lastPhase)_seed++;_lastPhase=phase;}
   @override void dispose(){_controller.removeListener(_handleCycle);_controller.dispose();super.dispose();}
-  @override Widget build(BuildContext context)=>ValueListenableBuilder<int>(valueListenable:selectedThemeIndex,builder:(context,index,_) {
-    final preset=themePresets[index.clamp(0,themePresets.length-1).toInt()];
-    return AnimatedBuilder(animation:_controller,builder:(context,_)=>CustomPaint(painter:_LightningPainter(_controller.value,preset.accent,preset.background,_seed),child:const SizedBox.expand()));
-  });
+  @override Widget build(BuildContext context)=>AnimatedBuilder(
+    animation:Listenable.merge([selectedThemeIndex,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance]),
+    builder:(context,_){
+      final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
+      final reduced=backdropReducedMotion.value;
+      final phase=reduced?0.0:_controller.value;
+      final density=backdropAdaptivePerformance.value?.72:1.0;
+      return CustomPaint(painter:_LightningPainter(phase,preset.accent,preset.background,_seed,
+        rainEnabled:backdropRainEnabled.value&&!reduced,
+        batsEnabled:backdropBatsEnabled.value&&!reduced,
+        lightningEnabled:backdropLightningEnabled.value&&!reduced,
+        density:density),child:const SizedBox.expand());
+    });
 }
 class _RainDrop {
   final double x, y, length, opacity;
@@ -549,7 +563,8 @@ class _RainDrop {
 
 class _LightningPainter extends CustomPainter {
   final double phase; final Color accent,background; final int seed;
-  _LightningPainter(this.phase,this.accent,this.background,this.seed);
+  final bool rainEnabled,batsEnabled,lightningEnabled; final double density;
+  _LightningPainter(this.phase,this.accent,this.background,this.seed,{this.rainEnabled=true,this.batsEnabled=true,this.lightningEnabled=true,this.density=1});
   static final List<_RainDrop> _rainDrops=List<_RainDrop>.generate(190,(i){
     final random=math.Random(0x4B484F46+i*7919);
     return _RainDrop(random.nextDouble(),random.nextDouble(),8+random.nextDouble()*11,.10+random.nextDouble()*.07,1+(i%3));
@@ -574,7 +589,7 @@ class _LightningPainter extends CustomPainter {
     path.addPath(branch,Offset.zero);return path;
   }
   @override void paint(Canvas canvas,Size size){
-    final rect=Offset.zero&size;final primary=_pulse(.19,.035),after=_pulse(.235,.018)*.72,far=_pulse(.69,.028)*.42;
+    final rect=Offset.zero&size;final primary=lightningEnabled?_pulse(.19,.035):0.0,after=lightningEnabled?_pulse(.235,.018)*.72:0.0,far=lightningEnabled?_pulse(.69,.028)*.42:0.0;
     final flash=(primary+after+far).clamp(0.0,1.0).toDouble();final tint=Color.lerp(accent,Colors.white,.18)!;
     canvas.drawRect(rect,Paint()..color=background);
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.10),background.withValues(alpha:0)]).createShader(rect));
@@ -586,7 +601,7 @@ class _LightningPainter extends CustomPainter {
       ..style=PaintingStyle.stroke
       ..strokeCap=StrokeCap.round
       ..strokeWidth=.78;
-    for(final drop in _rainDrops){
+    if(rainEnabled)for(final drop in _rainDrops.take((_rainDrops.length*density).round())){
       final length=drop.length;
       // Each drop completes an integer number of full loops, so the rain never
       // pauses or jumps when the lightning animation returns to phase zero.
@@ -596,16 +611,31 @@ class _LightningPainter extends CustomPainter {
       rainPaint.color=rainTint.withValues(alpha:(drop.opacity*(1+1.15*flash)).clamp(0.0,.32).toDouble());
       canvas.drawLine(Offset(x,y),Offset(x+2.5,y+length),rainPaint);
     }
-    final random=math.Random(seed),bolt=_randomBolt(random,size),secondary=_randomBolt(random,size);
-    final glow=Paint()..color=accent.withValues(alpha:.02+.52*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=10..maskFilter=const MaskFilter.blur(BlurStyle.normal,18);
-    final middle=Paint()..color=tint.withValues(alpha:.015+.72*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=3.2..maskFilter=const MaskFilter.blur(BlurStyle.normal,3.5);
-    final core=Paint()..color=Colors.white.withValues(alpha:.01+.94*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=1.15;
-    canvas.drawPath(bolt,glow);canvas.drawPath(bolt,middle);canvas.drawPath(bolt,core);
-    final farGlow=Paint()..color=accent.withValues(alpha:.01+.24*far)..style=PaintingStyle.stroke..strokeWidth=5..maskFilter=const MaskFilter.blur(BlurStyle.normal,12);
-    final farCore=Paint()..color=tint.withValues(alpha:.01+.38*far)..style=PaintingStyle.stroke..strokeWidth=1;
-    canvas.drawPath(secondary,farGlow);canvas.drawPath(secondary,farCore);
+    if(lightningEnabled){
+      final random=math.Random(seed),bolt=_randomBolt(random,size),secondary=_randomBolt(random,size);
+      final glow=Paint()..color=accent.withValues(alpha:.02+.52*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=10..maskFilter=const MaskFilter.blur(BlurStyle.normal,18);
+      final middle=Paint()..color=tint.withValues(alpha:.015+.72*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=3.2..maskFilter=const MaskFilter.blur(BlurStyle.normal,3.5);
+      final core=Paint()..color=Colors.white.withValues(alpha:.01+.94*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=1.15;
+      canvas.drawPath(bolt,glow);canvas.drawPath(bolt,middle);canvas.drawPath(bolt,core);
+      final farGlow=Paint()..color=accent.withValues(alpha:.01+.24*far)..style=PaintingStyle.stroke..strokeWidth=5..maskFilter=const MaskFilter.blur(BlurStyle.normal,12);
+      final farCore=Paint()..color=tint.withValues(alpha:.01+.38*far)..style=PaintingStyle.stroke..strokeWidth=1;
+      canvas.drawPath(secondary,farGlow);canvas.drawPath(secondary,farCore);
+    }
+    if(batsEnabled){
+      final batPaint=Paint()..color=Color.lerp(accent,Colors.white,.20)!.withValues(alpha:.52);
+      for(var i=0;i<5;i++){
+        final t=(phase*(.34+i*.055)+i*.217)%1.0;
+        final x=(t*1.22-.11)*size.width;
+        final y=size.height*(.16+(i%3)*.115)+math.sin((phase*math.pi*2)+i*1.7)*size.height*.025;
+        final scale=.42+(i%3)*.16;
+        canvas.save();canvas.translate(x,y);canvas.scale(scale);
+        final flap=math.sin(phase*math.pi*2*1.7+i*1.3)*.20;
+        final bat=Path()..moveTo(0,0)..cubicTo(-8,-10-flap*22,-18,-15,-28,-7)..cubicTo(-25,2,-19,5,-14,1)..cubicTo(-12,10,-5,8,0,3)..cubicTo(5,8,12,10,14,1)..cubicTo(19,5,25,2,28,-7)..cubicTo(18,-15,8,-10+flap*22,0,0)..close();
+        canvas.drawPath(bat,batPaint);canvas.restore();
+      }
+    }
   }
-  @override bool shouldRepaint(covariant _LightningPainter old)=>old.phase!=phase||old.accent!=accent||old.background!=background||old.seed!=seed;
+  @override bool shouldRepaint(covariant _LightningPainter old)=>old.phase!=phase||old.accent!=accent||old.background!=background||old.seed!=seed||old.rainEnabled!=rainEnabled||old.batsEnabled!=batsEnabled||old.lightningEnabled!=lightningEnabled||old.density!=density;
 }
 class _UpdateResultDialog extends StatefulWidget {
   final bool success; final String version; final List<String> features; final String errorCode; final String errorMessage; final bool english; final VoidCallback onRetry;
@@ -885,7 +915,18 @@ class _AdminHomeState extends State<AdminHome>{
   String _themeLabel(ThemePreset preset)=>_ui(preset.name);
   Future<void> _restoreLanguage() async {final saved=await storage.read(key:'app_language');if(mounted)setState(()=>english=saved=='en');}
   Future<void> _toggleLanguage() async {setState(()=>english=!english);await storage.write(key:'app_language',value:english?'en':'ar');}
-  Future<void> _restoreSurfaceOpacity() async {final saved=double.tryParse((await storage.read(key:'surface_opacity'))??'');if(saved!=null)selectedSurfaceOpacity.value=saved.clamp(.35,.96).toDouble();}
+  Future<void> _restoreSurfaceOpacity() async {
+    final saved=double.tryParse((await storage.read(key:'surface_opacity'))??'');if(saved!=null)selectedSurfaceOpacity.value=saved.clamp(.35,.96).toDouble();
+    Future<bool> readBool(String key,bool fallback)async=>((await storage.read(key:key))??(fallback?'1':'0'))=='1';
+    backdropRainEnabled.value=await readBool('backdrop_rain',true);
+    backdropBatsEnabled.value=await readBool('backdrop_bats',true);
+    backdropLightningEnabled.value=await readBool('backdrop_lightning',true);
+    backdropReducedMotion.value=await readBool('backdrop_reduced_motion',false);
+    backdropAdaptivePerformance.value=await readBool('backdrop_adaptive',true);
+  }
+  Future<void> _saveBackdropOption(ValueNotifier<bool> notifier,String key,bool value)async{
+    notifier.value=value;await storage.write(key:key,value:value?'1':'0');if(mounted)setState((){});
+  }
   Future<void> _saveSurfaceOpacity(double value) async {final v=value.clamp(.35,.96).toDouble();selectedSurfaceOpacity.value=v;await storage.write(key:'surface_opacity',value:v.toStringAsFixed(2));if(mounted)setState((){});}
   Future<void> checkForAppUpdate({bool silent=false}) async {
     if(updateChecking)return;
@@ -2162,6 +2203,16 @@ class _AdminHomeState extends State<AdminHome>{
       const SizedBox(height:5),Text(_tx('6 ثيمات مختلفة مع معاينة مباشرة.','Six themes with live preview.'),style:TextStyle(color:Colors.white60,fontSize:12)),
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(_themeLabel(themePresets[i])),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
+    ]))),
+    Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[Icon(Icons.nights_stay_outlined,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),const SizedBox(width:9),Text(_tx('أجواء الخلفية السينمائية','Cinematic background effects'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tx('تحكم مستقل في المطر والخفافيش والبرق، مع خيارات للحركة والأداء.','Control rain, bats and lightning independently, with motion and performance options.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+      ValueListenableBuilder<bool>(valueListenable:backdropRainEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('المطر المائل','Slanted rain')),value:v,onChanged:(x)=>_saveBackdropOption(backdropRainEnabled,'backdrop_rain',x))),
+      ValueListenableBuilder<bool>(valueListenable:backdropBatsEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('الخفافيش المتحركة','Animated bats')),value:v,onChanged:(x)=>_saveBackdropOption(backdropBatsEnabled,'backdrop_bats',x))),
+      ValueListenableBuilder<bool>(valueListenable:backdropLightningEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('ضربات البرق','Lightning flashes')),value:v,onChanged:(x)=>_saveBackdropOption(backdropLightningEnabled,'backdrop_lightning',x))),
+      const Divider(height:12),
+      ValueListenableBuilder<bool>(valueListenable:backdropReducedMotion,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تقليل الحركة والوميض','Reduce motion and flashes')),subtitle:Text(_tx('إيقاف حركة المطر والخفافيش والبرق.','Stop animated rain, bats and lightning.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropReducedMotion,'backdrop_reduced_motion',x))),
+      ValueListenableBuilder<bool>(valueListenable:backdropAdaptivePerformance,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تحسين الأداء تلقائيًا','Adaptive performance')),subtitle:Text(_tx('تقليل كثافة المؤثرات لتخفيف الحمل على الجهاز.','Reduce effect density to lower device load.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropAdaptivePerformance,'backdrop_adaptive',x))),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:ValueListenableBuilder<double>(valueListenable:selectedSurfaceOpacity,builder:(ctx,opacity,_){
       final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
