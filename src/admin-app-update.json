@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.21",
-  "release_notes": "• تحسين نظام مراسلة العملاء: البحث داخل المحادثات والرسائل، التفاعلات، تثبيت وكتم وأرشفة المحادثات لكل مستخدم.\n• إضافة أدوات التحكم بالمحادثات إلى KHOFASH ADMIN مع تحديث تلقائي للحالة.\n• تحسين إيصالات القراءة وترتيب المحادثات، مع إصلاحات واجهة وخلفية.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.21/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.22",
+  "release_notes": "• إضافة مكالمات صوتية ومرئية فعلية داخل KHOFASH ADMIN باستخدام WebRTC مع استقبال المكالمات والرد وإنهائها.\n• إضافة سجل المكالمات وربط المكالمات بصلاحيات كل عميل.\n• تحسين مراسلة العملاء: البحث والتفاعلات وتثبيت وكتم وأرشفة المحادثات.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.22/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }

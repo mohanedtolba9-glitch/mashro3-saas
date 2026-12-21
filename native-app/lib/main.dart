@@ -10,11 +10,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.21';
+const appVersion = '1.1.22';
 const storage = FlutterSecureStorage();
 
 
@@ -168,6 +169,122 @@ class Api {
       throw Exception(raw['error'] ?? 'HTTP ${response.statusCode}');
     }
     return raw;
+  }
+}
+
+
+class SupportCallDialog extends StatefulWidget {
+  final String ticketId,cookie,mediaType;
+  final String? incomingCallId;
+  const SupportCallDialog({super.key,required this.ticketId,required this.cookie,required this.mediaType,this.incomingCallId});
+  @override State<SupportCallDialog> createState()=>_SupportCallDialogState();
+}
+class _SupportCallDialogState extends State<SupportCallDialog> {
+  RTCPeerConnection? _peer;
+  MediaStream? _localStream;
+  final RTCVideoRenderer _localRenderer=RTCVideoRenderer(),_remoteRenderer=RTCVideoRenderer();
+  Timer? _pollTimer;
+  String? _callId;
+  String _status='جاري تجهيز المكالمة...';
+  bool _starting=true,_connected=false,_muted=false,_cameraOff=false,_remoteSet=false,_closed=false;
+  final Set<String> _seenCandidates={};
+  final List<RTCIceCandidate> _pendingCandidates=[];
+  final List<RTCIceCandidate> _pendingLocal=[];
+  String get _path=>'/api/admin/support/${Uri.encodeComponent(widget.ticketId)}/call';
+  @override void initState(){super.initState();_callId=widget.incomingCallId;_initialize();}
+  Future<void> _initialize() async {
+    try{
+      await _localRenderer.initialize();await _remoteRenderer.initialize();
+      if(widget.incomingCallId!=null){final state=await Api.request(_path,cookie:widget.cookie);final call=state['active_call'];if(call==null||call['id']!=widget.incomingCallId)throw Exception('المكالمة لم تعد متاحة');if(mounted)setState(()=>_status='مكالمة واردة · ${widget.mediaType=='video'?'فيديو':'صوت'}');}
+      else{await _startOutgoing();}
+    }catch(e){if(mounted)setState(()=>_status=e.toString().replaceFirst('Exception: ',''));}
+    if(mounted)setState(()=>_starting=false);
+  }
+  Future<void> _preparePeer() async {
+    final config={'iceServers':[{'urls':'stun:stun.l.google.com:19302'}]};
+    _peer=await createPeerConnection(config);
+    _peer!.onIceCandidate=(candidate){if(candidate.candidate==null)return;_queueCandidate(candidate);};
+    _peer!.onTrack=(event){if(event.streams.isNotEmpty){_remoteRenderer.srcObject=event.streams.first;if(mounted)setState(()=>_connected=true);}};
+    _peer!.onConnectionState=(state){if(!mounted)return;if(state==RTCPeerConnectionState.RTCPeerConnectionStateConnected)setState(()=>_connected=true);if(state==RTCPeerConnectionState.RTCPeerConnectionStateFailed)setState(()=>_status='تعذر الاتصال. جرّب شبكة أخرى أو إعداد TURN.');};
+    _localStream=await navigator.mediaDevices.getUserMedia({'audio':true,'video':widget.mediaType=='video'?{'facingMode':'user','width':640,'height':480}:false});
+    _localRenderer.srcObject=_localStream;
+    for(final track in _localStream!.getTracks()){await _peer!.addTrack(track,_localStream!);}
+  }
+  void _queueCandidate(RTCIceCandidate candidate){if(_callId==null){_pendingLocal.add(candidate);return;}_sendCandidate(candidate);}
+  Future<void> _sendCandidate(RTCIceCandidate candidate) async {
+    try{await Api.request(_path,method:'POST',cookie:widget.cookie,body:{'action':'candidate','call_id':_callId,'candidate':{'candidate':candidate.candidate,'sdpMid':candidate.sdpMid,'sdpMLineIndex':candidate.sdpMLineIndex}});}catch(_){}
+  }
+  Future<void> _flushLocalCandidates() async {for(final c in _pendingLocal){await _sendCandidate(c);}_pendingLocal.clear();}
+  Future<void> _flushRemoteCandidates() async {if(!_remoteSet||_peer==null)return;for(final c in _pendingCandidates){try{await _peer!.addCandidate(c);}catch(_){}}_pendingCandidates.clear();}
+  Future<void> _startOutgoing() async {
+    await _preparePeer();
+    final offer=await _peer!.createOffer({'offerToReceiveAudio':true,'offerToReceiveVideo':widget.mediaType=='video'});
+    await _peer!.setLocalDescription(offer);
+    final result=await Api.request(_path,method:'POST',cookie:widget.cookie,body:{'action':'create','media_type':widget.mediaType,'offer_sdp':offer.sdp});
+    _callId=result['call_id']?.toString();await _flushLocalCandidates();
+    if(mounted)setState(()=>_status='جاري الاتصال بالعميل...');
+    _pollTimer=Timer.periodic(const Duration(seconds:1),(_)async=>_poll());
+  }
+  Future<void> _acceptIncoming() async {
+    try{
+      await _preparePeer();
+      final state=await Api.request(_path,cookie:widget.cookie),call=state['active_call'];
+      if(call==null||call['id']!=_callId)throw Exception('المكالمة انتهت');
+      await _peer!.setRemoteDescription(RTCSessionDescription(call['offer_sdp']?.toString(),'offer'));_remoteSet=true;
+      await _flushRemoteCandidates();
+      final answer=await _peer!.createAnswer({'offerToReceiveAudio':true,'offerToReceiveVideo':widget.mediaType=='video'});
+      await _peer!.setLocalDescription(answer);
+      await Api.request(_path,method:'POST',cookie:widget.cookie,body:{'action':'answer','call_id':_callId,'answer_sdp':answer.sdp});
+      await _flushLocalCandidates();
+      if(mounted)setState(()=>_status='تم الرد · في انتظار اتصال الطرف الآخر');
+      _pollTimer=Timer.periodic(const Duration(seconds:1),(_)async=>_poll());
+    }catch(e){if(mounted)setState(()=>_status=e.toString().replaceFirst('Exception: ',''));}
+  }
+  Future<void> _poll() async {
+    if(_closed||_callId==null)return;
+    try{
+      final state=await Api.request(_path,cookie:widget.cookie),call=state['active_call'];
+      if(call==null||call['id']!=_callId){_pollTimer?.cancel();if(mounted)setState(()=>_status='انتهت المكالمة');return;}
+      if(call['status']=='declined'||call['status']=='ended'||call['status']=='missed'){_pollTimer?.cancel();if(mounted)setState(()=>_status=call['status']=='declined'?'تم رفض المكالمة':'انتهت المكالمة');return;}
+      if(call['answer_sdp']!=null&&call['answer_sdp'].toString().isNotEmpty&&!_remoteSet&&widget.incomingCallId==null){
+        await _peer!.setRemoteDescription(RTCSessionDescription(call['answer_sdp'].toString(),'answer'));_remoteSet=true;await _flushRemoteCandidates();if(mounted)setState(()=>_status='المكالمة متصلة');
+      }
+      for(final raw in (state['candidates'] as List? ?? [])){
+        final candidateId=raw['id']?.toString()??'';if(candidateId.isEmpty||!_seenCandidates.add(candidateId))continue;
+        try{final map=jsonDecode(raw['candidate_json'].toString()) as Map<String,dynamic>;final c=RTCIceCandidate(map['candidate']?.toString(),map['sdpMid']?.toString(),map['sdpMLineIndex'] as int?);if(_remoteSet)await _peer!.addCandidate(c);else _pendingCandidates.add(c);}catch(_){}
+      }
+    }catch(e){if(mounted)setState(()=>_status=e.toString().replaceFirst('Exception: ',''));}
+  }
+  Future<void> _toggleMic() async {final tracks=_localStream?.getAudioTracks()??[];for(final t in tracks){t.enabled=!t.enabled;}_muted=tracks.isNotEmpty?!tracks.first.enabled:false;if(mounted)setState((){});}
+  Future<void> _toggleCamera() async {final tracks=_localStream?.getVideoTracks()??[];for(final t in tracks){t.enabled=!t.enabled;}_cameraOff=tracks.isNotEmpty?!tracks.first.enabled:false;if(mounted)setState((){});}
+  Future<void> _hangup() async {
+    if(_callId!=null){try{await Api.request(_path,method:'POST',cookie:widget.cookie,body:{'action':'end','call_id':_callId});}catch(_){}}
+    _pollTimer?.cancel();await _cleanup();if(mounted)Navigator.of(context).pop();
+  }
+  Future<void> _cleanup() async {
+    _closed=true;try{for(final t in _localStream?.getTracks()??[]){await t.stop();}await _localStream?.dispose();await _peer?.close();_remoteRenderer.srcObject=null;_localRenderer.srcObject=null;await _remoteRenderer.dispose();await _localRenderer.dispose();}catch(_){}
+  }
+  @override void dispose(){_pollTimer?.cancel();unawaited(_cleanup());super.dispose();}
+  @override Widget build(BuildContext context){
+    final incoming=widget.incomingCallId!=null&&_peer==null;
+    return Dialog(child:SizedBox(width:760,height:620,child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[
+      Row(children:[const Icon(Icons.bolt,color:Color(0xFF69D8FF)),const SizedBox(width:8),Expanded(child:Text(widget.mediaType=='video'?'مكالمة فيديو':'مكالمة صوتية',style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton(onPressed:_hangup,icon:const Icon(Icons.close))]),
+      Text(_status,style:TextStyle(color:_connected?Colors.lightGreenAccent:Colors.white70)),
+      const SizedBox(height:12),
+      Expanded(child:widget.mediaType=='video'?Stack(children:[
+        Positioned.fill(child:ClipRRect(borderRadius:BorderRadius.circular(14),child:RTCVideoView(_remoteRenderer,objectFit:RTCVideoViewObjectFit.RTCVideoViewObjectFitCover))),
+        Positioned(right:12,bottom:12,width:150,height:110,child:ClipRRect(borderRadius:BorderRadius.circular(10),child:RTCVideoView(_localRenderer,mirror:true,objectFit:RTCVideoViewObjectFit.RTCVideoViewObjectFitCover))),
+      ]):Center(child:Icon(Icons.graphic_eq,color:Theme.of(context).colorScheme.secondary,size:90))),
+      const SizedBox(height:12),
+      Wrap(spacing:10,children:[
+        if(incoming)FilledButton.icon(onPressed:_starting?null:_acceptIncoming,icon:const Icon(Icons.call),label:const Text('رد على المكالمة')),
+        IconButton.filled(onPressed:_toggleMic,icon:Icon(_muted?Icons.mic_off:Icons.mic),tooltip:_muted?'تشغيل الميكروفون':'كتم الميكروفون'),
+        if(widget.mediaType=='video')IconButton.filled(onPressed:_toggleCamera,icon:Icon(_cameraOff?Icons.videocam_off:Icons.videocam),tooltip:_cameraOff?'تشغيل الكاميرا':'إيقاف الكاميرا'),
+        FilledButton.tonalIcon(onPressed:_hangup,icon:const Icon(Icons.call_end),label:const Text('إنهاء المكالمة')),
+      ]),
+      if(_starting)const Padding(padding:EdgeInsets.only(top:12),child:LinearProgressIndicator()),
+      if(_status.contains('TURN'))const Padding(padding:EdgeInsets.only(top:8),child:Text('لضمان الاتصال عبر كل أنواع الشبكات، أضف بيانات TURN في إعدادات الخادم.',style:TextStyle(fontSize:11,color:Colors.orangeAccent))),
+    ]))));
   }
 }
 
@@ -1130,46 +1247,54 @@ class _AdminHomeState extends State<AdminHome>{
   }
   Future<void> _openSupportConversation(dynamic ticket) async {
     final path='/api/admin/support/${Uri.encodeComponent(ticket['id'].toString())}';
+    final callPath='$path/call';
     final input=TextEditingController();
     Timer? timer;
-    var messages=<dynamic>[];
-    var reactions=<dynamic>[];
+    var messages=<dynamic>[],reactions=<dynamic>[];
     var preferences=<String,dynamic>{'is_pinned':0,'is_muted':0};
+    var callState=<String,dynamic>{'history':<dynamic>[]};
     Future<void> refresh() async {
-      final fresh=await Api.request(path,cookie:widget.cookie);
+      final results=await Future.wait([Api.request(path,cookie:widget.cookie),Api.request(callPath,cookie:widget.cookie)]);
+      final fresh=results[0],calls=results[1];
       messages=(fresh['messages'] as List?)??[];
       reactions=(fresh['reactions'] as List?)??[];
       preferences=Map<String,dynamic>.from(fresh['preferences']??{});
+      callState=calls;
     }
     try{await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));input.dispose();return;}
     if(!mounted){input.dispose();return;}
     await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog){
-      timer??=Timer.periodic(const Duration(seconds:5),(_)async{try{await refresh();if(dialog.mounted)setDialog((){});}catch(_){}});
+      timer??=Timer.periodic(const Duration(seconds:3),(_)async{try{await refresh();if(dialog.mounted)setDialog((){});}catch(_){}});
       Future<void> action(String name,{bool? enabled,String? messageId,String? emoji}) async {
-        try{
-          await Api.request(path,method:'PATCH',body:{'action':name,'enabled':enabled,'message_id':messageId,'emoji':emoji},cookie:widget.cookie);
-          await refresh();if(dialog.mounted)setDialog((){});await load();
-        }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+        try{await Api.request(path,method:'PATCH',body:{'action':name,'enabled':enabled,'message_id':messageId,'emoji':emoji},cookie:widget.cookie);await refresh();if(dialog.mounted)setDialog((){});await load();}
+        catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
       }
+      final activeCall=callState['active_call'] as Map?;
+      final history=(callState['history'] as List?)??[];
       return AlertDialog(
         title:Text(ticket['subject']?.toString()??_ui('محادثة العميل')),
-        content:SizedBox(width:560,height:520,child:Column(children:[
+        content:SizedBox(width:600,height:560,child:Column(children:[
           Text('${ticket['store_name']??''} · ${ticket['owner_email']??''}',style:const TextStyle(color:Colors.white60,fontSize:12)),
-          Wrap(spacing:6,children:[
+          Wrap(spacing:6,runSpacing:4,children:[
             OutlinedButton.icon(onPressed:()=>action('pin',enabled:preferences['is_pinned']!=1),icon:Icon(preferences['is_pinned']==1?Icons.push_pin:Icons.push_pin_outlined),label:Text(preferences['is_pinned']==1?_ui('إلغاء التثبيت'):_ui('تثبيت'))),
             OutlinedButton.icon(onPressed:()=>action('mute',enabled:preferences['is_muted']!=1),icon:Icon(preferences['is_muted']==1?Icons.notifications_off:Icons.notifications_active_outlined),label:Text(preferences['is_muted']==1?_ui('إلغاء الكتم'):_ui('كتم'))),
             OutlinedButton.icon(onPressed:()=>action('archive',enabled:true),icon:const Icon(Icons.archive_outlined),label:Text(_ui('إخفاء المحادثة'))),
           ]),
+          if(activeCall!=null&&activeCall['status']=='ringing'&&activeCall['caller_type']=='customer')
+            SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>showDialog<void>(context:context,builder:(_)=>SupportCallDialog(ticketId:ticket['id'].toString(),cookie:widget.cookie,mediaType:activeCall['media_type']?.toString()??'audio',incomingCallId:activeCall['id']?.toString())),icon:const Icon(Icons.call_received),label:Text(_tx('مكالمة واردة · رد الآن','Incoming call · Answer now')))),
+          Wrap(spacing:8,children:[
+            OutlinedButton.icon(onPressed:()=>showDialog<void>(context:context,builder:(_)=>SupportCallDialog(ticketId:ticket['id'].toString(),cookie:widget.cookie,mediaType:'audio')),icon:const Icon(Icons.call),label:Text(_tx('اتصال صوتي','Audio call'))),
+            OutlinedButton.icon(onPressed:()=>showDialog<void>(context:context,builder:(_)=>SupportCallDialog(ticketId:ticket['id'].toString(),cookie:widget.cookie,mediaType:'video')),icon:const Icon(Icons.videocam),label:Text(_tx('اتصال فيديو','Video call'))),
+          ]),
+          if(history.isNotEmpty)Align(alignment:Alignment.centerLeft,child:Text(_tx('سجل المكالمات','Call history'),style:const TextStyle(fontWeight:FontWeight.bold))),
+          if(history.isNotEmpty)SizedBox(height:65,child:ListView(scrollDirection:Axis.horizontal,children:[for(final call in history)Padding(padding:const EdgeInsets.only(right:8),child:Chip(avatar:Icon(call['media_type']=='video'?Icons.videocam:Icons.call,size:16),label:Text('${call['status']} · ${call['created_at']}')))])),
           const Divider(),
           Expanded(child:ListView(children:[
             for(final msg in messages)
               Card(child:Padding(padding:const EdgeInsets.all(8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text(msg['sender_type']=='admin'?_ui('الإدارة'):_ui('العميل'),style:const TextStyle(fontWeight:FontWeight.bold)),
                 Text(msg['message']?.toString()??''),
-                Wrap(spacing:2,children:[
-                  for(final emoji in ['👍','❤️','😂','👏','🔥'])
-                    TextButton(onPressed:()=>action('react',messageId:msg['id'].toString(),emoji:emoji),child:Text('$emoji ${reactions.where((r)=>r['message_id']==msg['id']&&r['emoji']==emoji).length}')),
-                ]),
+                Wrap(spacing:2,children:[for(final emoji in ['👍','❤️','😂','👏','🔥'])TextButton(onPressed:()=>action('react',messageId:msg['id'].toString(),emoji:emoji),child:Text('$emoji ${reactions.where((r)=>r['message_id']==msg['id']&&r['emoji']==emoji).length}'))]),
               ]))),
           ])),
           TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_ui('اكتب رد الإدارة'))),

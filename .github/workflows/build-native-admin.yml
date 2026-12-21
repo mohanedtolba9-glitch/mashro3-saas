@@ -27,6 +27,12 @@ jobs:
       - name: Set iOS display name
         working-directory: native-app
         run: /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName KHOFASH ADMIN' ios/Runner/Info.plist
+      - name: Add iOS microphone and camera permission descriptions
+        working-directory: native-app
+        shell: bash
+        run: |
+          /usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string KHOFASH ADMIN needs microphone access for support calls.' ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c 'Add :NSCameraUsageDescription string KHOFASH ADMIN needs camera access for video support calls.' ios/Runner/Info.plist
       - name: Prepare official KHOFASH app icon
         working-directory: native-app
         shell: bash
