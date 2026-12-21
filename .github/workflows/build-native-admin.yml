@@ -173,7 +173,7 @@ jobs:
           $powershell = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
           $scriptText = Get-Content "assets/install-update.ps1" -Raw -Encoding UTF8
           [System.IO.File]::WriteAllText($runtimeScript, $scriptText, [System.Text.Encoding]::Unicode)
-          $fakeMain = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList @("-NoProfile","-Command","Start-Sleep -Seconds 120") -PassThru
+          $fakeMain = Start-Process -FilePath $powershell -ArgumentList @("-NoProfile","-Command","Start-Sleep -Seconds 120") -PassThru
           $env:KHOFASH_TEST_MARKER = Join-Path $root "app-started.flag"
           $installer = Start-Process -FilePath $powershell -ArgumentList @(
             "-NoProfile","-ExecutionPolicy","Bypass","-File",$runtimeScript,
