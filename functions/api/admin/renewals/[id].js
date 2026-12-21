@@ -1,4 +1,4 @@
-import {json,fail,body,clean,requireAdmin,auditAdmin} from "../../_lib.js";
+import {json,fail,body,clean,requireAdmin,auditAdmin,notifyCustomer} from "../../_lib.js";
 
 export async function onRequestPatch({request,env,params}) {
   const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
@@ -20,12 +20,14 @@ export async function onRequestPatch({request,env,params}) {
       env.DB.prepare("UPDATE coupon_redemptions SET status='redeemed' WHERE reference_type='renewal' AND reference_id=? AND status='reserved'").bind(row.id),
       env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(row.owner_id)
     ]);
+    await notifyCustomer(env,row.owner_id,row.store_id,"subscription","تم تجديد اشتراكك","تم قبول طلب التجديد وتفعيل اشتراكك حتى "+new Date(endAt).toLocaleDateString("ar-EG"),row.id);
     await auditAdmin(env,actor,"renewal_approved","renewal",row.id,{store_id:row.store_id,amount_egp:row.amount_egp,billing_cycle:cycle});
     return json({ok:true,status:"approved",subscription_ends_at:endAt,billing_cycle:cycle,duration_months:months});
   }
   const reason=clean(d.reason,500);
   await env.DB.prepare("UPDATE renewal_requests SET status='rejected',decided_at=? WHERE id=? AND status='pending'").bind(now,row.id).run();
   await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='renewal' AND reference_id=? AND status='reserved'").bind(row.id).run();
+  await notifyCustomer(env,row.owner_id,row.store_id,"subscription","طلب التجديد مرفوض",reason||"تعذر قبول طلب التجديد. راجع الإدارة لمعرفة التفاصيل.",row.id);
   await auditAdmin(env,actor,"renewal_rejected","renewal",row.id,{store_id:row.store_id,reason});
   return json({ok:true,status:"rejected",reason});
 }
