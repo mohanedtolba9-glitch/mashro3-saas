@@ -21,6 +21,14 @@ export async function onRequestPatch({request,env,params}) {
       env.DB.prepare("INSERT OR IGNORE INTO subscription_invoices(id,store_id,owner_id,amount_egp,description,status,reference_id) VALUES(?,?,?,?,?,'paid',?)").bind(crypto.randomUUID(),row.store_id,row.owner_id,Number(row.amount_egp||0),`تجديد اشتراك · ${cycle} · ${months} شهر`,'renewal:'+row.id),
       env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(row.owner_id)
     ]);
+    const referral=await env.DB.prepare("SELECT e.id,e.referral_code_id,c.store_id referrer_store_id,c.reward_points,u.id referrer_owner_id FROM referral_events e JOIN referral_codes c ON c.id=e.referral_code_id JOIN stores s ON s.id=c.store_id JOIN users u ON u.id=s.owner_id WHERE e.referred_store_id=? AND e.status='pending' AND c.is_active=1 LIMIT 1").bind(row.store_id).first();
+    if(referral){
+      const reward=await env.DB.prepare("INSERT OR IGNORE INTO loyalty_ledger(id,store_id,owner_id,points,reason,reference_id) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),referral.referrer_store_id,referral.referrer_owner_id,Number(referral.reward_points||100),"مكافأة إحالة بعد أول تجديد مدفوع","referral:"+referral.id).run();
+      if(Number(reward.meta?.changes||0)>0){
+        await env.DB.prepare("UPDATE referral_events SET status='rewarded' WHERE id=? AND status='pending'").bind(referral.id).run();
+        await notifyCustomer(env,referral.referrer_owner_id,referral.referrer_store_id,"referral","مكافأة إحالة جديدة","تمت إضافة "+Number(referral.reward_points||100)+" نقطة إلى رصيدك بعد تجديد العميل الذي دعوته.",referral.id);
+      }
+    }
     await notifyCustomer(env,row.owner_id,row.store_id,"subscription","تم تجديد اشتراكك","تم قبول طلب التجديد وتفعيل اشتراكك حتى "+new Date(endAt).toLocaleDateString("ar-EG"),row.id);
     await auditAdmin(env,actor,"renewal_approved","renewal",row.id,{store_id:row.store_id,amount_egp:row.amount_egp,billing_cycle:cycle});
     return json({ok:true,status:"approved",subscription_ends_at:endAt,billing_cycle:cycle,duration_months:months});
