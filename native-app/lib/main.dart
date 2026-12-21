@@ -1313,6 +1313,7 @@ class _AdminHomeState extends State<AdminHome>{
     var walletEnabled=settings['payment_wallet_enabled']!='0';
     var instaEnabled=settings['payment_instapay_enabled']!='0';
     var teldaEnabled=settings['payment_telda_enabled']!='0';
+    var callMode=(settings['call_mode']??'off').toString();
     var saving=false;
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet)=>SafeArea(child:Padding(
       padding:EdgeInsets.only(left:16,right:16,top:18,bottom:MediaQuery.viewInsetsOf(ctx).bottom+12),
@@ -1338,6 +1339,14 @@ class _AdminHomeState extends State<AdminHome>{
             Row(children:[Expanded(child:DropdownButtonFormField<String>(initialValue:l['analytics'],decoration:InputDecoration(labelText:_ui('التحليلات')),items:[DropdownMenuItem(value:'basic',child:Text(_ui('أساسي'))),DropdownMenuItem(value:'advanced',child:Text(_ui('متقدم')))],onChanged:(v)=>setSheet(()=>l['analytics']=v??'basic'))),const SizedBox(width:8),Expanded(child:DropdownButtonFormField<String>(initialValue:l['customization'],decoration:InputDecoration(labelText:_ui('التخصيص')),items:[DropdownMenuItem(value:'limited',child:Text(_ui('محدود'))),DropdownMenuItem(value:'enhanced',child:Text(_ui('محسن'))),DropdownMenuItem(value:'full',child:Text(_ui('كامل')))],onChanged:(v)=>setSheet(()=>l['customization']=v??'limited')))]),
             DropdownButtonFormField<String>(initialValue:l['support'],decoration:InputDecoration(labelText:_ui('مستوى الدعم')),items:[DropdownMenuItem(value:'0',child:Text(_ui('عادي'))),DropdownMenuItem(value:'1',child:Text(_ui('أولوية'))),DropdownMenuItem(value:'2',child:Text(_ui('أولوية قصوى')))],onChanged:(v)=>setSheet(()=>l['support']=v??'0')),
           ])));}),
+          const SizedBox(height:18),Text(_ui('إتاحة المكالمات للعملاء'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+          Text(_ui('تحكم مركزي في ظهور خيارات الاتصال داخل واجهة العملاء.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+          const SizedBox(height:8),
+          DropdownButtonFormField<String>(value:callMode,decoration:InputDecoration(labelText:_ui('وضع المكالمات')),items:[
+            DropdownMenuItem(value:'off',child:Text(_ui('إيقاف كل المكالمات وإخفاء الخيار'))),
+            DropdownMenuItem(value:'audio',child:Text(_ui('مكالمات صوتية فقط'))),
+            DropdownMenuItem(value:'audio_video',child:Text(_ui('مكالمات صوت وفيديو'))),
+          ],onChanged:(v)=>setSheet(()=>callMode=v??'off')),
           const SizedBox(height:18),Text(_ui('وسائل الدفع لتجديد الاشتراكات'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
           TextField(controller:paymentControllers['wallet'],decoration:InputDecoration(labelText:_ui('رقم المحفظة'))),
           SwitchListTile(contentPadding:EdgeInsets.zero,value:walletEnabled,title:Text(_ui('تفعيل المحفظة')),onChanged:(v)=>setSheet(()=>walletEnabled=v)),
@@ -1352,7 +1361,7 @@ class _AdminHomeState extends State<AdminHome>{
           try{
             final payload=plans.map((p){final code=p['code'].toString(),e=editors[code]!,l=levels[code]!;return {'code':code,'name':e['name']!.text.trim(),'monthly_price':code=='free'?0:(int.tryParse(e['price']!.text)??-1),'description':e['description']!.text.trim(),'is_active':active[code]??true,'products_limit':int.tryParse(e['products']!.text)??0,'monthly_orders_limit':int.tryParse(e['orders']!.text)??0,'theme_count':int.tryParse(e['themes']!.text)??0,'sort_order':int.tryParse(e['sort']!.text)??0,'inventory_level':l['inventory'],'analytics_level':l['analytics'],'customization_level':l['customization'],'priority_support':int.tryParse(l['support']??'0')??0};}).toList();
             await Api.request('/api/admin/plans',method:'PATCH',body:{'plans':payload,'discounts':discounts},cookie:widget.cookie);
-            await Api.request('/api/admin/settings',method:'PATCH',body:{'payment_wallet_number':paymentControllers['wallet']!.text.trim(),'payment_instapay_username':paymentControllers['instapay']!.text.trim(),'payment_telda_username':paymentControllers['telda']!.text.trim(),'support_whatsapp_number':paymentControllers['whatsapp']!.text.trim(),'payment_wallet_enabled':walletEnabled,'payment_instapay_enabled':instaEnabled,'payment_telda_enabled':teldaEnabled},cookie:widget.cookie);
+            await Api.request('/api/admin/settings',method:'PATCH',body:{'payment_wallet_number':paymentControllers['wallet']!.text.trim(),'payment_instapay_username':paymentControllers['instapay']!.text.trim(),'payment_telda_username':paymentControllers['telda']!.text.trim(),'support_whatsapp_number':paymentControllers['whatsapp']!.text.trim(),'payment_wallet_enabled':walletEnabled,'payment_instapay_enabled':instaEnabled,'payment_telda_enabled':teldaEnabled,'call_mode':callMode},cookie:widget.cookie);
             if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم حفظ إعدادات الباقات والخصومات ووسائل الدفع'))));
             if(ctx.mounted)Navigator.pop(ctx);
           }catch(e){setSheet(()=>saving=false);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
