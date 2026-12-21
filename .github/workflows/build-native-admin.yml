@@ -155,7 +155,6 @@ jobs:
           name: KHOFASH ADMIN v1.1.10 (Experimental)
           files: khofash-admin-windows-x64.zip
           overwrite_files: true
-          make_latest: true
           generate_release_notes: true
           prerelease: true
           make_latest: false
