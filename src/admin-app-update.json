@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.27",
-  "release_notes": "• إصلاح نهائي لفحص سلامة ملف التثبيت: مقارنة كل بايت بموضعه الصحيح بدلًا من فهرسة قيمة البايت.\n• تحسين موثوقية تجهيز التحديث قبل إغلاق التطبيق.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.27/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.28",
+  "release_notes": "• استكمال الترجمات الإنجليزية في صفحات الإدارة وإعدادات الباقات والخصومات والكوبونات ووسائل الدفع.\n• تحسين اتساق عرض اللغة الإنجليزية في عناصر الواجهة.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.28/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
