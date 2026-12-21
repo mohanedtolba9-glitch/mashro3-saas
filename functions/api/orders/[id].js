@@ -14,9 +14,27 @@ export async function onRequestPatch({request,env,params}){
   const labels={new:"جديد",confirmed:"تم تأكيد طلبك",preparing:"طلبك قيد التجهيز",shipped:"طلبك خرج للشحن",completed:"تم إكمال طلبك",cancelled:"تم إلغاء طلبك"};
   await notifyCustomer(env,u.id,s.id,"order_status","تحديث حالة الطلب",labels[status]||status,params.id);
  }
+ let loyaltyAwarded=0;
+ if(status==="completed"&&previous.status!=="completed"){
+  const order=await env.DB.prepare("SELECT customer_name,customer_phone,total,loyalty_consent FROM orders WHERE id=? AND store_id=?").bind(params.id,s.id).first();
+  if(order?.loyalty_consent===1){
+   const phone=String(order.customer_phone||"").replace(/[^0-9+]/g,"");
+   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(phone));
+   const phoneHash=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+   const points=Math.floor(Number(order.total||0)/10);
+   if(phoneHash&&points>0){
+    await env.DB.prepare("INSERT INTO storefront_loyalty_accounts(id,store_id,customer_phone_hash,customer_name) VALUES(?,?,?,?) ON CONFLICT(store_id,customer_phone_hash) DO UPDATE SET customer_name=excluded.customer_name,updated_at=CURRENT_TIMESTAMP").bind(crypto.randomUUID(),s.id,phoneHash,String(order.customer_name||"").slice(0,100)).run();
+    const account=await env.DB.prepare("SELECT id FROM storefront_loyalty_accounts WHERE store_id=? AND customer_phone_hash=?").bind(s.id,phoneHash).first();
+    if(account){
+     const ledger=await env.DB.prepare("INSERT OR IGNORE INTO storefront_loyalty_ledger(id,account_id,store_id,points_delta,reason,order_id) VALUES(?,?,?,?,'completed_order',?)").bind(crypto.randomUUID(),account.id,s.id,points,params.id).run();
+     if(Number(ledger.meta?.changes||0)>0){await env.DB.prepare("UPDATE storefront_loyalty_accounts SET points_balance=points_balance+?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(points,account.id).run();loyaltyAwarded=points;}
+    }
+   }
+  }
+ }
  if(payment!==null&&payment!==previous.payment_status){
   const labels={unpaid:"غير مدفوع",awaiting_transfer:"بانتظار مراجعة التحويل",paid:"تم تأكيد الدفع",refunded:"تم تسجيل استرداد المبلغ"};
   await notifyCustomer(env,u.id,s.id,"payment_status","تحديث حالة الدفع",labels[payment]||payment,params.id);
  }
- return json({ok:true});
+ return json({ok:true,loyalty_points_awarded:loyaltyAwarded});
 }
