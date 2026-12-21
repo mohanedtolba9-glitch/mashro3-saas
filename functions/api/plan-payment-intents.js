@@ -4,7 +4,7 @@ async function discountRate(env,cycle){const key=cycle==="yearly"?"discount_year
 export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const d=await body(request);if(!d)return fail("Invalid request");
- const requested=clean(d.requested_plan,30),note=clean(d.note,500),billingCycle=String(d.billing_cycle||"monthly"),couponCode=clean(d.coupon_code,32).toUpperCase().replace(/\\s+/g,"");
+ const requested=clean(d.requested_plan,30),note=clean(d.note,500),billingCycle=String(d.billing_cycle||"monthly"),couponCode=clean(d.coupon_code,32).toUpperCase().replace(/\s+/g,"");
  if(!["monthly","yearly"].includes(billingCycle)||requested==="free")return fail("Choose a valid paid-plan billing cycle");
  const durationMonths=billingCycle==="yearly"?12:1;
  const store=await env.DB.prepare("SELECT id,name,plan,status FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
