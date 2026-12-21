@@ -454,11 +454,11 @@ class _LightningPainter extends CustomPainter {
       final baseX=rainRandom.nextDouble()*size.width;
       final baseY=rainRandom.nextDouble()*size.height;
       final length=8+rainRandom.nextDouble()*11;
-      final speed=.72+rainRandom.nextDouble()*.78;
       final opacity=.10+rainRandom.nextDouble()*.07;
-      final travel=phase*size.height*speed;
+      // One complete vertical wrap per animation cycle prevents a visible reset.
+      final travel=phase*(size.height+length);
       final y=(baseY+travel)%(size.height+length)-length;
-      final x=baseX+travel*.16;
+      final x=(baseX+travel*.16)%(size.width+1);
       rainPaint.color=rainTint.withValues(alpha:(opacity*(1+1.15*flash)).clamp(0.0,.32).toDouble());
       canvas.drawLine(Offset(x,y),Offset(x+2.5,y+length),rainPaint);
     }
