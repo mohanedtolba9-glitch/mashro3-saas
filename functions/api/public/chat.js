@@ -2,6 +2,12 @@ import {json,fail,body,clean,id} from "../_lib.js";
 const hash=async value=>{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");};
 async function assistantReply(env,message){
  const q=String(message||"").toLowerCase();
+ const terms=q.normalize("NFKC").split(/[^\\p{L}\\p{N}]+/u).filter(x=>x.length>2).slice(0,12);
+ if(terms.length){
+  const rows=await env.DB.prepare("SELECT title,category,content FROM knowledge_articles WHERE is_published=1 ORDER BY sort_order,updated_at DESC LIMIT 200").all().catch(()=>({results:[]}));
+  const ranked=(rows.results||[]).map(a=>{const hay=(a.title+" "+a.category+" "+a.content).toLowerCase();const score=terms.reduce((n,t)=>n+(hay.includes(t)?(a.title.toLowerCase().includes(t)?4:1):0),0);return {...a,score}}).filter(a=>a.score>0).sort((a,b)=>b.score-a.score);
+  if(ranked.length&&ranked[0].score>=2)return {message:ranked[0].content.slice(0,1800)+"\\n\\nالمصدر: "+ranked[0].title+"\\nلو محتاج توضيح إضافي، اكتب سؤالك لخدمة العملاء.",escalated:false};
+ }
  if(/سعر|اسعار|الاسعار|بكام|اشتراك|باقة|باقات|price|pricing|plan/.test(q)){
   const rows=await env.DB.prepare("SELECT name,monthly_price FROM plans WHERE is_active=1 ORDER BY sort_order").all();
   const prices=(rows.results||[]).map(p=>p.name+": "+Number(p.monthly_price||0)+" جنيه شهريًا").join(" · ");
