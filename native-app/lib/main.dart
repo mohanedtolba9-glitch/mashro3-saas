@@ -1435,6 +1435,31 @@ class _AdminHomeState extends State<AdminHome>{
     await storage.write(key:key,value:v.toStringAsFixed(2));
     if(mounted)setState((){});
   }
+  Future<void> _showAuditLog() async {
+    var loading=true;
+    List<dynamic> logs=[];
+    String error='';
+    Future<void> refresh(StateSetter setSheet) async {
+      try{final result=await Api.request('/api/admin/audit?limit=150',cookie:widget.cookie);logs=(result['logs'] as List?)??[];error='';}
+      catch(e){error=e.toString().replaceFirst('Exception: ','');}
+      loading=false;
+      setSheet((){});
+    }
+    var started=false;
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet){
+      if(!started){started=true;Future.microtask(()=>refresh(setSheet));}
+      return SafeArea(child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.82,child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
+        Row(children:[const Icon(Icons.history,color:Color(0xFFD6AE6D)),const SizedBox(width:9),Expanded(child:Text(_tx('سجل نشاط الإدارة','Admin activity log'),style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>refresh(setSheet),icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+        const Divider(),
+        Expanded(child:loading?const Center(child:CircularProgressIndicator()):error.isNotEmpty?Center(child:Text(error)):logs.isEmpty?Center(child:Text(_tx('لا توجد أنشطة مسجلة بعد.','No activity recorded yet.'))):ListView.separated(itemCount:logs.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,index){
+          final item=Map<String,dynamic>.from(logs[index] as Map),details=Map<String,dynamic>.from(item['details']??{});
+          final detailText=details.entries.map((e)=>'${e.key}: ${e.value}').join(' · ');
+          return ListTile(dense:true,leading:const Icon(Icons.shield_outlined,color:Color(0xFFD6AE6D)),title:Text(item['action']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text([item['actor_email']?.toString()??'',item['entity_type']?.toString()??'',detailText,item['created_at']?.toString()??''].where((x)=>x.isNotEmpty).join('\n'),style:const TextStyle(fontSize:11)),isThreeLine:true);
+        })),
+      ]))));
+    }));
+  }
+
   Future<void> _showTelegramSettings() async {
     final token=TextEditingController();
     var connected=false,managed=false,saving=false,username='';
@@ -1637,6 +1662,7 @@ class _AdminHomeState extends State<AdminHome>{
     Card(child:ListTile(leading:const Icon(Icons.tune,color:Color(0xFFD6AE6D)),title:Text(_ui('إدارة الباقات ووسائل الدفع')),subtitle:Text(_ui('الأسعار والخصومات ومميزات كل باقة وطرق الدفع وتفعيلها')),trailing:const Icon(Icons.chevron_right),onTap:_showPlatformControls)),
     Card(child:ListTile(leading:const Icon(Icons.confirmation_number_outlined,color:Color(0xFFD6AE6D)),title:Text(_ui('إدارة كوبونات الخصم')),subtitle:Text(_ui('إنشاء أكواد خصم وتحديد النسبة وعدد مرات الاستخدام')),trailing:const Icon(Icons.chevron_right),onTap:_showCoupons)),
     Card(child:ListTile(leading:const Icon(Icons.telegram,color:Color(0xFF55B9E8)),title:Text(_tx('ربط بوت تيليجرام','Connect Telegram bot')),subtitle:Text(_tx('إدخال التوكن والتحقق من الاتصال وإدارة Webhook','Enter token, verify connection and manage webhook')),trailing:const Icon(Icons.chevron_right),onTap:_showTelegramSettings)),
+    Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD6AE6D)),title:Text(_tx('سجل نشاط الإدارة','Admin activity log')),subtitle:Text(_tx('مراجعة تغييرات الباقات والكوبونات والإعدادات والمكالمات','Review plan, coupon, settings and call-permission changes')),trailing:const Icon(Icons.chevron_right),onTap:_showAuditLog)),
      Card(child:ListTile(leading:const Icon(Icons.telegram,color:Color(0xFF55B8E8)),title:Text(_tx('إعدادات بوت تيليجرام','Telegram bot settings')),subtitle:Text(_tx('ربط البوت والتحقق من التوكن وإدارة Webhook','Connect the bot, verify its token and manage the webhook')),trailing:const Icon(Icons.chevron_right),onTap:_showTelegramSettings)),
     Card(child:ListTile(leading:const Icon(Icons.translate),title:Text(_tx('لغة التطبيق','App language')),subtitle:Text(english?'English':'العربية'),trailing:const Icon(Icons.swap_horiz),onTap:_toggleLanguage)),
      Card(child:ListTile(leading:const Icon(Icons.link),title:Text(_tx('موقع العملاء الرئيسي','Main customer website')),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
