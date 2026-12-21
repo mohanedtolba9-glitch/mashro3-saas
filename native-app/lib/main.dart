@@ -907,7 +907,7 @@ try {
       final logFile=File('${temp.path}\\installer.log');
       final logDetail=await logFile.exists()?await logFile.readAsString().catchError((_)=>''):'';
       await temp.delete(recursive:true).catchError((_)=>temp);
-      await _showUpdateFailure(code,logDetail.isEmpty?message:'$message\\n\\n$logDetail');
+      await _showUpdateFailure(code,logDetail.isEmpty?message:'$message\n\n$logDetail');
     }
   }
   void _showDynamicIslandNotification(Map<String,dynamic> item){
