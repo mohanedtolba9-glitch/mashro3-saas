@@ -1262,7 +1262,7 @@ class _AdminHomeState extends State<AdminHome>{
   Widget _automationHub(){
     final accent=themePresets[selectedThemeIndex.value].accent;
     Widget metric(String label,dynamic value,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>760?235:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:accent),const SizedBox(height:7),Text(label,style:const TextStyle(color:Colors.white60,fontSize:12)),Text(value?.toString()??'0',style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900))]))));
-    final riskLabel=(v)=>v=='high'?_tx('مرتفع','High'):v=='medium'?_tx('متوسط','Medium'):_tx('منخفض','Low');
+    String riskLabel(dynamic v)=>v=='high'?_tx('مرتفع','High'):v=='medium'?_tx('متوسط','Medium'):_tx('منخفض','Low');
     return RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
       Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(_tx('الذكاء والأتمتة','Automation & intelligence'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900)),Text(_tx('متابعة صحة العملاء وتشغيل قواعد النظام تلقائيًا.','Customer health monitoring and automatic system rules.'),style:const TextStyle(color:Colors.white60,fontSize:12))])),IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),
       const SizedBox(height:14),
