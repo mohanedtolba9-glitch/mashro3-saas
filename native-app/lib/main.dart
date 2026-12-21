@@ -884,7 +884,7 @@ try {
       final logFile=File('${temp.path}\\installer.log');
       await logFile.writeAsString('[DART] Preparing installer process.\r\n',flush:true);
       final windowsRoot=Platform.environment['WINDIR']??r'C:\Windows';
-      final powershellPath='${windowsRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+      final powershellPath='$windowsRoot\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
       if(!await File(powershellPath).exists()){
         throw Exception('POWERSHELL_NOT_FOUND: تعذر العثور على Windows PowerShell في المسار الافتراضي.');
       }
@@ -897,7 +897,7 @@ try {
       final stdoutBuffer=StringBuffer(),stderrBuffer=StringBuffer();
       installer.stdout.transform(utf8.decoder).listen(stdoutBuffer.write);
       installer.stderr.transform(utf8.decoder).listen(stderrBuffer.write);
-      var installerExitCode;
+      int? installerExitCode;
       unawaited(installer.exitCode.then((value){installerExitCode=value;}));
       if(installer.pid<=0)throw Exception('INSTALLER_START_FAILED: تعذر تشغيل أداة تثبيت التحديث.');
       await logFile.writeAsString('[DART] PowerShell started with PID ${installer.pid}.\r\n',mode:FileMode.append,flush:true);
