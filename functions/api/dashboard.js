@@ -1,11 +1,28 @@
-import {json,fail,userFrom,getStore,getPlan,subscriptionState} from "./_lib.js";
+import {json,fail,userFrom,getStore,getPlan,subscriptionState,notifyCustomer} from "./_lib.js";
 export async function onRequestGet({request,env}){
  const u=await userFrom(request,env);if(!u)return fail("Please sign in",401);
  const store=await getStore(env,u.id);
  if(!store){
   const suspended=await env.DB.prepare("SELECT * FROM stores WHERE owner_id=? AND status='suspended' ORDER BY created_at DESC LIMIT 1").bind(u.id).first();
-  if(suspended)return json({renewal_required:true,store:suspended,plan:null,subscription:{state:"expired",days_remaining:0,grace_days_remaining:0},products:[],orders:[],analytics:{daily:[],top_products:[]},low_stock:[]});
+  if(suspended){
+   const enabled=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_expiry_reminders'").first().catch(()=>null);
+   if(enabled?.setting_value!=="0"){
+    const prior=await env.DB.prepare("SELECT id FROM customer_notifications WHERE user_id=? AND store_id=? AND kind='subscription_expired' LIMIT 1").bind(u.id,suspended.id).first();
+    if(!prior)await notifyCustomer(env,u.id,suspended.id,"subscription_expired","انتهى اشتراك متجرك","متجرك متوقف مؤقتًا لحين مراجعة التجديد. تقدر تبعت طلب التجديد من لوحة التحكم.","subscription-expired");
+   }
+   return json({renewal_required:true,store:suspended,plan:null,subscription:{state:"expired",days_remaining:0,grace_days_remaining:0},products:[],orders:[],analytics:{daily:[],top_products:[]},low_stock:[]});
+  }
   return fail("لم يتم العثور على المتجر",404);
+ }
+ const subState=subscriptionState(store);
+ const reminders=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_expiry_reminders'").first().catch(()=>null);
+ if(reminders?.setting_value!=="0"){
+  const thresholds=subState.days_remaining<=1?["1"]:subState.days_remaining<=3?["3"]:subState.days_remaining<=7?["7"]:[];
+  for(const day of thresholds){
+   const kind="subscription_expiry_"+day;
+   const prior=await env.DB.prepare("SELECT id FROM customer_notifications WHERE user_id=? AND store_id=? AND kind=? LIMIT 1").bind(u.id,store.id,kind).first();
+   if(!prior)await notifyCustomer(env,u.id,store.id,kind,"موعد تجديد الاشتراك يقترب",day==="1"?"متبقي أقل من يوم على انتهاء اشتراك متجرك. جدّد الآن لتجنب توقف الخدمة.":`متبقي حوالي ${day} أيام على انتهاء اشتراك متجرك. راجع صفحة الاشتراك والتجديد.`,"subscription");
+  }
  }
  const plan=await getPlan(env,store.plan);
  const advancedAnalytics=plan?.analytics_level==="advanced";
@@ -17,5 +34,5 @@ export async function onRequestGet({request,env}){
   advancedAnalytics?env.DB.prepare("SELECT oi.product_name, SUM(oi.quantity) quantity, SUM(oi.quantity*oi.unit_price) revenue FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.store_id=? AND o.created_at>=datetime('now','-30 days') GROUP BY oi.product_id,oi.product_name ORDER BY quantity DESC LIMIT 5").bind(store.id).all():Promise.resolve({results:[]}),
   advancedInventory?env.DB.prepare("SELECT id,name,stock FROM products WHERE store_id=? AND active=1 AND stock<=5 ORDER BY stock ASC,name ASC LIMIT 10").bind(store.id).all():Promise.resolve({results:[]})
  ]);
- return json({store,plan,subscription:subscriptionState(store),products:p.results||[],orders:o.results||[],analytics:{daily:daily.results||[],top_products:top.results||[]},low_stock:low.results||[]});
+ return json({store,plan,subscription:subState,products:p.results||[],orders:o.results||[],analytics:{daily:daily.results||[],top_products:top.results||[]},low_stock:low.results||[]});
 }

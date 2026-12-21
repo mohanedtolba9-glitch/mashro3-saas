@@ -1,4 +1,4 @@
-import {json,fail,body,clean,id,slugify,passwordRecord,createSession,isAdminEmail} from "../_lib.js";
+import {json,fail,body,clean,id,slugify,passwordRecord,createSession,isAdminEmail,notifyCustomer} from "../_lib.js";
 export async function onRequestPost({request,env}) {
   const data=await body(request);if(!data)return fail("Invalid data");
   const name=clean(data.name,80),email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
@@ -13,6 +13,8 @@ export async function onRequestPost({request,env}) {
       env.DB.prepare("INSERT INTO users(id,name,email,password_hash) VALUES(?,?,?,?)").bind(userId,name,email,record),
       env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,subscription_started_at,subscription_ends_at,monthly_price_egp,subscription_amount_egp) VALUES(?,?,?,?,?,?,?,?,?)").bind(storeId,userId,`${name} Store`,slug,"free",now,now+30*24*60*60*1000,99,99)
     ]);
+    const welcome=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_welcome_notification'").first().catch(()=>null);
+    if(welcome?.setting_value!=="0")await notifyCustomer(env,userId,storeId,"welcome","أهلًا بيك في MASHRO3","حسابك جاهز! ابدأ بإضافة منتجاتك وتجهيز واجهة متجرك.","onboarding");
     return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":await createSession(userId,env,request)}});
   }catch(e){console.error("MASHRO3 registration failed:",e?.message||e);if(String(e?.message||"").includes("users.email"))return fail("This email is already registered",409);if(String(e?.message||"").includes("stores.slug"))return fail("Could not reserve a store address. Please try again.",409);return fail("Could not create the account. Please try again.",500)}
 }

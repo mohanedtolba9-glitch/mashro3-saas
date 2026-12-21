@@ -36,7 +36,7 @@ for (const [table, definition] of columns) {
   execute(`ALTER TABLE ${table} ADD COLUMN ${definition}`);
   console.log(`Ensured ${table}.${column}`);
 }
-execute("INSERT OR IGNORE INTO platform_settings(setting_key,setting_value) VALUES ('chat_availability','available'),('voice_calls_enabled','0'),('video_calls_enabled','0')");
+execute("INSERT OR IGNORE INTO platform_settings(setting_key,setting_value) VALUES ('chat_availability','available'),('voice_calls_enabled','0'),('video_calls_enabled','0'),('automation_welcome_notification','1'),('automation_expiry_reminders','1'),('automation_support_reply_notifications','1'),('automation_renewal_notifications','1')");
 execute("CREATE TABLE IF NOT EXISTS admin_audit_logs (id TEXT PRIMARY KEY,actor_email TEXT NOT NULL,action TEXT NOT NULL,entity_type TEXT NOT NULL DEFAULT '',entity_id TEXT NOT NULL DEFAULT '',details_json TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
 execute("CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit_logs(created_at DESC)");
 execute("CREATE INDEX IF NOT EXISTS idx_admin_audit_entity ON admin_audit_logs(entity_type,entity_id,created_at DESC)");
