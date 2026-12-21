@@ -1,5 +1,5 @@
 name: Build KHOFASH ADMIN Native Apps
-# Fix update manifest discovery and expose subscription date editor; experimental release 1.1.10; rebuild after analyzer fix.
+# Native app release pipeline with Windows updater preflight validation.
 permissions:
   contents: write
 concurrency:
@@ -121,6 +121,21 @@ jobs:
       - name: Static analysis
         working-directory: native-app
         run: flutter analyze --no-pub
+      - name: Validate embedded updater PowerShell syntax
+        working-directory: native-app
+        shell: pwsh
+        run: |
+          $source = Get-Content "lib/main.dart" -Raw
+          $match = [regex]::Match($source, "await script\.writeAsString\(r'''(?<script>[\s\S]*?)''',flush:true\);")
+          if (!$match.Success) { throw "UPDATER_SCRIPT_NOT_FOUND: could not locate the embedded PowerShell installer." }
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseInput($match.Groups['script'].Value, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { throw ("UPDATER_POWERSHELL_SYNTAX: " + (($errors | ForEach-Object { $_.Message }) -join "; ")) }
+          $ready = $match.Groups['script'].Value.IndexOf("WriteAllText($ReadyPath, 'ready'")
+          $expand = $match.Groups['script'].Value.IndexOf("Expand-Archive")
+          if ($expand -lt 0 -or $ready -lt 0 -or $expand -gt $ready) { throw "UPDATER_PREFLIGHT_ORDER_INVALID: package extraction must happen before ready handshake." }
+          Write-Host "Embedded updater PowerShell syntax and preflight order verified."
       - name: Build Windows x64
         working-directory: native-app
         run: flutter build windows --release
@@ -150,9 +165,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.11
+          tag_name: v1.1.12
           target_commitish: main
-          name: KHOFASH ADMIN v1.1.11 (Experimental)
+          name: KHOFASH ADMIN v1.1.12 (Experimental)
           files: khofash-admin-windows-x64.zip
           overwrite_files: true
           generate_release_notes: true
