@@ -538,9 +538,29 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
   late final AnimationController _controller;
   int _seed=math.Random().nextInt(1<<30);
   double _lastPhase=0;
-  @override void initState(){super.initState();_controller=AnimationController(vsync:this,duration:const Duration(milliseconds:4200));_controller.addListener(_handleCycle);_controller.repeat();}
+  @override void initState(){
+    super.initState();
+    _controller=AnimationController(vsync:this,duration:const Duration(milliseconds:4200));
+    _controller.addListener(_handleCycle);
+    backdropReducedMotion.addListener(_syncMotion);
+    backdropRainEnabled.addListener(_syncMotion);
+    backdropBatsEnabled.addListener(_syncMotion);
+    backdropLightningEnabled.addListener(_syncMotion);
+    _syncMotion();
+  }
+  void _syncMotion(){
+    final active=!backdropReducedMotion.value&&(backdropRainEnabled.value||backdropBatsEnabled.value||backdropLightningEnabled.value);
+    if(active){if(!_controller.isAnimating)_controller.repeat();}
+    else if(_controller.isAnimating){_controller.stop();_controller.value=0;}
+  }
   void _handleCycle(){final phase=_controller.value;if(phase<_lastPhase)_seed++;_lastPhase=phase;}
-  @override void dispose(){_controller.removeListener(_handleCycle);_controller.dispose();super.dispose();}
+  @override void dispose(){
+    backdropReducedMotion.removeListener(_syncMotion);
+    backdropRainEnabled.removeListener(_syncMotion);
+    backdropBatsEnabled.removeListener(_syncMotion);
+    backdropLightningEnabled.removeListener(_syncMotion);
+    _controller.removeListener(_handleCycle);_controller.dispose();super.dispose();
+  }
   @override Widget build(BuildContext context)=>AnimatedBuilder(
     animation:Listenable.merge([selectedThemeIndex,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance]),
     builder:(context,_){
