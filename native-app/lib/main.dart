@@ -1148,7 +1148,7 @@ try {
     return '${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year}';
   }
   Future<void> _openSubscriptionEditor(Map<String,dynamic> store,BuildContext sheetContext) async {
-    final saved=await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_)=>SubscriptionEditorPage(store:store,cookie:widget.cookie)));
+    final saved=await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_)=>SubscriptionEditorPage(store:store,cookie:widget.cookie,english:english)));
     if(saved==true&&mounted){
       if(sheetContext.mounted)Navigator.of(sheetContext).pop();
       await load();
@@ -1252,7 +1252,8 @@ try {
 class SubscriptionEditorPage extends StatefulWidget {
   final Map<String,dynamic> store;
   final String cookie;
-  const SubscriptionEditorPage({super.key,required this.store,required this.cookie});
+  final bool english;
+  const SubscriptionEditorPage({super.key,required this.store,required this.cookie,required this.english});
   @override State<SubscriptionEditorPage> createState()=>_SubscriptionEditorPageState();
 }
 class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
@@ -1326,11 +1327,11 @@ class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
       }
     }
   }
-  String _tx(String ar,String en)=>english?en:ar;
+  String _tx(String ar,String en)=>widget.english?en:ar;
   @override void dispose(){durationController.dispose();super.dispose();}
   @override Widget build(BuildContext context){
     final accent=themePresets[selectedThemeIndex.value].accent;
-    return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
+    return Directionality(textDirection:widget.english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
       appBar:AppBar(title:Text(_tx('إدارة مدة الاشتراك','Subscription term management'))),
       body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
         Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
