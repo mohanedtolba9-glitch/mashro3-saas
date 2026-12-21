@@ -682,7 +682,7 @@ class _LightningPainter extends CustomPainter {
       canvas.drawPath(secondary,farGlow);canvas.drawPath(secondary,farCore);
     }
     if(batsEnabled){
-      final batPaint=Paint()..color=Color.lerp(accent,Colors.white,.20)!.withValues(alpha:.52*(density<1?.78:1));
+      final batPaint=Paint()..color=Color.lerp(accent,Colors.white,.20)!.withValues(alpha: .52 * (density < 1 ? .78 : 1));
       for(var i=0;i<(5*density).ceil();i++){
         final t=(phase*(.34+i*.055)+i*.217)%1.0;
         final x=(t*1.22-.11)*size.width;
