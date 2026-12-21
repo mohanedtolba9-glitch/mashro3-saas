@@ -653,3 +653,6 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 .plan-billing-options .btn small{font-size:11px;opacity:.78;text-decoration:line-through}
 .plan-billing-options .btn.secondary{border:1px solid #b78b3f;background:linear-gradient(135deg,#fff9e9,#f6ecd5);color:#694b17}
 .plan-billing-options .btn.secondary:hover{filter:brightness(.98)}
+
+/* Pricing clarity: keep both billing cycles prominent and make plan benefits readable. */
+.discount-controls{grid-column:1/-1}.discount-controls .grid2{margin-top:10px}.plan-comparison-card h3{font-size:22px;line-height:1.35}.plan-comparison-card .plan-card-head small{font-size:13px}.plan-comparison-card .plan-comparison-price{font-size:24px;line-height:1.45}.plan-comparison-card>p.muted.small{font-size:14px;line-height:1.75}.plan-comparison-card ul{gap:13px}.plan-comparison-card li{font-size:15px;line-height:1.6;padding-bottom:10px}.plan-comparison-card li b{font-size:15px}.plan-comparison-note{font-size:13px;line-height:1.8}.plan-billing-options .btn{font-size:15px;min-height:76px;padding:14px}.plan-billing-options .btn span{font-size:16px;font-weight:800}.plan-billing-options .btn b{font-size:17px}.plan-billing-options .btn small{font-size:12px}.plan-public-features{font-size:14px!important;line-height:1.8}
