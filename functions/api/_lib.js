@@ -3,6 +3,14 @@ export const fail=(message,status=400)=>json({error:message},status);
 export const id=()=>crypto.randomUUID();
 export async function body(request){try{return await request.json()}catch{return null}}
 export const clean=(v,max=500)=>String(v??"").trim().slice(0,max);
+export function classifySupportPriority(subject,message,category="general"){
+ const text=(String(subject||"")+" "+String(message||"")).toLowerCase();
+ const urgent=new RegExp("متجر متوقف|المتجر متوقف|الموقع متوقف|مش قادر ادخل|لا استطيع الدخول|لا يمكن تسجيل الدخول|حسابي مخترق|اختراق|خصم مرتين|اتخصم مرتين|دفع مرتين|outage|store down|site down|cannot log in|account compromised|charged twice|double charged","i");
+ const high=new RegExp("مش شغال|لا يعمل|عطل|مشكلة دفع|فشل الدفع|مشاكل الدفع|payment failed|checkout failed|not working|broken|billing|invoice|technical|error|خطأ","i");
+ if(urgent.test(text))return "urgent";
+ if(high.test(text)||category==="billing"||category==="technical")return "high";
+ return "normal";
+}
 export const slugify=s=>clean(s,80).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40);
 async function digest(text){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(text)));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 // Cloudflare Workers Web Crypto currently caps PBKDF2 at 100,000 iterations.
