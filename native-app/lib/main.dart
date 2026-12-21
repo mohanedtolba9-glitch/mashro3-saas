@@ -1931,7 +1931,6 @@ class _AdminHomeState extends State<AdminHome>{
       ])));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
   }
-  Widget _stat(String label,int value,IconData icon)=>Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:const Color(0xFFD6AE6D)),const SizedBox(height:12),Text('$value',style:const TextStyle(fontSize:28,fontWeight:FontWeight.bold)),Text(label,style:const TextStyle(color:Colors.white60))])));
   Future<void> _setPin() async {
     final length=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[for(final n in [4,6,8])ListTile(title:Text('$n ${_ui('أرقام')}'),onTap:()=>Navigator.pop(c,n)),ListTile(title:Text(_ui('إلغاء القفل')),onTap:()=>Navigator.pop(c,0))])));
     if(!mounted)return;
