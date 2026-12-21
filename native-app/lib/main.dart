@@ -1036,10 +1036,13 @@ class _AdminHomeState extends State<AdminHome>{
   }
   Future<void> _setChatControl(String key,Object value) async {
     try{
-      await Api.request('/api/admin/settings',method:'PATCH',body:{key:value},cookie:widget.cookie);
+      final payload=<String,dynamic>{key:value};
+      if(key=='video_calls_enabled'&&value==true)payload['voice_calls_enabled']=true;
+      if(key=='voice_calls_enabled'&&value==false)payload['video_calls_enabled']=false;
+      await Api.request('/api/admin/settings',method:'PATCH',body:payload,cookie:widget.cookie);
       if(key=='chat_availability')chatAvailable=value=='available';
-      if(key=='voice_calls_enabled')voiceCallsEnabled=value==true;
-      if(key=='video_calls_enabled')videoCallsEnabled=value==true;
+      if(key=='voice_calls_enabled'){voiceCallsEnabled=value==true;if(value==false)videoCallsEnabled=false;}
+      if(key=='video_calls_enabled'){videoCallsEnabled=value==true;if(value==true)voiceCallsEnabled=true;}
       if(mounted)setState((){});
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم تحديث إتاحة التواصل للعملاء'))));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
