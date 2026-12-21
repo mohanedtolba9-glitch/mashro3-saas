@@ -646,3 +646,10 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 .plan-billing-options .btn small{font-size:10px;opacity:.78}
 .plan-billing-options .btn.secondary{border-color:#b58a43;background:linear-gradient(145deg,#282012,#17120b);color:#f0d18b}
 .plan-comparison-card .plan-comparison-note{margin-bottom:2px}
+
+.plan-billing-options{display:grid;gap:9px;margin-top:auto}
+.plan-billing-options .btn{display:grid;gap:4px;text-align:center;white-space:normal;min-height:66px}
+.plan-billing-options .btn b{font-size:15px}
+.plan-billing-options .btn small{font-size:11px;opacity:.78;text-decoration:line-through}
+.plan-billing-options .btn.secondary{border:1px solid #b78b3f;background:linear-gradient(135deg,#fff9e9,#f6ecd5);color:#694b17}
+.plan-billing-options .btn.secondary:hover{filter:brightness(.98)}
