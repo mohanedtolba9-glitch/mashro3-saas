@@ -1403,6 +1403,32 @@ class _AdminHomeState extends State<AdminHome>{
     await storage.write(key:key,value:v.toStringAsFixed(2));
     if(mounted)setState((){});
   }
+  Future<void> _showCoupons() async {
+    final code=TextEditingController(),discount=TextEditingController(text:'10'),limit=TextEditingController(text:'100');
+    var loading=true,creating=false;List<dynamic> coupons=[];
+    Future<void> refresh(StateSetter setSheet) async {try{final r=await Api.request('/api/admin/coupons',cookie:widget.cookie);coupons=(r['coupons'] as List?)??[];}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}loading=false;setSheet((){});}
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet){
+      if(loading)unawaited(refresh(setSheet));
+      return SafeArea(child:Padding(padding:EdgeInsets.fromLTRB(16,16,16,MediaQuery.viewInsetsOf(ctx).bottom+12),child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.88,child:Column(children:[
+        Row(children:[const Icon(Icons.confirmation_number_outlined,color:Color(0xFFD6AE6D)),const SizedBox(width:9),Expanded(child:Text(_ui('إدارة كوبونات الاشتراك'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+        const SizedBox(height:10),
+        TextField(controller:code,decoration:InputDecoration(labelText:_ui('كود الخصم'),hintText:'KHOFASH10',suffixIcon:IconButton(tooltip:_ui('توليد كود'),onPressed:()=>setSheet(()=>code.text='KH'+DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()),icon:const Icon(Icons.auto_awesome)))),
+        Row(children:[Expanded(child:TextField(controller:discount,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('نسبة الخصم %')))),const SizedBox(width:10),Expanded(child:TextField(controller:limit,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('الحد الأقصى للاستخدام'))))]),
+        const SizedBox(height:10),
+        SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:creating?null:()async{
+          final pct=int.tryParse(discount.text.trim()),max=int.tryParse(limit.text.trim());
+          if(code.text.trim().length<4||pct==null||max==null){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('راجع الكود ونسبة الخصم وحد الاستخدام'))));return;}
+          setSheet(()=>creating=true);
+          try{await Api.request('/api/admin/coupons',method:'POST',body:{'code':code.text.trim(),'discount_percent':pct,'max_uses':max},cookie:widget.cookie);code.clear();await refresh(setSheet);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم إنشاء الكوبون'))));}
+          catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+          if(ctx.mounted)setSheet(()=>creating=false);
+        },icon:creating?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.add),label:Text(_ui('إنشاء كوبون')))),
+        const Divider(height:24),
+        Expanded(child:loading?const Center(child:CircularProgressIndicator()):coupons.isEmpty?Center(child:Text(_ui('لا توجد كوبونات حتى الآن'))):ListView(children:coupons.map((raw){final c=Map<String,dynamic>.from(raw as Map);final used=Number.tryParse('${c['used_count']??0}')??0,reserved=Number.tryParse('${c['reserved_count']??0}')??0;return Card(child:ListTile(leading:const Icon(Icons.local_offer_outlined,color:Color(0xFFD6AE6D)),title:Text('${c['code']} · ${c['discount_percent']}%'),subtitle:Text('${_ui('استخدام')} $used / ${c['max_uses']} · ${_ui('محجوز')} $reserved'),trailing:Switch(value:c['is_active']==1||c['is_active']==true,onChanged:(v)async{try{await Api.request('/api/admin/coupons',method:'PATCH',body:{'id':c['id'],'is_active':v},cookie:widget.cookie);await refresh(setSheet);}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}})));}).toList())),
+      ]))));
+    }));
+    code.dispose();discount.dispose();limit.dispose();
+  }
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
     Text(_tx('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.','Customize KHOFASH ADMIN in one place. Your choices are saved on this device.'),style:TextStyle(color:Colors.white60,fontSize:12)),
@@ -1445,6 +1471,7 @@ class _AdminHomeState extends State<AdminHome>{
       _soundSlider(_ui('صوت الإشعارات'),_notificationVolume,'sound_notification'),
     ]))),
     Card(child:ListTile(leading:const Icon(Icons.tune,color:Color(0xFFD6AE6D)),title:Text(_ui('إدارة الباقات ووسائل الدفع')),subtitle:Text(_ui('الأسعار والخصومات ومميزات كل باقة وطرق الدفع وتفعيلها')),trailing:const Icon(Icons.chevron_right),onTap:_showPlatformControls)),
+    Card(child:ListTile(leading:const Icon(Icons.confirmation_number_outlined,color:Color(0xFFD6AE6D)),title:Text(_ui('إدارة كوبونات الخصم')),subtitle:Text(_ui('إنشاء أكواد خصم وتحديد النسبة وعدد مرات الاستخدام')),trailing:const Icon(Icons.chevron_right),onTap:_showCoupons)),
     Card(child:ListTile(leading:const Icon(Icons.translate),title:Text(_tx('لغة التطبيق','App language')),subtitle:Text(english?'English':'العربية'),trailing:const Icon(Icons.swap_horiz),onTap:_toggleLanguage)),
      Card(child:ListTile(leading:const Icon(Icons.link),title:Text(_tx('موقع العملاء الرئيسي','Main customer website')),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
     Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:Text(_tx('قفل التطبيق برقم PIN','Lock app with PIN')),subtitle:Text(_tx('اختيار 4 أو 6 أو 8 أرقام','Choose 4, 6, or 8 digits')),onTap:_setPin)),
