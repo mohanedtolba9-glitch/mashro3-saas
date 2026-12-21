@@ -1101,9 +1101,9 @@ try {
      ]),
    )))
   ]));
-  Widget _storeDetailRow(String label,dynamic value,{IconData icon=Icons.info_outline}) {
+  Widget _storeDetailRow(String label,dynamic value,{IconData icon=Icons.info_outline,VoidCallback? onTap}) {
     final text=(value==null||value.toString().trim().isEmpty)?_tx('غير مسجل','Not recorded'):value.toString();
-    return ListTile(dense:true,leading:Icon(icon,color:themePresets[selectedThemeIndex.value].accent),title:Text(label,style:const TextStyle(color:Colors.white60,fontSize:12)),subtitle:Text(text,style:const TextStyle(fontWeight:FontWeight.w600)));
+    return ListTile(dense:true,onTap:onTap,leading:Icon(icon,color:themePresets[selectedThemeIndex.value].accent),title:Text(label,style:const TextStyle(color:Colors.white60,fontSize:12)),subtitle:Text(text,style:const TextStyle(fontWeight:FontWeight.w600)),trailing:onTap==null?null:const Icon(Icons.chevron_right,color:Colors.white54));
   }
   Future<void> _showStoreDetails(dynamic store) async {
     final s=Map<String,dynamic>.from(store as Map);
@@ -1130,14 +1130,31 @@ try {
           _storeDetailRow(_tx('الباقة الحالية','Current plan'),s['plan'],icon:Icons.workspace_premium_outlined),
           _storeDetailRow(_tx('السعر الشهري','Monthly price'),s['monthly_price_egp']==null?null:'${s['monthly_price_egp']} ${_ui('جنيه')}',icon:Icons.payments_outlined),
           _storeDetailRow(_tx('تاريخ إنشاء الحساب','Account created'),s['created_at'],icon:Icons.calendar_today_outlined),
-          _storeDetailRow(_tx('بداية الاشتراك','Subscription start'),s['subscription_started_at'],icon:Icons.event_available_outlined),
-          _storeDetailRow(_tx('نهاية الاشتراك','Subscription end'),s['subscription_ends_at'],icon:Icons.event_busy_outlined),
+          _storeDetailRow(_tx('بداية الاشتراك · اضغط للتعديل','Subscription start · Tap to edit'),_subscriptionDateLabel(s['subscription_started_at']),icon:Icons.event_available_outlined,onTap:()=>_openSubscriptionEditor(s,sheetContext)),
+          _storeDetailRow(_tx('نهاية الاشتراك · اضغط للتعديل','Subscription end · Tap to edit'),_subscriptionDateLabel(s['subscription_ends_at']),icon:Icons.event_busy_outlined,onTap:()=>_openSubscriptionEditor(s,sheetContext)),
+          _storeDetailRow(_tx('نوع الاشتراك','Billing cycle'),s['subscription_cycle']=='yearly'?_tx('سنوي','Yearly'):_tx('شهري','Monthly'),icon:Icons.autorenew),
+          _storeDetailRow(_tx('المبلغ المحصل','Billed amount'),s['subscription_amount_egp']==null?null:'${s['subscription_amount_egp']} ${_ui('جنيه')}',icon:Icons.payments_outlined),
           _storeDetailRow(_tx('عدد المنتجات','Products'),s['products_count'],icon:Icons.inventory_2_outlined),
           _storeDetailRow(_tx('عدد الطلبات','Orders'),s['orders_count'],icon:Icons.shopping_bag_outlined),
         ])),
         Padding(padding:const EdgeInsets.all(14),child:SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>Navigator.pop(sheetContext),icon:const Icon(Icons.check),label:Text(_tx('تم','Done'))))),
       ]))),
     );
+  }
+  String _subscriptionDateLabel(dynamic value){
+    final ms=int.tryParse(value?.toString()??'');
+    if(ms==null||ms<=0)return _tx('غير مسجل','Not recorded');
+    final d=DateTime.fromMillisecondsSinceEpoch(ms);
+    return '${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year}';
+  }
+  Future<void> _openSubscriptionEditor(Map<String,dynamic> store,BuildContext sheetContext) async {
+    final saved=await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_)=>SubscriptionEditorPage(store:store,cookie:widget.cookie)));
+    if(saved==true&&mounted){
+      if(sheetContext.mounted)Navigator.of(sheetContext).pop();
+      await load();
+      final refreshed=stores.firstWhere((x)=>x['store_id']==store['store_id'],orElse:()=>store);
+      if(mounted)_showStoreDetails(refreshed);
+    }
   }
   Future<void> _changePlan(dynamic store,String plan) async {
     if(store['plan']==plan)return;
@@ -1231,3 +1248,111 @@ try {
     if(pin!=null&&RegExp(r'^[0-9]{' + length.toString() + r'}$').hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم حفظ PIN بأمان على الجهاز'))));}
   }
 }
+
+class SubscriptionEditorPage extends StatefulWidget {
+  final Map<String,dynamic> store;
+  final String cookie;
+  const SubscriptionEditorPage({super.key,required this.store,required this.cookie});
+  @override State<SubscriptionEditorPage> createState()=>_SubscriptionEditorPageState();
+}
+class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
+  late DateTime start,end;
+  late TextEditingController durationController;
+  late String cycle;
+  bool saving=false;
+  @override void initState(){
+    super.initState();
+    final now=DateTime.now();
+    start=_readDate(widget.store['subscription_started_at'])??DateTime(now.year,now.month,now.day);
+    end=_readDate(widget.store['subscription_ends_at'])??start.add(const Duration(days:30));
+    if(!end.isAfter(start))end=start.add(const Duration(days:30));
+    cycle=widget.store['subscription_cycle']=='yearly'?'yearly':'monthly';
+    durationController=TextEditingController(text:'${end.difference(start).inDays+1}');
+  }
+  DateTime? _readDate(dynamic value){
+    final ms=int.tryParse(value?.toString()??'');
+    if(ms==null||ms<=0)return null;
+    final d=DateTime.fromMillisecondsSinceEpoch(ms);
+    return DateTime(d.year,d.month,d.day);
+  }
+  String _fmt(DateTime d)=>'${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year}';
+  void _syncEndFromDuration(){
+    final days=int.tryParse(durationController.text);
+    if(days==null||days<1||days>1825)return;
+    setState(()=>end=DateTime(start.year,start.month,start.day).add(Duration(days:days-1,hours:23,minutes:59,seconds:59)));
+  }
+  Future<void> _pickStart() async {
+    final picked=await showDatePicker(context:context,initialDate:start,firstDate:DateTime(2000),lastDate:DateTime(2100));
+    if(picked==null)return;
+    setState(()=>start=picked);
+    _syncEndFromDuration();
+  }
+  Future<void> _pickEnd() async {
+    final picked=await showDatePicker(context:context,initialDate:end.isBefore(start)?start:end,firstDate:start,lastDate:DateTime(2100));
+    if(picked==null)return;
+    setState((){
+      end=DateTime(picked.year,picked.month,picked.day,23,59,59);
+      durationController.text='${end.difference(DateTime(start.year,start.month,start.day)).inDays+1}';
+    });
+  }
+  void _setCycle(String value){
+    final days=value=='yearly'?365:30;
+    setState((){
+      cycle=value;
+      durationController.text=days.toString();
+      end=DateTime(start.year,start.month,start.day).add(Duration(days:days-1,hours:23,minutes:59,seconds:59));
+    });
+  }
+  Future<void> _save() async {
+    if(saving)return;
+    final days=int.tryParse(durationController.text);
+    if(days==null||days<1||days>1825||!end.isAfter(start)){
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('راجع مدة الاشتراك والتواريخ','Check the subscription duration and dates'))));
+      return;
+    }
+    setState(()=>saving=true);
+    try{
+      await Api.request('/api/admin/${Uri.encodeComponent(widget.store['store_id'].toString())}',method:'PATCH',cookie:widget.cookie,body:{
+        'subscription_started_at':DateTime(start.year,start.month,start.day).millisecondsSinceEpoch,
+        'subscription_ends_at':DateTime(end.year,end.month,end.day,23,59,59).millisecondsSinceEpoch,
+        'subscription_cycle':cycle,
+      });
+      if(mounted)Navigator.of(context).pop(true);
+    }catch(e){
+      if(mounted){
+        setState(()=>saving=false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      }
+    }
+  }
+  String _tx(String ar,String en)=>english?en:ar;
+  @override void dispose(){durationController.dispose();super.dispose();}
+  @override Widget build(BuildContext context){
+    final accent=themePresets[selectedThemeIndex.value].accent;
+    return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
+      appBar:AppBar(title:Text(_tx('إدارة مدة الاشتراك','Subscription term management'))),
+      body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
+        Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(widget.store['store_name']?.toString()??_tx('المتجر','Store'),style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+          Text(widget.store['owner_email']?.toString()??'',style:const TextStyle(color:Colors.white60)),
+          const SizedBox(height:16),
+          Text(_tx('نوع الاشتراك','Billing cycle'),style:const TextStyle(color:Colors.white70)),
+          const SizedBox(height:8),
+          SegmentedButton<String>(segments:[
+            ButtonSegment(value:'monthly',label:Text(_tx('شهري','Monthly')),icon:const Icon(Icons.calendar_view_month)),
+            ButtonSegment(value:'yearly',label:Text(_tx('سنوي','Yearly')),icon:const Icon(Icons.calendar_month)),
+          ],selected:{cycle},onSelectionChanged:(v)=>_setCycle(v.first)),
+          const SizedBox(height:18),
+          ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.event_available,color:accent),title:Text(_tx('بداية الاشتراك','Subscription start')),subtitle:Text(_fmt(start)),trailing:const Icon(Icons.edit_calendar),onTap:_pickStart),
+          const Divider(),
+          ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.event_busy,color:accent),title:Text(_tx('نهاية الاشتراك','Subscription end')),subtitle:Text(_fmt(end)),trailing:const Icon(Icons.edit_calendar),onTap:_pickEnd),
+          const SizedBox(height:8),
+          TextField(controller:durationController,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_tx('مدة الاشتراك بالأيام','Duration in days'),helperText:_tx('تعديل المدة يحدّث تاريخ الانتهاء تلقائيًا','Changing the duration recalculates the end date'),prefixIcon:const Icon(Icons.timelapse)),onChanged:(_)=>_syncEndFromDuration()),
+        ]))),
+        const SizedBox(height:12),
+        FilledButton.icon(onPressed:saving?null:_save,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_outlined),label:Text(saving?_tx('جاري الحفظ...','Saving...'):_tx('حفظ التعديلات','Save changes'))),
+      ])),
+    ));
+  }
+}
+
