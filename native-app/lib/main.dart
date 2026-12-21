@@ -14,11 +14,15 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.5';
+const appVersion = '1.1.6';
 const storage = FlutterSecureStorage();
 
 
 late final AudioPlayer _feedbackPlayer;
+late final AudioPlayer _menuPlayer;
+double _menuClickVolume=.18,_successFeedbackVolume=.62,_errorFeedbackVolume=.82,_notificationVolume=.24;
+Uint8List _menuClickWave(){const rate=22050;const count=2205;final bytes=Uint8List(44+count*2);final h=ByteData.sublistView(bytes);void t(int o,String s){for(var i=0;i<s.length;i++){bytes[o+i]=s.codeUnitAt(i);}}t(0,'RIFF');h.setUint32(4,36+count*2,Endian.little);t(8,'WAVE');t(12,'fmt ');h.setUint32(16,16,Endian.little);h.setUint16(20,1,Endian.little);h.setUint16(22,1,Endian.little);h.setUint32(24,rate,Endian.little);h.setUint32(28,rate*2,Endian.little);h.setUint16(32,2,Endian.little);h.setUint16(34,16,Endian.little);t(36,'data');h.setUint32(40,count*2,Endian.little);for(var i=0;i<count;i++){final x=i/rate;final envelope=math.exp(-42*x);final sample=math.sin(2*math.pi*(1250-2400*x)*x)*envelope*.22;h.setInt16(44+i*2,(sample.clamp(-.9,.9)*32767).round(),Endian.little);}return bytes;}
+void _playMenuClick(){if(_menuClickVolume<=0)return;unawaited(_menuPlayer.stop().then((_)=>_menuPlayer.play(BytesSource(_menuClickWave()),volume:_menuClickVolume)).catchError((_){}));}
 
 Uint8List _feedbackWave(bool success) {
   const rate = 22050;
@@ -90,7 +94,7 @@ Future<void> _toggleFullscreen() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  _feedbackPlayer = AudioPlayer();
+  _feedbackPlayer = AudioPlayer();\n  _menuPlayer = AudioPlayer();
   if (Platform.isWindows) {
     await windowManager.ensureInitialized();
   }
@@ -178,7 +182,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     final saved = await storage.read(key:'admin_cookie');
     final pin = await storage.read(key:'app_pin');
     final savedTheme=int.tryParse((await storage.read(key:'app_theme_index'))??'0')??0;
-    final savedEmblem=int.tryParse((await storage.read(key:'app_emblem_index'))??'0')??0;
+    final savedEmblem=int.tryParse((await storage.read(key:'app_emblem_index'))??'0')??0;\n    _menuClickVolume=double.tryParse((await storage.read(key:'sound_menu_click'))??'.18')??.18;\n    _successFeedbackVolume=double.tryParse((await storage.read(key:'sound_success'))??'.62')??.62;\n    _errorFeedbackVolume=double.tryParse((await storage.read(key:'sound_error'))??'.82')??.82;\n    _notificationVolume=double.tryParse((await storage.read(key:'sound_notification'))??'.24')??.24;
     selectedThemeIndex.value=savedTheme.clamp(0,themePresets.length-1).toInt();
     selectedEmblemIndex.value=savedEmblem.clamp(0,emblemIcons.length-1).toInt();
     if (saved != null) {
@@ -809,7 +813,7 @@ try {
     }
   }
   void _showDynamicIslandNotification(Map<String,dynamic> item){
-    if(!mounted)return;_notificationOverlay?.remove();
+    if(!mounted)return;if(_notificationVolume>0)unawaited(_menuPlayer.play(BytesSource(_menuClickWave()),volume:_notificationVolume).catchError((_){}));_notificationOverlay?.remove();
     final accent=themePresets[selectedThemeIndex.value].accent,title=item['title']?.toString()??_tx('إشعار جديد','New notification');
     final subtitle=[item['store_name']?.toString()??'',item['detail']?.toString()??''].where((x)=>x.trim().isNotEmpty).join(' · ');
     late OverlayEntry entry;
@@ -861,7 +865,7 @@ try {
   @override Widget build(BuildContext context){
     final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings()];
     return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
-      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(width:38,height:38,decoration:BoxDecoration(shape:BoxShape.circle,color:themePresets[selectedThemeIndex.value].surface,border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.65))),child:Icon(Icons.bolt,color:themePresets[selectedThemeIndex.value].accent,size:29)),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:_tx('محادثات العملاء','Customer chats'),onPressed:()=>setState(()=>tab=2),icon:Badge(isLabelVisible:chats.isNotEmpty,label:Text('${chats.length}'),child:const Icon(Icons.forum_outlined))),IconButton(tooltip:_tx('تغيير اللغة','Change language'),onPressed:_toggleLanguage,icon:Text(english?'ع':'EN',style:const TextStyle(fontWeight:FontWeight.w900))),if(updateAvailable)IconButton(tooltip:_tx('تحديث التطبيق متاح','App update available'),onPressed:openAppUpdate,icon:const Icon(Icons.system_update_alt,color:Colors.lightGreenAccent)),IconButton(tooltip:_tx('فحص تحديث التطبيق','Check for app updates'),onPressed:()=>checkForAppUpdate(),icon:const Icon(Icons.update)),IconButton(tooltip:_tx('الإعدادات','Settings'),onPressed:()=>setState(()=>tab=5),icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:_tx('تحديث البيانات','Refresh data'),onPressed:load,icon:const Icon(Icons.refresh))]),
+      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(width:38,height:38,decoration:BoxDecoration(shape:BoxShape.circle,color:themePresets[selectedThemeIndex.value].surface,border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.65))),child:Icon(Icons.bolt,color:themePresets[selectedThemeIndex.value].accent,size:29)),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:_tx('محادثات العملاء','Customer chats'),onPressed:(){_playMenuClick();setState(()=>tab=2);},icon:Badge(isLabelVisible:chats.isNotEmpty,label:Text('${chats.length}'),child:const Icon(Icons.forum_outlined))),IconButton(tooltip:_tx('تغيير اللغة','Change language'),onPressed:_toggleLanguage,icon:Text(english?'ع':'EN',style:const TextStyle(fontWeight:FontWeight.w900))),if(updateAvailable)IconButton(tooltip:_tx('تحديث التطبيق متاح','App update available'),onPressed:openAppUpdate,icon:const Icon(Icons.system_update_alt,color:Colors.lightGreenAccent)),IconButton(tooltip:_tx('فحص تحديث التطبيق','Check for app updates'),onPressed:()=>checkForAppUpdate(),icon:const Icon(Icons.update)),IconButton(tooltip:_tx('الإعدادات','Settings'),onPressed:(){_playMenuClick();setState(()=>tab=5);},icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:_tx('تحديث البيانات','Refresh data'),onPressed:load,icon:const Icon(Icons.refresh))]),
       body:SafeArea(child:LayoutBuilder(builder:(context,constraints){
         if(busy)return const Center(child:CircularProgressIndicator());
         if(error!=null)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Text(error!,textAlign:TextAlign.center)));
@@ -879,7 +883,7 @@ try {
           NavigationRail(
             backgroundColor:themePresets[selectedThemeIndex.value].surface,
             selectedIndex:tab,
-            onDestinationSelected:(v)=>setState(()=>tab=v),
+            onDestinationSelected:(v){_playMenuClick();setState(()=>tab=v);},
             labelType:NavigationRailLabelType.all,
             destinations:[
               NavigationRailDestination(icon:Icon(Icons.dashboard_outlined),label:Text(_tx('الرئيسية','Home'))),
@@ -894,7 +898,7 @@ try {
           Expanded(child:content),
         ]);
       })),
-      bottomNavigationBar:MediaQuery.of(context).size.width<900?NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:[
+      bottomNavigationBar:MediaQuery.of(context).size.width<900?NavigationBar(selectedIndex:tab,onDestinationSelected:(v){_playMenuClick();setState(()=>tab=v);},destinations:[
         NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:_tx('الرئيسية','Home')),
         NavigationDestination(icon:Icon(Icons.insights_outlined),label:_tx('التحليل','Analytics')),
         NavigationDestination(icon:Icon(Icons.forum_outlined),label:_tx('الشات','Chats')),
@@ -1193,6 +1197,98 @@ try {
     ...notifications.map((n)=>Card(child:ListTile(leading:Icon(_notificationIcon(n['type']?.toString()??''),color:const Color(0xFFD6AE6D)),title:Text(n['title']?.toString()??_ui('نشاط جديد')),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}'),trailing:Text(n['created_at']?.toString().split(' ').first??''))))
   ]));
   IconData _notificationIcon(String type)=>switch(type){'payment'=>Icons.payments_outlined,'renewal'=>Icons.autorenew,'plan'=>Icons.workspace_premium_outlined,'order'=>Icons.shopping_bag_outlined,'support'=>Icons.support_agent,'login'=>Icons.login,_=>Icons.notifications_outlined};
+  Future<void> _showPlatformControls() async {
+    Map<String,dynamic> planData,settingsData;
+    try{
+      planData=await Api.request('/api/admin/plans',cookie:widget.cookie);
+      settingsData=await Api.request('/api/admin/settings',cookie:widget.cookie);
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));return;}
+    final plans=(planData['plans'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+    final discounts=Map<String,dynamic>.from(planData['discounts']??{'discount_monthly_percent':0,'discount_yearly_percent':30});
+    final settings=Map<String,dynamic>.from(settingsData['settings']??{});
+    final editors=<String,Map<String,TextEditingController>>{};
+    final levels=<String,Map<String,String>>{};
+    final active=<String,bool>{};
+    for(final p in plans){
+      final code=p['code'].toString();
+      editors[code]={
+        'name':TextEditingController(text:p['name']?.toString()??''),
+        'price':TextEditingController(text:p['monthly_price']?.toString()??'0'),
+        'description':TextEditingController(text:p['description']?.toString()??''),
+        'products':TextEditingController(text:p['products_limit']?.toString()??'10'),
+        'orders':TextEditingController(text:p['monthly_orders_limit']?.toString()??'30'),
+        'themes':TextEditingController(text:p['theme_count']?.toString()??'3'),
+      };
+      levels[code]={'inventory':p['inventory_level']?.toString()??'basic','analytics':p['analytics_level']?.toString()??'basic','customization':p['customization_level']?.toString()??'limited','support':p['priority_support']?.toString()??'0'};
+      active[code]=p['is_active']==1||p['is_active']==true;
+    }
+    final paymentControllers={
+      'wallet':TextEditingController(text:settings['payment_wallet_number']?.toString()??''),
+      'instapay':TextEditingController(text:settings['payment_instapay_username']?.toString()??''),
+      'telda':TextEditingController(text:settings['payment_telda_username']?.toString()??''),
+      'whatsapp':TextEditingController(text:settings['support_whatsapp_number']?.toString()??''),
+    };
+    var walletEnabled=settings['payment_wallet_enabled']!='0';
+    var instaEnabled=settings['payment_instapay_enabled']!='0';
+    var teldaEnabled=settings['payment_telda_enabled']!='0';
+    var saving=false;
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet)=>SafeArea(child:Padding(
+      padding:EdgeInsets.only(left:16,right:16,top:18,bottom:MediaQuery.viewInsetsOf(ctx).bottom+12),
+      child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.9,child:Column(children:[
+        Row(children:[const Icon(Icons.tune,color:Color(0xFFD6AE6D)),const SizedBox(width:9),Expanded(child:Text(_ui('مركز التحكم في الباقات والدفع'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+        Expanded(child:ListView(children:[
+          Text(_ui('نسب الخصم'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+          Text(_ui('كل نسبة مستقلة. اكتب 0% لإلغاء الخصم تمامًا.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+          Row(children:[
+            Expanded(child:TextField(keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('خصم الشهري %')),controller:TextEditingController(text:discounts['discount_monthly_percent'].toString())..selection=TextSelection.collapsed(offset:discounts['discount_monthly_percent'].toString().length),onChanged:(v)=>discounts['discount_monthly_percent']=int.tryParse(v)??0)),
+            const SizedBox(width:10),
+            Expanded(child:TextField(keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('خصم السنوي %')),controller:TextEditingController(text:discounts['discount_yearly_percent'].toString())..selection=TextSelection.collapsed(offset:discounts['discount_yearly_percent'].toString().length),onChanged:(v)=>discounts['discount_yearly_percent']=int.tryParse(v)??0)),
+          ]),
+          const SizedBox(height:16),Text(_ui('إعداد كل باقة'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+          ...plans.map((p){final code=p['code'].toString(),e=editors[code]!,l=levels[code]!;return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Row(children:[Expanded(child:Text(_ui(code.toUpperCase()),style:const TextStyle(fontWeight:FontWeight.w900,color:Color(0xFFD6AE6D)))),Switch(value:active[code]??true,onChanged:code=='free'?null:(v)=>setSheet(()=>active[code]=v)),Text(_ui('متاحة'))]),
+            TextField(controller:e['name'],decoration:InputDecoration(labelText:_ui('اسم الباقة'))),
+            TextField(controller:e['price'],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('السعر الأساسي الشهري بالجنيه')),enabled:code!='free'),
+            TextField(controller:e['description'],maxLines:2,decoration:InputDecoration(labelText:_ui('وصف الباقة'))),
+            Row(children:[Expanded(child:TextField(controller:e['products'],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('حد المنتجات · -1 غير محدود')))),const SizedBox(width:8),Expanded(child:TextField(controller:e['orders'],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('حد الطلبات · -1 غير محدود'))))]),
+            Row(children:[Expanded(child:TextField(controller:e['themes'],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('عدد الثيمات')))),const SizedBox(width:8),Expanded(child:DropdownButtonFormField<String>(value:l['inventory'],decoration:InputDecoration(labelText:_ui('المخزون')),items:[DropdownMenuItem(value:'basic',child:Text(_ui('أساسي'))),DropdownMenuItem(value:'advanced',child:Text(_ui('متقدم')))],onChanged:(v)=>setSheet(()=>l['inventory']=v??'basic')))]),
+            Row(children:[Expanded(child:DropdownButtonFormField<String>(value:l['analytics'],decoration:InputDecoration(labelText:_ui('التحليلات')),items:[DropdownMenuItem(value:'basic',child:Text(_ui('أساسي'))),DropdownMenuItem(value:'advanced',child:Text(_ui('متقدم')))],onChanged:(v)=>setSheet(()=>l['analytics']=v??'basic'))),const SizedBox(width:8),Expanded(child:DropdownButtonFormField<String>(value:l['customization'],decoration:InputDecoration(labelText:_ui('التخصيص')),items:[DropdownMenuItem(value:'limited',child:Text(_ui('محدود'))),DropdownMenuItem(value:'enhanced',child:Text(_ui('محسن'))),DropdownMenuItem(value:'full',child:Text(_ui('كامل')))],onChanged:(v)=>setSheet(()=>l['customization']=v??'limited')))]),
+            DropdownButtonFormField<String>(value:l['support'],decoration:InputDecoration(labelText:_ui('مستوى الدعم')),items:[DropdownMenuItem(value:'0',child:Text(_ui('عادي'))),DropdownMenuItem(value:'1',child:Text(_ui('أولوية'))),DropdownMenuItem(value:'2',child:Text(_ui('أولوية قصوى')))],onChanged:(v)=>setSheet(()=>l['support']=v??'0')),
+          ])));}),
+          const SizedBox(height:18),Text(_ui('وسائل الدفع لتجديد الاشتراكات'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+          TextField(controller:paymentControllers['wallet'],decoration:InputDecoration(labelText:_ui('رقم المحفظة'))),
+          SwitchListTile(contentPadding:EdgeInsets.zero,value:walletEnabled,title:Text(_ui('تفعيل المحفظة')),onChanged:(v)=>setSheet(()=>walletEnabled=v)),
+          TextField(controller:paymentControllers['instapay'],decoration:InputDecoration(labelText:_ui('عنوان InstaPay'))),
+          SwitchListTile(contentPadding:EdgeInsets.zero,value:instaEnabled,title:Text(_ui('تفعيل InstaPay')),onChanged:(v)=>setSheet(()=>instaEnabled=v)),
+          TextField(controller:paymentControllers['telda'],decoration:InputDecoration(labelText:_ui('اسم مستخدم Telda'))),
+          SwitchListTile(contentPadding:EdgeInsets.zero,value:teldaEnabled,title:Text(_ui('تفعيل Telda')),onChanged:(v)=>setSheet(()=>teldaEnabled=v)),
+          TextField(controller:paymentControllers['whatsapp'],decoration:InputDecoration(labelText:_ui('رقم واتساب الدعم (اختياري)'))),
+        ])),
+        SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:saving?null:()async{
+          setSheet(()=>saving=true);
+          try{
+            final payload=plans.map((p){final code=p['code'].toString(),e=editors[code]!,l=levels[code]!;return {'code':code,'name':e['name']!.text.trim(),'monthly_price':code=='free'?0:(int.tryParse(e['price']!.text)??-1),'description':e['description']!.text.trim(),'is_active':active[code]??true,'products_limit':int.tryParse(e['products']!.text)??0,'monthly_orders_limit':int.tryParse(e['orders']!.text)??0,'theme_count':int.tryParse(e['themes']!.text)??0,'inventory_level':l['inventory'],'analytics_level':l['analytics'],'customization_level':l['customization'],'priority_support':int.tryParse(l['support']??'0')??0};}).toList();
+            await Api.request('/api/admin/plans',method:'PATCH',body:{'plans':payload,'discounts':discounts},cookie:widget.cookie);
+            await Api.request('/api/admin/settings',method:'PATCH',body:{'payment_wallet_number':paymentControllers['wallet']!.text.trim(),'payment_instapay_username':paymentControllers['instapay']!.text.trim(),'payment_telda_username':paymentControllers['telda']!.text.trim(),'support_whatsapp_number':paymentControllers['whatsapp']!.text.trim(),'payment_wallet_enabled':walletEnabled,'payment_instapay_enabled':instaEnabled,'payment_telda_enabled':teldaEnabled},cookie:widget.cookie);
+            if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(_ui('تم حفظ إعدادات الباقات والخصومات ووسائل الدفع'))));
+            if(ctx.mounted)Navigator.pop(ctx);
+          }catch(e){setSheet(()=>saving=false);if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+        },icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save),label:Text(_ui('حفظ كل الإعدادات')))),
+      ]))),
+    ))));
+    for(final group in editors.values){for(final controller in group.values){controller.dispose();}}
+    for(final controller in paymentControllers.values){controller.dispose();}
+  }
+  Widget _soundSlider(String label,double value,String key)=>Padding(padding:const EdgeInsets.only(top:10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Expanded(child:Text(label)),Text('${(value*100).round()}%')]),Slider(value:value.clamp(0.0,1.0).toDouble(),min:0,max:1,onChanged:(v)=>_saveSoundLevel(key,v))]));
+  Future<void> _saveSoundLevel(String key,double value) async {
+    final v=value.clamp(0.0,1.0).toDouble();
+    if(key=='sound_menu_click')_menuClickVolume=v;
+    if(key=='sound_success')_successFeedbackVolume=v;
+    if(key=='sound_error')_errorFeedbackVolume=v;
+    if(key=='sound_notification')_notificationVolume=v;
+    await storage.write(key:key,value:v.toStringAsFixed(2));
+    if(mounted)setState((){});
+  }
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
     Text(_tx('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.','Customize KHOFASH ADMIN in one place. Your choices are saved on this device.'),style:TextStyle(color:Colors.white60,fontSize:12)),
@@ -1216,6 +1312,15 @@ try {
       trailing:FilledButton.tonal(onPressed:updateChecking?null:()=>updateAvailable?openAppUpdate():checkForAppUpdate(),child:Text(updateAvailable?_ui('تحديث'):_ui('فحص'))),
       onTap:updateAvailable?openAppUpdate:()=>checkForAppUpdate(),
     )),
+        Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[const Icon(Icons.volume_up_outlined),const SizedBox(width:9),Text(_ui('التحكم في الأصوات'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      Text(_ui('تحكم مستقل في مستوى كل مؤثر صوتي، والتغييرات محفوظة على الجهاز.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+      _soundSlider(_ui('صوت الضغط على أيقونات القائمة'),_menuClickVolume,'sound_menu_click'),
+      _soundSlider(_ui('صوت النجاح والتأكيد'),_successFeedbackVolume,'sound_success'),
+      _soundSlider(_ui('صوت الخطأ والتنبيه'),_errorFeedbackVolume,'sound_error'),
+      _soundSlider(_ui('صوت الإشعارات'),_notificationVolume,'sound_notification'),
+    ]))),
+    Card(child:ListTile(leading:const Icon(Icons.tune,color:Color(0xFFD6AE6D)),title:Text(_ui('إدارة الباقات ووسائل الدفع')),subtitle:Text(_ui('الأسعار والخصومات ومميزات كل باقة وطرق الدفع وتفعيلها')),trailing:const Icon(Icons.chevron_right),onTap:_showPlatformControls)),
     Card(child:ListTile(leading:const Icon(Icons.translate),title:Text(_tx('لغة التطبيق','App language')),subtitle:Text(english?'English':'العربية'),trailing:const Icon(Icons.swap_horiz),onTap:_toggleLanguage)),
      Card(child:ListTile(leading:const Icon(Icons.link),title:Text(_tx('موقع العملاء الرئيسي','Main customer website')),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
     Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:Text(_tx('قفل التطبيق برقم PIN','Lock app with PIN')),subtitle:Text(_tx('اختيار 4 أو 6 أو 8 أرقام','Choose 4, 6, or 8 digits')),onTap:_setPin)),
