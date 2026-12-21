@@ -67,6 +67,7 @@ jobs:
           db.executescript(open('migrations/0010_support_agents.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0011_plan_change_requests.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0012_plan_payment_intents.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0014_annual_subscriptions.sql', encoding='utf-8').read())
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
@@ -78,6 +79,10 @@ jobs:
               'support_agent_sessions': {'agent_id', 'token_hash', 'expires_at'},
               'plan_change_requests': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'status', 'customer_note', 'admin_note'},
               'plan_payment_intents': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'amount_egp', 'status'},
+              'stores': {'subscription_cycle', 'subscription_amount_egp'},
+              'plan_change_requests': {'billing_cycle', 'duration_months'},
+              'plan_payment_intents': {'billing_cycle', 'duration_months'},
+              'renewal_requests': {'billing_cycle', 'duration_months'},
               'plans': {'products_limit', 'monthly_orders_limit', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support', 'theme_count'},
           }
           for table, expected in required.items():
