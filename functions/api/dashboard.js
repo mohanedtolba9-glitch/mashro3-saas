@@ -7,8 +7,9 @@ export async function onRequestGet({request,env}){
   if(suspended){
    const enabled=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_expiry_reminders'").first().catch(()=>null);
    if(enabled?.setting_value!=="0"){
-    const prior=await env.DB.prepare("SELECT id FROM customer_notifications WHERE user_id=? AND store_id=? AND kind='subscription_expired' LIMIT 1").bind(u.id,suspended.id).first();
-    if(!prior)await notifyCustomer(env,u.id,suspended.id,"subscription_expired","انتهى اشتراك متجرك","متجرك متوقف مؤقتًا لحين مراجعة التجديد. تقدر تبعت طلب التجديد من لوحة التحكم.","subscription-expired");
+    const expiryKey=String(suspended.subscription_ends_at||"unknown");
+    const prior=await env.DB.prepare("SELECT id FROM customer_notifications WHERE user_id=? AND store_id=? AND kind='subscription_expired' AND entity_id=? LIMIT 1").bind(u.id,suspended.id,expiryKey).first();
+    if(!prior)await notifyCustomer(env,u.id,suspended.id,"subscription_expired","انتهى اشتراك متجرك","متجرك متوقف مؤقتًا لحين مراجعة التجديد. تقدر تبعت طلب التجديد من لوحة التحكم.",expiryKey);
    }
    return json({renewal_required:true,store:suspended,plan:null,subscription:{state:"expired",days_remaining:0,grace_days_remaining:0},products:[],orders:[],analytics:{daily:[],top_products:[]},low_stock:[]});
   }
@@ -20,10 +21,11 @@ export async function onRequestGet({request,env}){
   const day=subState.state==="grace"?0:subState.days_remaining<=1?1:subState.days_remaining<=3?3:subState.days_remaining<=7?7:null;
   if(day!==null){
    const kind=day===0?"subscription_grace_period":"subscription_expiry_"+day;
-   const prior=await env.DB.prepare("SELECT id FROM customer_notifications WHERE user_id=? AND store_id=? AND kind=? LIMIT 1").bind(u.id,store.id,kind).first();
+   const expiryKey=String(store.subscription_ends_at||"unknown");
+   const prior=await env.DB.prepare("SELECT id FROM customer_notifications WHERE user_id=? AND store_id=? AND kind=? AND entity_id=? LIMIT 1").bind(u.id,store.id,kind,expiryKey).first();
    const title=day===0?"اشتراكك في فترة السماح": "موعد تجديد الاشتراك يقترب";
    const message=day===0?"انتهى موعد الاشتراك، وما زالت أمامك فترة سماح قصيرة لتجديده قبل إيقاف المتجر.":day===1?"متبقي أقل من يوم على انتهاء اشتراك متجرك. جدّد الآن لتجنب توقف الخدمة.":`متبقي حوالي ${day} أيام على انتهاء اشتراك متجرك. راجع صفحة الاشتراك والتجديد.`;
-   if(!prior)await notifyCustomer(env,u.id,store.id,kind,title,message,"subscription");
+   if(!prior)await notifyCustomer(env,u.id,store.id,kind,title,message,expiryKey);
   }
  }
  const plan=await getPlan(env,store.plan);
