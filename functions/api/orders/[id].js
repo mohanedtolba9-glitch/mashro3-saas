@@ -15,9 +15,9 @@ export async function onRequestPatch({request,env,params}){
   await notifyCustomer(env,u.id,s.id,"order_status","تحديث حالة الطلب",labels[status]||status,params.id);
  }
  let loyaltyAwarded=0;
- if(status==="completed"&&previous.status!=="completed"){
-  const order=await env.DB.prepare("SELECT customer_name,customer_phone,total,loyalty_consent FROM orders WHERE id=? AND store_id=?").bind(params.id,s.id).first();
-  if(order?.loyalty_consent===1){
+ if((status==="completed"&&previous.status!=="completed")||(payment==="paid"&&previous.payment_status!=="paid")){
+  const order=await env.DB.prepare("SELECT customer_name,customer_phone,total,loyalty_consent,payment_status FROM orders WHERE id=? AND store_id=?").bind(params.id,s.id).first();
+  if(order?.loyalty_consent===1&&order.payment_status==="paid"){
    const phone=String(order.customer_phone||"").replace(/[^0-9+]/g,"");
    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(phone));
    const phoneHash=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
