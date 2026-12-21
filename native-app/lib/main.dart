@@ -563,7 +563,7 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
     _controller.dispose();super.dispose();
   }
   @override Widget build(BuildContext context)=>AnimatedBuilder(
-    animation:Listenable.merge([selectedThemeIndex,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance]),
+    animation:Listenable.merge([_controller,selectedThemeIndex,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance]),
     builder:(context,_){
       final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
       final reduced=backdropReducedMotion.value;
