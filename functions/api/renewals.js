@@ -4,10 +4,11 @@ export async function onRequestGet({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const store=await renewalStore(env,user.id);if(!store)return fail("Store subscription is inactive",403);
  const latest=await env.DB.prepare("SELECT id,amount_egp,payment_method,transaction_reference,billing_cycle,duration_months,status,created_at,decided_at FROM renewal_requests WHERE store_id=? ORDER BY created_at DESC LIMIT 1").bind(store.id).first();
- const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ('payment_wallet_number','payment_instapay_username','payment_telda_username')").all();
+ const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ('payment_wallet_number','payment_instapay_username','payment_telda_username','payment_wallet_enabled','payment_instapay_enabled','payment_telda_enabled')").all();
  const settings=Object.fromEntries((rows.results||[]).map(r=>[r.setting_key,r.setting_value]));
- const monthlyPrice=Number(store.monthly_price_egp??99);
- return json({latest,amount_egp:monthlyPrice,monthly_price_egp:monthlyPrice,subscription_amount_egp:Number(store.subscription_amount_egp??monthlyPrice),billing_cycle:store.subscription_cycle||"monthly",yearly_amount_egp:Math.round(monthlyPrice*12*.7),settings});
+ const monthlyPrice=Number(store.monthly_price_egp??99),monthlyDiscount=await discountRate(env,"monthly"),yearlyDiscount=await discountRate(env,"yearly");
+ const monthlyAmount=Math.round(monthlyPrice*(100-monthlyDiscount)/100),yearlyAmount=Math.round(monthlyPrice*12*(100-yearlyDiscount)/100);
+ return json({latest,amount_egp:monthlyAmount,monthly_price_egp:monthlyPrice,monthly_amount_egp:monthlyAmount,monthly_discount_percent:monthlyDiscount,subscription_amount_egp:Number(store.subscription_amount_egp??monthlyAmount),billing_cycle:store.subscription_cycle||"monthly",yearly_amount_egp:yearlyAmount,yearly_discount_percent:yearlyDiscount,settings});
 }
 export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
@@ -17,16 +18,20 @@ export async function onRequestPost({request,env}){
  const method=String(d.payment_method||""),reference=clean(d.transaction_reference,120),billingCycle=String(d.billing_cycle||"monthly");
  if(!["monthly","yearly"].includes(billingCycle))return fail("Choose a valid billing cycle");
  if(!["wallet","instapay","telda"].includes(method)||reference.length<4)return fail("Choose a payment method and enter the transaction reference");
+ const discountPercent=await discountRate(env,billingCycle);
  const pending=await env.DB.prepare("SELECT id FROM renewal_requests WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
  if(pending)return fail("You already have a renewal request waiting for review",409);
- const monthlyPrice=Number(store.monthly_price_egp??99),amount=billingCycle==="yearly"?Math.round(monthlyPrice*12*.7):monthlyPrice,durationMonths=billingCycle==="yearly"?12:1;if(!Number.isSafeInteger(amount)||amount<0)return fail("The account renewal price is invalid",500);
- const keys={wallet:"payment_wallet_number",instapay:"payment_instapay_username",telda:"payment_telda_username"};
- const setting=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key=?").bind(keys[method]).first();
- if(!setting?.setting_value)return fail("The selected payment method is not configured",503);
+ const monthlyPrice=Number(store.monthly_price_egp??99),baseAmount=billingCycle==="yearly"?monthlyPrice*12:monthlyPrice,amount=Math.round(baseAmount*(100-discountPercent)/100),durationMonths=billingCycle==="yearly"?12:1;if(!Number.isSafeInteger(amount)||amount<0)return fail("The account renewal price is invalid",500);
+ const keys={wallet:["payment_wallet_number","payment_wallet_enabled"],instapay:["payment_instapay_username","payment_instapay_enabled"],telda:["payment_telda_username","payment_telda_enabled"]};
+ const setting=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN (?,?)").bind(...keys[method]).all();
+ const values=Object.fromEntries((setting.results||[]).map(x=>[x.setting_key,x.setting_value]));
+ if(values[keys[method][1]]==="0")return fail("The selected payment method is currently unavailable",400);
+ if(!values[keys[method][0]])return fail("The selected payment method is not configured",503);
+ const paymentDestination=values[keys[method][0]];
  const requestId=id();
  await env.DB.prepare("INSERT INTO renewal_requests(id,store_id,owner_id,amount_egp,payment_method,transaction_reference,status,billing_cycle,duration_months) VALUES(?,?,?,?,?,?,'pending',?,?)").bind(requestId,store.id,user.id,amount,method,reference,billingCycle,durationMonths).run();
  const methodLabel={wallet:"Mobile wallet",instapay:"InstaPay",telda:"Telda"}[method];
- const textMessage=["NEW SUBSCRIPTION RENEWAL","Store: "+store.name,"Owner: "+user.name,"Email: "+user.email,"Plan: "+store.plan,"Amount: EGP "+amount,"Billing cycle: "+billingCycle,"Duration months: "+durationMonths,"Method: "+methodLabel,"Payment destination: "+setting.setting_value,"Transaction reference: "+reference,"Request ID: "+requestId,"Verify the payment before approving."].join("\n");
+ const textMessage=["NEW SUBSCRIPTION RENEWAL","Store: "+store.name,"Owner: "+user.name,"Email: "+user.email,"Plan: "+store.plan,"Amount: EGP "+amount,"Billing cycle: "+billingCycle,"Duration months: "+durationMonths,"Method: "+methodLabel,"Payment destination: "+paymentDestination,"Transaction reference: "+reference,"Request ID: "+requestId,"Verify the payment before approving."].join("\n");
  const keyboard={inline_keyboard:[[{text:"✅ Accept · Renew "+(billingCycle==="yearly"?"12 months":"1 month"),callback_data:"renew:approve:"+requestId},{text:"✖ Reject",callback_data:"renew:reject:"+requestId}]]};
  try{
   await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:new URL(request.url).origin+"/api/telegram-webhook",secret_token:env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["callback_query","message"],drop_pending_updates:false})}).catch(()=>null);
