@@ -1084,7 +1084,45 @@ class _AdminHomeState extends State<AdminHome>{
   @override Widget build(BuildContext context){
     final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings()];
     return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
-      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(width:38,height:38,decoration:BoxDecoration(shape:BoxShape.circle,color:themePresets[selectedThemeIndex.value].surface,border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.65))),child:Stack(fit:StackFit.expand,children:[ClipOval(child:Image.asset('assets/khofash-admin-icon.png',fit:BoxFit.cover,errorBuilder:(_,__,___)=>Icon(Icons.bolt,color:themePresets[selectedThemeIndex.value].accent,size:29))),Positioned(right:0,bottom:0,child:Container(width:14,height:14,decoration:BoxDecoration(color:themePresets[selectedThemeIndex.value].surface,shape:BoxShape.circle,border:Border.all(color:themePresets[selectedThemeIndex.value].accent)),child:Icon(emblemIcons[selectedEmblemIndex.value.clamp(0,emblemIcons.length-1).toInt()],size:9,color:themePresets[selectedThemeIndex.value].accent)))]),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:_tx('محادثات العملاء','Customer chats'),onPressed:(){_playMenuClick();setState(()=>tab=2);},icon:Badge(isLabelVisible:chats.isNotEmpty,label:Text('${chats.length}'),child:const Icon(Icons.forum_outlined))),IconButton(tooltip:_tx('تغيير اللغة','Change language'),onPressed:_toggleLanguage,icon:Text(english?'ع':'EN',style:const TextStyle(fontWeight:FontWeight.w900))),if(updateAvailable)IconButton(tooltip:_tx('تحديث التطبيق متاح','App update available'),onPressed:openAppUpdate,icon:const Icon(Icons.system_update_alt,color:Colors.lightGreenAccent)),IconButton(tooltip:_tx('فحص تحديث التطبيق','Check for app updates'),onPressed:()=>checkForAppUpdate(),icon:const Icon(Icons.update)),IconButton(tooltip:_tx('الإعدادات','Settings'),onPressed:(){_playMenuClick();setState(()=>tab=5);},icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:_tx('تحديث البيانات','Refresh data'),onPressed:load,icon:const Icon(Icons.refresh))]),
+      appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(
+  width:38,
+  height:38,
+  decoration:BoxDecoration(
+    shape:BoxShape.circle,
+    color:themePresets[selectedThemeIndex.value].surface,
+    border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.65)),
+  ),
+  child:Stack(
+    fit:StackFit.expand,
+    children:[
+      ClipOval(
+        child:Image.asset(
+          'assets/khofash-admin-icon.png',
+          fit:BoxFit.cover,
+          errorBuilder:(context,error,stackTrace)=>Icon(Icons.bolt,color:themePresets[selectedThemeIndex.value].accent,size:29),
+        ),
+      ),
+      Positioned(
+        right:0,
+        bottom:0,
+        child:Container(
+          width:14,
+          height:14,
+          decoration:BoxDecoration(
+            color:themePresets[selectedThemeIndex.value].surface,
+            shape:BoxShape.circle,
+            border:Border.all(color:themePresets[selectedThemeIndex.value].accent),
+          ),
+          child:Icon(
+            emblemIcons[selectedEmblemIndex.value.clamp(0,emblemIcons.length-1).toInt()],
+            size:9,
+            color:themePresets[selectedThemeIndex.value].accent,
+          ),
+        ),
+      ),
+    ],
+  ),
+),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:_tx('محادثات العملاء','Customer chats'),onPressed:(){_playMenuClick();setState(()=>tab=2);},icon:Badge(isLabelVisible:chats.isNotEmpty,label:Text('${chats.length}'),child:const Icon(Icons.forum_outlined))),IconButton(tooltip:_tx('تغيير اللغة','Change language'),onPressed:_toggleLanguage,icon:Text(english?'ع':'EN',style:const TextStyle(fontWeight:FontWeight.w900))),if(updateAvailable)IconButton(tooltip:_tx('تحديث التطبيق متاح','App update available'),onPressed:openAppUpdate,icon:const Icon(Icons.system_update_alt,color:Colors.lightGreenAccent)),IconButton(tooltip:_tx('فحص تحديث التطبيق','Check for app updates'),onPressed:()=>checkForAppUpdate(),icon:const Icon(Icons.update)),IconButton(tooltip:_tx('الإعدادات','Settings'),onPressed:(){_playMenuClick();setState(()=>tab=5);},icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:_tx('تحديث البيانات','Refresh data'),onPressed:load,icon:const Icon(Icons.refresh))]),
       body:SafeArea(child:LayoutBuilder(builder:(context,constraints){
         if(busy)return const Center(child:CircularProgressIndicator());
         if(error!=null)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Text(error!,textAlign:TextAlign.center)));
