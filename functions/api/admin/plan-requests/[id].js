@@ -1,10 +1,11 @@
 import {json,fail,body,clean,requireAdmin} from "../../_lib.js";
 const validPlans=["free","starter","pro","business"];
+function addMonths(timestamp,months){const d=new Date(timestamp),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.getTime();}
 export async function onRequestPatch({request,env,params}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
  const d=await body(request);
  if(!d||!["approved","rejected"].includes(d.decision))return fail("Choose approve or reject");
- const row=await env.DB.prepare("SELECT id,store_id,owner_id,requested_plan,status FROM plan_change_requests WHERE id=?").bind(params.id).first();
+ const row=await env.DB.prepare("SELECT id,store_id,owner_id,requested_plan,billing_cycle,duration_months,status FROM plan_change_requests WHERE id=?").bind(params.id).first();
  if(!row)return fail("Plan change request not found",404);
  if(row.status!=="pending")return fail("This request has already been reviewed",409);
  const now=Date.now(),note=clean(d.admin_note,500);
@@ -16,10 +17,10 @@ export async function onRequestPatch({request,env,params}){
    const paid=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND status='completed'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
    if(!paid)return fail("Cannot approve a paid plan without a verified matching payment",409);
   }
-  const now=Date.now();
-  const updated=await env.DB.prepare("UPDATE stores SET plan=?,monthly_price_egp=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(row.requested_plan,(row.requested_plan==="free"?99:Number(plan?.monthly_price||0)),row.requested_plan,now,now+30*24*60*60*1000,row.store_id).run();
+  const now=Date.now(),cycle=row.billing_cycle==="yearly"?"yearly":"monthly",months=cycle==="yearly"?12:Math.max(1,Math.min(12,Number(row.duration_months||1))),end=addMonths(now,months),monthlyPrice=(row.requested_plan==="free"?99:Number(plan?.monthly_price||0)),amount=cycle==="yearly"?Math.round(monthlyPrice*12*.7):monthlyPrice;
+  const updated=await env.DB.prepare("UPDATE stores SET plan=?,monthly_price_egp=?,subscription_cycle=?,subscription_amount_egp=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(row.requested_plan,monthlyPrice,cycle,amount,row.requested_plan,now,end,row.store_id).run();
   if(!updated.meta.changes)return fail("Store not found",404);
  }
  await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(d.decision,note,now,row.id).run();
- return json({ok:true,status:d.decision});
+ return json({ok:true,status:d.decision,billing_cycle:row.billing_cycle||"monthly",duration_months:Number(row.duration_months||1)});
 }
