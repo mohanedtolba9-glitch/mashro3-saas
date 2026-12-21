@@ -791,3 +791,95 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
  .admin-console:before{background-position:center bottom!important}
  .admin-console>.wrap{z-index:2!important}
 }
+
+
+/* KHOFASH ADMIN — corrected atmosphere stack (2026-12-21) */
+.admin-console{
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+  background:#08090e!important;
+  --storm-color:#d8b36b;
+  --storm-color-2:#a9b8d4;
+}
+.admin-console::before{
+  content:""!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:-2!important;
+  pointer-events:none!important;
+  opacity:1!important;
+  mix-blend-mode:normal!important;
+  background:
+    linear-gradient(180deg,rgba(5,7,12,.22) 0%,rgba(5,7,12,.34) 58%,rgba(5,7,12,.52) 100%),
+    url("/khofash-city-bg.webp?v=4") center center/cover no-repeat!important;
+  animation:none!important;
+}
+.admin-console::after{
+  content:""!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:-1!important;
+  pointer-events:none!important;
+  opacity:0!important;
+  background:none!important;
+  animation:none!important;
+}
+.admin-console>.admin-atmosphere{
+  position:fixed!important;
+  inset:0!important;
+  z-index:0!important;
+  pointer-events:none!important;
+  overflow:hidden!important;
+  contain:strict!important;
+}
+.admin-console>.admin-atmosphere:before{
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  background:radial-gradient(ellipse at 50% 42%,rgba(173,190,220,.07),transparent 58%)!important;
+  opacity:1!important;
+}
+.admin-console>.admin-atmosphere:after{
+  content:""!important;
+  position:absolute!important;
+  inset:-12% -8%!important;
+  background:repeating-linear-gradient(108deg,transparent 0 34px,rgba(190,207,229,.17) 35px,transparent 36px 58px)!important;
+  opacity:.16!important;
+  animation:khRainDrift 1.35s linear infinite!important;
+  transform:translate3d(0,-4%,0);
+}
+.admin-console>.wrap{position:relative!important;z-index:1!important}
+.admin-console .stat,
+.admin-console .card,
+.admin-console .side{
+  position:relative;
+  background:rgba(13,13,20,.94)!important;
+  border-color:rgba(211,181,124,.22)!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.42)!important;
+  backdrop-filter:blur(8px);
+}
+.admin-console .night-bat{
+  background:#080910!important;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.65))!important;
+  opacity:.72!important;
+  width:62px!important;height:31px!important;
+}
+.admin-console .bat-two{opacity:.55!important}
+.admin-console .bat-three{opacity:.42!important}
+.admin-console .storm-lightning{
+  background:radial-gradient(ellipse at 68% 30%,rgba(211,222,246,.24),rgba(211,222,246,.07) 24%,transparent 62%)!important;
+  mix-blend-mode:screen!important;
+  animation:khLightning 13s infinite!important;
+}
+@media(max-width:700px){
+  .admin-console:before{background-position:56% center!important}
+  .admin-console .night-bat{width:42px!important;height:21px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .admin-console>.admin-atmosphere:after,
+  .admin-console .night-bat,
+  .admin-console .storm-lightning{animation:none!important}
+  .admin-console>.admin-atmosphere:after{display:none!important}
+  .admin-console .night-bat{display:none!important}
+}
