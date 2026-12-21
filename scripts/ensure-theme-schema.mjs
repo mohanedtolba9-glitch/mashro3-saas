@@ -37,3 +37,4 @@ run(["--command","CREATE INDEX IF NOT EXISTS idx_guest_chat_messages_chat ON gue
 run(["--file","migrations/0022_customer_success_automation.sql"]);
 run(["--file","migrations/0023_customer_success_idempotency.sql"]);
 run(["--file","migrations/0024_marketing_campaigns.sql"]);
+run(["--file","migrations/0025_growth_and_operations.sql"]);
