@@ -15,7 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.34';
+const appVersion = '1.1.35';
 const storage = FlutterSecureStorage();
 
 
@@ -1106,22 +1106,58 @@ class _AdminHomeState extends State<AdminHome>{
       }),
     );
     try{
-      final client=http.Client();
-      try{
-        final request=http.Request('GET',uri)..followRedirects=true;
-        final response=await client.send(request).timeout(const Duration(minutes:5));
-        if(response.statusCode!=200)throw Exception('DOWNLOAD_HTTP_${response.statusCode}: تعذر تنزيل ملف التحديث.');
-        total=response.contentLength??0;
-        final sink=archive.openWrite();
+      var speedBytesPerSecond=0.0;
+    var etaSeconds=0;
+    final downloadClock=Stopwatch()..start();
+    var lastSpeedSample=0;
+    var lastSpeedBytes=0;
+    received=await archive.exists()?await archive.length():0;
+    final client=http.Client();
+    try{
+      var completed=false;
+      Object? lastDownloadError;
+      for(var attempt=0;attempt<4&&!completed;attempt++){
         try{
-          await for(final chunk in response.stream){
-            sink.add(chunk);received+=chunk.length;
-            if(total>0){final next=(received/total).clamp(0.0,1.0).toDouble();updateProgress?.call(()=>progress=next);}
-            updateProgress?.call((){});
+          final headers=<String,String>{'Accept':'application/octet-stream','Cache-Control':'no-cache'};
+          if(received>0)headers['Range']='bytes=$received-';
+          final request=http.Request('GET',uri)..followRedirects=true..headers.addAll(headers);
+          final response=await client.send(request).timeout(const Duration(seconds:45));
+          if(response.statusCode==416&&received>1000000){completed=true;break;}
+          if(response.statusCode!=200&&response.statusCode!=206){
+            throw Exception('DOWNLOAD_HTTP_${response.statusCode}: تعذر تنزيل ملف التحديث.');
           }
-          await sink.flush();
-        } finally {await sink.close();}
-      } finally {client.close();}
+          final append=response.statusCode==206&&received>0;
+          if(!append)received=0;
+          final contentRange=response.headers['content-range'];
+          final rangeMatch=contentRange==null?null:RegExp(r'/([0-9]+)$').firstMatch(contentRange);
+          total=rangeMatch!=null?int.parse(rangeMatch.group(1)!):(response.contentLength??0)+(append?received:0);
+          final sink=archive.openWrite(mode:append?FileMode.append:FileMode.write);
+          try{
+            await for(final chunk in response.stream.timeout(const Duration(seconds:35))){
+              sink.add(chunk);
+              received+=chunk.length;
+              final elapsed=downloadClock.elapsedMilliseconds;
+              if(elapsed-lastSpeedSample>=500){
+                speedBytesPerSecond=(received-lastSpeedBytes)*1000/(elapsed-lastSpeedSample);
+                lastSpeedSample=elapsed;
+                lastSpeedBytes=received;
+                etaSeconds=speedBytesPerSecond>0&&total>received?((total-received)/speedBytesPerSecond).ceil():0;
+              }
+              if(total>0)progress=(received/total).clamp(0.0,1.0).toDouble();
+              updateProgress?.call((){});
+            }
+            await sink.flush();
+          } finally {await sink.close();}
+          if(total>0&&received<total)throw TimeoutException('The update download ended before all bytes arrived.');
+          completed=true;
+        }catch(error){
+          lastDownloadError=error;
+          if(attempt==3)rethrow;
+          await Future<void>.delayed(Duration(seconds:1<<attempt));
+        }
+      }
+      if(!completed)throw Exception('DOWNLOAD_RETRIES_EXHAUSTED: ${lastDownloadError??'تعذر إكمال التنزيل.'}');
+    } finally {client.close();}
 
       final downloadedLength=await archive.length();
       if(downloadedLength<1000000)throw Exception('DOWNLOAD_TOO_SMALL: ملف التحديث الذي تم تنزيله غير مكتمل.');
