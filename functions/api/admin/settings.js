@@ -1,4 +1,4 @@
-import {json,fail,body,requireAdmin} from "../_lib.js";
+import {json,fail,body,requireAdmin,auditAdmin} from "../_lib.js";
 const PAYMENT_KEYS=["payment_wallet_number","payment_instapay_username","payment_telda_username","support_whatsapp_number","payment_wallet_enabled","payment_instapay_enabled","payment_telda_enabled"];
 const CALL_KEYS=["call_mode","chat_availability","voice_calls_enabled","video_calls_enabled"];
 export async function onRequestGet({request,env}){
@@ -8,7 +8,7 @@ export async function onRequestGet({request,env}){
  return json({settings});
 }
 export async function onRequestPatch({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
  const d=await body(request);if(!d)return fail("Invalid settings payload");
  const statements=[];
  const hasPayment=PAYMENT_KEYS.some(k=>Object.prototype.hasOwnProperty.call(d,k));
@@ -35,5 +35,6 @@ export async function onRequestPatch({request,env}){
  }
  if(!statements.length)return fail("No supported settings provided");
  await env.DB.batch(statements);
+ await auditAdmin(env,actor,"platform_settings_updated","settings","platform",{keys:Object.keys(d)});
  return json({ok:true});
 }
