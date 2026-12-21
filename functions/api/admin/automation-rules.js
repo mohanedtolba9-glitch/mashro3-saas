@@ -3,8 +3,8 @@ const RULES={
  automation_welcome_notification:"ترحيب العميل الجديد",
  automation_expiry_reminders:"تذكير قرب انتهاء الاشتراك",
  automation_support_reply_notifications:"إشعار رد خدمة العملاء",
- automation_renewal_notifications:"إشعارات التجديد وتغيير الباقة",\n automation_order_status_notifications:"إشعارات تحديث الطلب والدفع",\n automation_low_stock_alerts:"تنبيهات انخفاض المخزون",\n automation_sla_alerts:"متابعة تجاوز وقت الرد",
- automation_order_status_notifications:"إشعارات تحديث حالة الطلب",
+ automation_renewal_notifications:"إشعارات التجديد وتغيير الباقة",
+ automation_order_status_notifications:"إشعارات تحديث حالة الطلب والدفع",
  automation_low_stock_alerts:"تنبيهات انخفاض المخزون",
  automation_sla_alerts:"تنبيهات تجاوز وقت الرد"
 };
