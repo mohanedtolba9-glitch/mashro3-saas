@@ -549,9 +549,13 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
     _syncMotion();
   }
   void _syncMotion(){
-    final active=!backdropReducedMotion.value&&(backdropRainEnabled.value||backdropBatsEnabled.value||backdropLightningEnabled.value);
-    if(active){if(!_controller.isAnimating)_controller.repeat();}
-    else if(_controller.isAnimating){_controller.stop();_controller.value=0;}
+    // Keep one uninterrupted clock for every visual layer. Individual effects
+    // are hidden by their switches; only reduced-motion pauses the clock.
+    if(backdropReducedMotion.value){
+      if(_controller.isAnimating)_controller.stop(canceled:false);
+    }else if(!_controller.isAnimating){
+      _controller.repeat();
+    }
   }
   void _handleCycle(){final phase=_controller.value;if(phase<_lastPhase)_seed++;_lastPhase=phase;}
   @override void dispose(){
@@ -585,9 +589,9 @@ class _LightningPainter extends CustomPainter {
   final double phase; final Color accent,background; final int seed;
   final bool rainEnabled,batsEnabled,lightningEnabled; final double density;
   _LightningPainter(this.phase,this.accent,this.background,this.seed,{this.rainEnabled=true,this.batsEnabled=true,this.lightningEnabled=true,this.density=1});
-  static final List<_RainDrop> _rainDrops=List<_RainDrop>.generate(190,(i){
+  static final List<_RainDrop> _rainDrops=List<_RainDrop>.generate(240,(i){
     final random=math.Random(0x4B484F46+i*7919);
-    return _RainDrop(random.nextDouble(),random.nextDouble(),8+random.nextDouble()*11,.10+random.nextDouble()*.07,1+(i%3));
+    return _RainDrop(random.nextDouble(),random.nextDouble(),10+random.nextDouble()*15,.20+random.nextDouble()*.16,1+(i%3));
   },growable:false);
   double _pulse(double center,double width)=>(1-(phase-center).abs()/width).clamp(0.0,1.0).toDouble();
   Path _randomBolt(math.Random r,Size size){
@@ -658,7 +662,7 @@ class _LightningPainter extends CustomPainter {
       ..color=rainTint
       ..style=PaintingStyle.stroke
       ..strokeCap=StrokeCap.round
-      ..strokeWidth=.78;
+      ..strokeWidth=1.05;
     if(rainEnabled){
       for(final drop in _rainDrops.take((_rainDrops.length*density).round())){
       final length=drop.length;
@@ -667,7 +671,7 @@ class _LightningPainter extends CustomPainter {
       final travel=phase*(size.height+length)*drop.speed;
       final y=(drop.y*size.height+travel)%(size.height+length)-length;
       final x=drop.x*size.width;
-      rainPaint.color=rainTint.withValues(alpha:(drop.opacity*(1+1.15*flash)).clamp(0.0,.32).toDouble());
+      rainPaint.color=rainTint.withValues(alpha:(drop.opacity*(1+1.1*flash)).clamp(0.0,.48).toDouble());
       canvas.drawLine(Offset(x,y),Offset(x+2.5,y+length),rainPaint);
       }
     }
@@ -683,15 +687,35 @@ class _LightningPainter extends CustomPainter {
     }
     if(batsEnabled){
       final batPaint=Paint()..color=Color.lerp(accent,Colors.white,.20)!.withValues(alpha: .52 * (density < 1 ? .78 : 1));
-      for(var i=0;i<(5*density).ceil();i++){
-        final t=(phase*(.34+i*.055)+i*.217)%1.0;
-        final x=(t*1.22-.11)*size.width;
-        final y=size.height*(.16+(i%3)*.115)+math.sin((phase*math.pi*2)+i*1.7)*size.height*.025;
-        final scale=.42+(i%3)*.16;
+      const flightRates=<double>[1,2,1,3,2,1,3];
+      for(var i=0;i<(7*density).ceil();i++){
+        // Integer-cycle travel keeps each bat's position periodic at the loop
+        // boundary; it exits beyond the edge before re-entering from the other.
+        final rate=flightRates[i%flightRates.length];
+        final t=(phase*rate+i*.173)%1.0;
+        final x=(t*1.30-.15)*size.width;
+        final lane=i%4;
+        final y=size.height*(.13+lane*.095)+math.sin(phase*math.pi*2*(i%2==0?2:3)+i*1.7)*size.height*.028;
+        final scale=.62+(i%3)*.13;
         canvas.save();canvas.translate(x,y);canvas.scale(scale);
-        final flap=math.sin(phase*math.pi*2*1.7+i*1.3)*.20;
-        final bat=Path()..moveTo(0,0)..cubicTo(-8,-10-flap*22,-18,-15,-28,-7)..cubicTo(-25,2,-19,5,-14,1)..cubicTo(-12,10,-5,8,0,3)..cubicTo(5,8,12,10,14,1)..cubicTo(19,5,25,2,28,-7)..cubicTo(18,-15,8,-10+flap*22,0,0)..close();
-        canvas.drawPath(bat,batPaint);canvas.restore();
+        final flap=math.sin(phase*math.pi*2*2+i*1.1);
+        final wingTip=-13-flap*7;
+        final bat=Path()
+          ..moveTo(0,-5)
+          ..lineTo(-4,-13)..lineTo(-7,-5)
+          ..cubicTo(-15,-7,-22,wingTip-2,-31,wingTip)
+          ..cubicTo(-29,-3,-24,2,-20,0)
+          ..cubicTo(-18,7,-13,8,-9,3)
+          ..cubicTo(-6,8,-3,9,0,7)
+          ..cubicTo(3,9,6,8,9,3)
+          ..cubicTo(13,8,18,7,20,0)
+          ..cubicTo(24,2,29,-3,31,wingTip)
+          ..cubicTo(22,wingTip-2,15,-7,7,-5)
+          ..lineTo(4,-13)..lineTo(0,-5)..close();
+        canvas.drawPath(bat,batPaint);
+        final body=Paint()..color=batPaint.color.withValues(alpha:.95);
+        canvas.drawOval(Rect.fromCenter(center:const Offset(0,1),width:5.2,height:13),body);
+        canvas.restore();
       }
     }
   }
