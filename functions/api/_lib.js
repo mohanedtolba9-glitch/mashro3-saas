@@ -147,6 +147,12 @@ export async function requireSupport(request,env){
  const admin=await adminFrom(request,env);if(admin)return {...admin,role:"admin"};
  return supportAgentFrom(request,env);
 }
+export async function auditAdmin(env,actor,action,entityType="",entityId="",details={}) {
+ try {
+  await env.DB.prepare("INSERT INTO admin_audit_logs(id,actor_email,action,entity_type,entity_id,details_json) VALUES(?,?,?,?,?,?)")
+   .bind(id(),clean(actor?.email||"platform-admin",190),clean(action,80),clean(entityType,60),clean(entityId,100),JSON.stringify(details||{}).slice(0,4000)).run();
+ } catch(error) { console.error("Admin audit log write failed",error?.message||error); }
+}
 export async function requireAdmin(request,env){return adminFrom(request,env)}
 export async function createAdminSession(env,request,device={},remember=false){const token=crypto.randomUUID()+crypto.randomUUID();const tokenHash=await digest(token);const ttl=remember?30*24*60*60:8*60*60,expiry=Date.now()+ttl*1000;const deviceId=crypto.randomUUID();await env.DB.batch([env.DB.prepare("INSERT INTO admin_sessions(token_hash,expires_at) VALUES(?,?)").bind(tokenHash,expiry),env.DB.prepare("INSERT INTO admin_devices(device_id,token_hash,device_name,platform,expires_at) VALUES(?,?,?,?,?)").bind(deviceId,tokenHash,clean(device.name,100)||"Unknown device",clean(device.platform,20)||"unknown",expiry)]);const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_admin=${encodeURIComponent(token)}; Path=/; HttpOnly;${secure} SameSite=Strict; Max-Age=${ttl}`}
 export async function clearAdminSession(request,env){const token=adminCookie(request);if(token){const tokenHash=await digest(token);await env.DB.batch([env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(tokenHash),env.DB.prepare("DELETE FROM admin_devices WHERE token_hash=?").bind(tokenHash)]);}const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_admin=; Path=/; HttpOnly;${secure} SameSite=Strict; Max-Age=0`}
