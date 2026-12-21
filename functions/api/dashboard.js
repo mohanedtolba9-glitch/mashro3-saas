@@ -43,7 +43,7 @@ export async function onRequestGet({request,env}){
  const plan=await getPlan(env,store.plan);
  const advancedAnalytics=plan?.analytics_level==="advanced";
  const advancedInventory=plan?.inventory_level==="advanced";
- const [p,o,daily,top,low]=await Promise.all([
+ const [p,o,daily,top,low,forecast]=await Promise.all([
   env.DB.prepare("SELECT * FROM products WHERE store_id=? AND active=1 ORDER BY created_at DESC").bind(store.id).all(),
   env.DB.prepare("SELECT o.*,(SELECT group_concat(product_name || ' × ' || quantity, ' | ') FROM order_items WHERE order_id=o.id) AS items_summary FROM orders o WHERE store_id=? ORDER BY created_at DESC LIMIT 100").bind(store.id).all(),
   advancedAnalytics?env.DB.prepare("SELECT date(created_at) day,COUNT(*) orders,SUM(total) revenue FROM orders WHERE store_id=? AND created_at>=datetime('now','-6 days') GROUP BY date(created_at) ORDER BY day ASC").bind(store.id).all():Promise.resolve({results:[]}),
