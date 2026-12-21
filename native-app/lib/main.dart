@@ -1204,7 +1204,7 @@ try {
       settingsData=await Api.request('/api/admin/settings',cookie:widget.cookie);
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));return;}
     final plans=(planData['plans'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
-    final discounts=Map<String,dynamic>.from(planData['discounts']??{'discount_monthly_percent':0,'discount_yearly_percent':30});
+    final discounts=Map<String,dynamic>.from(planData['discounts']??{'discount_monthly_percent':0,'discount_yearly_percent':30});\n    final discountControllers={'discount_monthly_percent':TextEditingController(text:discounts['discount_monthly_percent'].toString()),'discount_yearly_percent':TextEditingController(text:discounts['discount_yearly_percent'].toString())};
     final settings=Map<String,dynamic>.from(settingsData['settings']??{});
     final editors=<String,Map<String,TextEditingController>>{};
     final levels=<String,Map<String,String>>{};
@@ -1240,9 +1240,9 @@ try {
           Text(_ui('نسب الخصم'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
           Text(_ui('كل نسبة مستقلة. اكتب 0% لإلغاء الخصم تمامًا.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
           Row(children:[
-            Expanded(child:TextField(keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('خصم الشهري %')),controller:TextEditingController(text:discounts['discount_monthly_percent'].toString())..selection=TextSelection.collapsed(offset:discounts['discount_monthly_percent'].toString().length),onChanged:(v)=>discounts['discount_monthly_percent']=int.tryParse(v)??0)),
+            Expanded(child:TextField(keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('خصم الشهري %')),controller:discountControllers['discount_monthly_percent'],onChanged:(v)=>discounts['discount_monthly_percent']=int.tryParse(v)??0)),
             const SizedBox(width:10),
-            Expanded(child:TextField(keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('خصم السنوي %')),controller:TextEditingController(text:discounts['discount_yearly_percent'].toString())..selection=TextSelection.collapsed(offset:discounts['discount_yearly_percent'].toString().length),onChanged:(v)=>discounts['discount_yearly_percent']=int.tryParse(v)??0)),
+            Expanded(child:TextField(keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('خصم السنوي %')),controller:discountControllers['discount_yearly_percent'],onChanged:(v)=>discounts['discount_yearly_percent']=int.tryParse(v)??0)),
           ]),
           const SizedBox(height:16),Text(_ui('إعداد كل باقة'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
           ...plans.map((p){final code=p['code'].toString(),e=editors[code]!,l=levels[code]!;return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -1277,7 +1277,7 @@ try {
       ]))),
     ))));
     for(final group in editors.values){for(final controller in group.values){controller.dispose();}}
-    for(final controller in paymentControllers.values){controller.dispose();}
+    for(final controller in paymentControllers.values){controller.dispose();}\n    for(final controller in discountControllers.values){controller.dispose();}
   }
   Widget _soundSlider(String label,double value,String key)=>Padding(padding:const EdgeInsets.only(top:10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Expanded(child:Text(label)),Text('${(value*100).round()}%')]),Slider(value:value.clamp(0.0,1.0).toDouble(),min:0,max:1,onChanged:(v)=>_saveSoundLevel(key,v))]));
   Future<void> _saveSoundLevel(String key,double value) async {
