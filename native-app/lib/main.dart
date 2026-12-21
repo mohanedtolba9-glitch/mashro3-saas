@@ -1316,6 +1316,7 @@ class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
         'subscription_started_at':DateTime(start.year,start.month,start.day).millisecondsSinceEpoch,
         'subscription_ends_at':DateTime(end.year,end.month,end.day,23,59,59).millisecondsSinceEpoch,
         'subscription_cycle':cycle,
+        'reactivate':true,
       });
       if(mounted)Navigator.of(context).pop(true);
     }catch(e){
