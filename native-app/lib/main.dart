@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.14';
+const appVersion = '1.1.15';
 const storage = FlutterSecureStorage();
 
 
@@ -803,7 +803,20 @@ class _AdminHomeState extends State<AdminHome>{
       final exeName=Platform.resolvedExecutable.split(Platform.pathSeparator).last;
       final script=File('${temp.path}\\install-update.ps1');
       final statusPath=_updateStatusPath;
-      await script.writeAsString(await rootBundle.loadString('assets/install-update.ps1'),flush:true);
+      final installerScriptText=await rootBundle.loadString('assets/install-update.ps1');
+      // Windows PowerShell 5.1 reliably reads UTF-16LE scripts with a BOM.
+      // Writing UTF-8 without a BOM can be decoded using the active ANSI code page.
+      final installerScriptBytes=BytesBuilder(copy:false)..add([0xFF,0xFE]);
+      for(final unit in installerScriptText.codeUnits){
+        installerScriptBytes.add([unit&0xFF,(unit>>8)&0xFF]);
+      }
+      final expectedInstallerBytes=installerScriptBytes.takeBytes();
+      await script.writeAsBytes(expectedInstallerBytes,flush:true);
+      final actualInstallerBytes=await script.readAsBytes();
+      if(actualInstallerBytes.length!=expectedInstallerBytes.length||
+          !List<int>.generate(expectedInstallerBytes.length,(i)=>expectedInstallerBytes[i]).every((i)=>actualInstallerBytes[i]==i)){
+        throw Exception('INSTALLER_SCRIPT_WRITE_MISMATCH: تعذر التحقق من سلامة ملف التثبيت بعد كتابته.');
+      }
       final readyFile=File('${temp.path}\\installer-ready.flag');
       final logFile=File('${temp.path}\\installer.log');
       await logFile.writeAsString('[DART] Preparing installer process.\r\n',flush:true);
