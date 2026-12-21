@@ -756,19 +756,21 @@ class _LightningPainter extends CustomPainter {
         // Bats follow smooth looping flight paths with individual offsets,
         // gentle banking and natural changes in altitude.
         final rate=flightRates[i%flightRates.length];
-        final orbit=phase*rate+i*.173;
-        final heading=math.cos(orbit*math.pi*2);
-        final x=size.width*(.5+.61*math.sin(orbit*math.pi*2));
+        // Each bat crosses the scene in one direction; the wrap happens well
+        // outside the visible frame, avoiding the abrupt mid-screen turn/flip.
+        final travel=(phase*rate+i*.173)%1.24;
+        final x=size.width*(travel-.12);
         final lane=i%4;
+        final flightPhase=phase*rate*math.pi*2+i*.71;
         final y=size.height*(.13+lane*.095)
-          +math.sin(orbit*math.pi*4+i*.71)*size.height*.025
-          +math.sin(orbit*math.pi*2+i*1.9)*size.height*.018;
-        final scale=(.68+(i%3)*.13)*(1+.045*math.sin(orbit*math.pi*2));
-        // Uneven wingbeat rhythm creates power strokes followed by gliding.
-        final wingCycle=phase*rate*5.0+i*.237;
-        final wingWave=(math.sin(wingCycle*math.pi*2)+.28*math.sin(wingCycle*math.pi*4+1.1)).clamp(-1.0,1.0);
-        final bank=math.sin(orbit*math.pi*2+i*1.3)*.16;
-        canvas.save();canvas.translate(x,y);canvas.rotate(bank);canvas.scale(heading<0?-scale:scale,scale);
+          +math.sin(flightPhase)*size.height*.03
+          +math.sin(flightPhase*.53+i*1.9)*size.height*.018;
+        final scale=(.76+(i%3)*.12)*(1+.04*math.sin(flightPhase));
+        // Uneven power strokes alternate with short, smooth glides.
+        final wingCycle=phase*rate*4.6+i*.237;
+        final wingWave=(math.sin(wingCycle*math.pi*2)+.24*math.sin(wingCycle*math.pi*4+1.1)).clamp(-1.0,1.0);
+        final bank=math.sin(flightPhase)*.11;
+        canvas.save();canvas.translate(x,y);canvas.rotate(bank);canvas.scale(scale,scale);
         final flap=wingWave;
         final wingTip=-13-flap*10;
         // Readable bat silhouette: pointed ears, angular wing tips and scalloped membranes.
