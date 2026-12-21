@@ -8,7 +8,7 @@ export async function onRequestPost({request,env}){
  const paymentId=String(data?.payment_request_id||"");
  if(!/^[a-f0-9-]{36}$/i.test(paymentId))return fail("Invalid payment reference");
 
- const intent=await env.DB.prepare("SELECT id,store_id,owner_id,current_plan,requested_plan,amount_egp,billing_cycle,duration_months,status FROM plan_payment_intents WHERE id=?").bind(paymentId).first();
+ const intent=await env.DB.prepare("SELECT id,store_id,owner_id,current_plan,requested_plan,amount_egp,billing_cycle,duration_months,coupon_id,status FROM plan_payment_intents WHERE id=?").bind(paymentId).first();
  if(!intent)return fail("Payment intent not found",404);
 
  const existing=await env.DB.prepare("SELECT id,status FROM plan_change_requests WHERE id=?").bind(paymentId).first();
@@ -35,7 +35,8 @@ export async function onRequestPost({request,env}){
  const note="تم التحقق من التحويل عبر KHOFASH · "+Number(intent.amount_egp)+" جنيه · مرجع الدفع "+paymentId;
  const results=await env.DB.batch([
   env.DB.prepare("INSERT OR IGNORE INTO plan_change_requests(id,store_id,owner_id,current_plan,requested_plan,billing_cycle,duration_months,customer_note) VALUES(?,?,?,?,?,?,?,?)").bind(paymentId,intent.store_id,intent.owner_id,intent.current_plan,intent.requested_plan,intent.billing_cycle||"monthly",Number(intent.duration_months||1),note),
-  env.DB.prepare("UPDATE plan_payment_intents SET status='completed',completed_at=? WHERE id=? AND status='pending' AND amount_egp=?").bind(Date.now(),paymentId,intent.amount_egp)
+  env.DB.prepare("UPDATE plan_payment_intents SET status='completed',completed_at=? WHERE id=? AND status='pending' AND amount_egp=?").bind(Date.now(),paymentId,intent.amount_egp),
+  env.DB.prepare("UPDATE coupon_redemptions SET status='redeemed' WHERE reference_type='plan' AND reference_id=? AND status='reserved'").bind(paymentId)
  ]);
  const requestRow=await env.DB.prepare("SELECT id,status FROM plan_change_requests WHERE id=?").bind(paymentId).first();
  const updatedIntent=await env.DB.prepare("SELECT status FROM plan_payment_intents WHERE id=?").bind(paymentId).first();
