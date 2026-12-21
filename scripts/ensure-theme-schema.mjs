@@ -1,7 +1,11 @@
 import {spawnSync} from "node:child_process";
-const common=["--yes","wrangler@4","d1","execute","mashro3-db","--remote","--config","wrangler.toml"];
+import {existsSync} from "node:fs";
+const localWrangler=existsSync("./node_modules/.bin/wrangler");
+const command=localWrangler?"./node_modules/.bin/wrangler":"npx";
+const prefix=localWrangler?[]:["--yes","wrangler@4"];
+const common=[...prefix,"d1","execute","mashro3-db","--remote","--config","wrangler.toml"];
 function run(args,allowFailure=false){
- const result=spawnSync("npx",[...common,...args],{stdio:"inherit",shell:false});
+ const result=spawnSync(command,[...common,...args],{stdio:"inherit",shell:false});
  if(result.status!==0&&!allowFailure)process.exit(result.status||1);
  return result.status===0;
 }
