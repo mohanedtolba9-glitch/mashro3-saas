@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.25",
-  "release_notes": "• إضافة صفحة لتتبع طلبات مشتري المتجر باستخدام رقم الطلب ورقم الهاتف.\n• إصلاح بدء الإدارة للمحادثات باختيار المتاجر النشطة فقط.\n• إظهار شعار KHOFASH الأصلي داخل واجهة التطبيق وتحسين دقة أيقونة Windows وإعادة توليدها من بناء نظيف.\n• عرض ملخص العميل وإضافة ردود سريعة داخل محادثات الإدارة.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.25/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.26",
+  "release_notes": "• إصلاح اكتشاف التحديث: رفع رقم الإصدار بشكل صحيح حتى يظهر التحديث للأجهزة التي تعمل بالإصدار السابق.\n• يتضمن تحسينات تتبع الطلبات وبدء المحادثات وشعار KHOFASH وردود المحادثات السريعة.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.26/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
