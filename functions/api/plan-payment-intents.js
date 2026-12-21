@@ -1,5 +1,6 @@
 import {json,fail,body,clean,id,userFrom} from "./_lib.js";
 const PAYMENT_ORIGIN="https://khofash-site.pages.dev";
+async function discountRate(env,cycle){const key=cycle==="yearly"?"discount_yearly_percent":"discount_monthly_percent";try{const r=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key=?").bind(key).first();const n=Number(r?.setting_value??(cycle==="yearly"?30:0));return Number.isInteger(n)&&n>=0&&n<=100?n:(cycle==="yearly"?30:0);}catch{return cycle==="yearly"?30:0;}}
 export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const d=await body(request);if(!d)return fail("Invalid request");
@@ -14,7 +15,7 @@ export async function onRequestPost({request,env}){
  if(!plan)return fail("This plan is not currently available",400);
  const monthlyPrice=Number(plan.monthly_price);
  if(!Number.isSafeInteger(monthlyPrice)||monthlyPrice<=0)return fail("This plan does not require online payment",400);
- const amount=billingCycle==="yearly"?Math.round(monthlyPrice*12*0.7):monthlyPrice;
+ const discountPercent=await discountRate(env,billingCycle);\n const baseAmount=billingCycle==="yearly"?monthlyPrice*12:monthlyPrice;\n const amount=Math.round(baseAmount*(100-discountPercent)/100);
  const pendingRequest=await env.DB.prepare("SELECT id FROM plan_change_requests WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
  if(pendingRequest)return fail("You already have a plan change request waiting for review",409);
  const pendingIntent=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
@@ -24,7 +25,7 @@ export async function onRequestPost({request,env}){
  const url=new URL(PAYMENT_ORIGIN+"/");
  url.searchParams.set("order",intentId);
  url.hash=String(amount);
- return json({ok:true,intent_id:intentId,amount_egp:amount,monthly_price_egp:monthlyPrice,billing_cycle:billingCycle,duration_months:durationMonths,discount_percent:billingCycle==="yearly"?30:0,payment_url:url.toString()});
+ return json({ok:true,intent_id:intentId,amount_egp:amount,monthly_price_egp:monthlyPrice,billing_cycle:billingCycle,duration_months:durationMonths,discount_percent:discountPercent,base_amount_egp:baseAmount,payment_url:url.toString()});
 }
 
 export async function onRequestGet({request,env}){
