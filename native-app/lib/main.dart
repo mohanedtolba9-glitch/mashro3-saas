@@ -718,7 +718,7 @@ class _AdminHomeState extends State<AdminHome>{
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
         title:Text(_ui('تحديث التطبيق متاح')),
-        content:Text('${_ui('الإصدار ')}${updateVersion??''} ${_ui('متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.')}\\n\\n${updateNotes??''}'),
+        content:Text('${_ui('الإصدار ')}${updateVersion??''} ${_ui('متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.')}\n\n${updateNotes??''}'),
         actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_ui('حسنًا')))],
       ));
     }
@@ -786,7 +786,7 @@ class _AdminHomeState extends State<AdminHome>{
         context:context,barrierDismissible:false,
         builder:(dialogContext)=>AlertDialog(
           title:Row(children:[const Icon(Icons.verified_rounded,color:Colors.lightGreenAccent,size:28),const SizedBox(width:10),Expanded(child:Text(_tx('الملفات جاهزة للتثبيت','Files ready to install')))]),
-          content:Text('${_tx('تم تنزيل ملفات الإصدار','Version files downloaded')} ${updateVersion??''} ($sizeMb MB).\\n\\n${_tx('التطبيق لم يُغلق حتى الآن. اضغط بدء التثبيت عندما تكون جاهزًا.','The app is still open. Choose Install now when you are ready.')}'),
+          content:Text('${_tx('تم تنزيل ملفات الإصدار','Version files downloaded')} ${updateVersion??''} ($sizeMb MB).\n\n${_tx('التطبيق لم يُغلق حتى الآن. اضغط بدء التثبيت عندما تكون جاهزًا.','The app is still open. Choose Install now when you are ready.')}'),
           actions:[
             TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(_tx('تأجيل','Later'))),
             FilledButton.icon(onPressed:()=>Navigator.pop(dialogContext,true),icon:const Icon(Icons.system_update_alt),label:Text(_tx('بدء التثبيت','Install now'))),
