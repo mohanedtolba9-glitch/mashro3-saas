@@ -18,7 +18,7 @@ export async function onRequestGet({request,env}){
  const subState=subscriptionState(store);
  const reminders=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_expiry_reminders'").first().catch(()=>null);
  if(reminders?.setting_value!=="0"){
-  const day=subState.state==="grace"?0:subState.days_remaining<=1?1:subState.days_remaining<=3?3:subState.days_remaining<=7?7:null;
+  const day=subState.state==="grace"?0:[1,3,7,14,30].find(n=>subState.days_remaining<=n)??null;
   if(day!==null){
    const kind=day===0?"subscription_grace_period":"subscription_expiry_"+day;
    const expiryKey=String(store.subscription_ends_at||"unknown");
@@ -27,6 +27,18 @@ export async function onRequestGet({request,env}){
    const message=day===0?"انتهى موعد الاشتراك، وما زالت أمامك فترة سماح قصيرة لتجديده قبل إيقاف المتجر.":day===1?"متبقي أقل من يوم على انتهاء اشتراك متجرك. جدّد الآن لتجنب توقف الخدمة.":`متبقي حوالي ${day} أيام على انتهاء اشتراك متجرك. راجع صفحة الاشتراك والتجديد.`;
    if(!prior)await notifyCustomer(env,u.id,store.id,kind,title,message,expiryKey);
   }
+ }
+ // Automatically nudge store owners when their storefront has gone quiet.
+ const latestOrder=await env.DB.prepare("SELECT MAX(created_at) last_order_at FROM orders WHERE store_id=?").bind(store.id).first();
+ const lastOrder=latestOrder?.last_order_at||null;
+ const activityAge=lastOrder?Math.floor((Date.now()-Date.parse(String(lastOrder).replace(" ","T")+"Z"))/86400000):Math.floor((Date.now()-Date.parse(String(store.created_at).replace(" ","T")+"Z"))/86400000);
+ const activityThresholds=lastOrder?[14,30]:[7];
+ for(const threshold of activityThresholds){
+  if(activityAge<threshold)continue;
+  const marker=String(lastOrder||store.created_at||"new-store");
+  const kind="store_activity_nudge_"+threshold;
+  const prior=await env.DB.prepare("SELECT id FROM customer_notifications WHERE user_id=? AND store_id=? AND kind=? AND entity_id=? LIMIT 1").bind(u.id,store.id,kind,marker).first();
+  if(!prior)await notifyCustomer(env,u.id,store.id,"activity",threshold===7?"خلّي متجرك يبدأ يستقبل طلبات":"متجرك محتاج شوية نشاط",lastOrder?(threshold===14?"بقالك فترة من غير طلبات جديدة. راجع المنتجات والأسعار وشارك رابط متجرك لجذب عملاء جدد.":"مرّ شهر تقريبًا من غير طلبات. جرّب تحديث العروض وإعادة مشاركة رابط المتجر."):"متجرك اتجهز من فترة ولسه مفيش طلبات. ابدأ بإضافة منتجات واضحة وشارك رابط متجرك مع عملائك.",marker+":"+threshold);
  }
  const plan=await getPlan(env,store.plan);
  const advancedAnalytics=plan?.analytics_level==="advanced";
