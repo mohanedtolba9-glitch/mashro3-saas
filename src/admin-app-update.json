@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.4",
-  "release_notes": "• إضافة إدارة مدة اشتراك كل عميل من صفحة مستقلة مع تعديل تاريخ البداية والنهاية والمدة.\n• إضافة الاشتراك الشهري والسنوي لكل باقة مدفوعة.\n• خصم 30% عند اختيار الاشتراك السنوي لمدة 12 شهرًا.\n• تطبيق مدة الاشتراك ونوع الفوترة تلقائيًا بعد اعتماد الدفع أو الطلب.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.4/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.5",
+  "release_notes": "• إصلاح فحص التحديث وربطه بملف الإصدار الصحيح.\n• إضافة زر واضح لإدارة تاريخ بداية ونهاية اشتراك العميل.\n• تحسين فتح صفحة تعديل الاشتراك وحفظ التغييرات.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.5/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
