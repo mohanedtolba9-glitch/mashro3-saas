@@ -1360,7 +1360,7 @@ class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
           Builder(builder:(context){
             final monthly=double.tryParse(widget.store['monthly_price_egp']?.toString()??'')??0;
             final billed=cycle=='yearly'?(monthly*12*0.7).round():monthly.round();
-            return Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:accent.withOpacity(.10),borderRadius:BorderRadius.circular(12),border:Border.all(color:accent.withOpacity(.35))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            return Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:accent.withValues(alpha:.10),borderRadius:BorderRadius.circular(12),border:Border.all(color:accent.withValues(alpha:.35))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(_tx('قيمة الاشتراك حسب النوع المختار','Subscription amount for selected cycle'),style:const TextStyle(fontWeight:FontWeight.w700)),
               const SizedBox(height:5),
               Text(cycle=='yearly'?_tx('خصم 30% مطبق على إجمالي 12 شهرًا','30% discount applied to the 12-month total'):_tx('السعر الشهري دون خصم سنوي','Monthly price, no annual discount'),style:const TextStyle(color:Colors.white60,fontSize:12)),
