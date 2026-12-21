@@ -251,7 +251,15 @@ class _SupportCallDialogState extends State<SupportCallDialog> {
       }
       for(final raw in (state['candidates'] as List? ?? [])){
         final candidateId=raw['id']?.toString()??'';if(candidateId.isEmpty||!_seenCandidates.add(candidateId))continue;
-        try{final map=jsonDecode(raw['candidate_json'].toString()) as Map<String,dynamic>;final c=RTCIceCandidate(map['candidate']?.toString(),map['sdpMid']?.toString(),map['sdpMLineIndex'] as int?);if(_remoteSet)await _peer!.addCandidate(c);else _pendingCandidates.add(c);}catch(_){}
+        try {
+          final map=jsonDecode(raw['candidate_json'].toString()) as Map<String,dynamic>;
+          final c=RTCIceCandidate(map['candidate']?.toString(),map['sdpMid']?.toString(),map['sdpMLineIndex'] as int?);
+          if(_remoteSet) {
+            await _peer!.addCandidate(c);
+          } else {
+            _pendingCandidates.add(c);
+          }
+        } catch (_) {}
       }
     }catch(e){if(mounted)setState(()=>_status=e.toString().replaceFirst('Exception: ',''));}
   }
