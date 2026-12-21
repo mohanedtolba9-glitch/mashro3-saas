@@ -541,9 +541,19 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
     return AnimatedBuilder(animation:_controller,builder:(context,_)=>CustomPaint(painter:_LightningPainter(_controller.value,preset.accent,preset.background,_seed),child:const SizedBox.expand()));
   });
 }
+class _RainDrop {
+  final double x, y, length, opacity;
+  final int speed;
+  const _RainDrop(this.x,this.y,this.length,this.opacity,this.speed);
+}
+
 class _LightningPainter extends CustomPainter {
   final double phase; final Color accent,background; final int seed;
   _LightningPainter(this.phase,this.accent,this.background,this.seed);
+  static final List<_RainDrop> _rainDrops=List<_RainDrop>.generate(190,(i){
+    final random=math.Random(0x4B484F46+i*7919);
+    return _RainDrop(random.nextDouble(),random.nextDouble(),8+random.nextDouble()*11,.10+random.nextDouble()*.07,1+(i%3));
+  },growable:false);
   double _pulse(double center,double width)=>(1-(phase-center).abs()/width).clamp(0.0,1.0).toDouble();
   Path _randomBolt(math.Random r,Size size){
     final edge=r.nextInt(4); late Offset point; late double dx,dy;
@@ -570,23 +580,20 @@ class _LightningPainter extends CustomPainter {
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.10),background.withValues(alpha:0)]).createShader(rect));
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.9+(seed%17)/17*1.8,-.95+(seed%11)/11*.45),radius:1,colors:[accent.withValues(alpha:.025+.16*flash),background.withValues(alpha:0)]).createShader(rect));
     // Fine, continuous rain: warm translucent streaks with a subtle lightning response.
-    final rainRandom=math.Random(0x4B484F46);
     final rainTint=Color.lerp(accent,const Color(0xFFFFF3DD),.72)!;
     final rainPaint=Paint()
       ..color=rainTint
       ..style=PaintingStyle.stroke
       ..strokeCap=StrokeCap.round
       ..strokeWidth=.78;
-    for(var i=0;i<190;i++){
-      final baseX=rainRandom.nextDouble()*size.width;
-      final baseY=rainRandom.nextDouble()*size.height;
-      final length=8+rainRandom.nextDouble()*11;
-      final opacity=.10+rainRandom.nextDouble()*.07;
-      // One complete vertical wrap per animation cycle prevents a visible reset.
-      final travel=phase*(size.height+length);
-      final y=(baseY+travel)%(size.height+length)-length;
-      final x=(baseX+travel*.16)%(size.width+1);
-      rainPaint.color=rainTint.withValues(alpha:(opacity*(1+1.15*flash)).clamp(0.0,.32).toDouble());
+    for(final drop in _rainDrops){
+      final length=drop.length;
+      // Each drop completes an integer number of full loops, so the rain never
+      // pauses or jumps when the lightning animation returns to phase zero.
+      final travel=phase*(size.height+length)*drop.speed;
+      final y=(drop.y*size.height+travel)%(size.height+length)-length;
+      final x=drop.x*size.width;
+      rainPaint.color=rainTint.withValues(alpha:(drop.opacity*(1+1.15*flash)).clamp(0.0,.32).toDouble());
       canvas.drawLine(Offset(x,y),Offset(x+2.5,y+length),rainPaint);
     }
     final random=math.Random(seed),bolt=_randomBolt(random,size),secondary=_randomBolt(random,size);
