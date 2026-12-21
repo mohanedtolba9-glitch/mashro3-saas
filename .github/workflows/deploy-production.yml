@@ -47,6 +47,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: b9cccb500e7a0af2b097266c4511c1d6
         run: ./node_modules/.bin/wrangler pages deploy public --project-name=mashro3-saas --branch=main --commit-hash="$GITHUB_SHA"
 
+      - name: Smoke test published KHOFASH Windows updater
+        run: node scripts/smoke-khofash-updater.mjs
+
       - name: Test live customer registration and login
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
