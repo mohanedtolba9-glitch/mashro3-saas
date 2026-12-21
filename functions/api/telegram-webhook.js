@@ -31,7 +31,7 @@ async function decidePlan(env,id,decision){
  return {ok:true,message:decision==="approved"?"تم اعتماد الباقة وتفعيلها لمدة "+(row.billing_cycle==="yearly"?"12 شهرًا":"شهر واحد")+" وتطبيق الثيم الجديد.":"تم رفض طلب تغيير الباقة.",details};
 }
 async function decideRenewal(env,id,decision){
- const row=await env.DB.prepare("SELECT r.id,r.store_id,r.amount_egp,r.billing_cycle,r.duration_months,r.status FROM renewal_requests r WHERE r.id=?").bind(id).first();
+ const row=await env.DB.prepare("SELECT r.id,r.store_id,r.amount_egp,r.billing_cycle,r.duration_months,r.status,r.coupon_id FROM renewal_requests r WHERE r.id=?").bind(id).first();
  if(!row)return {ok:false,message:"طلب التجديد غير موجود."};
  if(row.status!=="pending")return {ok:false,message:"الطلب تمت مراجعته بالفعل."};
  const now=Date.now();
@@ -41,11 +41,13 @@ async function decideRenewal(env,id,decision){
   const start=Math.max(now,Number(store.subscription_ends_at||0)),months=Math.max(1,Math.min(12,Number(row.duration_months||1))),cycle=row.billing_cycle==="yearly"?"yearly":"monthly",end=addMonths(start,months);
   await env.DB.batch([
    env.DB.prepare("UPDATE stores SET subscription_started_at=?,subscription_ends_at=?,subscription_cycle=?,subscription_amount_egp=?,status='active' WHERE id=?").bind(start,end,cycle,Number(row.amount_egp||store.monthly_price_egp||99),row.store_id),
-   env.DB.prepare("UPDATE renewal_requests SET status='approved',decided_at=?,applied_at=? WHERE id=? AND status='pending'").bind(now,now,id)
+   env.DB.prepare("UPDATE renewal_requests SET status='approved',decided_at=?,applied_at=? WHERE id=? AND status='pending'").bind(now,now,id),
+   env.DB.prepare("UPDATE coupon_redemptions SET status='redeemed' WHERE reference_type='renewal' AND reference_id=? AND status='reserved'").bind(id)
   ]);
   return {ok:true,message:"تم قبول الدفع وتجديد الاشتراك "+(cycle==="yearly"?"12 شهرًا":"شهر واحد")+"."};
  }
  await env.DB.prepare("UPDATE renewal_requests SET status='rejected',decided_at=? WHERE id=? AND status='pending'").bind(now,id).run();
+ await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='renewal' AND reference_id=? AND status='reserved'").bind(id).run();
  return {ok:true,message:"تم رفض طلب التجديد."};
 }
 async function decide(env,id,decision){
