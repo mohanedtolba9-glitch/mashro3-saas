@@ -1,5 +1,5 @@
 name: Build KHOFASH ADMIN Native Apps
-# Fix update manifest discovery and expose subscription date editor; experimental release 1.1.10.
+# Fix update manifest discovery and expose subscription date editor; experimental release 1.1.10; rebuild after analyzer fix.
 permissions:
   contents: write
 concurrency:
