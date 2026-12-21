@@ -158,23 +158,28 @@ jobs:
             }
           }
           '@
-          Add-Type -TypeDefinition $source -Language CSharp -OutputAssembly $fakeExe -OutputType ConsoleApplication
+          $sourceFile = Join-Path $sourceDir "TestApp.cs"
+          [System.IO.File]::WriteAllText($sourceFile, $source, [System.Text.UTF8Encoding]::new($false))
+          $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (!(Test-Path $csc)) { throw "UPDATER_E2E_COMPILER_MISSING: .NET Framework C# compiler not found." }
+          & $csc /nologo /target:exe "/out:$fakeExe" $sourceFile
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $fakeExe)) { throw "UPDATER_E2E_COMPILE_FAILED: test application compilation failed." }
           $archive = Join-Path $root "update.zip"
           Compress-Archive -LiteralPath $fakeExe -DestinationPath $archive -Force
           $status = Join-Path $root "status.json"
           $ready = Join-Path $root "ready.flag"
           $log = Join-Path $root "installer.log"
           $runtimeScript = Join-Path $root "install-update.ps1"
-          $powershell = Join-Path $env:WINDIR "System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+          $powershell = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
           $scriptText = Get-Content "assets/install-update.ps1" -Raw -Encoding UTF8
           [System.IO.File]::WriteAllText($runtimeScript, $scriptText, [System.Text.Encoding]::Unicode)
           $fakeMain = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList @("-NoProfile","-Command","Start-Sleep -Seconds 120") -PassThru
           $env:KHOFASH_TEST_MARKER = Join-Path $root "app-started.flag"
-          $installer = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList @(
+          $installer = Start-Process -FilePath $powershell -ArgumentList @(
             "-NoProfile","-ExecutionPolicy","Bypass","-File",$runtimeScript,
             "-ProcessId",$fakeMain.Id,"-Archive",$archive,"-InstallDir",$install,
             "-ExeName","khofash-test-app.exe","-WorkDir",$work,"-StatusPath",$status,
-            "-Version","e2e-test","-Notes","CI-test"
+            "-Version","e2e-test","-Notes","CI-test",
             "-ReadyPath",$ready,"-LogPath",$log
           ) -PassThru
           try {
