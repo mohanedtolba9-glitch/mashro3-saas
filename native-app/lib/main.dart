@@ -1367,7 +1367,6 @@ class _AdminHomeState extends State<AdminHome>{
     var callMode=(settings['video_calls_enabled']=='1'||settings['video_calls_enabled']==1||settings['video_calls_enabled']==true)?'audio_video':(settings['voice_calls_enabled']=='1'||settings['voice_calls_enabled']==1||settings['voice_calls_enabled']==true)?'audio':'off';
     var saving=false;
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet){
-        if(!refreshStarted){refreshStarted=true;Future.microtask(()=>refresh(setSheet));}
         return SafeArea(child:Padding(
       padding:EdgeInsets.only(left:16,right:16,top:18,bottom:MediaQuery.viewInsetsOf(ctx).bottom+12),
       child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.9,child:Column(children:[
@@ -1512,86 +1511,6 @@ class _AdminHomeState extends State<AdminHome>{
     ))));
     token.dispose();
   }
-  Future<void> _showTelegramSettings() async {
-    final token=TextEditingController();
-    var loading=true,saving=false,connected=false,managedByEnvironment=false,refreshStarted=false;
-    var username='',firstName='',message='';
-    Future<void> refresh(StateSetter setSheet) async {
-      try{
-        final result=await Api.request('/api/admin/telegram/config',cookie:widget.cookie);
-        connected=result['connected']==true;
-        managedByEnvironment=result['managed_by_environment']==true;
-        username=(result['username']??'').toString();
-        firstName=(result['first_name']??'').toString();
-        message='';
-      }catch(e){message=e.toString().replaceFirst('Exception: ','');}
-      loading=false;
-      setSheet((){});
-    }
-    await showModalBottomSheet<void>(
-      context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,
-      builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet)=>SafeArea(child:Padding(
-        padding:EdgeInsets.only(left:18,right:18,top:18,bottom:MediaQuery.viewInsetsOf(ctx).bottom+16),
-        child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Row(children:[const Icon(Icons.telegram,color:Color(0xFF55B9E8),size:27),const SizedBox(width:10),Expanded(child:Text(_tx('ربط بوت تيليجرام','Telegram bot connection'),style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
-          const SizedBox(height:8),
-          if(loading)const Padding(padding:EdgeInsets.all(22),child:Center(child:CircularProgressIndicator()))
-          else ...[
-            Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:connected?Colors.green.withValues(alpha:.10):Colors.white.withValues(alpha:.045),borderRadius:BorderRadius.circular(14),border:Border.all(color:connected?Colors.greenAccent.withValues(alpha:.4):Colors.white24)),child:Row(children:[
-              Icon(connected?Icons.check_circle:Icons.link_off,color:connected?Colors.greenAccent:Colors.orangeAccent),
-              const SizedBox(width:10),
-              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text(connected?_tx('البوت متصل','Bot connected'):_tx('البوت غير متصل','Bot not connected'),style:const TextStyle(fontWeight:FontWeight.w900)),
-                if(connected)Text('@$username${firstName.isNotEmpty?' · $firstName':''}',style:const TextStyle(color:Colors.white70,fontSize:12)),
-                if(managedByEnvironment)Text(_tx('إدارة التوكن من أسرار Cloudflare','Token is managed by Cloudflare secrets'),style:const TextStyle(color:Colors.white60,fontSize:11)),
-              ])),
-            ])),
-            if(!connected&&!managedByEnvironment)...[
-              const SizedBox(height:12),
-              TextField(controller:token,obscureText:true,autocorrect:false,enableSuggestions:false,decoration:InputDecoration(labelText:_tx('Bot Token','Bot Token'),hintText:'123456789:••••••••••••',prefixIcon:const Icon(Icons.key))),
-              const SizedBox(height:6),
-              Text(_tx('التوكن بيتبعت للسيرفر عبر اتصال آمن وبيتخزن مشفرًا، ومش بيظهر تاني بعد الحفظ.','The token is sent securely and stored encrypted. It will not be shown again after saving.'),style:const TextStyle(color:Colors.white60,fontSize:11)),
-              const SizedBox(height:10),
-              FilledButton.icon(onPressed:saving?null:()async{
-                final value=token.text.trim();
-                if(value.isEmpty){setSheet(()=>message=_tx('اكتب Bot Token الأول.','Enter the bot token first.'));return;}
-                setSheet(()=>saving=true);
-                try{
-                  await Api.request('/api/admin/telegram/config',method:'POST',body:{'token':value},cookie:widget.cookie);
-                  token.clear();
-                  await refresh(setSheet);
-                  message=_tx('تم التحقق من البوت وحفظ التوكن المشفر.','Bot verified and encrypted token saved.');
-                }catch(e){message=e.toString().replaceFirst('Exception: ','');}
-                if(ctx.mounted)setSheet(()=>saving=false);
-              },icon:saving?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.verified_user_outlined),label:Text(_tx('تحقق واربط البوت','Verify and connect bot'))),
-            ],
-            if(connected)...[
-              const SizedBox(height:12),
-              FilledButton.icon(onPressed:saving?null:()async{
-                setSheet(()=>saving=true);
-                try{
-                  final result=await Api.request('/api/admin/telegram/setup',method:'POST',cookie:widget.cookie);
-                  message=(result['description']??_tx('تم تفعيل Webhook بنجاح.','Webhook configured successfully.')).toString();
-                }catch(e){message=e.toString().replaceFirst('Exception: ','');}
-                if(ctx.mounted)setSheet(()=>saving=false);
-              },icon:const Icon(Icons.sync),label:Text(_tx('اختبار الاتصال وتفعيل Webhook','Test connection and enable webhook'))),
-              if(!managedByEnvironment)TextButton.icon(onPressed:saving?null:()async{
-                setSheet(()=>saving=true);
-                try{await Api.request('/api/admin/telegram/config',method:'DELETE',cookie:widget.cookie);await refresh(setSheet);message=_tx('تم فصل البوت.','Bot disconnected.');}
-                catch(e){message=e.toString().replaceFirst('Exception: ','');}
-                if(ctx.mounted)setSheet(()=>saving=false);
-              },icon:const Icon(Icons.link_off,color:Colors.redAccent),label:Text(_tx('فصل البوت','Disconnect bot'),style:const TextStyle(color:Colors.redAccent))),
-            ],
-            if(message.isNotEmpty)Padding(padding:const EdgeInsets.only(top:10),child:Text(message,style:TextStyle(color:message.toLowerCase().contains('error')||message.contains('تعذر')?Colors.orangeAccent:Colors.lightGreenAccent,fontSize:12))),
-            if(!managedByEnvironment)const Padding(padding:EdgeInsets.only(top:10),child:Text('يلزم ضبط TELEGRAM_WEBHOOK_SECRET في Cloudflare مرة واحدة قبل الربط.',style:TextStyle(color:Colors.white54,fontSize:11))),
-          ],
-        ]),
-      )));
-      }),
-    );
-    token.dispose();
-  }
-
   Future<void> _showCoupons() async {
     final code=TextEditingController(),discount=TextEditingController(text:'10'),limit=TextEditingController(text:'100');
     var loading=true,creating=false;List<dynamic> coupons=[];
