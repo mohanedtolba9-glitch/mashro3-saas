@@ -540,8 +540,9 @@ function checkout(){
  back.querySelector("#locateMe").onclick=()=>{const status=back.querySelector("#locationStatus");if(!navigator.geolocation){status.textContent="تحديد الموقع غير مدعوم على هذا الجهاز";return}status.textContent="جاري تحديد الموقع...";navigator.geolocation.getCurrentPosition(pos=>{coords.latitude=pos.coords.latitude;coords.longitude=pos.coords.longitude;status.textContent="تم تحديد موقعك ✓";},()=>{status.textContent="لم نتمكن من تحديد الموقع. اكتب العنوان يدويًا."},{enableHighAccuracy:true,timeout:10000,maximumAge:60000})};
  back.querySelector("#checkoutForm").onsubmit=async e=>{
   e.preventDefault();const btn=back.querySelector("#placeOrder"),msg=back.querySelector("#checkoutMsg");btn.disabled=true;btn.textContent="جاري إرسال الطلب...";
-  const data=Object.fromEntries(new FormData(e.target));data.loyalty_consent=e.target.elements.loyalty_consent.checked;data.items=Object.values(cart).map(x=>({product_id:x.id,quantity:x.quantity}));data.latitude=coords.latitude;data.longitude=coords.longitude;
+  const data=Object.fromEntries(new FormData(e.target));data.loyalty_consent=e.target.elements.loyalty_consent.checked;data.items=Object.values(cart).map(x=>({product_id:x.id,quantity:x.quantity}));data.latitude=coords.latitude;data.longitude=coords.longitude;data.marketing_code=sessionStorage.getItem("mashro3_campaign_"+store.slug)||"";
   try{
+   await trackStorefrontCampaign(store.slug,"checkout_started");
    const result=await api("/api/public/store/"+encodeURIComponent(store.slug)+"/orders",{method:"POST",body:JSON.stringify(data)});
    cart={};updateCart();
    back.innerHTML='<div class="modal commerce-modal success-order"><div class="success-mark">✓</div><div class="eyebrow">تم استلام طلبك</div><h2>طلبك وصل للمتجر بنجاح</h2><p class="muted">رقم الطلب بالكامل: <b dir="ltr">'+esc(result.order_id)+'</b></p><h3>الإجمالي: '+money(result.total)+'</h3>'+(data.payment_method==="whatsapp"&&result.whatsapp_url?'<p class="muted">'+esc(result.payment_instructions||"تواصل مع المتجر لتأكيد التحويل.")+'</p><a class="btn full" href="'+esc(result.whatsapp_url)+'" target="_blank" rel="noopener">تواصل مع المتجر على واتساب لإتمام الدفع</a>':'<p class="muted">اختارت الدفع عند الاستلام. المتجر هيتواصل معاك لتأكيد التفاصيل.</p>')+'<a class="btn secondary full" href="/track?order='+encodeURIComponent(result.order_id)+'">تتبع حالة الطلب</a><button class="btn ghost full" id="doneOrder">العودة للمتجر</button></div>';
@@ -919,10 +920,21 @@ async function orderTrackingPage(){
  };
 }
 
+async function trackStorefrontCampaign(slug,eventType){
+ const code=sessionStorage.getItem("mashro3_campaign_"+slug)||"";
+ if(!code)return;
+ let sessionKey=sessionStorage.getItem("mashro3_campaign_session");
+ if(!sessionKey){sessionKey=crypto.randomUUID();sessionStorage.setItem("mashro3_campaign_session",sessionKey)}
+ try{await api("/api/public/marketing-event",{method:"POST",body:JSON.stringify({store_slug:slug,code,event_type:eventType,session_key:sessionKey})})}catch{}
+}
 async function storefront(slug){
  try{
   const data=await api("/api/public/store/"+encodeURIComponent(slug));
-  store=data.store;products=data.products||[];cart={};renderStore();
+  store=data.store;products=data.products||[];cart={};
+  const campaignCode=new URLSearchParams(location.search).get("ref");
+  if(campaignCode&&/^[A-Z0-9]{8,24}$/i.test(campaignCode))sessionStorage.setItem("mashro3_campaign_"+slug,campaignCode.toUpperCase());
+  await trackStorefrontCampaign(slug,"visit");
+  renderStore();
  }catch(error){
   shell('<main class="auth"><a class="brand" href="/"><img class="brand-icon" src="/khofash-admin-icon.png?v=20261220-original" alt="KHOFASH crowned bat">MASHRO3<span>.</span></a><div class="card"><h2>المتجر غير متاح</h2><p class="muted">'+esc(error.message)+'</p><a class="btn" href="/">العودة للرئيسية</a></div></main>');
  }
