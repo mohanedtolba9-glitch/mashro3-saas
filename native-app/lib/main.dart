@@ -551,7 +551,7 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
@@ -921,6 +921,7 @@ class _AdminHomeState extends State<AdminHome>{
       final c=await Api.request('/api/admin/chat',cookie:widget.cookie);
       final st=await Api.request('/api/admin/support',cookie:widget.cookie);
       final controls=await Api.request('/api/admin/settings',cookie:widget.cookie);
+      final cp=await Api.request('/api/admin/call-permissions',cookie:widget.cookie);
       final controlSettings=Map<String,dynamic>.from(controls['settings']??{});
       stores=(s['stores'] as List?)??[];
       requests=(p['payment_intents'] as List?)??[];
@@ -933,6 +934,7 @@ class _AdminHomeState extends State<AdminHome>{
       financeEntries=(f['entries'] as List?)??[];
       chats=(c['chats'] as List?)??[];
       supportTickets=(st['tickets'] as List?)??[];
+      callPermissions=(cp['customers'] as List?)??[];
       chatAvailable=controlSettings['chat_availability']!='unavailable';
       voiceCallsEnabled=controlSettings['voice_calls_enabled']=='1'||controlSettings['voice_calls_enabled']==1||controlSettings['voice_calls_enabled']==true;
       videoCallsEnabled=controlSettings['video_calls_enabled']=='1'||controlSettings['video_calls_enabled']==1||controlSettings['video_calls_enabled']==true;
@@ -1047,6 +1049,20 @@ class _AdminHomeState extends State<AdminHome>{
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم تحديث إتاحة التواصل للعملاء'))));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
+  Future<void> _setCustomerCallPermission(dynamic customer,String key,bool value) async {
+    final storeId=customer['store_id'].toString();
+    var voice=customer['voice_enabled']==1||customer['voice_enabled']==true;
+    var video=customer['video_enabled']==1||customer['video_enabled']==true;
+    if(key=='voice_enabled'){voice=value;if(!voice)video=false;}
+    if(key=='video_enabled'){video=value;if(video)voice=true;}
+    try{
+      final result=await Api.request('/api/admin/call-permissions',method:'PATCH',body:{'store_id':storeId,'voice_enabled':voice,'video_enabled':video},cookie:widget.cookie);
+      final index=callPermissions.indexWhere((x)=>x['store_id'].toString()==storeId);
+      if(index>=0)callPermissions[index]={...Map<String,dynamic>.from(callPermissions[index]),'voice_enabled':result['voice_enabled']==true?1:0,'video_enabled':result['video_enabled']==true?1:0};
+      if(mounted)setState((){});
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تم تحديث صلاحيات مكالمات العميل','Customer call permissions updated'))));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
   Widget _chatInbox()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     SizedBox(width:double.infinity,child:FilledButton.icon(style:FilledButton.styleFrom(padding:const EdgeInsets.symmetric(vertical:16)),onPressed:()=>_setChatControl('chat_availability',chatAvailable?'unavailable':'available'),icon:Icon(chatAvailable?Icons.wifi_tethering:Icons.do_not_disturb_on),label:Text(chatAvailable?_ui('متاح للعملاء · إيقاف الشات بالكامل'): _ui('غير متاح حاليًا · إعادة فتح الشات')))),
     const SizedBox(height:8),
@@ -1054,6 +1070,16 @@ class _AdminHomeState extends State<AdminHome>{
       OutlinedButton.icon(onPressed:()=>_setChatControl('voice_calls_enabled',!voiceCallsEnabled),icon:Icon(voiceCallsEnabled?Icons.call:Icons.call_end),label:Text(_ui(voiceCallsEnabled?'الصوت متاح':'الصوت مغلق'))),
       OutlinedButton.icon(onPressed:()=>_setChatControl('video_calls_enabled',!videoCallsEnabled),icon:Icon(videoCallsEnabled?Icons.videocam:Icons.videocam_off),label:Text(_ui(videoCallsEnabled?'الفيديو متاح':'الفيديو مغلق'))),
     ]),
+    const SizedBox(height:18),
+    Text(_tx('صلاحيات المكالمات لكل عميل','Call permissions per customer'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+    Text(_tx('تقدر تسمح أو تمنع المكالمات الصوتية والفيديو لكل متجر بشكل مستقل.','Allow or deny audio and video calls for each customer separately.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+    if(callPermissions.isEmpty)Text(_tx('لا توجد حسابات عملاء.','No customer accounts yet.')),
+    ...callPermissions.map((customer)=>Card(child:Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:6),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(customer['store_name']?.toString()??_ui('عميل'),style:const TextStyle(fontWeight:FontWeight.w800)),
+      Text(customer['owner_email']?.toString()??'',style:const TextStyle(color:Colors.white60,fontSize:11)),
+      SwitchListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(_tx('مكالمة صوتية','Audio call')),value:customer['voice_enabled']==1||customer['voice_enabled']==true,onChanged:voiceCallsEnabled?(v)=>_setCustomerCallPermission(customer,'voice_enabled',v):null),
+      SwitchListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(_tx('مكالمة فيديو','Video call')),value:customer['video_enabled']==1||customer['video_enabled']==true,onChanged:videoCallsEnabled?(v)=>_setCustomerCallPermission(customer,'video_enabled',v):null),
+    ])))),
     const SizedBox(height:14),
     Row(children:[
       Expanded(child:Text(_tx('محادثات العملاء','Customer conversations'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold))),
