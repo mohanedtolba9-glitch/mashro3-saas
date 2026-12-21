@@ -38,4 +38,6 @@ run(["--file","migrations/0022_customer_success_automation.sql"]);
 run(["--file","migrations/0023_customer_success_idempotency.sql"]);
 run(["--file","migrations/0024_marketing_campaigns.sql"]);
 run(["--file","migrations/0025_growth_and_operations.sql"]);
-run(["--file","migrations/0026_storefront_loyalty_consent.sql"]);
+if(!run(["--command","SELECT loyalty_consent FROM orders LIMIT 1"],true)){
+ run(["--file","migrations/0026_storefront_loyalty_consent.sql"]);
+}
