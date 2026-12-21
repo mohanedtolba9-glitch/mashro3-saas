@@ -715,3 +715,47 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 @keyframes khLightning{0%,6%,7%,34%,35%,36%,100%{opacity:0}6.2%{opacity:.24}6.5%{opacity:.04}6.8%{opacity:.34}7.2%{opacity:0}34.2%{opacity:.12}34.6%{opacity:0}35.1%{opacity:.28}35.4%{opacity:0}}
 @media(max-width:700px){.admin-console:before{background-position:54% bottom}.admin-console:after{opacity:.12}.night-bat{width:34px;height:18px}}
 @media(prefers-reduced-motion:reduce){.admin-console:after,.night-bat,.storm-lightning{animation:none!important}.admin-console:after{transform:none;opacity:.08}.night-bat{display:none}}
+
+
+/* Public pricing: clear hierarchy, readable billing comparison and mobile swipe cards. */
+.pricing-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:stretch}
+.plan-public-card{min-width:0;padding:clamp(17px,2vw,24px);display:flex;flex-direction:column;gap:13px;border:1px solid #ffffff18;background:linear-gradient(155deg,#191713 0%,#100f0e 70%);box-shadow:0 16px 38px #0005;position:relative;overflow:hidden}
+.plan-public-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#9a783d,#f0d18d,transparent)}
+.plan-public-starter:before{background:linear-gradient(90deg,#287a83,#9be0df,transparent)}
+.plan-public-pro:before{background:linear-gradient(90deg,#a66d2b,#f4d18a,transparent)}
+.plan-public-business:before{background:linear-gradient(90deg,#8052a3,#d9b7f5,transparent)}
+.plan-public-card .plan-card-head{align-items:center}
+.plan-public-card .plan-mark{flex:0 0 42px;width:42px;height:42px}
+.plan-public-kicker{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.plan-public-price{min-height:82px;padding:12px 13px;border:1px solid #ffffff13;border-radius:12px;background:#ffffff06;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.price-main{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.price-main strong,.plan-public-price>strong{font-size:clamp(24px,2.4vw,32px);line-height:1.2;color:#f4d58f;font-weight:900}
+.price-main>span{font-size:12px;color:var(--muted)}
+.plan-public-price>small{font-size:12px;color:var(--muted)}
+.price-old{font-size:12px;color:#f08a8a;text-decoration:line-through}
+.discount-tag{width:max-content;padding:3px 8px;border-radius:20px;background:#173b2c;color:#8ce0ac;font-size:10px;font-weight:800}
+.plan-public-description{margin:0;color:#c7c0b3;font-size:13px;line-height:1.75;min-height:44px}
+.plan-limits{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plan-limits>div{padding:10px;border-radius:10px;background:#ffffff07;border:1px solid #ffffff10;display:flex;flex-direction:column;gap:5px}
+.plan-limits span,.billing-line>span{font-size:11px;color:var(--muted)}
+.plan-limits b{font-size:14px;color:#f1e4c9}
+.plan-billing-summary{padding:12px;border:1px solid #8b6b3c66;border-radius:11px;background:#211a11;display:grid;gap:10px}
+.billing-line{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.billing-line>div{display:flex;align-items:flex-end;flex-direction:column;gap:3px;text-align:right}
+.billing-line b{font-size:14px;color:#a5e5b8}
+.billing-line b small{font-size:10px;color:var(--muted);font-weight:500}
+.billing-line del{font-size:11px;color:#ef8b8b}
+.billing-line em{font-size:10px;font-style:normal;color:#9ce3b6;font-weight:800}
+.billing-line>div>small{font-size:10px;color:var(--muted)}
+.annual-line{padding-top:9px;border-top:1px solid #ffffff13}
+.trial-summary{border-color:#8b6b3c;background:linear-gradient(120deg,#2a2114,#1b1712)}
+.trial-summary b{font-size:13px;color:#f3d28b}
+.trial-summary span{font-size:11px;line-height:1.6;color:#c8bdab}
+.plan-includes{display:grid;gap:8px;padding:12px 0;border-top:1px solid #ffffff12;border-bottom:1px solid #ffffff12}
+.plan-includes .includes-title{font-size:11px;color:#f0d18d;font-weight:800;margin-bottom:2px}
+.plan-includes>div{font-size:11px;color:#d0c9bc;line-height:1.5}
+.plan-includes i{font-style:normal;color:#9be0ad;font-weight:900;margin-right:6px}
+.plan-public-cta{width:100%;min-height:44px;display:flex;justify-content:center;align-items:center;text-align:center;margin-top:auto}
+.plan-grace-note{margin:0;text-align:center;color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:1050px){.pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.pricing-grid{display:flex;gap:13px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:12px;padding:3px 12px 18px;margin:0 -12px 12px;-webkit-overflow-scrolling:touch}.pricing-grid>.plan-public-card{flex:0 0 min(86vw,360px);scroll-snap-align:center;padding:18px;gap:12px}.plan-public-price{min-height:78px}.plan-public-description{min-height:0}.pricing-grid::-webkit-scrollbar{height:5px}.pricing-grid::-webkit-scrollbar-thumb{background:#806638;border-radius:8px}}

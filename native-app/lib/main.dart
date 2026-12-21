@@ -621,7 +621,8 @@ class _LightningPainter extends CustomPainter {
       ..style=PaintingStyle.stroke
       ..strokeCap=StrokeCap.round
       ..strokeWidth=.78;
-    if(rainEnabled)for(final drop in _rainDrops.take((_rainDrops.length*density).round())){
+    if(rainEnabled){
+      for(final drop in _rainDrops.take((_rainDrops.length*density).round())){
       final length=drop.length;
       // Each drop completes an integer number of full loops, so the rain never
       // pauses or jumps when the lightning animation returns to phase zero.
@@ -630,6 +631,7 @@ class _LightningPainter extends CustomPainter {
       final x=drop.x*size.width;
       rainPaint.color=rainTint.withValues(alpha:(drop.opacity*(1+1.15*flash)).clamp(0.0,.32).toDouble());
       canvas.drawLine(Offset(x,y),Offset(x+2.5,y+length),rainPaint);
+      }
     }
     if(lightningEnabled){
       final random=math.Random(seed),bolt=_randomBolt(random,size),secondary=_randomBolt(random,size);
