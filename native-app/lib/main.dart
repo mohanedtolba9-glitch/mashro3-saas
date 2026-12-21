@@ -551,7 +551,7 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true, english=false; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
@@ -920,6 +920,8 @@ class _AdminHomeState extends State<AdminHome>{
       final f=await Api.request('/api/admin/finance',cookie:widget.cookie);
       final c=await Api.request('/api/admin/chat',cookie:widget.cookie);
       final st=await Api.request('/api/admin/support',cookie:widget.cookie);
+      final controls=await Api.request('/api/admin/settings',cookie:widget.cookie);
+      final controlSettings=Map<String,dynamic>.from(controls['settings']??{});
       stores=(s['stores'] as List?)??[];
       requests=(p['payment_intents'] as List?)??[];
       planRequests=(p['requests'] as List?)??[];
@@ -931,6 +933,9 @@ class _AdminHomeState extends State<AdminHome>{
       financeEntries=(f['entries'] as List?)??[];
       chats=(c['chats'] as List?)??[];
       supportTickets=(st['tickets'] as List?)??[];
+      chatAvailable=controlSettings['chat_availability']!='unavailable';
+      voiceCallsEnabled=controlSettings['voice_calls_enabled']=='1'||controlSettings['voice_calls_enabled']==1||controlSettings['voice_calls_enabled']==true;
+      videoCallsEnabled=controlSettings['video_calls_enabled']=='1'||controlSettings['video_calls_enabled']==1||controlSettings['video_calls_enabled']==true;
       if(!notificationsPrimed){seenNotificationIds.addAll(notifications.map((x)=>x['id'].toString()));notificationsPrimed=true;}
     }catch(e){error=e.toString().replaceFirst('Exception: ','');}
     if(mounted)setState(()=>busy=false);
@@ -1029,7 +1034,23 @@ class _AdminHomeState extends State<AdminHome>{
     try{await Api.request('/api/admin/finance',method:'POST',body:{'amount_egp':double.tryParse(amount.text),'category':category,'description':description.text},cookie:widget.cookie);await load();}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
+  Future<void> _setChatControl(String key,Object value) async {
+    try{
+      await Api.request('/api/admin/settings',method:'PATCH',body:{key:value},cookie:widget.cookie);
+      if(key=='chat_availability')chatAvailable=value=='available';
+      if(key=='voice_calls_enabled')voiceCallsEnabled=value==true;
+      if(key=='video_calls_enabled')videoCallsEnabled=value==true;
+      if(mounted)setState((){});
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم تحديث إتاحة التواصل للعملاء'))));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
   Widget _chatInbox()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
+    Wrap(spacing:8,runSpacing:8,children:[
+      FilledButton.icon(onPressed:()=>_setChatControl('chat_availability',chatAvailable?'unavailable':'available'),icon:Icon(chatAvailable?Icons.wifi_tethering:Icons.do_not_disturb_on),label:Text(chatAvailable?_ui('متاح للعملاء · إيقاف الشات'): _ui('غير متاح حاليًا · إعادة فتح الشات'))),
+      OutlinedButton.icon(onPressed:()=>_setChatControl('voice_calls_enabled',!voiceCallsEnabled),icon:Icon(voiceCallsEnabled?Icons.call:Icons.call_end),label:Text(_ui(voiceCallsEnabled?'الصوت متاح':'الصوت مغلق'))),
+      OutlinedButton.icon(onPressed:()=>_setChatControl('video_calls_enabled',!videoCallsEnabled),icon:Icon(videoCallsEnabled?Icons.videocam:Icons.videocam_off),label:Text(_ui(videoCallsEnabled?'الفيديو متاح':'الفيديو مغلق'))),
+    ]),
+    const SizedBox(height:14),
     Row(children:[
       Expanded(child:Text(_tx('محادثات العملاء','Customer conversations'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold))),
       FilledButton.icon(onPressed:_startCustomerConversation,icon:const Icon(Icons.add_comment_outlined),label:Text(_tx('ابدأ محادثة','Start chat'))),
