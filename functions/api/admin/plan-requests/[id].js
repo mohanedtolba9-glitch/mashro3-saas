@@ -1,8 +1,8 @@
-import {json,fail,body,clean,requireAdmin} from "../../_lib.js";
+import {json,fail,body,clean,requireAdmin,auditAdmin} from "../../_lib.js";
 const validPlans=["free","starter","pro","business"];
 function addMonths(timestamp,months){const d=new Date(timestamp),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.getTime();}
 export async function onRequestPatch({request,env,params}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
  const d=await body(request);
  if(!d||!["approved","rejected"].includes(d.decision))return fail("Choose approve or reject");
  const row=await env.DB.prepare("SELECT id,store_id,owner_id,requested_plan,billing_cycle,duration_months,status FROM plan_change_requests WHERE id=?").bind(params.id).first();
@@ -24,5 +24,6 @@ export async function onRequestPatch({request,env,params}){
  }
  await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(d.decision,note,now,row.id).run();
  if(d.decision==="rejected")await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='plan' AND reference_id=? AND status IN ('reserved','redeemed')").bind(row.id).run();
+ await auditAdmin(env,actor,"plan_change_"+d.decision,"plan_request",row.id,{store_id:row.store_id,requested_plan:row.requested_plan});
  return json({ok:true,status:d.decision,billing_cycle:row.billing_cycle||"monthly",duration_months:Number(row.duration_months||1)});
 }
