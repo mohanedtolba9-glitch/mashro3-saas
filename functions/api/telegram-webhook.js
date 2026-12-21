@@ -1,5 +1,8 @@
+import {getTelegramToken} from "./_lib.js";
 async function telegram(env,method,payload){
- const response=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ const botToken=await getTelegramToken(env);
+ if(!botToken)throw new Error("Telegram bot is not connected.");
+ const response=await fetch("https://api.telegram.org/bot"+botToken+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
  const result=await response.json().catch(()=>({ok:false}));
  if(!response.ok||!result.ok)throw new Error(result.description||"Telegram API request failed");
  return result.result;
@@ -64,7 +67,8 @@ async function finishMessage(env,chatId,messageId,originalText,result){
 export async function onRequestPost({request,env}){
  try{
   const secret=request.headers.get("X-Telegram-Bot-Api-Secret-Token");
-  if(!env.TELEGRAM_WEBHOOK_SECRET||secret!==env.TELEGRAM_WEBHOOK_SECRET||!env.DB||!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID)return new Response("Forbidden",{status:403});
+  const botToken=await getTelegramToken(env);
+  if(!env.TELEGRAM_WEBHOOK_SECRET||secret!==env.TELEGRAM_WEBHOOK_SECRET||!env.DB||!botToken||!env.TELEGRAM_CHAT_ID)return new Response("Forbidden",{status:403});
   const update=await request.json();
   if(update.callback_query){
    const q=update.callback_query,chatId=String(q.message?.chat?.id||""),senderId=String(q.from?.id||"");

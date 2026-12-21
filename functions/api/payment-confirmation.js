@@ -1,4 +1,4 @@
-import {json,fail} from "./_lib.js";
+import {json,fail,getTelegramToken} from "./_lib.js";
 
 const PAYMENT_STATUS="https://khofash-site.pages.dev/api/status";
 
@@ -62,9 +62,10 @@ export async function onRequestPost({request,env}){
   {text:"✅ Approve plan change",callback_data:"plan:approve:"+paymentId},
   {text:"✖ Reject",callback_data:"plan:reject:"+paymentId}
  ]]};
- if(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID){
-  await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:new URL(request.url).origin+"/api/telegram-webhook",secret_token:env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["callback_query","message"],drop_pending_updates:false})}).catch(()=>null);
-  const tg=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:adminMessage,reply_markup:keyboard,disable_web_page_preview:true})});
+ const botToken=await getTelegramToken(env);
+ if(botToken&&env.TELEGRAM_CHAT_ID){
+  await fetch("https://api.telegram.org/bot"+botToken+"/setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:new URL(request.url).origin+"/api/telegram-webhook",secret_token:env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["callback_query","message"],drop_pending_updates:false})}).catch(()=>null);
+  const tg=await fetch("https://api.telegram.org/bot"+botToken+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:adminMessage,reply_markup:keyboard,disable_web_page_preview:true})});
   const tgResult=await tg.json().catch(()=>({ok:false}));
   if(!tg.ok||!tgResult.ok)console.error("Telegram paid plan notification failed",tgResult.description||tg.status);
   else await env.DB.prepare("INSERT OR IGNORE INTO telegram_plan_notifications(intent_id,telegram_chat_id,telegram_message_id) VALUES(?,?,?)").bind(paymentId,String(tgResult.result.chat.id),tgResult.result.message_id).run();

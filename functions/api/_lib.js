@@ -67,7 +67,42 @@ export function subscriptionState(store){
  const graceEnd=end+5*24*60*60*1000;
  return {state:now<=end?"active":now<=graceEnd?"grace":"expired",days_remaining:Math.max(0,Math.ceil((end-now)/86400000)),grace_days_remaining:Math.max(0,Math.ceil((graceEnd-now)/86400000))};
 }
-export async function telegram(env,text){if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID)return false;try{const r=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text,disable_web_page_preview:true})});return r.ok}catch{return false}}
+
+function telegramBase64(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes)));}
+function telegramBytes(value){return Uint8Array.from(atob(value),c=>c.charCodeAt(0));}
+async function telegramEncryptionKey(env){
+ const secret=String(env.TELEGRAM_WEBHOOK_SECRET||"");
+ if(!secret)throw new Error("TELEGRAM_WEBHOOK_SECRET must be configured before saving a bot token.");
+ const raw=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("KHOFASH_TELEGRAM_TOKEN_V1:"+secret));
+ return crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt","decrypt"]);
+}
+export async function getTelegramToken(env){
+ if(env.TELEGRAM_BOT_TOKEN)return String(env.TELEGRAM_BOT_TOKEN);
+ if(!env.DB||!env.TELEGRAM_WEBHOOK_SECRET)return "";
+ const row=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='telegram_bot_token_encrypted'").first();
+ if(!row?.setting_value)return "";
+ try{
+  const parts=String(row.setting_value).split(":");
+  if(parts.length!==3||parts[0]!=="v1")return "";
+  const key=await telegramEncryptionKey(env);
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:telegramBytes(parts[1])},key,telegramBytes(parts[2]));
+  return new TextDecoder().decode(plain);
+ }catch(error){console.error("Telegram token decryption failed",error?.message||error);return "";}
+}
+export async function saveTelegramToken(env,token){
+ if(!env.DB)throw new Error("Database unavailable.");
+ const key=await telegramEncryptionKey(env),iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(token));
+ const value="v1:"+telegramBase64(iv)+":"+telegramBase64(encrypted);
+ await env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('telegram_bot_token_encrypted',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(value).run();
+}
+export async function clearTelegramToken(env){
+ if(env.TELEGRAM_BOT_TOKEN)return false;
+ await env.DB.prepare("DELETE FROM platform_settings WHERE setting_key='telegram_bot_token_encrypted'").run();
+ return true;
+}
+
+export async function telegram(env,text){const token=await getTelegramToken(env);if(!token||!env.TELEGRAM_CHAT_ID)return false;try{const r=await fetch("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text,disable_web_page_preview:true})});return r.ok}catch{return false}}
 function adminCookie(request){return cookie(request,"mashro3_admin")}
 export async function ensureAdminAccount(env){
  const current=await env.DB.prepare("SELECT id,email,password_hash FROM admin_accounts WHERE id='primary'").first();

@@ -1,4 +1,4 @@
-import {json,fail,body,clean,id,userFrom} from "./_lib.js";
+import {json,fail,body,clean,id,userFrom,getTelegramToken} from "./_lib.js";
 async function renewalStore(env,userId){return await env.DB.prepare("SELECT * FROM stores WHERE owner_id=? AND status IN ('active','suspended') ORDER BY created_at DESC LIMIT 1").bind(userId).first()}
 async function discountRate(env,cycle){
  const key=cycle==="yearly"?"discount_yearly_percent":"discount_monthly_percent";
@@ -17,7 +17,8 @@ export async function onRequestGet({request,env}){
 export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const store=await renewalStore(env,user.id);if(!store)return fail("Store subscription is inactive",403);
- if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID)return fail("Renewal notifications are not configured yet",503);
+ const botToken=await getTelegramToken(env);
+ if(!botToken||!env.TELEGRAM_CHAT_ID)return fail("Renewal notifications are not configured yet",503);
  const d=await body(request);if(!d)return fail("Invalid request");
  const method=String(d.payment_method||""),reference=clean(d.transaction_reference,120),billingCycle=String(d.billing_cycle||"monthly"),couponCode=clean(d.coupon_code,32).toUpperCase().replace(/\s+/g,"");
  if(!["monthly","yearly"].includes(billingCycle))return fail("Choose a valid billing cycle");
@@ -57,8 +58,8 @@ export async function onRequestPost({request,env}){
  const textMessage=["NEW SUBSCRIPTION RENEWAL","Store: "+store.name,"Owner: "+user.name,"Email: "+user.email,"Plan: "+store.plan,"Amount: EGP "+amount,"Coupon: "+(coupon?.code||"none"),"Coupon discount: "+Number(coupon?.discount_percent||0)+"%","Billing cycle: "+billingCycle,"Duration months: "+durationMonths,"Method: "+methodLabel,"Payment destination: "+paymentDestination,"Transaction reference: "+reference,"Request ID: "+requestId,"Verify the payment before approving."].join("\n");
  const keyboard={inline_keyboard:[[{text:"✅ Accept · Renew "+(billingCycle==="yearly"?"12 months":"1 month"),callback_data:"renew:approve:"+requestId},{text:"✖ Reject",callback_data:"renew:reject:"+requestId}]]};
  try{
-  await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:new URL(request.url).origin+"/api/telegram-webhook",secret_token:env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["callback_query","message"],drop_pending_updates:false})}).catch(()=>null);
-  const tg=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:textMessage,reply_markup:keyboard,disable_web_page_preview:true})});
+  await fetch("https://api.telegram.org/bot"+botToken+"/setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:new URL(request.url).origin+"/api/telegram-webhook",secret_token:env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["callback_query","message"],drop_pending_updates:false})}).catch(()=>null);
+  const tg=await fetch("https://api.telegram.org/bot"+botToken+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:textMessage,reply_markup:keyboard,disable_web_page_preview:true})});
   const result=await tg.json();
   if(!tg.ok||!result.ok)throw new Error("Telegram delivery failed");
   await env.DB.prepare("UPDATE renewal_requests SET telegram_chat_id=?,telegram_message_id=? WHERE id=?").bind(String(result.result.chat.id),result.result.message_id,requestId).run();
