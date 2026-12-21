@@ -18,6 +18,7 @@ export async function onRequestPatch({request,env,params}) {
       env.DB.prepare("UPDATE stores SET subscription_started_at=?,subscription_ends_at=?,subscription_cycle=?,subscription_amount_egp=?,status='active' WHERE id=?").bind(start,endAt,cycle,Number(row.amount_egp||store.monthly_price_egp||99),row.store_id),
       env.DB.prepare("UPDATE renewal_requests SET status='approved',decided_at=?,applied_at=? WHERE id=? AND status='pending'").bind(now,now,row.id),
       env.DB.prepare("UPDATE coupon_redemptions SET status='redeemed' WHERE reference_type='renewal' AND reference_id=? AND status='reserved'").bind(row.id),
+      env.DB.prepare("INSERT OR IGNORE INTO subscription_invoices(id,store_id,owner_id,amount_egp,description,status,reference_id) VALUES(?,?,?,?,?,'paid',?)").bind(crypto.randomUUID(),row.store_id,row.owner_id,Number(row.amount_egp||0),`تجديد اشتراك · ${cycle} · ${months} شهر`,'renewal:'+row.id),
       env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(row.owner_id)
     ]);
     await notifyCustomer(env,row.owner_id,row.store_id,"subscription","تم تجديد اشتراكك","تم قبول طلب التجديد وتفعيل اشتراكك حتى "+new Date(endAt).toLocaleDateString("ar-EG"),row.id);
