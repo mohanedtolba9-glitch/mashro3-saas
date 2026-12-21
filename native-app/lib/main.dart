@@ -1434,6 +1434,55 @@ class _AdminHomeState extends State<AdminHome>{
     await storage.write(key:key,value:v.toStringAsFixed(2));
     if(mounted)setState((){});
   }
+  Future<void> _showAutomationRules() async {
+    var loading=true,saving=false,started=false;
+    List<Map<String,dynamic>> rules=[];
+    String? error;
+    Future<void> refresh(StateSetter setSheet) async {
+      try{
+        final result=await Api.request('/api/admin/automation-rules',cookie:widget.cookie);
+        rules=(result['rules'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+        error=null;
+      }catch(e){error=e.toString().replaceFirst('Exception: ','');}
+      loading=false;
+      if(mounted)setSheet((){});
+    }
+    await showModalBottomSheet<void>(
+      context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,
+      builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet){
+        if(loading&&!started){started=true;unawaited(refresh(setSheet));}
+        return SafeArea(child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.72,child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(children:[const Icon(Icons.auto_awesome,color:Color(0xFFD6AE6D)),const SizedBox(width:9),Expanded(child:Text(_tx('الأتمتة الذكية','Automation rules'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+          Text(_tx('تحكم في الرسائل والتنبيهات التي ينفذها النظام تلقائيًا للعملاء.','Control the messages and reminders the platform sends automatically.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+          const Divider(height:22),
+          Expanded(child:loading?const Center(child:CircularProgressIndicator()):error!=null?Center(child:Text(error!)):ListView(children:[
+            for(final rule in rules)SwitchListTile(
+              contentPadding:EdgeInsets.zero,
+              title:Text(rule['label']?.toString()??''),
+              subtitle:Text(rule['key']?.toString()??'',style:const TextStyle(fontSize:10,color:Colors.white38)),
+              value:rule['enabled']==true,
+              onChanged:saving?null:(value)async{
+                final previous=rule['enabled']==true;
+                setSheet(()=>rule['enabled']=value);
+                saving=true;
+                try{
+                  await Api.request('/api/admin/automation-rules',method:'PATCH',body:{'rules':[{'key':rule['key'],'enabled':value}]},cookie:widget.cookie);
+                  if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تم حفظ قاعدة الأتمتة','Automation rule saved'))));
+                }catch(e){
+                  setSheet(()=>rule['enabled']=previous);
+                  if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+                }
+                saving=false;
+                if(ctx.mounted)setSheet((){});
+              },
+            ),
+          ])),
+          OutlinedButton.icon(onPressed:loading?null:()=>refresh(setSheet),icon:const Icon(Icons.refresh),label:Text(_tx('تحديث القواعد','Refresh rules'))),
+        ]))));
+      }),
+    );
+  }
+
   Future<void> _showAuditLog() async {
     var loading=true;
     List<dynamic> logs=[];
@@ -1582,6 +1631,7 @@ class _AdminHomeState extends State<AdminHome>{
     Card(child:ListTile(leading:const Icon(Icons.confirmation_number_outlined,color:Color(0xFFD6AE6D)),title:Text(_ui('إدارة كوبونات الخصم')),subtitle:Text(_ui('إنشاء أكواد خصم وتحديد النسبة وعدد مرات الاستخدام')),trailing:const Icon(Icons.chevron_right),onTap:_showCoupons)),
     Card(child:ListTile(leading:const Icon(Icons.telegram,color:Color(0xFF55B9E8)),title:Text(_tx('ربط بوت تيليجرام','Connect Telegram bot')),subtitle:Text(_tx('إدخال التوكن والتحقق من الاتصال وإدارة Webhook','Enter token, verify connection and manage webhook')),trailing:const Icon(Icons.chevron_right),onTap:_showTelegramSettings)),
     Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD6AE6D)),title:Text(_tx('سجل نشاط الإدارة','Admin activity log')),subtitle:Text(_tx('مراجعة تغييرات الباقات والكوبونات والإعدادات والمكالمات','Review plan, coupon, settings and call-permission changes')),trailing:const Icon(Icons.chevron_right),onTap:_showAuditLog)),
+    Card(child:ListTile(leading:const Icon(Icons.auto_awesome,color:Color(0xFF69D8FF)),title:Text(_tx('الأتمتة الذكية','Automation rules')),subtitle:Text(_tx('الترحيب بالعملاء وتنبيهات الاشتراك وردود الدعم','Welcome messages, subscription reminders and support updates')),trailing:const Icon(Icons.chevron_right),onTap:_showAutomationRules)),
  
     Card(child:ListTile(leading:const Icon(Icons.translate),title:Text(_tx('لغة التطبيق','App language')),subtitle:Text(english?'English':'العربية'),trailing:const Icon(Icons.swap_horiz),onTap:_toggleLanguage)),
      Card(child:ListTile(leading:const Icon(Icons.link),title:Text(_tx('موقع العملاء الرئيسي','Main customer website')),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
