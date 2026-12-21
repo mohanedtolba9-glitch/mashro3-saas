@@ -183,7 +183,8 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     final saved = await storage.read(key:'admin_cookie');
     final pin = await storage.read(key:'app_pin');
     final savedTheme=int.tryParse((await storage.read(key:'app_theme_index'))??'0')??0;
-    final savedEmblem=int.tryParse((await storage.read(key:'app_emblem_index'))??'0')??0;\n    _menuClickVolume=double.tryParse((await storage.read(key:'sound_menu_click'))??'.18')??.18;
+    final savedEmblem=int.tryParse((await storage.read(key:'app_emblem_index'))??'0')??0;
+    _menuClickVolume=double.tryParse((await storage.read(key:'sound_menu_click'))??'.18')??.18;
     _successFeedbackVolume=double.tryParse((await storage.read(key:'sound_success'))??'.62')??.62;
     _errorFeedbackVolume=double.tryParse((await storage.read(key:'sound_error'))??'.82')??.82;
     _notificationVolume=double.tryParse((await storage.read(key:'sound_notification'))??'.24')??.24;
