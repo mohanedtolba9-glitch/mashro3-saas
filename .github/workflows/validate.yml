@@ -73,6 +73,10 @@ jobs:
           db.executescript(open('migrations/0017_admin_audit_and_call_permissions.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0018_customer_notifications_feedback.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0019_support_read_receipts_replies.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0020_support_messenger_controls.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0021_support_calls.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0022_customer_success_automation.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0023_customer_success_idempotency.sql', encoding='utf-8').read())
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
@@ -91,6 +95,17 @@ jobs:
               'store_call_permissions': {'voice_enabled','video_enabled','updated_at'},
               'customer_notifications': {'user_id','store_id','kind','title','message','read_at','created_at'},
               'customer_feedback': {'store_id','owner_id','rating','message','created_at'},
+              'automation_events': {'rule_key','entity_type','entity_id','status','details_json'},
+              'customer_notes': {'store_id','author_email','note'},
+              'feature_requests': {'store_id','owner_id','title','status','vote_count'},
+              'loyalty_ledger': {'store_id','owner_id','points','reason','reference_id'},
+              'referral_codes': {'store_id','code','reward_points','is_active'},
+              'referral_events': {'referral_code_id','referred_email','referred_store_id','status'},
+              'subscription_addons': {'code','name','price_egp','billing_cycle','is_active'},
+              'store_addons': {'store_id','addon_id','status'},
+              'knowledge_articles': {'title','category','content','is_published'},
+              'service_incidents': {'title','status','impact','message'},
+              'subscription_invoices': {'store_id','owner_id','amount_egp','description','status','reference_id'},
           }
           for table, expected in required.items():
               actual = {row[1] for row in db.execute(f'PRAGMA table_info({table})')}
