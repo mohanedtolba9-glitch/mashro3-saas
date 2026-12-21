@@ -3,11 +3,11 @@ async function renewalStore(env,userId){return await env.DB.prepare("SELECT * FR
 export async function onRequestGet({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const store=await renewalStore(env,user.id);if(!store)return fail("Store subscription is inactive",403);
- const latest=await env.DB.prepare("SELECT id,amount_egp,payment_method,transaction_reference,status,created_at,decided_at FROM renewal_requests WHERE store_id=? ORDER BY created_at DESC LIMIT 1").bind(store.id).first();
+ const latest=await env.DB.prepare("SELECT id,amount_egp,payment_method,transaction_reference,billing_cycle,duration_months,status,created_at,decided_at FROM renewal_requests WHERE store_id=? ORDER BY created_at DESC LIMIT 1").bind(store.id).first();
  const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ('payment_wallet_number','payment_instapay_username','payment_telda_username')").all();
  const settings=Object.fromEntries((rows.results||[]).map(r=>[r.setting_key,r.setting_value]));
  const monthlyPrice=Number(store.monthly_price_egp??99);
- return json({latest,amount_egp:Number(store.subscription_amount_egp??monthlyPrice),monthly_price_egp:monthlyPrice,billing_cycle:store.subscription_cycle||"monthly",yearly_amount_egp:Math.round(monthlyPrice*12*.7),settings});
+ return json({latest,amount_egp:monthlyPrice,monthly_price_egp:monthlyPrice,subscription_amount_egp:Number(store.subscription_amount_egp??monthlyPrice),billing_cycle:store.subscription_cycle||"monthly",yearly_amount_egp:Math.round(monthlyPrice*12*.7),settings});
 }
 export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
