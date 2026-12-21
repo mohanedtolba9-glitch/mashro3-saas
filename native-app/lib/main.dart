@@ -124,7 +124,7 @@ final backdropRainEnabled=ValueNotifier<bool>(true);
 final backdropBatsEnabled=ValueNotifier<bool>(true);
 final backdropLightningEnabled=ValueNotifier<bool>(true);
 final backdropReducedMotion=ValueNotifier<bool>(false);
-final backdropAdaptivePerformance=ValueNotifier<bool>(true);
+final backdropAdaptivePerformance=ValueNotifier<bool>(false);
 
 class KhofashApp extends StatelessWidget {
   const KhofashApp({super.key});
@@ -615,7 +615,7 @@ class _LightningPainter extends CustomPainter {
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.10),background.withValues(alpha:0)]).createShader(rect));
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.9+(seed%17)/17*1.8,-.95+(seed%11)/11*.45),radius:1,colors:[accent.withValues(alpha:.025+.16*flash),background.withValues(alpha:0)]).createShader(rect));
     // Fine, continuous rain: warm translucent streaks with a subtle lightning response.
-    final rainTint=Color.lerp(accent,const Color(0xFFFFF3DD),.72)!;
+    final rainTint=Color.lerp(accent,Colors.white,.18)!;
     final rainPaint=Paint()
       ..color=rainTint
       ..style=PaintingStyle.stroke
@@ -944,7 +944,7 @@ class _AdminHomeState extends State<AdminHome>{
     backdropBatsEnabled.value=await readBool('backdrop_bats',true);
     backdropLightningEnabled.value=await readBool('backdrop_lightning',true);
     backdropReducedMotion.value=await readBool('backdrop_reduced_motion',false);
-    backdropAdaptivePerformance.value=await readBool('backdrop_adaptive',true);
+    backdropAdaptivePerformance.value=await readBool('backdrop_adaptive',false);
   }
   Future<void> _saveBackdropOption(ValueNotifier<bool> notifier,String key,bool value)async{
     notifier.value=value;await storage.write(key:key,value:value?'1':'0');if(mounted)setState((){});
@@ -2234,7 +2234,7 @@ class _AdminHomeState extends State<AdminHome>{
       ValueListenableBuilder<bool>(valueListenable:backdropLightningEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('ضربات البرق','Lightning flashes')),value:v,onChanged:(x)=>_saveBackdropOption(backdropLightningEnabled,'backdrop_lightning',x))),
       const Divider(height:12),
       ValueListenableBuilder<bool>(valueListenable:backdropReducedMotion,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تقليل الحركة والوميض','Reduce motion and flashes')),subtitle:Text(_tx('إيقاف حركة المطر والخفافيش والبرق.','Stop animated rain, bats and lightning.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropReducedMotion,'backdrop_reduced_motion',x))),
-      ValueListenableBuilder<bool>(valueListenable:backdropAdaptivePerformance,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('وضع الأداء الخفيف','Performance saver mode')),subtitle:Text(_tx('تقليل كثافة المؤثرات لتخفيف الحمل على الجهاز.','Reduce effect density to lower device load.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropAdaptivePerformance,'backdrop_adaptive',x))),
+      ValueListenableBuilder<bool>(valueListenable:backdropAdaptivePerformance,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('توفير الأداء','Performance saver')),subtitle:Text(_tx('شغّل الخيار عند الحاجة لتقليل كثافة المؤثرات وتخفيف الحمل، وأوقفه للعودة للجودة الكاملة.','Turn this on when you want fewer effects and lower device load; turn it off for full effects.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropAdaptivePerformance,'backdrop_adaptive',x))),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:ValueListenableBuilder<double>(valueListenable:selectedSurfaceOpacity,builder:(ctx,opacity,_){
       final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
