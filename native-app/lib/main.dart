@@ -569,11 +569,14 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
       final reduced=backdropReducedMotion.value;
       final phase=reduced?0.0:_controller.value;
       final density=backdropAdaptivePerformance.value ? .58 : 1.0;
-      return CustomPaint(painter:_LightningPainter(phase,preset.accent,preset.background,_seed,
-        rainEnabled:backdropRainEnabled.value&&!reduced,
-        batsEnabled:backdropBatsEnabled.value&&!reduced,
-        lightningEnabled:backdropLightningEnabled.value&&!reduced,
-        density:density),child:const SizedBox.expand());
+      return Stack(fit:StackFit.expand,children:[
+        Image.asset('assets/khofash-city-bg.webp',fit:BoxFit.cover,filterQuality:FilterQuality.medium),
+        CustomPaint(painter:_LightningPainter(phase,preset.accent,preset.background,_seed,
+          rainEnabled:backdropRainEnabled.value&&!reduced,
+          batsEnabled:backdropBatsEnabled.value&&!reduced,
+          lightningEnabled:backdropLightningEnabled.value&&!reduced,
+          density:density),child:const SizedBox.expand()),
+      ]);
     });
 }
 class _RainDrop {
@@ -612,7 +615,7 @@ class _LightningPainter extends CustomPainter {
   @override void paint(Canvas canvas,Size size){
     final rect=Offset.zero&size;final primary=lightningEnabled?_pulse(.19,.035):0.0,after=lightningEnabled?_pulse(.235,.018)*.72:0.0,far=lightningEnabled?_pulse(.69,.028)*.42:0.0;
     final flash=(primary+after+far).clamp(0.0,1.0).toDouble();final tint=Color.lerp(accent,Colors.white,.18)!;
-    canvas.drawRect(rect,Paint()..color=background);
+    canvas.drawRect(rect,Paint()..color=background.withValues(alpha:.22));
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.10),background.withValues(alpha:0)]).createShader(rect));
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.9+(seed%17)/17*1.8,-.95+(seed%11)/11*.45),radius:1,colors:[accent.withValues(alpha:.025+.16*flash),background.withValues(alpha:0)]).createShader(rect));
     // Layered atmospheric fog drifting along the skyline, tinted by the active theme.
