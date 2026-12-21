@@ -377,7 +377,7 @@ function openPlanChangeRequest(code,plans,billingCycle="monthly"){
  document.body.append(modal);modal.querySelector("#closePlanRequest").onclick=()=>modal.remove();
  modal.querySelector("#planRequestForm").onsubmit=async e=>{e.preventDefault();const btn=modal.querySelector("#sendPlanRequest"),msg=modal.querySelector("#planRequestMsg");btn.disabled=true;msg.textContent=paid?"جاري تجهيز رابط الدفع...":"جاري إرسال الطلب...";try{const payload={requested_plan:code,billing_cycle:billingCycle,note:new FormData(e.target).get("note")||""};if(paid){const result=await api("/api/plan-payment-intents",{method:"POST",body:JSON.stringify(payload)});if(Number(result.amount_egp)!==amount)throw new Error("مبلغ الدفع المحسوب لا يطابق الباقة المختارة");location.href=result.payment_url;return;}await api("/api/plan-requests",{method:"POST",body:JSON.stringify(payload)});msg.className="success";msg.textContent="تم إرسال طلب الباقة للإدارة.";e.target.hidden=true;await showPlanComparison()}catch(err){msg.className="error";msg.textContent=err.message;btn.disabled=false}};
 }
-function showSubscriptionManagement(){
+async function showSubscriptionManagement(){
  const panel=document.querySelector("#panel");panel.innerHTML='<div class="card">جاري تحميل بيانات الاشتراك...</div>';
  try{
   const data=await api("/api/renewals"),latest=data.latest;
