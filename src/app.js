@@ -298,7 +298,7 @@ function mountPublicChat(){
  const poll=async()=>{if(!session)return;try{const d=await api("/api/public/chat?chat_id="+encodeURIComponent(session.chat_id)+"&token="+encodeURIComponent(session.token));draw(d.messages);if(d.availability)applyAvailability(d.availability)}catch(e){}};
  const loadContact=async()=>{try{const contact=await api("/api/public/support-contact");if(contact.whatsapp_url){whatsapp.href=contact.whatsapp_url;whatsapp.hidden=false}}catch(e){}};
  const send=async message=>{
-  if(busy)return;busy=true;form.querySelector("button").disabled=true;
+  if(busy)return;if(!chatAvailable){add("bot","الإدارة غير متاحة حاليًا. تقدر تبعت رسالتك لاحقًا.");return}busy=true;form.querySelector("button").disabled=true;
   try{
    if(!session){
     const name=root.querySelector("#m3ChatName").value.trim()||"زائر الموقع";const email=root.querySelector("#m3ChatEmail").value.trim();
@@ -308,7 +308,7 @@ function mountPublicChat(){
     await api("/api/public/chat",{method:"POST",body:JSON.stringify({action:"reply",chat_id:session.chat_id,token:session.token,message})});await poll();
    }
   }catch(e){add("bot","تعذر إرسال الرسالة الآن. جرّب مرة أخرى بعد قليل.")}
-  finally{busy=false;form.querySelector("button").disabled=false}
+  finally{busy=false;form.querySelector("button").disabled=!chatAvailable}
  };
  launch.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden){poll();refreshAvailability();loadContact()}};
  root.querySelector("#m3ChatClose").onclick=()=>panel.hidden=true;
