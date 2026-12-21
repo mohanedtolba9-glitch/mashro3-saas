@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.35",
-  "release_notes": "• تسريع تنزيل التحديث عبر Cloudflare Edge Cache.\n• استكمال التنزيل تلقائيًا بعد انقطاع الاتصال مع إعادة المحاولة.\n• عرض سرعة التنزيل والوقت المتبقي.",
+  "latest_version": "1.1.36",
+  "release_notes": "• تسريع التنزيل عبر Cloudflare Edge Cache.\n• استكمال التنزيل تلقائيًا بعد انقطاع الاتصال وإعادة المحاولة.\n• عرض سرعة التنزيل والوقت المتبقي.\n• إصلاح قبول رابط CDN داخل التطبيق.",
   "windows_url": "https://mashro3-saas.pages.dev/api/admin-app-update/download",
   "ios_url": ""
 }
