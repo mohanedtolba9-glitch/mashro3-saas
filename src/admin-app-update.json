@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.12",
-  "release_notes": "• إصلاح اكتشاف الإصدار الجديد.\n• فحص الحزمة وفكها والتحقق من ملف التشغيل وصلاحيات مجلد التطبيق قبل إغلاقه.\n• نسخ الملفات والتحقق من SHA256 ثم إعادة تشغيل التطبيق.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.12/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.13",
+  "release_notes": "• تحديث تجريبي لاختبار نظام التحديث التلقائي.\n• لا توجد تغييرات وظيفية؛ الهدف التأكد من تنزيل الحزمة وتثبيتها وإعادة تشغيل التطبيق.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.13/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
