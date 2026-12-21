@@ -34,7 +34,7 @@ export async function onRequestGet({request,env}){
  }).sort((a,b)=>a.health_score-b.health_score);
  const totalMrr=rows.filter(s=>s.status==="active").reduce((sum,s)=>sum+(s.subscription_cycle==="yearly"?Number(s.subscription_amount_egp||s.monthly_price_egp||0)/12:Number(s.monthly_price_egp||0)),0);
  const expiring30=rows.filter(s=>s.status==="active"&&Number(s.subscription_ends_at||0)>now&&Number(s.subscription_ends_at||0)<=now+30*86400000);
- const revenue30=Number((monthly.results||[]).reduce((sum,x)=>sum+Number(x.revenue||0),0));
+ const revenue30=Number(rows.reduce((sum,s)=>sum+Number(s.revenue_30d||0),0));
  const sla=(tickets.results||[]).map(t=>{const created=Date.parse(String(t.created_at).replace(" ","T")+"Z"),reply=t.first_reply_at?Date.parse(String(t.first_reply_at).replace(" ","T")+"Z"):null,elapsed=Math.max(0,Math.floor(((reply||now)-created)/60000));const target=t.priority==="urgent"?30:t.priority==="high"?120:480;return {...t,response_minutes:elapsed,sla_minutes:target,sla_breached:elapsed>target}}).sort((a,b)=>Number(b.sla_breached)-Number(a.sla_breached)||b.response_minutes-a.response_minutes);
  return json({summary:{stores:rows.length,active:rows.filter(s=>s.status==="active").length,high_risk:customers.filter(s=>s.churn_risk==="high").length,expiring_30d:expiring30.length,estimated_mrr:Math.round(totalMrr),orders_revenue_30d:revenue30,sla_breached:sla.filter(t=>t.sla_breached).length},customers,expiring:expiring30.map(s=>({store_id:s.store_id,store_name:s.store_name,owner_email:s.owner_email,days_to_expiry:s.days_to_expiry})),sla_tickets:sla.slice(0,50),monthly:monthly.results||[]});
 }
