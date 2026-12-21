@@ -1261,136 +1261,173 @@ class _AdminHomeState extends State<AdminHome>{
     subject.dispose();message.dispose();
   }
   Future<void> _openSupportConversation(dynamic ticket) async {
-    final path='/api/admin/support/${Uri.encodeComponent(ticket['id'].toString())}';
+    final path='/api/admin/support/\${Uri.encodeComponent(ticket['id'].toString())}';
     final callPath='$path/call';
     final input=TextEditingController();
+    final scroll=ScrollController();
     Timer? timer;
     var messages=<dynamic>[],reactions=<dynamic>[];
     var preferences=<String,dynamic>{'is_pinned':0,'is_muted':0};
     var callState=<String,dynamic>{'history':<dynamic>[]};
+    var sending=false,loading=true;
     Future<void> refresh() async {
       final results=await Future.wait([Api.request(path,cookie:widget.cookie),Api.request(callPath,cookie:widget.cookie)]);
       final fresh=results[0],calls=results[1];
       messages=(fresh['messages'] as List?)??[];
       reactions=(fresh['reactions'] as List?)??[];
       preferences=Map<String,dynamic>.from(fresh['preferences']??{});
-      callState=calls;
+      callState=calls;loading=false;
     }
-    try{await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));input.dispose();return;}
-    if(!mounted){input.dispose();return;}
-    await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog){
-      timer??=Timer.periodic(const Duration(seconds:3),(_)async{try{await refresh();if(dialog.mounted)setDialog((){});}catch(_){}});
-      Future<void> action(String name,{bool? enabled,String? messageId,String? emoji}) async {
-        try{await Api.request(path,method:'PATCH',body:{'action':name,'enabled':enabled,'message_id':messageId,'emoji':emoji},cookie:widget.cookie);await refresh();if(dialog.mounted)setDialog((){});await load();}
-        catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
-      }
-      final activeCall=callState['active_call'] as Map?;
-      final history=(callState['history'] as List?)??[];
-      return AlertDialog(
-        title:Text(ticket['subject']?.toString()??_ui('محادثة العميل')),
-        content:SizedBox(width:600,height:560,child:Column(children:[
-          Text('${ticket['store_name']??''} · ${ticket['owner_email']??''}',style:const TextStyle(color:Colors.white60,fontSize:12)),
-          Wrap(spacing:6,runSpacing:4,children:[
-            OutlinedButton.icon(onPressed:()=>action('pin',enabled:preferences['is_pinned']!=1),icon:Icon(preferences['is_pinned']==1?Icons.push_pin:Icons.push_pin_outlined),label:Text(preferences['is_pinned']==1?_ui('إلغاء التثبيت'):_ui('تثبيت'))),
-            OutlinedButton.icon(onPressed:()=>action('mute',enabled:preferences['is_muted']!=1),icon:Icon(preferences['is_muted']==1?Icons.notifications_off:Icons.notifications_active_outlined),label:Text(preferences['is_muted']==1?_ui('إلغاء الكتم'):_ui('كتم'))),
-            OutlinedButton.icon(onPressed:()=>action('archive',enabled:true),icon:const Icon(Icons.archive_outlined),label:Text(_ui('إخفاء المحادثة'))),
-          ]),
-          if(activeCall!=null&&activeCall['status']=='ringing'&&activeCall['caller_type']=='customer')
-            SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>showDialog<void>(context:context,builder:(_)=>SupportCallDialog(ticketId:ticket['id'].toString(),cookie:widget.cookie,mediaType:activeCall['media_type']?.toString()??'audio',incomingCallId:activeCall['id']?.toString())),icon:const Icon(Icons.call_received),label:Text(_tx('مكالمة واردة · رد الآن','Incoming call · Answer now')))),
-          Wrap(spacing:8,children:[
-            OutlinedButton.icon(onPressed:()=>showDialog<void>(context:context,builder:(_)=>SupportCallDialog(ticketId:ticket['id'].toString(),cookie:widget.cookie,mediaType:'audio')),icon:const Icon(Icons.call),label:Text(_tx('اتصال صوتي','Audio call'))),
-            OutlinedButton.icon(onPressed:()=>showDialog<void>(context:context,builder:(_)=>SupportCallDialog(ticketId:ticket['id'].toString(),cookie:widget.cookie,mediaType:'video')),icon:const Icon(Icons.videocam),label:Text(_tx('اتصال فيديو','Video call'))),
-          ]),
-          if(history.isNotEmpty)Align(alignment:Alignment.centerLeft,child:Text(_tx('سجل المكالمات','Call history'),style:const TextStyle(fontWeight:FontWeight.bold))),
-          if(history.isNotEmpty)SizedBox(height:65,child:ListView(scrollDirection:Axis.horizontal,children:[for(final call in history)Padding(padding:const EdgeInsets.only(right:8),child:Chip(avatar:Icon(call['media_type']=='video'?Icons.videocam:Icons.call,size:16),label:Text('${call['status']} · ${call['created_at']}')))])),
-          const Divider(),
-          Expanded(child:ListView(children:[
-            for(final msg in messages)
-              Card(child:Padding(padding:const EdgeInsets.all(8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text(msg['sender_type']=='admin'?_ui('الإدارة'):_ui('العميل'),style:const TextStyle(fontWeight:FontWeight.bold)),
-                Text(msg['message']?.toString()??''),
-                Wrap(spacing:2,children:[for(final emoji in ['👍','❤️','😂','👏','🔥'])TextButton(onPressed:()=>action('react',messageId:msg['id'].toString(),emoji:emoji),child:Text('$emoji ${reactions.where((r)=>r['message_id']==msg['id']&&r['emoji']==emoji).length}'))]),
-              ]))),
+    try{await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));input.dispose();scroll.dispose();return;}
+    if(!mounted){input.dispose();scroll.dispose();return;}
+    await showDialog<void>(
+      context:context,barrierDismissible:false,
+      builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog){
+        timer??=Timer.periodic(const Duration(seconds:3),(_)async{
+          try{
+            final nearBottom=!scroll.hasClients||scroll.position.maxScrollExtent-scroll.position.pixels<130;
+            await refresh();
+            if(dialog.mounted){setDialog((){});if(nearBottom)WidgetsBinding.instance.addPostFrameCallback((_){if(scroll.hasClients)scroll.animateTo(scroll.position.maxScrollExtent,duration:const Duration(milliseconds:220),curve:Curves.easeOut);});}
+          }catch(_){}
+        });
+        final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
+        final activeCall=callState['active_call'] as Map?;
+        final history=(callState['history'] as List?)??[];
+        Future<void> action(String name,{bool? enabled,String? messageId,String? emoji}) async {
+          try{await Api.request(path,method:'PATCH',body:{'action':name,'enabled':enabled,'message_id':messageId,'emoji':emoji},cookie:widget.cookie);await refresh();if(dialog.mounted)setDialog((){});await load();}
+          catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+        }
+        Future<void> sendMessage() async {
+          final text=input.text.trim();if(text.length<2||sending)return;
+          setDialog(()=>sending=true);
+          try{
+            await Api.request(path,method:'PATCH',body:{'message':text},cookie:widget.cookie);
+            input.clear();await refresh();
+            if(dialog.mounted){setDialog(()=>sending=false);WidgetsBinding.instance.addPostFrameCallback((_){if(scroll.hasClients)scroll.animateTo(scroll.position.maxScrollExtent,duration:const Duration(milliseconds:260),curve:Curves.easeOut);});}
+            await load();
+          }catch(e){if(dialog.mounted)setDialog(()=>sending=false);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+        }
+        Widget messageBubble(dynamic msg){
+          final mine=msg['sender_type']=='admin';
+          final related=reactions.where((r)=>r['message_id']==msg['id']).toList();
+          final created=DateTime.tryParse(msg['created_at']?.toString()??'');
+          final time=created==null?'':TimeOfDay.fromDateTime(created.toLocal()).format(dialog);
+          final read=mine&&(msg['read_at']!=null&&msg['read_at'].toString().isNotEmpty);
+          return Align(alignment:mine?Alignment.centerRight:Alignment.centerLeft,child:ConstrainedBox(
+            constraints:BoxConstraints(maxWidth:MediaQuery.sizeOf(dialog).width*.72),
+            child:Container(
+              margin:EdgeInsets.only(left:mine?48:0,right:mine?0:48,top:5,bottom:5),
+              padding:const EdgeInsets.fromLTRB(13,9,13,7),
+              decoration:BoxDecoration(
+                color:mine?Color.lerp(preset.surface,preset.accent,.19):preset.surface.withValues(alpha:.96),
+                border:Border.all(color:mine?preset.accent.withValues(alpha:.55):Colors.white.withValues(alpha:.09)),
+                borderRadius:BorderRadius.only(topLeft:const Radius.circular(17),topRight:const Radius.circular(17),bottomLeft:Radius.circular(mine?17:4),bottomRight:Radius.circular(mine?4:17)),
+                boxShadow:mine?[BoxShadow(color:preset.accent.withValues(alpha:.07),blurRadius:15)]:null,
+              ),
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(mine?_tx('أنت · الإدارة','You · Admin'):_tx('العميل','Customer'),style:TextStyle(color:mine?preset.accent:Colors.white70,fontSize:10,fontWeight:FontWeight.w800)),
+                const SizedBox(height:4),SelectableText(msg['message']?.toString()??'',style:const TextStyle(fontSize:14,height:1.4,color:Colors.white)),
+                const SizedBox(height:4),
+                Row(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.end,children:[
+                  if(time.isNotEmpty)Text(time,style:const TextStyle(fontSize:9,color:Colors.white54)),
+                  if(mine)Padding(padding:const EdgeInsets.only(left:4),child:Icon(read?Icons.done_all:Icons.done,size:14,color:read?const Color(0xFF69D8FF):Colors.white54)),
+                ]),
+                if(related.isNotEmpty)Padding(padding:const EdgeInsets.only(top:4),child:Wrap(spacing:4,children:[for(final emoji in ['👍','❤️','😂','👏','🔥'])if(related.any((r)=>r['emoji']==emoji))Container(padding:const EdgeInsets.symmetric(horizontal:7,vertical:3),decoration:BoxDecoration(color:Colors.black.withValues(alpha:.18),borderRadius:BorderRadius.circular(20)),child:Text('$emoji \${related.where((r)=>r['emoji']==emoji).length}',style:const TextStyle(fontSize:11)))])),
+                Align(alignment:Alignment.centerRight,child:PopupMenuButton<String>(
+                  tooltip:_tx('تفاعل مع الرسالة','React to message'),padding:EdgeInsets.zero,constraints:const BoxConstraints(minWidth:42),
+                  icon:const Icon(Icons.add_reaction_outlined,size:16,color:Colors.white54),
+                  onSelected:(emoji)=>action('react',messageId:msg['id'].toString(),emoji:emoji),
+                  itemBuilder:(_)=>[for(final emoji in ['👍','❤️','😂','👏','🔥'])PopupMenuItem(value:emoji,child:Text(emoji))],
+                )),
+              ]),
+            ),
+          ));
+        }
+        return Dialog(insetPadding:EdgeInsets.zero,backgroundColor:preset.background,shape:const RoundedRectangleBorder(borderRadius:BorderRadius.zero),
+          child:SizedBox(width:MediaQuery.sizeOf(dialog).width,height:MediaQuery.sizeOf(dialog).height,child:Column(children:[
+            Container(padding:EdgeInsets.only(left:12,right:12,top:MediaQuery.paddingOf(dialog).top+8,bottom:12),decoration:BoxDecoration(color:preset.surface,border:Border(bottom:BorderSide(color:preset.accent.withValues(alpha:.25)))),child:Row(children:[
+              IconButton(onPressed:()=>Navigator.pop(dialog),icon:const Icon(Icons.arrow_back)),
+              Container(width:42,height:42,decoration:BoxDecoration(shape:BoxShape.circle,color:preset.accent.withValues(alpha:.15),border:Border.all(color:preset.accent.withValues(alpha:.5))),child:Icon(Icons.person_outline,color:preset.accent)),
+              const SizedBox(width:10),
+              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(ticket['store_name']?.toString()??_tx('العميل','Customer'),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15)),
+                Text(ticket['owner_email']?.toString()??ticket['subject']?.toString()??'',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white54,fontSize:10)),
+                Text(_statusLabel(ticket['status']),style:TextStyle(color:preset.accent,fontSize:10,fontWeight:FontWeight.w700)),
+              ])),
+              PopupMenuButton<String>(
+                tooltip:_tx('إعدادات المحادثة','Conversation options'),
+                onSelected:(v){if(v=='pin')action('pin',enabled:preferences['is_pinned']!=1);if(v=='mute')action('mute',enabled:preferences['is_muted']!=1);if(v=='archive')action('archive',enabled:true);},
+                itemBuilder:(_)=>[
+                  PopupMenuItem(value:'pin',child:Text(preferences['is_pinned']==1?_tx('إلغاء التثبيت','Unpin'):_tx('تثبيت المحادثة','Pin chat'))),
+                  PopupMenuItem(value:'mute',child:Text(preferences['is_muted']==1?_tx('إلغاء الكتم','Unmute'):_tx('كتم الإشعارات','Mute'))),
+                  PopupMenuItem(value:'archive',child:Text(_tx('أرشفة المحادثة','Archive chat'))),
+                ],
+              ),
+              IconButton(tooltip:_tx('مكالمة صوتية','Audio call'),onPressed:()=>showDialog<void>(context:context,builder:(_)=>SupportCallDialog(ticketId:ticket['id'].toString(),cookie:widget.cookie,mediaType:'audio')),icon:const Icon(Icons.call_outlined)),
+              IconButton(tooltip:_tx('مكالمة فيديو','Video call'),onPressed:()=>showDialog<void>(context:context,builder:(_)=>SupportCallDialog(ticketId:ticket['id'].toString(),cookie:widget.cookie,mediaType:'video')),icon:const Icon(Icons.videocam_outlined)),
+            ])),
+            if(activeCall!=null&&activeCall['status']=='ringing'&&activeCall['caller_type']=='customer')
+              Container(width:double.infinity,padding:const EdgeInsets.all(9),color:preset.accent.withValues(alpha:.12),child:FilledButton.icon(onPressed:()=>showDialog<void>(context:context,builder:(_)=>SupportCallDialog(ticketId:ticket['id'].toString(),cookie:widget.cookie,mediaType:activeCall['media_type']?.toString()??'audio',incomingCallId:activeCall['id']?.toString())),icon:const Icon(Icons.call_received),label:Text(_tx('مكالمة واردة · رد الآن','Incoming call · Answer now')))),
+            if(history.isNotEmpty)SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12,vertical:4),children:[for(final call in history)Padding(padding:const EdgeInsets.only(right:6),child:Chip(avatar:Icon(call['media_type']=='video'?Icons.videocam:Icons.call,size:15),label:Text('\${call['status']} · \${call['created_at']}',style:const TextStyle(fontSize:10))))])),
+            Expanded(child:Container(
+              decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[preset.background,preset.background,preset.surface.withValues(alpha:.32)])),
+              child:loading?const Center(child:CircularProgressIndicator()):messages.isEmpty
+                ?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.waving_hand_outlined,size:42,color:preset.accent),const SizedBox(height:10),Text(_tx('ابدأ المحادثة برسالة جديدة','Start the conversation with a message'),style:const TextStyle(color:Colors.white60))]))
+                :ListView.builder(controller:scroll,padding:const EdgeInsets.fromLTRB(14,14,14,18),itemCount:messages.length,itemBuilder:(_,index)=>messageBubble(messages[index])),
+            )),
+            Container(padding:EdgeInsets.fromLTRB(10,9,10,MediaQuery.paddingOf(dialog).bottom+9),decoration:BoxDecoration(color:preset.surface,border:Border(top:BorderSide(color:preset.accent.withValues(alpha:.22)))),child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+              Expanded(child:Container(decoration:BoxDecoration(color:preset.background,borderRadius:BorderRadius.circular(24),border:Border.all(color:preset.accent.withValues(alpha:.24))),child:TextField(controller:input,minLines:1,maxLines:5,textCapitalization:TextCapitalization.sentences,onSubmitted:(_)=>sendMessage(),decoration:InputDecoration(hintText:_tx('اكتب رسالتك...','Type a message...'),border:InputBorder.none,contentPadding:const EdgeInsets.symmetric(horizontal:17,vertical:12),isDense:true)))),
+              const SizedBox(width:8),Container(decoration:BoxDecoration(shape:BoxShape.circle,color:preset.accent),child:IconButton(onPressed:sending?null:sendMessage,color:preset.background,icon:sending?const SizedBox(width:19,height:19,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send_rounded))),
+            ])),
           ])),
-          TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_ui('اكتب رد الإدارة'))),
-        ])),
-        actions:[
-          TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tx('إغلاق','Close'))),
-          FilledButton(onPressed:()async{final msg=input.text.trim();if(msg.length<2)return;try{await Api.request(path,method:'PATCH',body:{'message':msg},cookie:widget.cookie);input.clear();await refresh();if(dialog.mounted)setDialog((){});await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:Text(_ui('إرسال الرد'))),
-          TextButton(onPressed:()async{try{await Api.request(path,method:'PATCH',body:{'status':'resolved'},cookie:widget.cookie);if(dialog.mounted)Navigator.pop(dialog);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:Text(_ui('إنهاء المحادثة'))),
-        ],
-      );
-    }));
-    timer?.cancel();input.dispose();
+        );
+      }),
+    );
+    timer?.cancel();input.dispose();scroll.dispose();
   }
   Future<void> _openChat(dynamic chat) async {
     final data=await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),cookie:widget.cookie);
     if(!mounted)return;
     var messages=(data['messages'] as List?)??[];
-    final input=TextEditingController();
-    Timer? chatTimer;
-    await showDialog<void>(
-      context:context,
-      builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialogState){
-        chatTimer ??= Timer.periodic(const Duration(seconds:5),(_)async{
-          try{
-            final fresh=await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),cookie:widget.cookie);
-            if(dialog.mounted)setDialogState(()=>messages=(fresh['messages'] as List?)??[]);
-          }catch(_){}
-        });
-        return AlertDialog(
-        title:Text(chat['guest_name']?.toString()??_ui('محادثة العميل')),
-        content:SizedBox(
-          width:520,
-          child:SingleChildScrollView(
-            child:Column(
-              mainAxisSize:MainAxisSize.min,
-              children:[
-                for(final m in messages)
-                  ListTile(
-                    dense:true,
-                    title:Text(m['sender_type']=='admin'?_ui('الإدارة'):m['sender_type']=='assistant'?_ui('المساعد'):_ui('العميل')),
-                    subtitle:Text(m['message']?.toString()??''),
-                  ),
-                TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_ui('اكتب رد الإدارة'))),
-              ],
-            ),
-          ),
-        ),
-        actions:[
-          TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_ui('إغلاق'))),
-          FilledButton(
-            onPressed:()async{
-              final message=input.text.trim();
-              if(message.length<2)return;
-              try{
-                await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),method:'POST',body:{'message':message},cookie:widget.cookie);
-                if(mounted)Navigator.pop(dialog);
-                await load();
-              }catch(e){
-                if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));
-              }
-            },
-            child:Text(_ui('إرسال الرد')),
-          ),
-          TextButton(
-            onPressed:()async{
-              try{
-                await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),method:'POST',body:{'status':'resolved'},cookie:widget.cookie);
-                if(mounted)Navigator.pop(dialog);
-                await load();
-              }catch(e){
-                if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));
-              }
-            },
-            child:Text(_ui('إنهاء المحادثة')),
-          ),
-        ],
-      );
-      }),
-    );
-    chatTimer?.cancel();
-    input.dispose();
+    final input=TextEditingController();final scroll=ScrollController();Timer? chatTimer;var sending=false;
+    await showDialog<void>(context:context,barrierDismissible:false,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog){
+      chatTimer??=Timer.periodic(const Duration(seconds:5),(_)async{
+        try{final nearBottom=!scroll.hasClients||scroll.position.maxScrollExtent-scroll.position.pixels<130;final fresh=await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),cookie:widget.cookie);messages=(fresh['messages'] as List?)??[];if(dialog.mounted){setDialog((){});if(nearBottom)WidgetsBinding.instance.addPostFrameCallback((_){if(scroll.hasClients)scroll.animateTo(scroll.position.maxScrollExtent,duration:const Duration(milliseconds:220),curve:Curves.easeOut);});}}catch(_){}
+      });
+      final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
+      Future<void> send()async{
+        final message=input.text.trim();if(message.length<2||sending)return;setDialog(()=>sending=true);
+        try{await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),method:'POST',body:{'message':message},cookie:widget.cookie);input.clear();final fresh=await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),cookie:widget.cookie);messages=(fresh['messages'] as List?)??[];if(dialog.mounted){setDialog(()=>sending=false);WidgetsBinding.instance.addPostFrameCallback((_){if(scroll.hasClients)scroll.animateTo(scroll.position.maxScrollExtent,duration:const Duration(milliseconds:250),curve:Curves.easeOut);});}await load();}
+        catch(e){if(dialog.mounted)setDialog(()=>sending=false);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+      }
+      Widget bubble(dynamic message){
+        final mine=message['sender_type']=='admin',assistant=message['sender_type']=='assistant';final created=DateTime.tryParse(message['created_at']?.toString()??'');final time=created==null?'':TimeOfDay.fromDateTime(created.toLocal()).format(dialog);
+        return Align(alignment:mine?Alignment.centerRight:Alignment.centerLeft,child:ConstrainedBox(constraints:BoxConstraints(maxWidth:MediaQuery.sizeOf(dialog).width*.72),child:Container(
+          margin:EdgeInsets.only(left:mine?48:0,right:mine?0:48,top:5,bottom:5),padding:const EdgeInsets.fromLTRB(13,9,13,7),
+          decoration:BoxDecoration(color:mine?Color.lerp(preset.surface,preset.accent,.19):preset.surface,border:Border.all(color:mine?preset.accent.withValues(alpha:.5):Colors.white12),borderRadius:BorderRadius.only(topLeft:const Radius.circular(17),topRight:const Radius.circular(17),bottomLeft:Radius.circular(mine?17:4),bottomRight:Radius.circular(mine?4:17))),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(mine?_tx('أنت · الإدارة','You · Admin'):assistant?_tx('مساعد KHOFASH','KHOFASH assistant'):_tx('الزائر','Visitor'),style:TextStyle(color:mine?preset.accent:assistant?Colors.lightBlueAccent:Colors.white70,fontSize:10,fontWeight:FontWeight.w800)),
+            const SizedBox(height:4),SelectableText(message['message']?.toString()??'',style:const TextStyle(fontSize:14,height:1.4)),
+            if(time.isNotEmpty)Align(alignment:Alignment.centerRight,child:Padding(padding:const EdgeInsets.only(top:4),child:Text(time,style:const TextStyle(fontSize:9,color:Colors.white54)))),
+          ]),
+        )));
+      }
+      return Dialog(insetPadding:EdgeInsets.zero,backgroundColor:preset.background,shape:const RoundedRectangleBorder(borderRadius:BorderRadius.zero),child:SizedBox(width:MediaQuery.sizeOf(dialog).width,height:MediaQuery.sizeOf(dialog).height,child:Column(children:[
+        Container(padding:EdgeInsets.only(left:12,right:12,top:MediaQuery.paddingOf(dialog).top+8,bottom:12),decoration:BoxDecoration(color:preset.surface,border:Border(bottom:BorderSide(color:preset.accent.withValues(alpha:.25)))),child:Row(children:[
+          IconButton(onPressed:()=>Navigator.pop(dialog),icon:const Icon(Icons.arrow_back)),
+          Container(width:42,height:42,decoration:BoxDecoration(shape:BoxShape.circle,color:preset.accent.withValues(alpha:.15),border:Border.all(color:preset.accent.withValues(alpha:.5))),child:Icon(Icons.person_outline,color:preset.accent)),
+          const SizedBox(width:10),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(chat['guest_name']?.toString()??_tx('زائر الموقع','Website visitor'),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15)),Text(chat['guest_email']?.toString()??_tx('بدون بريد إلكتروني','No email address'),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white54,fontSize:10)),Text(_statusLabel(chat['status']),style:TextStyle(color:preset.accent,fontSize:10,fontWeight:FontWeight.w700))])),
+          IconButton(tooltip:_tx('إنهاء المحادثة','End conversation'),onPressed:()async{try{await Api.request('/api/admin/chat/'+Uri.encodeComponent(chat['id'].toString()),method:'POST',body:{'status':'resolved'},cookie:widget.cookie);if(dialog.mounted)Navigator.pop(dialog);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},icon:const Icon(Icons.check_circle_outline)),
+        ])),
+        Expanded(child:Container(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[preset.background,preset.surface.withValues(alpha:.28)])),child:messages.isEmpty?Center(child:Text(_tx('لا توجد رسائل بعد','No messages yet'),style:const TextStyle(color:Colors.white54))):ListView.builder(controller:scroll,padding:const EdgeInsets.all(14),itemCount:messages.length,itemBuilder:(_,index)=>bubble(messages[index])))),
+        Container(padding:EdgeInsets.fromLTRB(10,9,10,MediaQuery.paddingOf(dialog).bottom+9),decoration:BoxDecoration(color:preset.surface,border:Border(top:BorderSide(color:preset.accent.withValues(alpha:.22)))),child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+          Expanded(child:Container(decoration:BoxDecoration(color:preset.background,borderRadius:BorderRadius.circular(24),border:Border.all(color:preset.accent.withValues(alpha:.24))),child:TextField(controller:input,minLines:1,maxLines:5,textCapitalization:TextCapitalization.sentences,onSubmitted:(_)=>send(),decoration:InputDecoration(hintText:_tx('اكتب رسالتك...','Type a message...'),border:InputBorder.none,contentPadding:const EdgeInsets.symmetric(horizontal:17,vertical:12),isDense:true)))),
+          const SizedBox(width:8),Container(decoration:BoxDecoration(shape:BoxShape.circle,color:preset.accent),child:IconButton(onPressed:sending?null:send,color:preset.background,icon:sending?const SizedBox(width:19,height:19,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send_rounded))),
+        ])),
+      ]))));
+    }));
+    chatTimer?.cancel();input.dispose();scroll.dispose();
   }
 
   Widget _overview(){
