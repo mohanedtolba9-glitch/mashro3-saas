@@ -285,15 +285,17 @@ function addLanguageControl(){
 
 function mountPublicChat(){
  const old=document.querySelector("#mashro3ChatRoot");if(old)old.remove();
- const root=document.createElement("div");root.id="mashro3ChatRoot";root.innerHTML='<button class="m3-chat-launch" id="m3ChatLaunch" aria-label="افتح مساعد MASHRO3"><span class="m3-chat-orbit"></span><span class="m3-chat-glyph">✦</span><span class="m3-chat-ping"></span></button><section class="m3-chat-panel" id="m3ChatPanel" dir="rtl" hidden><header><div><b>مساعد MASHRO3</b><small>موجودين لمساعدتك</small></div><button type="button" id="m3ChatClose" aria-label="إغلاق">×</button></header><div class="m3-chat-profile" id="m3ChatProfile"><input id="m3ChatName" maxlength="80" placeholder="اسمك (اختياري)"><input id="m3ChatEmail" type="email" maxlength="160" placeholder="بريدك للرد عليك (اختياري)"></div><div class="m3-chat-body" id="m3ChatBody"><div class="m3-chat-welcome">أهلًا بيك 👋 اسأل عن الباقات أو الاشتراك أو أي حاجة تخص المنصة.</div></div><form id="m3ChatForm" class="m3-chat-form"><input name="message" maxlength="2000" placeholder="اكتب سؤالك هنا..." required><button aria-label="إرسال">➤</button></form><div class="m3-chat-foot">المساعد الآلي يحوّل الأسئلة غير المؤكدة لخدمة العملاء</div><a class="m3-chat-whatsapp" id="m3ChatWhatsapp" hidden target="_blank" rel="noopener">واتساب الدعم</a></section>';
+ const root=document.createElement("div");root.id="mashro3ChatRoot";root.innerHTML='<button class="m3-chat-launch" id="m3ChatLaunch" aria-label="افتح مساعد MASHRO3"><span class="m3-chat-orbit"></span><span class="m3-chat-glyph">✦</span><span class="m3-chat-ping"></span></button><section class="m3-chat-panel" id="m3ChatPanel" dir="rtl" hidden><header><div><b>مساعد MASHRO3</b><small id="m3ChatStatus">موجودين لمساعدتك</small></div><button type="button" id="m3ChatClose" aria-label="إغلاق">×</button></header><div class="m3-chat-profile" id="m3ChatProfile"><input id="m3ChatName" maxlength="80" placeholder="اسمك (اختياري)"><input id="m3ChatEmail" type="email" maxlength="160" placeholder="بريدك للرد عليك (اختياري)"></div><div class="m3-chat-body" id="m3ChatBody"><div class="m3-chat-welcome">أهلًا بيك 👋 اسأل عن الباقات أو الاشتراك أو أي حاجة تخص المنصة.</div></div><form id="m3ChatForm" class="m3-chat-form"><input name="message" maxlength="2000" placeholder="اكتب سؤالك هنا..." required><button aria-label="إرسال">➤</button></form><div class="m3-chat-foot">المساعد الآلي يحوّل الأسئلة غير المؤكدة لخدمة العملاء</div><a class="m3-chat-whatsapp" id="m3ChatWhatsapp" hidden target="_blank" rel="noopener">واتساب الدعم</a></section>';
  document.body.append(root);
- const panel=root.querySelector("#m3ChatPanel"),body=root.querySelector("#m3ChatBody"),form=root.querySelector("#m3ChatForm"),launch=root.querySelector("#m3ChatLaunch"),profile=root.querySelector("#m3ChatProfile"),whatsapp=root.querySelector("#m3ChatWhatsapp");
- const key="mashro3_public_chat_v1";let session=null,busy=false;
+ const panel=root.querySelector("#m3ChatPanel"),body=root.querySelector("#m3ChatBody"),form=root.querySelector("#m3ChatForm"),launch=root.querySelector("#m3ChatLaunch"),profile=root.querySelector("#m3ChatProfile"),whatsapp=root.querySelector("#m3ChatWhatsapp"),statusLine=root.querySelector("#m3ChatStatus");
+ const key="mashro3_public_chat_v1";let session=null,busy=false,chatAvailable=true;
  try{session=JSON.parse(localStorage.getItem(key)||"null")}catch{}
  if(session)profile.hidden=true;
  const add=(sender,message)=>{const item=document.createElement("article");item.className="m3-chat-msg "+sender;const who=sender==="mine"?"أنت":sender==="bot"?"المساعد":"خدمة العملاء";item.innerHTML='<small>'+who+'</small><p>'+esc(message)+'</p>';body.append(item);body.scrollTop=body.scrollHeight};
  const draw=messages=>{body.innerHTML="";(messages||[]).forEach(m=>add(m.sender_type==="customer"?"mine":m.sender_type==="admin"?"agent":"bot",m.message));};
- const poll=async()=>{if(!session)return;try{const d=await api("/api/public/chat?chat_id="+encodeURIComponent(session.chat_id)+"&token="+encodeURIComponent(session.token));draw(d.messages)}catch(e){}};
+ const applyAvailability=state=>{chatAvailable=state?.chat_available!==false;statusLine.textContent=chatAvailable?"موجودين لمساعدتك":"غير متاحين حاليًا";const input=form.elements.message,button=form.querySelector("button");input.disabled=!chatAvailable;button.disabled=!chatAvailable;input.placeholder=chatAvailable?"اكتب سؤالك هنا...":"الشات غير متاح حاليًا";};
+ const refreshAvailability=async()=>{try{applyAvailability(await api("/api/chat-status"))}catch(e){}};
+ const poll=async()=>{if(!session)return;try{const d=await api("/api/public/chat?chat_id="+encodeURIComponent(session.chat_id)+"&token="+encodeURIComponent(session.token));draw(d.messages);if(d.availability)applyAvailability(d.availability)}catch(e){}};
  const loadContact=async()=>{try{const contact=await api("/api/public/support-contact");if(contact.whatsapp_url){whatsapp.href=contact.whatsapp_url;whatsapp.hidden=false}}catch(e){}};
  const send=async message=>{
   if(busy)return;busy=true;form.querySelector("button").disabled=true;
@@ -308,11 +310,11 @@ function mountPublicChat(){
   }catch(e){add("bot","تعذر إرسال الرسالة الآن. جرّب مرة أخرى بعد قليل.")}
   finally{busy=false;form.querySelector("button").disabled=false}
  };
- launch.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden){poll();loadContact()}};
+ launch.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden){poll();refreshAvailability();loadContact()}};
  root.querySelector("#m3ChatClose").onclick=()=>panel.hidden=true;
  form.onsubmit=e=>{e.preventDefault();const input=form.elements.message,message=input.value.trim();if(!message)return;add("mine",message);input.value="";send(message)};
  if(window.__m3ChatTimer)clearInterval(window.__m3ChatTimer);
- window.__m3ChatTimer=setInterval(()=>{if(!panel.hidden)poll()},7000);
+ window.__m3ChatTimer=setInterval(()=>{if(!panel.hidden){poll();refreshAvailability()}},7000);\n refreshAvailability();
 }
 
 function shell(content){app.innerHTML=content;addLanguageControl();if(!location.pathname.startsWith('/admin'))mountPublicChat()}
