@@ -8,16 +8,17 @@ export async function onRequestPatch({request,env,params}){
  const row=await env.DB.prepare("SELECT id,store_id,owner_id,requested_plan,billing_cycle,duration_months,status FROM plan_change_requests WHERE id=?").bind(params.id).first();
  if(!row)return fail("Plan change request not found",404);
  if(row.status!=="pending")return fail("This request has already been reviewed",409);
- const now=Date.now(),note=clean(d.admin_note,500);
+ const now=Date.now(),note=clean(d.admin_note,500);let paidAmount=null;
  if(d.decision==="approved"){
   if(!validPlans.includes(row.requested_plan))return fail("Invalid requested plan");
   const plan=await env.DB.prepare("SELECT is_active,monthly_price FROM plans WHERE code=?").bind(row.requested_plan).first();
   if(!plan?.is_active&&row.requested_plan!=="free")return fail("This plan is no longer available");
   if(Number(plan?.monthly_price||0)>0){
-   const paid=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND status='completed'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
+   const paid=await env.DB.prepare("SELECT amount_egp FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND status='completed'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
    if(!paid)return fail("Cannot approve a paid plan without a verified matching payment",409);
+   paidAmount=Number(paid.amount_egp);
   }
-  const now=Date.now(),cycle=row.billing_cycle==="yearly"?"yearly":"monthly",months=cycle==="yearly"?12:Math.max(1,Math.min(12,Number(row.duration_months||1))),end=addMonths(now,months),monthlyPrice=(row.requested_plan==="free"?99:Number(plan?.monthly_price||0)),amount=cycle==="yearly"?Math.round(monthlyPrice*12*.7):monthlyPrice;
+  const now=Date.now(),cycle=row.billing_cycle==="yearly"?"yearly":"monthly",months=cycle==="yearly"?12:Math.max(1,Math.min(12,Number(row.duration_months||1))),end=addMonths(now,months),monthlyPrice=(row.requested_plan==="free"?99:Number(plan?.monthly_price||0)),amount=paidAmount??(cycle==="yearly"?Math.round(monthlyPrice*12*.7):monthlyPrice);
   const updated=await env.DB.prepare("UPDATE stores SET plan=?,monthly_price_egp=?,subscription_cycle=?,subscription_amount_egp=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(row.requested_plan,monthlyPrice,cycle,amount,row.requested_plan,now,end,row.store_id).run();
   if(!updated.meta.changes)return fail("Store not found",404);
  }

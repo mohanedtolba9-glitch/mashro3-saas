@@ -13,14 +13,16 @@ async function decidePlan(env,id,decision){
  const row=await env.DB.prepare("SELECT id,store_id,owner_id,requested_plan,billing_cycle,duration_months,status FROM plan_change_requests WHERE id=?").bind(id).first();
  if(!row)return {ok:false,message:"طلب تغيير الباقة غير موجود."};
  if(row.status!=="pending")return {ok:false,message:"الطلب تمت مراجعته بالفعل."};
+ let paidAmount=null;
  if(decision==="approved"){
   const plan=await env.DB.prepare("SELECT is_active,monthly_price FROM plans WHERE code=?").bind(row.requested_plan).first();
   if(!plan?.is_active)return {ok:false,message:"الباقة لم تعد متاحة."};
   if(Number(plan.monthly_price||0)>0){
-   const paid=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND status='completed'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
+   const paid=await env.DB.prepare("SELECT amount_egp FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND status='completed'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
    if(!paid)return {ok:false,message:"لا يمكن الموافقة قبل التحقق من الدفع."};
+   paidAmount=Number(paid.amount_egp);
   }
-  const now=Date.now(),cycle=row.billing_cycle==="yearly"?"yearly":"monthly",months=cycle==="yearly"?12:Math.max(1,Math.min(12,Number(row.duration_months||1))),monthlyPrice=row.requested_plan==="free"?99:Number(plan.monthly_price||0),amount=cycle==="yearly"?Math.round(monthlyPrice*12*.7):monthlyPrice;
+  const now=Date.now(),cycle=row.billing_cycle==="yearly"?"yearly":"monthly",months=cycle==="yearly"?12:Math.max(1,Math.min(12,Number(row.duration_months||1))),monthlyPrice=row.requested_plan==="free"?99:Number(plan.monthly_price||0),amount=paidAmount??(cycle==="yearly"?Math.round(monthlyPrice*12*.7):monthlyPrice);
   const changed=await env.DB.prepare("UPDATE stores SET plan=?,monthly_price_egp=?,subscription_cycle=?,subscription_amount_egp=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(row.requested_plan,monthlyPrice,cycle,amount,row.requested_plan,now,addMonths(now,months),row.store_id).run();
   if(!changed.meta?.changes)return {ok:false,message:"تعذر تحديث المتجر."};
  }

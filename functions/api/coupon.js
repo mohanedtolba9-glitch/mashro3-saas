@@ -3,8 +3,8 @@ async function standardDiscount(env,cycle){const key=cycle==="yearly"?"discount_
 export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const d=await body(request);if(!d)return fail("Invalid request");
- const code=clean(d.code,32).toUpperCase().replace(/\s+/g,""),planCode=clean(d.plan,30),cycle=String(d.billing_cycle||"monthly");
- if(!code||!["monthly","yearly"].includes(cycle))return fail("Enter a valid coupon and billing cycle");
+ const code=clean(d.code,32).toUpperCase().replace(/\s+/g,""),planCode=clean(d.plan,30),cycle=String(d.billing_cycle||"monthly"),kind=String(d.kind||"plan");
+ if(!code||!["monthly","yearly"].includes(cycle)||!["plan","renewal"].includes(kind))return fail("Enter a valid coupon, billing cycle and checkout type");
  const store=await env.DB.prepare("SELECT id FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();if(!store)return fail("Store not found",404);
  let monthlyPrice=0;if(kind==="renewal"){const storePrice=await env.DB.prepare("SELECT monthly_price_egp FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();if(!storePrice)return fail("Store not found",404);monthlyPrice=Number(storePrice.monthly_price_egp??99);}else{const plan=await env.DB.prepare("SELECT monthly_price FROM plans WHERE code=? AND is_active=1").bind(planCode).first();if(!plan)return fail("Plan not found",404);monthlyPrice=Number(plan.monthly_price||0);}
  const coupon=await env.DB.prepare("SELECT id,code,discount_percent,max_uses,is_active,expires_at FROM subscription_coupons WHERE code=?").bind(code).first();
