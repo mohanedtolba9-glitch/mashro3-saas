@@ -4,7 +4,7 @@ export async function onRequestPatch({request,env,params}) {
   if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
   const d=await body(request);
   if(!d || !["approved","rejected"].includes(d.decision)) return fail("Choose approve or reject");
-  const row=await env.DB.prepare("SELECT id,store_id,owner_id,amount_egp,billing_cycle,duration_months,status FROM renewal_requests WHERE id=?").bind(params.id).first();
+  const row=await env.DB.prepare("SELECT id,store_id,owner_id,amount_egp,billing_cycle,duration_months,status,coupon_id FROM renewal_requests WHERE id=?").bind(params.id).first();
   if(!row) return fail("Renewal request not found",404);
   if(row.status!=="pending") return fail("This request has already been reviewed",409);
   const now=Date.now();
@@ -17,11 +17,13 @@ export async function onRequestPatch({request,env,params}) {
     await env.DB.batch([
       env.DB.prepare("UPDATE stores SET subscription_started_at=?,subscription_ends_at=?,subscription_cycle=?,subscription_amount_egp=?,status='active' WHERE id=?").bind(start,endAt,cycle,Number(row.amount_egp||store.monthly_price_egp||99),row.store_id),
       env.DB.prepare("UPDATE renewal_requests SET status='approved',decided_at=?,applied_at=? WHERE id=? AND status='pending'").bind(now,now,row.id),
+      env.DB.prepare("UPDATE coupon_redemptions SET status='redeemed' WHERE reference_type='renewal' AND reference_id=? AND status='reserved'").bind(row.id),
       env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(row.owner_id)
     ]);
     return json({ok:true,status:"approved",subscription_ends_at:endAt,billing_cycle:cycle,duration_months:months});
   }
   const reason=clean(d.reason,500);
   await env.DB.prepare("UPDATE renewal_requests SET status='rejected',decided_at=? WHERE id=? AND status='pending'").bind(now,row.id).run();
+  await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='renewal' AND reference_id=? AND status='reserved'").bind(row.id).run();
   return json({ok:true,status:"rejected",reason});
 }
