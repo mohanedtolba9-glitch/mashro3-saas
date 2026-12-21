@@ -71,6 +71,7 @@ jobs:
           db.executescript(open('migrations/0015_store_telegram_chat.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0016_coupons_and_chat_controls.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0017_admin_audit_and_call_permissions.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0018_customer_notifications_feedback.sql', encoding='utf-8').read())
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
@@ -87,6 +88,8 @@ jobs:
               'coupon_redemptions': {'coupon_id','store_id','reference_id','reference_type','status'},
               'admin_audit_logs': {'actor_email','action','entity_type','entity_id','details_json','created_at'},
               'store_call_permissions': {'voice_enabled','video_enabled','updated_at'},
+              'customer_notifications': {'user_id','store_id','kind','title','message','read_at','created_at'},
+              'customer_feedback': {'store_id','owner_id','rating','message','created_at'},
           }
           for table, expected in required.items():
               actual = {row[1] for row in db.execute(f'PRAGMA table_info({table})')}
