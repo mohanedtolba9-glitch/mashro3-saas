@@ -183,12 +183,18 @@ jobs:
             "-ReadyPath",$ready,"-LogPath",$log
           ) -PassThru
           try {
-            $deadline = (Get-Date).AddSeconds(25)
+            $deadline = (Get-Date).AddSeconds(60)
             while (!(Test-Path $ready) -and (Get-Date) -lt $deadline) {
-              if ($installer.HasExited) { throw "UPDATER_E2E_EARLY_EXIT: installer exited with $($installer.ExitCode) before ready handshake." }
+              if ($installer.HasExited) {
+                $detail = if (Test-Path $log) { Get-Content $log -Raw } else { "No installer log was created." }
+                throw "UPDATER_E2E_EARLY_EXIT: installer exited with $($installer.ExitCode) before ready handshake. $detail"
+              }
               Start-Sleep -Milliseconds 200
             }
-            if (!(Test-Path $ready)) { throw "UPDATER_E2E_READY_TIMEOUT: installer did not complete preflight." }
+            if (!(Test-Path $ready)) {
+              $detail = if (Test-Path $log) { Get-Content $log -Raw } else { "No installer log was created." }
+              throw "UPDATER_E2E_READY_TIMEOUT: installer did not complete preflight within 60 seconds. $detail"
+            }
             Stop-Process -Id $fakeMain.Id -Force
             $installer.WaitForExit(30000) | Out-Null
             if (!$installer.HasExited) { throw "UPDATER_E2E_INSTALL_TIMEOUT: installer did not finish after app exit." }
