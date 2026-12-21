@@ -147,6 +147,12 @@ export async function requireSupport(request,env){
  const admin=await adminFrom(request,env);if(admin)return {...admin,role:"admin"};
  return supportAgentFrom(request,env);
 }
+export async function notifyCustomer(env,userId,storeId,kind,title,message,entityId="") {
+ try {
+  await env.DB.prepare("INSERT INTO customer_notifications(id,user_id,store_id,kind,title,message,entity_id) VALUES(?,?,?,?,?,?,?)")
+   .bind(id(),clean(userId,80),clean(storeId,80),clean(kind,40),clean(title,160),clean(message,1200),clean(entityId,100)).run();
+ } catch(error) { console.error("Customer notification write failed",error?.message||error); }
+}
 export async function auditAdmin(env,actor,action,entityType="",entityId="",details={}) {
  try {
   await env.DB.prepare("INSERT INTO admin_audit_logs(id,actor_email,action,entity_type,entity_id,details_json) VALUES(?,?,?,?,?,?)")
