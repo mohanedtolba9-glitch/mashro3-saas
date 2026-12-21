@@ -45,4 +45,6 @@ execute("CREATE TABLE IF NOT EXISTS customer_notifications (id TEXT PRIMARY KEY,
 execute("CREATE INDEX IF NOT EXISTS idx_customer_notifications_user ON customer_notifications(user_id,read_at,created_at DESC)");
 execute("CREATE TABLE IF NOT EXISTS customer_feedback (id TEXT PRIMARY KEY,store_id TEXT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),message TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
 execute("CREATE INDEX IF NOT EXISTS idx_customer_feedback_created ON customer_feedback(created_at DESC)");
+execute("ALTER TABLE support_messages ADD COLUMN reply_to_id TEXT");
+execute("ALTER TABLE support_messages ADD COLUMN read_at TEXT");
 console.log("Coupon, chat, audit, call permissions, customer notifications and feedback schema is ready.");
