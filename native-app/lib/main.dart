@@ -763,24 +763,31 @@ class _LightningPainter extends CustomPainter {
         final wingTip=-17-flap*9;
         // Distinct bat anatomy: upright ears, long pointed wing fingers and deep membrane scallops.
         final bat=Path()
-          ..moveTo(-3,-4)
-          ..lineTo(-6,-15)..lineTo(-1,-10)..lineTo(0,-6)
-          ..lineTo(1,-10)..lineTo(6,-15)..lineTo(3,-4)
-          ..cubicTo(11,-8,21,-16,31,wingTip)
-          ..lineTo(26,-4)
-          ..cubicTo(23,-1,20,-1,17,-4)
-          ..cubicTo(15,2,11,3,8,-1)
-          ..cubicTo(6,7,2,8,0,4)
-          ..cubicTo(-2,8,-6,7,-8,-1)
-          ..cubicTo(-11,3,-15,2,-17,-4)
-          ..cubicTo(-20,-1,-23,-1,-26,-4)
+          // Ears and compact head.
+          ..moveTo(-3,-3)
+          ..lineTo(-6,-17)..lineTo(-1,-11)..lineTo(0,-7)
+          ..lineTo(1,-11)..lineTo(6,-17)..lineTo(3,-3)
+          // Right wing: long pointed outer tip, finger-like joints and scalloped membrane.
+          ..cubicTo(9,-7,19,-15,31,wingTip)
+          ..lineTo(25,-3)
+          ..lineTo(18,-10)..lineTo(20,1)
+          ..lineTo(10,-6)..lineTo(11,6)
+          ..lineTo(1,2)
+          // Left wing mirrors the anatomy without becoming a rounded butterfly shape.
+          ..lineTo(-1,2)
+          ..lineTo(-11,6)..lineTo(-10,-6)
+          ..lineTo(-20,1)..lineTo(-18,-10)
+          ..lineTo(-25,-3)
           ..lineTo(-31,wingTip)
-          ..cubicTo(-21,-16,-11,-8,-3,-4)
+          ..cubicTo(-19,-15,-9,-7,-3,-3)
           ..close();
         canvas.drawPath(bat,batPaint);
         canvas.drawPath(bat,batEdge);
         final body=Paint()..color=batPaint.color.withValues(alpha:.98);
-        canvas.drawOval(Rect.fromCenter(center:const Offset(0,1),width:5.2,height:13),body);
+        canvas.drawOval(Rect.fromCenter(center:const Offset(0,1),width:4.8,height:13),body);
+        // Small tail notch reinforces the recognizable bat silhouette.
+        final tail=Path()..moveTo(-2,6)..lineTo(0,10)..lineTo(2,6);
+        canvas.drawPath(tail,Paint()..color=batPaint.color..style=PaintingStyle.stroke..strokeWidth:1.4..strokeCap=StrokeCap.round);
         canvas.restore();
       }
     }
