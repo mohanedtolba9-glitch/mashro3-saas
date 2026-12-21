@@ -165,6 +165,7 @@ jobs:
           $ready = Join-Path $root "ready.flag"
           $log = Join-Path $root "installer.log"
           $runtimeScript = Join-Path $root "install-update.ps1"
+          $powershell = Join-Path $env:WINDIR "System32\\WindowsPowerShell\\v1.0\\powershell.exe"
           $scriptText = Get-Content "assets/install-update.ps1" -Raw -Encoding UTF8
           [System.IO.File]::WriteAllText($runtimeScript, $scriptText, [System.Text.Encoding]::Unicode)
           $fakeMain = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList @("-NoProfile","-Command","Start-Sleep -Seconds 120") -PassThru
@@ -173,7 +174,7 @@ jobs:
             "-NoProfile","-ExecutionPolicy","Bypass","-File",$runtimeScript,
             "-ProcessId",$fakeMain.Id,"-Archive",$archive,"-InstallDir",$install,
             "-ExeName","khofash-test-app.exe","-WorkDir",$work,"-StatusPath",$status,
-            "-Version","e2e-test","-Notes","CI updater integration test",
+            "-Version","e2e-test","-Notes","CI-test"
             "-ReadyPath",$ready,"-LogPath",$log
           ) -PassThru
           try {
