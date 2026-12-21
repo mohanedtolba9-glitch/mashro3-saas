@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -15,7 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.39';
+const appVersion = '1.1.40';
 const storage = FlutterSecureStorage();
 
 
@@ -633,7 +634,7 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
       final phase=reduced?0.0:_controller.value;
       final density=backdropAdaptivePerformance.value ? .58 : 1.0;
       return Stack(fit:StackFit.expand,children:[
-        Image.asset('assets/khofash-city-bg.webp',fit:BoxFit.cover,filterQuality:FilterQuality.medium),
+        SvgPicture.asset('assets/khofash-city-bg.svg',fit:BoxFit.cover,alignment:Alignment.center),
         CustomPaint(painter:_LightningPainter(phase,preset.accent,preset.background,_seed,
           rainEnabled:backdropRainEnabled.value&&!reduced,
           batsEnabled:backdropBatsEnabled.value&&!reduced,
@@ -678,21 +679,21 @@ class _LightningPainter extends CustomPainter {
   @override void paint(Canvas canvas,Size size){
     final rect=Offset.zero&size;final primary=lightningEnabled?_pulse(.19,.035):0.0,after=lightningEnabled?_pulse(.235,.018)*.72:0.0,far=lightningEnabled?_pulse(.69,.028)*.42:0.0;
     final flash=(primary+after+far).clamp(0.0,1.0).toDouble();final tint=Color.lerp(accent,Colors.white,.18)!;
-    canvas.drawRect(rect,Paint()..color=Colors.black.withValues(alpha:.16));
+    canvas.drawRect(rect,Paint()..color=Colors.black.withValues(alpha:.055));
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.065),background.withValues(alpha:0)]).createShader(rect));
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.9+(seed%17)/17*1.8,-.95+(seed%11)/11*.45),radius:1,colors:[accent.withValues(alpha:.012+.085*flash),background.withValues(alpha:0)]).createShader(rect));
     // Layered atmospheric fog drifting along the skyline, tinted by the active theme.
     final fogBase=size.height*.62;
-    for(var i=0;i<(density<1?2:4);i++){
+    for(var i=0;i<(density<1?1:2);i++){
       final drift=math.sin(phase*math.pi*2*(i+1)+i*1.8)*size.width*.055;
       final fogRect=Rect.fromLTWH(-size.width*.18+drift,fogBase+i*size.height*.055,size.width*1.36,size.height*.19);
       final fog=Paint()
         ..shader=LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[
-          accent.withValues(alpha:(.012+flash*.045)*(1-i*.12)),
-          background.withValues(alpha:.015),
+          accent.withValues(alpha:(.004+flash*.018)*(1-i*.12)),
+          background.withValues(alpha:.006),
           background.withValues(alpha:0),
         ]).createShader(fogRect)
-        ..maskFilter=MaskFilter.blur(BlurStyle.normal,size.height*(.025+i*.006)*(density < 1 ? .62 : 1));
+        ..maskFilter=MaskFilter.blur(BlurStyle.normal,size.height*(.012+i*.003)*(density < 1 ? .62 : 1));
       canvas.drawRect(fogRect,fog);
     }
     // Brief theme-colored skyline edge reflections during lightning flashes.
