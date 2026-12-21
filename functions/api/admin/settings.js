@@ -1,9 +1,9 @@
 import {json,fail,body,requireAdmin} from "../_lib.js";
 const PAYMENT_KEYS=["payment_wallet_number","payment_instapay_username","payment_telda_username","support_whatsapp_number","payment_wallet_enabled","payment_instapay_enabled","payment_telda_enabled"];
-const CALL_KEYS=["call_mode"];
+const CALL_KEYS=["call_mode","chat_availability","voice_calls_enabled","video_calls_enabled"];
 export async function onRequestGet({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
- let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619",support_whatsapp_number:"",payment_wallet_enabled:"1",payment_instapay_enabled:"1",payment_telda_enabled:"1",call_mode:"off"};
+ let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619",support_whatsapp_number:"",payment_wallet_enabled:"1",payment_instapay_enabled:"1",payment_telda_enabled:"1",call_mode:"off",chat_availability:"available",voice_calls_enabled:"0",video_calls_enabled:"0"};
  try{const keys=[...PAYMENT_KEYS,...CALL_KEYS],marks=keys.map(()=>"?").join(",");const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ("+marks+")").bind(...keys).all();settings={...settings,...Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]))};}catch{}
  return json({settings});
 }
@@ -25,6 +25,13 @@ export async function onRequestPatch({request,env}){
   const mode=String(d.call_mode);
   if(!["off","audio","audio_video"].includes(mode))return fail("Invalid call mode");
   statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('call_mode',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(mode));
+ }
+ if(Object.prototype.hasOwnProperty.call(d,"chat_availability")){
+  const availability=String(d.chat_availability);if(!["available","unavailable"].includes(availability))return fail("Invalid chat availability");
+  statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('chat_availability',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(availability));
+ }
+ for(const key of ["voice_calls_enabled","video_calls_enabled"]){
+  if(Object.prototype.hasOwnProperty.call(d,key))statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(key,d[key]===true||d[key]===1||d[key]==="1"?"1":"0"));
  }
  if(!statements.length)return fail("No supported settings provided");
  await env.DB.batch(statements);
