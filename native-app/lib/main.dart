@@ -614,6 +614,44 @@ class _LightningPainter extends CustomPainter {
     canvas.drawRect(rect,Paint()..color=background);
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.10),background.withValues(alpha:0)]).createShader(rect));
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.9+(seed%17)/17*1.8,-.95+(seed%11)/11*.45),radius:1,colors:[accent.withValues(alpha:.025+.16*flash),background.withValues(alpha:0)]).createShader(rect));
+    // Layered atmospheric fog drifting along the skyline, tinted by the active theme.
+    final fogBase=size.height*.62;
+    for(var i=0;i<4;i++){
+      final drift=math.sin(phase*math.pi*2*(.22+i*.035)+i*1.8)*size.width*.055;
+      final fogRect=Rect.fromLTWH(-size.width*.18+drift,fogBase+i*size.height*.055,size.width*1.36,size.height*.19);
+      final fog=Paint()
+        ..shader=LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[
+          accent.withValues(alpha:(.025+flash*.075)*(1-i*.12)),
+          background.withValues(alpha:.015),
+          background.withValues(alpha:0),
+        ]).createShader(fogRect)
+        ..maskFilter=MaskFilter.blur(BlurStyle.normal,size.height*(.025+i*.006));
+      canvas.drawRect(fogRect,fog);
+    }
+    // Brief theme-colored skyline edge reflections during lightning flashes.
+    if(flash>.015){
+      final reflection=Paint()..color=Color.lerp(accent,Colors.white,.25)!.withValues(alpha:(flash*.42).clamp(0,.42))..style=PaintingStyle.stroke..strokeWidth=1.15..strokeCap=StrokeCap.round..maskFilter=const MaskFilter.blur(BlurStyle.normal,2.2);
+      final edge=Path();
+      final points=<Offset>[
+        Offset(size.width*.025,size.height*.78),Offset(size.width*.025,size.height*.69),Offset(size.width*.055,size.height*.69),
+        Offset(size.width*.055,size.height*.62),Offset(size.width*.09,size.height*.62),Offset(size.width*.09,size.height*.73),
+        Offset(size.width*.145,size.height*.73),Offset(size.width*.145,size.height*.57),Offset(size.width*.17,size.height*.54),
+        Offset(size.width*.17,size.height*.76),Offset(size.width*.23,size.height*.76),Offset(size.width*.23,size.height*.60),
+        Offset(size.width*.27,size.height*.60),Offset(size.width*.27,size.height*.74),Offset(size.width*.32,size.height*.74),
+        Offset(size.width*.32,size.height*.53),Offset(size.width*.35,size.height*.49),Offset(size.width*.35,size.height*.75),
+        Offset(size.width*.41,size.height*.75),Offset(size.width*.41,size.height*.63),Offset(size.width*.46,size.height*.63),
+        Offset(size.width*.46,size.height*.77),Offset(size.width*.52,size.height*.77),Offset(size.width*.52,size.height*.56),
+        Offset(size.width*.56,size.height*.56),Offset(size.width*.56,size.height*.73),Offset(size.width*.62,size.height*.73),
+        Offset(size.width*.62,size.height*.48),Offset(size.width*.65,size.height*.45),Offset(size.width*.65,size.height*.76),
+        Offset(size.width*.71,size.height*.76),Offset(size.width*.71,size.height*.64),Offset(size.width*.76,size.height*.64),
+        Offset(size.width*.76,size.height*.77),Offset(size.width*.82,size.height*.77),Offset(size.width*.82,size.height*.58),
+        Offset(size.width*.86,size.height*.58),Offset(size.width*.86,size.height*.75),Offset(size.width*.92,size.height*.75),
+        Offset(size.width*.92,size.height*.66),Offset(size.width*.96,size.height*.66),Offset(size.width*.96,size.height*.79)
+      ];
+      edge.moveTo(points.first.dx,points.first.dy);
+      for(final p in points.skip(1)){edge.lineTo(p.dx,p.dy);}
+      canvas.drawPath(edge,reflection);
+    }
     // Fine, continuous rain: warm translucent streaks with a subtle lightning response.
     final rainTint=Color.lerp(accent,Colors.white,.18)!;
     final rainPaint=Paint()
@@ -644,8 +682,8 @@ class _LightningPainter extends CustomPainter {
       canvas.drawPath(secondary,farGlow);canvas.drawPath(secondary,farCore);
     }
     if(batsEnabled){
-      final batPaint=Paint()..color=Color.lerp(accent,Colors.white,.20)!.withValues(alpha:.52);
-      for(var i=0;i<5;i++){
+      final batPaint=Paint()..color=Color.lerp(accent,Colors.white,.20)!.withValues(alpha:.52*(density<1?.78:1));
+      for(var i=0;i<(5*density).ceil();i++){
         final t=(phase*(.34+i*.055)+i*.217)%1.0;
         final x=(t*1.22-.11)*size.width;
         final y=size.height*(.16+(i%3)*.115)+math.sin((phase*math.pi*2)+i*1.7)*size.height*.025;
