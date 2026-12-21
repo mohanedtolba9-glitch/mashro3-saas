@@ -2,7 +2,7 @@ const base = 'https://mashro3-saas.pages.dev';
 const manifestResponse = await fetch(base + '/admin-app-update.json', { cache: 'no-store' });
 if (!manifestResponse.ok) throw new Error('Updater manifest HTTP ' + manifestResponse.status);
 const manifest = await manifestResponse.json();
-if (manifest.latest_version !== '1.1.39') throw new Error('Unexpected updater version: ' + manifest.latest_version);
+if (manifest.latest_version !== '1.1.40') throw new Error('Unexpected updater version: ' + manifest.latest_version);
 if (manifest.windows_url !== base + '/api/admin-app-update/download') throw new Error('Unexpected Windows download URL: ' + manifest.windows_url);
 
 const rangeHeaders = { Range: 'bytes=0-3' };
