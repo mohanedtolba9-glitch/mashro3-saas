@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.27",
-  "release_notes": "• إصلاح نهائي لفحص سلامة ملف التثبيت: مقارنة كل بايت بموضعه الصحيح بدلًا من فهرسة قيمة البايت.\n• تحسين موثوقية تجهيز التحديث قبل إغلاق التطبيق.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.27/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.29",
+  "release_notes": "• إضافة مركز الذكاء والأتمتة داخل تطبيق الإدارة.\n• مؤشرات صحة العملاء ومخاطر فقدهم ومواعيد انتهاء الاشتراكات.\n• مراقبة وقت استجابة الدعم وتجاوزات SLA.\n• قواعد تلقائية لإشعارات الترحيب والتجديد والطلبات والمخزون.\n• تسجيل أحداث الإشعارات الآلية وسجل المتابعة.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.29/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
