@@ -42,10 +42,10 @@ export async function onRequestPost({request,env,params}) {
   ];
   await env.DB.batch(statements);
   const marketingCode=clean(d.marketing_code,24).toUpperCase();
-  if(marketingCode){
+  if(marketingCode){try{
    const link=await env.DB.prepare("SELECT id FROM marketing_links WHERE store_id=? AND code=? AND is_active=1").bind(store.id,marketingCode).first();
    if(link)await env.DB.prepare("INSERT OR IGNORE INTO marketing_events(id,store_id,link_id,event_type,order_id) VALUES(?,?,?,'order_completed',?)").bind(id(),store.id,link.id,orderId).run();
-  }
+  }catch(e){console.error("Marketing attribution failed after committed order",e)}}
  }catch(e){
   for(const p of reserved){try{await env.DB.prepare("UPDATE products SET stock=stock+? WHERE id=? AND store_id=?").bind(p.quantity,p.id,store.id).run()}catch{}}
   return fail(e?.message==="STOCK_CHANGED"?"المخزون اتغير أثناء الطلب. حدّث الصفحة وحاول تاني.":"تعذر حفظ الطلب، حاول مرة أخرى",e?.message==="STOCK_CHANGED"?409:500);
