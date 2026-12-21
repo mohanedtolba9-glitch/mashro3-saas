@@ -45,25 +45,31 @@ export async function userFrom(request,env){const token=cookie(request,"mashro3_
 export async function createSession(userId,env,request){const token=crypto.randomUUID()+crypto.randomUUID();const tokenHash=await digest(token);const expiry=Date.now()+30*24*60*60*1000;await env.DB.prepare("INSERT INTO sessions(id_hash,user_id,expires_at) VALUES(?,?,?)").bind(tokenHash,userId,expiry).run();const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_session=${encodeURIComponent(token)}; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=2592000`}
 export function clearSession(request){const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_session=; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=0`}
 export async function requireUser(request,env){return userFrom(request,env)}
-export async function getStore(env,userId){
- const store=await env.DB.prepare("SELECT * FROM stores WHERE owner_id=? AND status='active'").bind(userId).first();
+async function resolveStorePause(env,store){
  if(!store)return null;
- const now=Date.now(),end=Number(store.subscription_ends_at||0);
+ const now=Date.now(),pauseUntil=Number(store.subscription_pause_until||0);
+ if(pauseUntil){
+  const pauseStart=Number(store.subscription_paused_at||now);
+  if(now<pauseUntil)return null;
+  const pausedDuration=Math.max(0,pauseUntil-pauseStart);
+  const updated=await env.DB.prepare("UPDATE stores SET status='active',subscription_ends_at=COALESCE(subscription_ends_at,?)+?,subscription_paused_at=NULL,subscription_pause_until=NULL WHERE id=? AND subscription_pause_until=?").bind(now,pausedDuration,store.id,pauseUntil).run();
+  if(Number(updated.meta?.changes||0)!==1)return null;
+  store.status="active";store.subscription_ends_at=Number(store.subscription_ends_at||now)+pausedDuration;store.subscription_paused_at=null;store.subscription_pause_until=null;
+ }
+ const end=Number(store.subscription_ends_at||0);
  if(end&&now>end+5*24*60*60*1000){
   await env.DB.prepare("UPDATE stores SET status='suspended' WHERE id=? AND status='active'").bind(store.id).run();
   return null;
  }
  return store;
 }
+export async function getStore(env,userId){
+ const store=await env.DB.prepare("SELECT * FROM stores WHERE owner_id=? AND (status='active' OR (status='suspended' AND subscription_pause_until IS NOT NULL))").bind(userId).first();
+ return resolveStorePause(env,store);
+}
 export async function getPublicStore(env,slug){
- const store=await env.DB.prepare("SELECT * FROM stores WHERE slug=? AND status='active'").bind(slug).first();
- if(!store)return null;
- const now=Date.now(),end=Number(store.subscription_ends_at||0);
- if(end&&now>end+5*24*60*60*1000){
-  await env.DB.prepare("UPDATE stores SET status='suspended' WHERE id=? AND status='active'").bind(store.id).run();
-  return null;
- }
- return store;
+ const store=await env.DB.prepare("SELECT * FROM stores WHERE slug=? AND (status='active' OR (status='suspended' AND subscription_pause_until IS NOT NULL))").bind(slug).first();
+ return resolveStorePause(env,store);
 }
 export async function getPlan(env,code){
  try{return await env.DB.prepare("SELECT code,name,monthly_price,description,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count FROM plans WHERE code=?").bind(code).first();}
