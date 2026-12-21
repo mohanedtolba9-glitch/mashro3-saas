@@ -1367,7 +1367,7 @@ class _AdminHomeState extends State<AdminHome>{
           const SizedBox(height:18),Text(_ui('إتاحة المكالمات للعملاء'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
           Text(_ui('تحكم مركزي في ظهور خيارات الاتصال داخل واجهة العملاء.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
           const SizedBox(height:8),
-          DropdownButtonFormField<String>(value:callMode,decoration:InputDecoration(labelText:_ui('وضع المكالمات')),items:[
+          DropdownButtonFormField<String>(initialValue:callMode,decoration:InputDecoration(labelText:_ui('وضع المكالمات')),items:[
             DropdownMenuItem(value:'off',child:Text(_ui('إيقاف كل المكالمات وإخفاء الخيار'))),
             DropdownMenuItem(value:'audio',child:Text(_ui('مكالمات صوتية فقط'))),
             DropdownMenuItem(value:'audio_video',child:Text(_ui('مكالمات صوت وفيديو'))),
