@@ -1,5 +1,5 @@
 name: Build KHOFASH ADMIN Native Apps
-# Fix update manifest discovery and expose subscription date editor; release 1.1.8.
+# Fix update manifest discovery and expose subscription date editor; release 1.1.9.
 permissions:
   contents: write
 concurrency:
@@ -150,9 +150,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.8
+          tag_name: v1.1.9
           target_commitish: main
-          name: KHOFASH ADMIN v1.1.8
+          name: KHOFASH ADMIN v1.1.9
           files: khofash-admin-windows-x64.zip
           overwrite_files: true
           make_latest: true
