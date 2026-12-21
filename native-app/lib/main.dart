@@ -1261,7 +1261,7 @@ class _AdminHomeState extends State<AdminHome>{
     subject.dispose();message.dispose();
   }
   Future<void> _openSupportConversation(dynamic ticket) async {
-    final path='/api/admin/support/\${Uri.encodeComponent(ticket['id'].toString())}';
+    final path='/api/admin/support/${Uri.encodeComponent(ticket['id'].toString())}';
     final callPath='$path/call';
     final input=TextEditingController();
     final scroll=ScrollController();
@@ -1269,7 +1269,7 @@ class _AdminHomeState extends State<AdminHome>{
     var messages=<dynamic>[],reactions=<dynamic>[];
     var preferences=<String,dynamic>{'is_pinned':0,'is_muted':0};
     var callState=<String,dynamic>{'history':<dynamic>[]};
-    var sending=false,loading=true;
+    var sending=false,loading=true,initialScrollDone=false;
     Future<void> refresh() async {
       final results=await Future.wait([Api.request(path,cookie:widget.cookie),Api.request(callPath,cookie:widget.cookie)]);
       final fresh=results[0],calls=results[1];
@@ -1283,6 +1283,7 @@ class _AdminHomeState extends State<AdminHome>{
     await showDialog<void>(
       context:context,barrierDismissible:false,
       builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog){
+        if(!initialScrollDone){initialScrollDone=true;WidgetsBinding.instance.addPostFrameCallback((_){if(scroll.hasClients)scroll.jumpTo(scroll.position.maxScrollExtent);});}
         timer??=Timer.periodic(const Duration(seconds:3),(_)async{
           try{
             final nearBottom=!scroll.hasClients||scroll.position.maxScrollExtent-scroll.position.pixels<130;
@@ -1295,6 +1296,10 @@ class _AdminHomeState extends State<AdminHome>{
         final history=(callState['history'] as List?)??[];
         Future<void> action(String name,{bool? enabled,String? messageId,String? emoji}) async {
           try{await Api.request(path,method:'PATCH',body:{'action':name,'enabled':enabled,'message_id':messageId,'emoji':emoji},cookie:widget.cookie);await refresh();if(dialog.mounted)setDialog((){});await load();}
+          catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+        }
+        Future<void> resolveConversation() async {
+          try{await Api.request(path,method:'PATCH',body:{'status':'resolved'},cookie:widget.cookie);ticket['status']='resolved';if(dialog.mounted)setDialog((){});await load();}
           catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
         }
         Future<void> sendMessage() async {
@@ -1332,7 +1337,7 @@ class _AdminHomeState extends State<AdminHome>{
                   if(time.isNotEmpty)Text(time,style:const TextStyle(fontSize:9,color:Colors.white54)),
                   if(mine)Padding(padding:const EdgeInsets.only(left:4),child:Icon(read?Icons.done_all:Icons.done,size:14,color:read?const Color(0xFF69D8FF):Colors.white54)),
                 ]),
-                if(related.isNotEmpty)Padding(padding:const EdgeInsets.only(top:4),child:Wrap(spacing:4,children:[for(final emoji in ['👍','❤️','😂','👏','🔥'])if(related.any((r)=>r['emoji']==emoji))Container(padding:const EdgeInsets.symmetric(horizontal:7,vertical:3),decoration:BoxDecoration(color:Colors.black.withValues(alpha:.18),borderRadius:BorderRadius.circular(20)),child:Text('$emoji \${related.where((r)=>r['emoji']==emoji).length}',style:const TextStyle(fontSize:11)))])),
+                if(related.isNotEmpty)Padding(padding:const EdgeInsets.only(top:4),child:Wrap(spacing:4,children:[for(final emoji in ['👍','❤️','😂','👏','🔥'])if(related.any((r)=>r['emoji']==emoji))Container(padding:const EdgeInsets.symmetric(horizontal:7,vertical:3),decoration:BoxDecoration(color:Colors.black.withValues(alpha:.18),borderRadius:BorderRadius.circular(20)),child:Text('$emoji ${related.where((r)=>r['emoji']==emoji).length}',style:const TextStyle(fontSize:11)))])),
                 Align(alignment:Alignment.centerRight,child:PopupMenuButton<String>(
                   tooltip:_tx('تفاعل مع الرسالة','React to message'),padding:EdgeInsets.zero,constraints:const BoxConstraints(minWidth:42),
                   icon:const Icon(Icons.add_reaction_outlined,size:16,color:Colors.white54),
@@ -1356,11 +1361,12 @@ class _AdminHomeState extends State<AdminHome>{
               ])),
               PopupMenuButton<String>(
                 tooltip:_tx('إعدادات المحادثة','Conversation options'),
-                onSelected:(v){if(v=='pin')action('pin',enabled:preferences['is_pinned']!=1);if(v=='mute')action('mute',enabled:preferences['is_muted']!=1);if(v=='archive')action('archive',enabled:true);},
+                onSelected:(v){if(v=='pin')action('pin',enabled:preferences['is_pinned']!=1);if(v=='mute')action('mute',enabled:preferences['is_muted']!=1);if(v=='archive')action('archive',enabled:true);if(v=='resolve')resolveConversation();},
                 itemBuilder:(_)=>[
                   PopupMenuItem(value:'pin',child:Text(preferences['is_pinned']==1?_tx('إلغاء التثبيت','Unpin'):_tx('تثبيت المحادثة','Pin chat'))),
                   PopupMenuItem(value:'mute',child:Text(preferences['is_muted']==1?_tx('إلغاء الكتم','Unmute'):_tx('كتم الإشعارات','Mute'))),
                   PopupMenuItem(value:'archive',child:Text(_tx('أرشفة المحادثة','Archive chat'))),
+                  PopupMenuItem(value:'resolve',child:Text(_tx('إنهاء المحادثة','Resolve conversation'))),
                 ],
               ),
               IconButton(tooltip:_tx('مكالمة صوتية','Audio call'),onPressed:()=>showDialog<void>(context:context,builder:(_)=>SupportCallDialog(ticketId:ticket['id'].toString(),cookie:widget.cookie,mediaType:'audio')),icon:const Icon(Icons.call_outlined)),
@@ -1368,7 +1374,7 @@ class _AdminHomeState extends State<AdminHome>{
             ])),
             if(activeCall!=null&&activeCall['status']=='ringing'&&activeCall['caller_type']=='customer')
               Container(width:double.infinity,padding:const EdgeInsets.all(9),color:preset.accent.withValues(alpha:.12),child:FilledButton.icon(onPressed:()=>showDialog<void>(context:context,builder:(_)=>SupportCallDialog(ticketId:ticket['id'].toString(),cookie:widget.cookie,mediaType:activeCall['media_type']?.toString()??'audio',incomingCallId:activeCall['id']?.toString())),icon:const Icon(Icons.call_received),label:Text(_tx('مكالمة واردة · رد الآن','Incoming call · Answer now')))),
-            if(history.isNotEmpty)SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12,vertical:4),children:[for(final call in history)Padding(padding:const EdgeInsets.only(right:6),child:Chip(avatar:Icon(call['media_type']=='video'?Icons.videocam:Icons.call,size:15),label:Text('\${call['status']} · \${call['created_at']}',style:const TextStyle(fontSize:10))))])),
+            if(history.isNotEmpty)SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12,vertical:4),children:[for(final call in history)Padding(padding:const EdgeInsets.only(right:6),child:Chip(avatar:Icon(call['media_type']=='video'?Icons.videocam:Icons.call,size:15),label:Text('${call['status']} · ${call['created_at']}',style:const TextStyle(fontSize:10))))])),
             Expanded(child:Container(
               decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[preset.background,preset.background,preset.surface.withValues(alpha:.32)])),
               child:loading?const Center(child:CircularProgressIndicator()):messages.isEmpty
