@@ -6,12 +6,12 @@ export async function onRequestPost({request,env}){
  const code=clean(d.code,32).toUpperCase().replace(/\s+/g,""),planCode=clean(d.plan,30),cycle=String(d.billing_cycle||"monthly");
  if(!code||!["monthly","yearly"].includes(cycle))return fail("Enter a valid coupon and billing cycle");
  const store=await env.DB.prepare("SELECT id FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();if(!store)return fail("Store not found",404);
- const plan=await env.DB.prepare("SELECT monthly_price FROM plans WHERE code=? AND is_active=1").bind(planCode).first();if(!plan)return fail("Plan not found",404);
+ let monthlyPrice=0;if(kind==="renewal"){const storePrice=await env.DB.prepare("SELECT monthly_price_egp FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();if(!storePrice)return fail("Store not found",404);monthlyPrice=Number(storePrice.monthly_price_egp??99);}else{const plan=await env.DB.prepare("SELECT monthly_price FROM plans WHERE code=? AND is_active=1").bind(planCode).first();if(!plan)return fail("Plan not found",404);monthlyPrice=Number(plan.monthly_price||0);}
  const coupon=await env.DB.prepare("SELECT id,code,discount_percent,max_uses,is_active,expires_at FROM subscription_coupons WHERE code=?").bind(code).first();
  if(!coupon||!coupon.is_active)return fail("كود الخصم غير صحيح أو غير متاح",404);
  if(coupon.expires_at&&Number(coupon.expires_at)<=Date.now())return fail("انتهت صلاحية كود الخصم",400);
  const usage=await env.DB.prepare("SELECT COUNT(*) count FROM coupon_redemptions WHERE coupon_id=? AND (status='redeemed' OR (status='reserved' AND created_at>datetime('now','-24 hours')))").bind(coupon.id).first();
  if(Number(usage?.count||0)>=Number(coupon.max_uses))return fail("تم استخدام الحد الأقصى لهذا الكوبون",409);
- const monthly=Number(plan.monthly_price||0),base=cycle==="yearly"?monthly*12:monthly,standard=await standardDiscount(env,cycle),afterStandard=Math.round(base*(100-standard)/100),amount=Math.round(afterStandard*(100-Number(coupon.discount_percent))/100);
+ const base=cycle==="yearly"?monthlyPrice*12:monthlyPrice,standard=await standardDiscount(env,cycle),afterStandard=Math.round(base*(100-standard)/100),amount=Math.round(afterStandard*(100-Number(coupon.discount_percent))/100);
  return json({ok:true,code:coupon.code,coupon_id:coupon.id,discount_percent:Number(coupon.discount_percent),standard_discount_percent:standard,base_amount_egp:base,amount_before_coupon_egp:afterStandard,amount_egp:amount,savings_egp:afterStandard-amount});
 }
