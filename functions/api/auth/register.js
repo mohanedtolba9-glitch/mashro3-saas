@@ -4,14 +4,20 @@ export async function onRequestPost({request,env}) {
   const name=clean(data.name,80),email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
   if(name.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8)return fail("Enter a valid name, email address and password of at least 8 characters");
   if(await isAdminEmail(email,env))return fail("This email is reserved for platform administration",403);
+  const referralCode=clean(data.referral_code,32).toUpperCase().replace(/\s+/g,"");
   const userId=id(),storeId=id(),now=Date.now();let base=slugify(name)||"my-store";let slug=base;
   try{
     const exists=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();if(exists)return fail("This email is already registered",409);
+    const referral=referralCode?await env.DB.prepare("SELECT id,store_id FROM referral_codes WHERE code=? AND is_active=1").bind(referralCode).first():null;
+    if(referralCode&&!referral)return fail("كود الإحالة غير صحيح أو غير نشط",400);
+    const ownReferralCode="KHO"+storeId.replace(/-/g,"").slice(0,8).toUpperCase();
     for(let n=2;await env.DB.prepare("SELECT id FROM stores WHERE slug=?").bind(slug).first();n++)slug=`${base}-${n}`;
     const record=await passwordRecord(password);
     await env.DB.batch([
       env.DB.prepare("INSERT INTO users(id,name,email,password_hash) VALUES(?,?,?,?)").bind(userId,name,email,record),
-      env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,subscription_started_at,subscription_ends_at,monthly_price_egp,subscription_amount_egp) VALUES(?,?,?,?,?,?,?,?,?)").bind(storeId,userId,`${name} Store`,slug,"free",now,now+30*24*60*60*1000,99,99)
+      env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,subscription_started_at,subscription_ends_at,monthly_price_egp,subscription_amount_egp) VALUES(?,?,?,?,?,?,?,?,?)").bind(storeId,userId,`${name} Store`,slug,"free",now,now+30*24*60*60*1000,99,99),
+      env.DB.prepare("INSERT INTO referral_codes(id,store_id,code,reward_points) VALUES(?,?,?,100)").bind(id(),storeId,ownReferralCode),
+      ...(referral?[env.DB.prepare("INSERT INTO referral_events(id,referral_code_id,referred_email,referred_store_id,status) VALUES(?,?,?,?,'pending')").bind(id(),referral.id,email,storeId)]:[])
     ]);
     const welcome=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_welcome_notification'").first().catch(()=>null);
     if(welcome?.setting_value!=="0")await notifyCustomer(env,userId,storeId,"welcome","أهلًا بيك في MASHRO3","حسابك جاهز! ابدأ بإضافة منتجاتك وتجهيز واجهة متجرك.","onboarding");
