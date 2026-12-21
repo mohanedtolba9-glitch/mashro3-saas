@@ -8,7 +8,7 @@ export async function onRequestGet({request,env}){
    (SELECT COUNT(*) FROM products p WHERE p.store_id=s.id AND p.active=1) products_count,
    (SELECT COUNT(*) FROM orders o WHERE o.store_id=s.id) orders_count,
    (SELECT COUNT(*) FROM orders o WHERE o.store_id=s.id AND o.created_at>=datetime('now','-30 days')) orders_30d,
-   (SELECT COALESCE(SUM(o.total),0) FROM orders o WHERE o.store_id=s.id AND o.created_at>=datetime('now','-30 days') AND COALESCE(o.payment_status,'unpaid') IN ('paid','unpaid','awaiting_transfer')) revenue_30d,
+   (SELECT COALESCE(SUM(o.total),0) FROM orders o WHERE o.store_id=s.id AND o.created_at>=datetime('now','-30 days') AND COALESCE(o.payment_status,'unpaid')='paid') revenue_30d,
    (SELECT MAX(o.created_at) FROM orders o WHERE o.store_id=s.id) last_order_at,
    (SELECT COUNT(*) FROM support_tickets t WHERE t.store_id=s.id AND t.status!='resolved') open_tickets,
    (SELECT MAX(t.updated_at) FROM support_tickets t WHERE t.store_id=s.id) last_support_at
@@ -35,6 +35,6 @@ export async function onRequestGet({request,env}){
  const totalMrr=rows.filter(s=>s.status==="active").reduce((sum,s)=>sum+(s.subscription_cycle==="yearly"?Number(s.subscription_amount_egp||s.monthly_price_egp||0)/12:Number(s.monthly_price_egp||0)),0);
  const expiring30=rows.filter(s=>s.status==="active"&&Number(s.subscription_ends_at||0)>now&&Number(s.subscription_ends_at||0)<=now+30*86400000);
  const revenue30=Number((monthly.results||[]).reduce((sum,x)=>sum+Number(x.revenue||0),0));
- const sla=(tickets.results||[]).map(t=>{const base=Date.parse(String(t.first_reply_at||t.created_at).replace(" ","T")+"Z"),age=Math.max(0,Math.floor((now-base)/60000));const target=t.priority==="urgent"?30:t.priority==="high"?120:480;return {...t,response_minutes:age,sla_minutes:target,sla_breached:!t.first_reply_at&&age>target}}).sort((a,b)=>Number(b.sla_breached)-Number(a.sla_breached)||b.response_minutes-a.response_minutes);
+ const sla=(tickets.results||[]).map(t=>{const created=Date.parse(String(t.created_at).replace(" ","T")+"Z"),reply=t.first_reply_at?Date.parse(String(t.first_reply_at).replace(" ","T")+"Z"):null,elapsed=Math.max(0,Math.floor(((reply||now)-created)/60000));const target=t.priority==="urgent"?30:t.priority==="high"?120:480;return {...t,response_minutes:elapsed,sla_minutes:target,sla_breached:elapsed>target}}).sort((a,b)=>Number(b.sla_breached)-Number(a.sla_breached)||b.response_minutes-a.response_minutes);
  return json({summary:{stores:rows.length,active:rows.filter(s=>s.status==="active").length,high_risk:customers.filter(s=>s.churn_risk==="high").length,expiring_30d:expiring30.length,estimated_mrr:Math.round(totalMrr),orders_revenue_30d:revenue30,sla_breached:sla.filter(t=>t.sla_breached).length},customers,expiring:expiring30.map(s=>({store_id:s.store_id,store_name:s.store_name,owner_email:s.owner_email,days_to_expiry:s.days_to_expiry})),sla_tickets:sla.slice(0,50),monthly:monthly.results||[]});
 }
