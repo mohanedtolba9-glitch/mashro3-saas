@@ -17,7 +17,7 @@ export async function onRequestGet({request,env}){
    (SELECT MIN(m.created_at) FROM support_messages m WHERE m.ticket_id=t.id AND m.sender_type='admin') first_reply_at
    FROM support_tickets t JOIN stores s ON s.id=t.store_id JOIN users u ON u.id=t.owner_id
    WHERE t.status!='resolved' ORDER BY CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 ELSE 2 END,t.created_at ASC LIMIT 200`).all(),
-  env.DB.prepare(`SELECT substr(created_at,1,7) month,COUNT(*) orders,COALESCE(SUM(total),0) revenue FROM orders WHERE created_at>=datetime('now','-5 months') GROUP BY substr(created_at,1,7) ORDER BY month`).all()
+  env.DB.prepare(`SELECT substr(created_at,1,7) month,COUNT(*) orders,COALESCE(SUM(total),0) revenue FROM orders WHERE COALESCE(payment_status,'unpaid')='paid' AND created_at>=datetime('now','-5 months') GROUP BY substr(created_at,1,7) ORDER BY month`).all()
  ]);
  const rows=stores.results||[],now=Date.now();
  const customers=rows.map(s=>{
