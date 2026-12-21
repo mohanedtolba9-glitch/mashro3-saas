@@ -153,7 +153,7 @@ export async function notifyCustomer(env,userId,storeId,kind,title,message,entit
    (kind==="subscription"||kind==="plan_change"?"automation_renewal_notifications":
    (kind==="welcome"?"automation_welcome_notification":
    (kind==="order_status"||kind==="payment_status"?"automation_order_status_notifications":
-   (kind==="low_stock"?"automation_low_stock_alerts":(kind==="activity"?"automation_customer_engagement":null)))));
+   (kind==="low_stock"?"automation_low_stock_alerts":(kind==="activity"?"automation_customer_engagement":(kind==="referral"?"automation_referral_rewards":null))))));
   if(rule){const setting=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key=?").bind(rule).first();if(setting?.setting_value==="0")return;}
   const notificationId=id();
   await env.DB.prepare("INSERT INTO customer_notifications(id,user_id,store_id,kind,title,message,entity_id) VALUES(?,?,?,?,?,?,?)")
