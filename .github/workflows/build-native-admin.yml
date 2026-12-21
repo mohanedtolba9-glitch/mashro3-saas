@@ -137,6 +137,68 @@ jobs:
           $expand = $script.IndexOf("Expand-Archive")
           if ($expand -lt 0 -or $ready -lt 0 -or $expand -gt $ready) { throw "UPDATER_PREFLIGHT_ORDER_INVALID: package extraction must happen before ready handshake." }
           Write-Host "Updater source and UTF-16LE runtime script syntax/preflight order verified."
+      - name: End-to-end test Windows updater install and restart
+        working-directory: native-app
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "khofash-updater-e2e"
+          $work = Join-Path $root "work"
+          $install = Join-Path $root "install"
+          New-Item -ItemType Directory -Force -Path $work,$install | Out-Null
+          $fakeExe = Join-Path $work "khofash-test-app.exe"
+          $source = @'
+          using System;
+          using System.IO;
+          using System.Threading;
+          public class TestApp {
+            public static void Main() {
+              File.WriteAllText(Environment.GetEnvironmentVariable("KHOFASH_TEST_MARKER"), "started");
+              Thread.Sleep(15000);
+            }
+          }
+          '@
+          Add-Type -TypeDefinition $source -Language CSharp -OutputAssembly $fakeExe -OutputType ConsoleApplication
+          $archive = Join-Path $root "update.zip"
+          Compress-Archive -LiteralPath $fakeExe -DestinationPath $archive -Force
+          $status = Join-Path $root "status.json"
+          $ready = Join-Path $root "ready.flag"
+          $log = Join-Path $root "installer.log"
+          $runtimeScript = Join-Path $root "install-update.ps1"
+          $scriptText = Get-Content "assets/install-update.ps1" -Raw -Encoding UTF8
+          [System.IO.File]::WriteAllText($runtimeScript, $scriptText, [System.Text.Encoding]::Unicode)
+          $fakeMain = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList @("-NoProfile","-Command","Start-Sleep -Seconds 120") -PassThru
+          $env:KHOFASH_TEST_MARKER = Join-Path $root "app-started.flag"
+          $installer = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList @(
+            "-NoProfile","-ExecutionPolicy","Bypass","-File",$runtimeScript,
+            "-ProcessId",$fakeMain.Id,"-Archive",$archive,"-InstallDir",$install,
+            "-ExeName","khofash-test-app.exe","-WorkDir",$work,"-StatusPath",$status,
+            "-Version","e2e-test","-Notes","CI updater integration test",
+            "-ReadyPath",$ready,"-LogPath",$log
+          ) -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(25)
+            while (!(Test-Path $ready) -and (Get-Date) -lt $deadline) {
+              if ($installer.HasExited) { throw "UPDATER_E2E_EARLY_EXIT: installer exited with $($installer.ExitCode) before ready handshake." }
+              Start-Sleep -Milliseconds 200
+            }
+            if (!(Test-Path $ready)) { throw "UPDATER_E2E_READY_TIMEOUT: installer did not complete preflight." }
+            Stop-Process -Id $fakeMain.Id -Force
+            $installer.WaitForExit(30000) | Out-Null
+            if (!$installer.HasExited) { throw "UPDATER_E2E_INSTALL_TIMEOUT: installer did not finish after app exit." }
+            if (!(Test-Path $status)) { throw "UPDATER_E2E_STATUS_MISSING: installer did not write a result." }
+            $result = Get-Content $status -Raw | ConvertFrom-Json
+            if ($result.status -ne "success") { throw "UPDATER_E2E_INSTALL_FAILED: $($result.error_code) $($result.error_message)" }
+            $installed = Join-Path $install "khofash-test-app.exe"
+            if (!(Test-Path $installed)) { throw "UPDATER_E2E_FILE_MISSING: updated executable was not copied." }
+            $sourceHash = (Get-FileHash $fakeExe -Algorithm SHA256).Hash
+            $installedHash = (Get-FileHash $installed -Algorithm SHA256).Hash
+            if ($sourceHash -ne $installedHash) { throw "UPDATER_E2E_HASH_MISMATCH: installed executable differs from archive." }
+            if (!(Test-Path (Join-Path $root "app-started.flag"))) { throw "UPDATER_E2E_RESTART_MISSING: updated app did not launch." }
+            Write-Host "PASS: package preflight, ready handshake, app shutdown, file copy, SHA256 verification, success status, and updated-app restart."
+          } finally {
+            if (Get-Process -Id $fakeMain.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $fakeMain.Id -Force -ErrorAction SilentlyContinue }
+            if (Get-Process -Id $installer.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $installer.Id -Force -ErrorAction SilentlyContinue }
+          }
       - name: Build Windows x64
         working-directory: native-app
         run: flutter build windows --release
