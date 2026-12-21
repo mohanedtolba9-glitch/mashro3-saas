@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.20';
+const appVersion = '1.1.21';
 const storage = FlutterSecureStorage();
 
 
@@ -551,7 +551,7 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
@@ -1093,8 +1093,9 @@ class _AdminHomeState extends State<AdminHome>{
     ...chats.map((c)=>Card(child:ListTile(leading:Icon(c['needs_human']==1?Icons.priority_high:Icons.chat_bubble_outline,color:c['needs_human']==1?Colors.orangeAccent:themePresets[selectedThemeIndex.value].accent),title:Text(c['guest_name']?.toString()??_ui('زائر')),subtitle:Text((c['guest_email']??_ui('بدون بريد')).toString()+' · '+(c['last_message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(_statusLabel(c['status'])),onTap:()=>_openChat(c)))),
     const SizedBox(height:18),
     Text(_tx('محادثات بدأتها الإدارة','Admin-initiated conversations'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+    const SizedBox(height:8),TextField(decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:_tx('ابحث في محادثات العملاء','Search customer conversations')),onChanged:(v)=>setState(()=>supportSearch=v.trim().toLowerCase())),
     if(supportTickets.isEmpty)Text(_tx('لم تبدأ أي محادثات مع العملاء بعد.','No admin-initiated conversations yet.')),
-    ...supportTickets.map((t)=>Card(child:ListTile(leading:const Icon(Icons.mark_chat_unread_outlined,color:Color(0xFF69D8FF)),title:Text('${t['subject']??_ui('محادثة')} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(_statusLabel(t['status'])),onTap:()=>_openSupportConversation(t)))),
+    ...supportTickets.where((t)=>supportSearch.isEmpty||('${t['subject']??''} ${t['store_name']??''} ${t['owner_email']??''} ${t['last_message']??''}').toLowerCase().contains(supportSearch)).map((t)=>Card(child:ListTile(leading:Icon(t['is_pinned']==1?Icons.push_pin:t['is_muted']==1?Icons.notifications_off_outlined:Icons.mark_chat_unread_outlined,color:const Color(0xFF69D8FF)),title:Text('${t['subject']??_ui('محادثة')} · ${t['store_name']??''}'),subtitle:Text('${t['owner_email']??''} · ${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Text(_statusLabel(t['status'])),onTap:()=>_openSupportConversation(t)))),
   ]));
   Future<void> _startCustomerConversation() async {
     if(stores.isEmpty){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('لا توجد متاجر نشطة لبدء محادثة معها.'))));return;}
@@ -1132,22 +1133,53 @@ class _AdminHomeState extends State<AdminHome>{
     final input=TextEditingController();
     Timer? timer;
     var messages=<dynamic>[];
-    try{
-      final initial=await Api.request(path,cookie:widget.cookie);
-      messages=(initial['messages'] as List?)??[];
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));input.dispose();return;}
+    var reactions=<dynamic>[];
+    var preferences=<String,dynamic>{'is_pinned':0,'is_muted':0};
+    Future<void> refresh() async {
+      final fresh=await Api.request(path,cookie:widget.cookie);
+      messages=(fresh['messages'] as List?)??[];
+      reactions=(fresh['reactions'] as List?)??[];
+      preferences=Map<String,dynamic>.from(fresh['preferences']??{});
+    }
+    try{await refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));input.dispose();return;}
     if(!mounted){input.dispose();return;}
     await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog){
-      timer??=Timer.periodic(const Duration(seconds:5),(_)async{try{final fresh=await Api.request(path,cookie:widget.cookie);if(dialog.mounted)setDialog(()=>messages=(fresh['messages'] as List?)??[]);}catch(_){}});
-      return AlertDialog(title:Text(ticket['subject']?.toString()??_ui('محادثة العميل')),content:SizedBox(width:520,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Text('${ticket['store_name']??''} · ${ticket['owner_email']??''}',style:const TextStyle(color:Colors.white60,fontSize:12)),
-        for(final m in messages)ListTile(dense:true,title:Text(m['sender_type']=='admin'?_ui('الإدارة'):_ui('العميل')),subtitle:Text(m['message']?.toString()??'')),
-        TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_ui('اكتب رد الإدارة'))),
-      ]))),actions:[
-        TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tx('إغلاق','Close'))),
-        FilledButton(onPressed:()async{final msg=input.text.trim();if(msg.length<2)return;try{await Api.request(path,method:'PATCH',body:{'message':msg},cookie:widget.cookie);input.clear();final fresh=await Api.request(path,cookie:widget.cookie);if(dialog.mounted)setDialog(()=>messages=(fresh['messages'] as List?)??[]);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:Text(_ui('إرسال الرد'))),
-        TextButton(onPressed:()async{try{await Api.request(path,method:'PATCH',body:{'status':'resolved'},cookie:widget.cookie);if(dialog.mounted)Navigator.pop(dialog);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:Text(_ui('إنهاء المحادثة'))),
-      ]);
+      timer??=Timer.periodic(const Duration(seconds:5),(_)async{try{await refresh();if(dialog.mounted)setDialog((){});}catch(_){}});
+      Future<void> action(String name,{bool? enabled,String? messageId,String? emoji}) async {
+        try{
+          await Api.request(path,method:'PATCH',body:{'action':name,'enabled':enabled,'message_id':messageId,'emoji':emoji},cookie:widget.cookie);
+          await refresh();if(dialog.mounted)setDialog((){});await load();
+        }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+      }
+      return AlertDialog(
+        title:Text(ticket['subject']?.toString()??_ui('محادثة العميل')),
+        content:SizedBox(width:560,height:520,child:Column(children:[
+          Text('${ticket['store_name']??''} · ${ticket['owner_email']??''}',style:const TextStyle(color:Colors.white60,fontSize:12)),
+          Wrap(spacing:6,children:[
+            OutlinedButton.icon(onPressed:()=>action('pin',enabled:preferences['is_pinned']!=1),icon:Icon(preferences['is_pinned']==1?Icons.push_pin:Icons.push_pin_outlined),label:Text(preferences['is_pinned']==1?_ui('إلغاء التثبيت'):_ui('تثبيت'))),
+            OutlinedButton.icon(onPressed:()=>action('mute',enabled:preferences['is_muted']!=1),icon:Icon(preferences['is_muted']==1?Icons.notifications_off:Icons.notifications_active_outlined),label:Text(preferences['is_muted']==1?_ui('إلغاء الكتم'):_ui('كتم'))),
+            OutlinedButton.icon(onPressed:()=>action('archive',enabled:true),icon:const Icon(Icons.archive_outlined),label:Text(_ui('إخفاء المحادثة'))),
+          ]),
+          const Divider(),
+          Expanded(child:ListView(children:[
+            for(final msg in messages)
+              Card(child:Padding(padding:const EdgeInsets.all(8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(msg['sender_type']=='admin'?_ui('الإدارة'):_ui('العميل'),style:const TextStyle(fontWeight:FontWeight.bold)),
+                Text(msg['message']?.toString()??''),
+                Wrap(spacing:2,children:[
+                  for(final emoji in ['👍','❤️','😂','👏','🔥'])
+                    TextButton(onPressed:()=>action('react',messageId:msg['id'].toString(),emoji:emoji),child:Text('$emoji ${reactions.where((r)=>r['message_id']==msg['id']&&r['emoji']==emoji).length}')),
+                ]),
+              ]))),
+          ])),
+          TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:_ui('اكتب رد الإدارة'))),
+        ])),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tx('إغلاق','Close'))),
+          FilledButton(onPressed:()async{final msg=input.text.trim();if(msg.length<2)return;try{await Api.request(path,method:'PATCH',body:{'message':msg},cookie:widget.cookie);input.clear();await refresh();if(dialog.mounted)setDialog((){});await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:Text(_ui('إرسال الرد'))),
+          TextButton(onPressed:()async{try{await Api.request(path,method:'PATCH',body:{'status':'resolved'},cookie:widget.cookie);if(dialog.mounted)Navigator.pop(dialog);await load();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}},child:Text(_ui('إنهاء المحادثة'))),
+        ],
+      );
     }));
     timer?.cancel();input.dispose();
   }
