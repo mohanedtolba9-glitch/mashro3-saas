@@ -1375,4 +1375,4 @@ class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
     ));
   }
 }
-
+// Annual subscription editor: calendar-aware term selection and discounted price preview.
