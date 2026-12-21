@@ -2,6 +2,9 @@ name: Build KHOFASH ADMIN Native Apps
 # Fix update manifest discovery and expose subscription date editor; release 1.1.5.
 permissions:
   contents: write
+concurrency:
+  group: khofash-admin-native-release
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
