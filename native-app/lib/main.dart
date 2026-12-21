@@ -1431,7 +1431,7 @@ class _AdminHomeState extends State<AdminHome>{
           Expanded(child:Container(decoration:BoxDecoration(color:preset.background,borderRadius:BorderRadius.circular(24),border:Border.all(color:preset.accent.withValues(alpha:.24))),child:TextField(controller:input,minLines:1,maxLines:5,textCapitalization:TextCapitalization.sentences,onSubmitted:(_)=>send(),decoration:InputDecoration(hintText:_tx('اكتب رسالتك...','Type a message...'),border:InputBorder.none,contentPadding:const EdgeInsets.symmetric(horizontal:17,vertical:12),isDense:true)))),
           const SizedBox(width:8),Container(decoration:BoxDecoration(shape:BoxShape.circle,color:preset.accent),child:IconButton(onPressed:sending?null:send,color:preset.background,icon:sending?const SizedBox(width:19,height:19,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send_rounded))),
         ])),
-      ]))));
+      ])));
     }));
     chatTimer?.cancel();input.dispose();scroll.dispose();
   }
