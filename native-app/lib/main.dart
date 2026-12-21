@@ -804,8 +804,9 @@ class _AdminHomeState extends State<AdminHome>{
       final script=File('${temp.path}\\install-update.ps1');
       final statusPath=_updateStatusPath;
       await script.writeAsString(r'''
-param([int]$ProcessId,[string]$Archive,[string]$InstallDir,[string]$ExeName,[string]$WorkDir,[string]$StatusPath,[string]$Version,[string]$Notes)
+param([int]$ProcessId,[string]$Archive,[string]$InstallDir,[string]$ExeName,[string]$WorkDir,[string]$StatusPath,[string]$Version,[string]$Notes,[string]$ReadyPath,[string]$LogPath)
 $ErrorActionPreference = 'Stop'
+function Write-Log([string]$Message) { try { [System.IO.File]::AppendAllText($LogPath, ('[' + (Get-Date -Format o) + '] ' + $Message + [Environment]::NewLine), (New-Object System.Text.UTF8Encoding($false))) } catch {} }
 function Write-Status([hashtable]$Data) {
   $parent = Split-Path -Parent $StatusPath
   New-Item -ItemType Directory -Force -Path $parent | Out-Null
@@ -815,11 +816,16 @@ function Write-Status([hashtable]$Data) {
   Move-Item -LiteralPath $tmp -Destination $StatusPath -Force
 }
 try {
+  Write-Log 'Installer process started.'
+  [System.IO.File]::WriteAllText($ReadyPath, 'ready', (New-Object System.Text.UTF8Encoding($false)))
+  Write-Log 'Ready handshake written; waiting for the app to exit.'
   $p = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
   if ($p) { $p.WaitForExit() }
+  Write-Log 'Main app process exited; continuing installation.'
   if (-not (Test-Path -LiteralPath $Archive -PathType Leaf)) { throw 'PACKAGE_MISSING: ملف التحديث غير موجود.' }
   $extract = Join-Path $WorkDir 'expanded'
   New-Item -ItemType Directory -Force -Path $extract | Out-Null
+  Write-Log ('Expanding archive: ' + $Archive)
   Expand-Archive -LiteralPath $Archive -DestinationPath $extract -Force
   $sourceExe = Join-Path $extract $ExeName
   if (-not (Test-Path -LiteralPath $sourceExe -PathType Leaf)) {
@@ -832,6 +838,7 @@ try {
   try { [System.IO.File]::WriteAllText($probe, 'test') }
   catch { throw 'PERMISSION_DENIED: Windows لا يسمح بالكتابة داخل مجلد التطبيق.' }
   finally { Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue }
+  Write-Log ('Copying update files into: ' + $InstallDir)
   & robocopy $extract $InstallDir /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /COPY:DAT /DCOPY:DAT
   $copyCode = $LASTEXITCODE
   if ($copyCode -gt 7) { throw "FILE_COPY_FAILED: فشل نسخ ملفات التحديث (Robocopy $copyCode)." }
@@ -840,15 +847,18 @@ try {
   $sourceHash = (Get-FileHash -LiteralPath $sourceExe -Algorithm SHA256).Hash
   $installedHash = (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash
   if ($sourceHash -ne $installedHash) { throw 'VERIFY_FAILED: النسخة المثبتة لا تطابق ملف التحديث.' }
+  Write-Log 'File copy and SHA256 verification succeeded.'
   Write-Status @{status='success';version=$Version;notes=$Notes;error_code='';error_message=''}
   $newProcess = Start-Process -FilePath $installedExe -WorkingDirectory $InstallDir -PassThru
   if (-not $newProcess -or $newProcess.Id -le 0) { throw 'RESTART_FAILED: Windows could not start the updated application.' }
+  Write-Log ('Updated app launched with PID ' + $newProcess.Id)
   Start-Sleep -Milliseconds 1500
   $newProcess.Refresh()
   if ($newProcess.HasExited) { throw 'RESTART_FAILED: The updated application did not stay open.' }
   Remove-Item -LiteralPath $WorkDir -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
   $message = $_.Exception.Message
+  Write-Log ('INSTALLATION ERROR: ' + $message)
   $code = 'UPDATE_INSTALL_FAILED'
   if ($message -match '^([A-Z_]+):') { $code = $Matches[1]; $message = $message -replace '^[A-Z_]+:\s*','' }
   try { Write-Status @{status='failed';version=$Version;notes='';error_code=$code;error_message=$message} } catch {}
@@ -870,21 +880,34 @@ try {
   }
 }
 ''',flush:true);
+      final readyFile=File('${temp.path}\\installer-ready.flag');
+      final logFile=File('${temp.path}\\installer.log');
       final installer=await Process.start('powershell.exe',[
         '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',script.path,
         '-ProcessId',pid.toString(),'-Archive',archive.path,'-InstallDir',installDir,'-ExeName',exeName,
-        '-WorkDir',temp.path,'-StatusPath',statusPath,'-Version',updateVersion??'','-Notes',updateNotes??''
+        '-WorkDir',temp.path,'-StatusPath',statusPath,'-Version',updateVersion??'','-Notes',updateNotes??'',
+        '-ReadyPath',readyFile.path,'-LogPath',logFile.path
       ],mode:ProcessStartMode.detached);
       if(installer.pid<=0)throw Exception('INSTALLER_START_FAILED: تعذر تشغيل أداة تثبيت التحديث.');
-      await Future<void>.delayed(const Duration(milliseconds:800));
+      var installerReady=false;
+      for(var attempt=0;attempt<75;attempt++){
+        if(await readyFile.exists()){installerReady=true;break;}
+        await Future<void>.delayed(const Duration(milliseconds:200));
+      }
+      if(!installerReady){
+        final detail=await logFile.exists()?await logFile.readAsString():'لم تستجب أداة التثبيت خلال 15 ثانية.';
+        throw Exception('INSTALLER_NOT_READY: تعذر تأكيد بدء أداة التثبيت. $detail');
+      }
       exit(0);
     }catch(e){
       final message=e.toString().replaceFirst('Exception: ','');
       final code=message.startsWith('DOWNLOAD_HTTP_')||message.startsWith('DOWNLOAD_TOO_SMALL')||message.startsWith('DOWNLOAD_INVALID_ZIP')?'DOWNLOAD_FAILED':'UPDATE_PREPARATION_FAILED';
       if(mounted&&Navigator.of(context,rootNavigator:true).canPop())Navigator.of(context,rootNavigator:true).pop();
       await progressDialog;
+      final logFile=File('${temp.path}\\installer.log');
+      final logDetail=await logFile.exists()?await logFile.readAsString().catchError((_)=>''):'';
       await temp.delete(recursive:true).catchError((_)=>temp);
-      await _showUpdateFailure(code,message);
+      await _showUpdateFailure(code,logDetail.isEmpty?message:'$message\n\n$logDetail');
     }
   }
   void _showDynamicIslandNotification(Map<String,dynamic> item){
