@@ -1120,6 +1120,11 @@ try {
           IconButton(onPressed:()=>Navigator.pop(sheetContext),icon:const Icon(Icons.close)),
         ])),
         const Divider(height:1),
+        Padding(padding:const EdgeInsets.fromLTRB(16,12,16,4),child:SizedBox(width:double.infinity,child:FilledButton.icon(
+          onPressed:()=>_openSubscriptionEditor(s,sheetContext),
+          icon:const Icon(Icons.edit_calendar),
+          label:Text(_tx('تعديل مدة وتاريخ الاشتراك','Edit subscription dates and term')),
+        ))),
         Expanded(child:ListView(padding:const EdgeInsets.symmetric(vertical:8),children:[
           _storeDetailRow(_tx('اسم صاحب الحساب','Account owner'),s['owner_name'],icon:Icons.person_outline),
           _storeDetailRow(_tx('البريد الإلكتروني','Email'),s['owner_email'],icon:Icons.email_outlined),
@@ -1148,12 +1153,16 @@ try {
     return '${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year}';
   }
   Future<void> _openSubscriptionEditor(Map<String,dynamic> store,BuildContext sheetContext) async {
-    final saved=await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_)=>SubscriptionEditorPage(store:store,cookie:widget.cookie,english:english)));
-    if(saved==true&&mounted){
-      if(sheetContext.mounted)Navigator.of(sheetContext).pop();
-      await load();
-      final refreshed=stores.firstWhere((x)=>x['store_id']==store['store_id'],orElse:()=>store);
-      if(mounted)_showStoreDetails(refreshed);
+    try {
+      final saved=await Navigator.of(sheetContext).push<bool>(MaterialPageRoute(builder:(_)=>SubscriptionEditorPage(store:store,cookie:widget.cookie,english:english)));
+      if(saved==true&&mounted){
+        if(sheetContext.mounted)Navigator.of(sheetContext).pop();
+        await load();
+        final refreshed=stores.firstWhere((x)=>x['store_id']==store['store_id'],orElse:()=>store);
+        if(mounted)_showStoreDetails(refreshed);
+      }
+    } catch(e) {
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تعذر فتح إدارة الاشتراك')+': '+e.toString().replaceFirst('Exception: ',''))));
     }
   }
   Future<void> _changePlan(dynamic store,String plan) async {
