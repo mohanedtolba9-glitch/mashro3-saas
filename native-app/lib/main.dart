@@ -1300,8 +1300,10 @@ class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
   }
   void _setCycle(String value){
     final months=value=='yearly'?12:1;
-    final next=DateTime(start.year,start.month+months,start.day);
-    final nextEnd=next.subtract(const Duration(seconds:1));
+    final targetMonth=DateTime(start.year,start.month+months,1);
+    final lastDay=DateTime(targetMonth.year,targetMonth.month+1,0).day;
+    final anniversary=DateTime(targetMonth.year,targetMonth.month,start.day>lastDay?lastDay:start.day);
+    final nextEnd=anniversary.subtract(const Duration(seconds:1));
     setState((){
       cycle=value;
       end=nextEnd;
