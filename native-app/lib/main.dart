@@ -1386,21 +1386,81 @@ class _AdminHomeState extends State<AdminHome>{
     input.dispose();
   }
 
-  Widget _overview()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
-    Row(children:[Expanded(child:_stat(_tx('المتاجر','Stores'),stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat(_tx('الطلبات','Requests'),requests.length,Icons.notifications_active_outlined))]),
-    const SizedBox(height:18),Text(_tx('حسابات المتاجر','Store accounts'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...stores.take(30).map((s)=>Card(child:ListTile(
-     onTap:()=>_showStoreDetails(s),
-     leading:const Icon(Icons.storefront_outlined),
-     title:Text('${s['store_name']??_ui('متجر')}'),
-     subtitle:Text('${s['owner_name']??''} · ${s['owner_email']??''}',maxLines:2,overflow:TextOverflow.ellipsis),
-     trailing:Wrap(spacing:4,children:[
-       Chip(label:Text('${s['plan']??''}')),
-       PopupMenuButton<String>(tooltip:_tx('تغيير الباقة','Change plan'),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>const [PopupMenuItem(value:'free',child:Text('التجربة')),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))]),
-     ]),
-   )))
-  ]));
+  Widget _overview(){
+    final activeStores=stores.where((s)=>s['status']=='active').length;
+    final suspendedStores=stores.where((s)=>s['status']=='suspended').length;
+    final openTickets=supportTickets.where((t)=>t['status']!='resolved').length;
+    final urgentTickets=supportTickets.where((t)=>t['priority']=='urgent'||t['priority']=='high').toList();
+    final pendingPayments=requests.where((r)=>r['status']=='pending'||r['status']=='awaiting_payment').length;
+    final pendingPlanChanges=planRequests.where((r)=>r['status']=='pending').length;
+    final pendingRenewals=renewals.where((r)=>r['status']=='pending').length;
+    final pendingTotal=pendingPayments+pendingPlanChanges+pendingRenewals;
+    final followUpStores=stores.where((s)=>(int.tryParse(s['open_support_tickets_count']?.toString()??'0')??0)>0).take(6).toList();
+    return RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
+      Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(_tx('مركز القيادة','Command center'),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),
+        Text(_tx('ملخص مباشر لحالة العملاء والاشتراكات والدعم والإيرادات.','Live view of customers, subscriptions, support, and revenue.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+      ])),IconButton(onPressed:load,tooltip:_tx('تحديث البيانات','Refresh data'),icon:const Icon(Icons.refresh))]),
+      const SizedBox(height:14),
+      Wrap(spacing:10,runSpacing:10,children:[
+        _overviewMetric(_tx('إجمالي العملاء','Total customers'),stores.length.toString(),Icons.storefront),
+        _overviewMetric(_tx('عملاء نشطون','Active customers'),activeStores.toString(),Icons.verified_user_outlined),
+        _overviewMetric(_tx('حسابات موقوفة','Suspended accounts'),suspendedStores.toString(),Icons.pause_circle_outline),
+        _overviewMetric(_tx('طلبات تحتاج مراجعة','Pending reviews'),pendingTotal.toString(),Icons.pending_actions),
+        _overviewMetric(_tx('محادثات مفتوحة','Open support chats'),openTickets.toString(),Icons.forum_outlined),
+        _overviewMetric(_tx('أجهزة الإدارة','Admin devices'),devices.length.toString(),Icons.devices),
+      ]),
+      const SizedBox(height:14),
+      Wrap(spacing:10,runSpacing:10,children:[
+        _financeStat(_tx('إيرادات الشهر','Monthly revenue'),financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
+        _financeStat(_tx('صافي الربح','Net profit'),financeSummary['profit'],_trend(financeSummary['profit_change_pct']),Icons.account_balance_wallet_outlined),
+      ]),
+      const SizedBox(height:16),
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(_tx('اختصارات سريعة','Quick actions'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
+        const SizedBox(height:10),
+        Wrap(spacing:8,runSpacing:8,children:[
+          OutlinedButton.icon(onPressed:()=>setState(()=>tab=1),icon:const Icon(Icons.insights_outlined),label:Text(_tx('التحليل المالي','Financial analytics'))),
+          OutlinedButton.icon(onPressed:()=>setState(()=>tab=2),icon:const Icon(Icons.forum_outlined),label:Text(_tx('محادثات العملاء','Customer chats'))),
+          OutlinedButton.icon(onPressed:()=>setState(()=>tab=3),icon:const Icon(Icons.receipt_long_outlined),label:Text(_tx('الطلبات','Requests'))),
+          OutlinedButton.icon(onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.notifications_outlined),label:Text(_tx('سجل النشاط','Activity log'))),
+        ]),
+      ]))),
+      const SizedBox(height:16),
+      Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+        Text(_tx('عملاء يحتاجون متابعة','Customers needing follow-up'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+        if(urgentTickets.isNotEmpty)Chip(avatar:const Icon(Icons.priority_high,size:16),label:Text('${urgentTickets.length} ${_tx('عاجل','urgent')}')),
+      ]),
+      if(followUpStores.isEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Text(_tx('لا توجد محادثات دعم مفتوحة مرتبطة بالعملاء حاليًا.','No open support conversations are linked to customers.'),style:const TextStyle(color:Colors.white60))),
+      ...followUpStores.map((s)=>Card(child:ListTile(
+        onTap:()=>_showStoreDetails(s),
+        leading:const Icon(Icons.support_agent,color:Color(0xFFD6AE6D)),
+        title:Text(s['store_name']?.toString()??_ui('متجر')),
+        subtitle:Text('${s['owner_name']??''} · ${s['open_support_tickets_count']??0} ${_tx('محادثة مفتوحة','open conversations')}\n${s['last_support_subject']??_tx('لا يوجد عنوان','No subject')}',maxLines:2,overflow:TextOverflow.ellipsis),
+        trailing:const Icon(Icons.chevron_right),
+      ))),
+      const SizedBox(height:14),
+      Text(_tx('أحدث نشاط','Recent activity'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+      if(notifications.isEmpty)Text(_tx('لا توجد أنشطة مسجلة حاليًا.','No recent activity.'),style:const TextStyle(color:Colors.white60)),
+      ...notifications.take(5).map((n)=>ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:Icon(_notificationIcon(n['type']?.toString()??''),color:themePresets[selectedThemeIndex.value].accent),title:Text(n['title']?.toString()??_ui('نشاط جديد')),subtitle:Text('${n['store_name']??''} · ${n['detail']??''}',maxLines:1,overflow:TextOverflow.ellipsis),trailing:Text(n['created_at']?.toString().split(' ').first??'',style:const TextStyle(fontSize:10)))),
+      const SizedBox(height:16),
+      Text(_tx('حسابات العملاء','Customer accounts'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+      ...stores.take(20).map((s)=>Card(child:ListTile(
+        onTap:()=>_showStoreDetails(s),
+        leading:const Icon(Icons.storefront_outlined),
+        title:Text('${s['store_name']??_ui('متجر')}'),
+        subtitle:Text('${s['owner_name']??''} · ${s['owner_email']??''}',maxLines:2,overflow:TextOverflow.ellipsis),
+        trailing:Wrap(spacing:4,children:[
+          Chip(label:Text('${s['plan']??''}')),
+          PopupMenuButton<String>(tooltip:_tx('تغيير الباقة','Change plan'),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>const [PopupMenuItem(value:'free',child:Text('التجربة')),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))]),
+        ]),
+      ))),
+    ]));
+  }
+  Widget _overviewMetric(String title,String value,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?220:(MediaQuery.of(context).size.width-52)/2,child:Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Icon(icon,color:themePresets[selectedThemeIndex.value].accent),const SizedBox(height:8),Text(value,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(title,style:const TextStyle(color:Colors.white60,fontSize:12)),
+  ]))));
+
   Widget _storeDetailRow(String label,dynamic value,{IconData icon=Icons.info_outline,VoidCallback? onTap}) {
     final text=(value==null||value.toString().trim().isEmpty)?_tx('غير مسجل','Not recorded'):value.toString();
     return ListTile(dense:true,onTap:onTap,leading:Icon(icon,color:themePresets[selectedThemeIndex.value].accent),title:Text(label,style:const TextStyle(color:Colors.white60,fontSize:12)),subtitle:Text(text,style:const TextStyle(fontWeight:FontWeight.w600)),trailing:onTap==null?null:const Icon(Icons.chevron_right,color:Colors.white54));
@@ -1441,6 +1501,11 @@ class _AdminHomeState extends State<AdminHome>{
           _storeDetailRow(_tx('المبلغ المحصل','Billed amount'),s['subscription_amount_egp']==null?null:'${s['subscription_amount_egp']} ${_ui('جنيه')}',icon:Icons.payments_outlined),
           _storeDetailRow(_tx('عدد المنتجات','Products'),s['products_count'],icon:Icons.inventory_2_outlined),
           _storeDetailRow(_tx('عدد الطلبات','Orders'),s['orders_count'],icon:Icons.shopping_bag_outlined),
+          _storeDetailRow(_tx('عدد محادثات الدعم','Support conversations'),s['support_tickets_count'],icon:Icons.forum_outlined),
+          _storeDetailRow(_tx('محادثات تحتاج متابعة','Open support conversations'),s['open_support_tickets_count'],icon:Icons.support_agent),
+          _storeDetailRow(_tx('آخر موضوع دعم','Latest support subject'),s['last_support_subject'],icon:Icons.chat_bubble_outline),
+          _storeDetailRow(_tx('آخر نشاط دعم','Latest support activity'),s['last_support_at'],icon:Icons.history),
+          _storeDetailRow(_tx('آخر طلب متجر','Latest store order'),s['last_order_at'],icon:Icons.shopping_bag_outlined),
         ])),
         Padding(padding:const EdgeInsets.all(14),child:SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>Navigator.pop(sheetContext),icon:const Icon(Icons.check),label:Text(_tx('تم','Done'))))),
       ]))),
