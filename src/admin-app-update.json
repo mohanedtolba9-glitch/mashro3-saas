@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.33",
-  "release_notes": "• إصلاح سبب عدم إعادة رسم الخلفية مع كل إطار، لتعمل حركة المطر والخفافيش والضباب فعليًا.\n• تحسين شكل الخفافيش لتظهر كخفافيش واضحة بدل شكل الفراشات.\n• حركة متصلة عند تكرار الدورة دون قفزات أو توقف مفاجئ.\n• استمرار إعداد توفير الأداء اليدوي وتوافق ألوان المؤثرات مع الثيم.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.33/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.34",
+  "release_notes": "• تحسين توفير الأداء بتقليل عدد الجزيئات وطبقات الضباب ووهج البرق عند تفعيله.\n• مزامنة رقم الإصدار الداخلي مع إصدار التطبيق.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.34/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
