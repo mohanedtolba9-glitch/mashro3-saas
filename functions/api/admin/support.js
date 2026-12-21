@@ -1,4 +1,4 @@
-import {json,fail,requireSupport,body,clean,id} from "../_lib.js";
+import {json,fail,requireSupport,body,clean,id,classifySupportPriority} from "../_lib.js";
 export async function onRequestGet({request,env}){
  const actor=await requireSupport(request,env);if(!actor)return fail("Support staff sign-in required",401);
  const q=clean(new URL(request.url).searchParams.get("q"),80);
@@ -13,8 +13,9 @@ export async function onRequestPost({request,env}){
  const store=await env.DB.prepare("SELECT s.id,s.owner_id FROM stores s JOIN users u ON u.id=s.owner_id WHERE s.id=? AND s.status='active'").bind(storeId).first();
  if(!store)return fail("العميل أو المتجر غير موجود أو غير نشط",404);
  const ticketId=id();
+ const priority=classifySupportPriority(subject,message,"general");
  await env.DB.batch([
-  env.DB.prepare("INSERT INTO support_tickets(id,store_id,owner_id,subject,category,status,priority) VALUES(?,?,?,?,'general','waiting_customer','normal')").bind(ticketId,store.id,store.owner_id,subject),
+  env.DB.prepare("INSERT INTO support_tickets(id,store_id,owner_id,subject,category,status,priority) VALUES(?,?,?,?,'general','waiting_customer',?)").bind(ticketId,store.id,store.owner_id,subject,priority),
   env.DB.prepare("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message) VALUES(?,?,'admin',?,?)").bind(id(),ticketId,actor.role==='admin'?'platform-admin':actor.id,message)
  ]);
  return json({ok:true,ticket_id:ticketId},201);
