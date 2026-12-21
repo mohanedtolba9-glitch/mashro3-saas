@@ -21,13 +21,13 @@ export async function onRequestPatch({request,env}) {
  const statements=[];
  for(const p of data.plans){
   const price=Number(p.monthly_price),name=clean(p.name,32),description=clean(p.description,180);
-  const products=Number(p.products_limit),orders=Number(p.monthly_orders_limit),themes=Number(p.theme_count),priority=Number(p.priority_support);
+  const products=Number(p.products_limit),orders=Number(p.monthly_orders_limit),themes=Number(p.theme_count),priority=Number(p.priority_support),sortOrder=Number(p.sort_order);
   if(!Number.isSafeInteger(price)||price<0||price>10000000||name.length<2||!description) return fail("Check plan names, descriptions and prices");
   if(p.code==="free"&&(price!==0||p.is_active===false)) return fail("The trial plan must remain active and free");
   if(!Number.isSafeInteger(products)||products===0||products< -1||products>1000000||!Number.isSafeInteger(orders)||orders===0||orders< -1||orders>10000000) return fail("Check plan product and order limits");
-  if(!Number.isSafeInteger(themes)||themes<3||themes>10||!Number.isSafeInteger(priority)||priority<0||priority>2) return fail("Check theme count and support level");
+  if(!Number.isSafeInteger(themes)||themes<3||themes>10||!Number.isSafeInteger(priority)||priority<0||priority>2||!Number.isSafeInteger(sortOrder)||sortOrder<0||sortOrder>99) return fail("Check theme count, support level and display order");
   if(!["basic","advanced"].includes(p.inventory_level)||!["basic","advanced"].includes(p.analytics_level)||!["limited","enhanced","full"].includes(p.customization_level)) return fail("Choose valid feature levels");
-  statements.push(env.DB.prepare("UPDATE plans SET name=?,monthly_price=?,description=?,is_active=?,products_limit=?,monthly_orders_limit=?,inventory_level=?,analytics_level=?,customization_level=?,priority_support=?,theme_count=?,updated_at=CURRENT_TIMESTAMP WHERE code=?").bind(name,price,p.is_active?1:0,products,orders,p.inventory_level,p.analytics_level,p.customization_level,priority,themes,p.code));
+  statements.push(env.DB.prepare("UPDATE plans SET name=?,monthly_price=?,description=?,is_active=?,products_limit=?,monthly_orders_limit=?,inventory_level=?,analytics_level=?,customization_level=?,undefined").bind(name,price,p.is_active?1:0,products,orders,p.inventory_level,p.analytics_level,p.customization_level,priority,themes,sortOrder,p.code));
  }
  const discounts=data.discounts||{};
  for(const key of settingKeys){
