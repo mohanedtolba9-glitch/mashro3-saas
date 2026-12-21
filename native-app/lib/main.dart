@@ -1340,7 +1340,9 @@ class _AdminHomeState extends State<AdminHome>{
     var teldaEnabled=settings['payment_telda_enabled']!='0';
     var callMode=(settings['video_calls_enabled']=='1'||settings['video_calls_enabled']==1||settings['video_calls_enabled']==true)?'audio_video':(settings['voice_calls_enabled']=='1'||settings['voice_calls_enabled']==1||settings['voice_calls_enabled']==true)?'audio':'off';
     var saving=false;
-    await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet)=>SafeArea(child:Padding(
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet){
+        if(!refreshStarted){refreshStarted=true;Future.microtask(()=>refresh(setSheet));}
+        return SafeArea(child:Padding(
       padding:EdgeInsets.only(left:16,right:16,top:18,bottom:MediaQuery.viewInsetsOf(ctx).bottom+12),
       child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.9,child:Column(children:[
         Row(children:[const Icon(Icons.tune,color:Color(0xFFD6AE6D)),const SizedBox(width:9),Expanded(child:Text(_ui('مركز التحكم في الباقات والدفع'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
@@ -1461,7 +1463,7 @@ class _AdminHomeState extends State<AdminHome>{
   }
   Future<void> _showTelegramSettings() async {
     final token=TextEditingController();
-    var loading=true,saving=false,connected=false,managedByEnvironment=false;
+    var loading=true,saving=false,connected=false,managedByEnvironment=false,refreshStarted=false;
     var username='',firstName='',message='';
     Future<void> refresh(StateSetter setSheet) async {
       try{
@@ -1533,7 +1535,8 @@ class _AdminHomeState extends State<AdminHome>{
             if(!managedByEnvironment)const Padding(padding:EdgeInsets.only(top:10),child:Text('يلزم ضبط TELEGRAM_WEBHOOK_SECRET في Cloudflare مرة واحدة قبل الربط.',style:TextStyle(color:Colors.white54,fontSize:11))),
           ],
         ]),
-      ))),
+      )));
+      }),
     );
     token.dispose();
   }
