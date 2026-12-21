@@ -29,22 +29,23 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: b9cccb500e7a0af2b097266c4511c1d6
         run: |
+          npm install --no-save wrangler@4
           node scripts/ensure-theme-schema.mjs
-          npx --yes wrangler@4 d1 execute mashro3-db --remote --file=migrations/0008_customer_support.sql --config wrangler.toml
-          npx --yes wrangler@4 d1 execute mashro3-db --remote --file=migrations/0009_renewal_requests.sql --config wrangler.toml
-          npx --yes wrangler@4 d1 execute mashro3-db --remote --file=migrations/0010_support_agents.sql --config wrangler.toml
-          npx --yes wrangler@4 d1 execute mashro3-db --remote --file=migrations/0011_plan_change_requests.sql --config wrangler.toml
-          npx --yes wrangler@4 d1 execute mashro3-db --remote --file=migrations/0012_plan_payment_intents.sql --config wrangler.toml
+          ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0008_customer_support.sql --config wrangler.toml
+          ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0009_renewal_requests.sql --config wrangler.toml
+          ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0010_support_agents.sql --config wrangler.toml
+          ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0011_plan_change_requests.sql --config wrangler.toml
+          ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0012_plan_payment_intents.sql --config wrangler.toml
           node scripts/ensure-annual-subscription-schema.mjs
-          npx --yes wrangler@4 d1 execute mashro3-db --remote --file=migrations/0015_platform_pricing_controls.sql --config wrangler.toml
+          ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0015_platform_pricing_controls.sql --config wrangler.toml
           node scripts/ensure-coupon-schema.mjs
-          npx --yes wrangler@4 d1 execute mashro3-db --remote --file=migrations/0020_support_messenger_controls.sql --config wrangler.toml
-          npx --yes wrangler@4 d1 execute mashro3-db --remote --file=migrations/0021_support_calls.sql --config wrangler.toml
+          ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0020_support_messenger_controls.sql --config wrangler.toml
+          ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0021_support_calls.sql --config wrangler.toml
       - name: Deploy production Pages project
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: b9cccb500e7a0af2b097266c4511c1d6
-        run: npx --yes wrangler@4 pages deploy public --project-name=mashro3-saas --branch=main --commit-hash="$GITHUB_SHA"
+        run: ./node_modules/.bin/wrangler pages deploy public --project-name=mashro3-saas --branch=main --commit-hash="$GITHUB_SHA"
 
       - name: Test live customer registration and login
         env:
@@ -59,10 +60,10 @@ jobs:
           ADMIN_TEST_EXPIRY="$(( $(date +%s) * 1000 + 600000 ))"
           export EMAIL REFERRAL_EMAIL ADMIN_TEST_TOKEN
           cleanup() {
-            npx --yes wrangler@4 d1 execute mashro3-db --remote --command="DELETE FROM admin_sessions WHERE token_hash='$ADMIN_TEST_HASH'; DELETE FROM stores WHERE owner_id IN (SELECT id FROM users WHERE email IN ('$EMAIL','$REFERRAL_EMAIL')); DELETE FROM users WHERE email IN ('$EMAIL','$REFERRAL_EMAIL');" --config wrangler.toml || true
+            ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --command="DELETE FROM admin_sessions WHERE token_hash='$ADMIN_TEST_HASH'; DELETE FROM stores WHERE owner_id IN (SELECT id FROM users WHERE email IN ('$EMAIL','$REFERRAL_EMAIL')); DELETE FROM users WHERE email IN ('$EMAIL','$REFERRAL_EMAIL');" --config wrangler.toml || true
           }
           trap cleanup EXIT
-          npx --yes wrangler@4 d1 execute mashro3-db --remote --command="INSERT INTO admin_sessions(token_hash,expires_at) VALUES('$ADMIN_TEST_HASH',$ADMIN_TEST_EXPIRY);" --config wrangler.toml
+          ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --command="INSERT INTO admin_sessions(token_hash,expires_at) VALUES('$ADMIN_TEST_HASH',$ADMIN_TEST_EXPIRY);" --config wrangler.toml
           node --input-type=module <<'NODE'
           const email = process.env.EMAIL;
           const base = 'https://mashro3-saas.pages.dev';
