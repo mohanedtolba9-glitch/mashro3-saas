@@ -969,6 +969,7 @@ class _AdminHomeState extends State<AdminHome>{
       final expectedInstallerBytes=installerScriptBytes.takeBytes();
       await script.writeAsBytes(expectedInstallerBytes,flush:true);
       final actualInstallerBytes=await script.readAsBytes();
+      // Compare each byte at its actual offset; byte values are not array indices.
       final installerBytesMatch =
           actualInstallerBytes.length == expectedInstallerBytes.length &&
           expectedInstallerBytes.asMap().entries.every(
