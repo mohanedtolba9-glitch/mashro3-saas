@@ -10,7 +10,9 @@ export async function onRequestPost({request,env}){
  const coupon=await env.DB.prepare("SELECT id,code,discount_percent,max_uses,is_active,expires_at FROM subscription_coupons WHERE code=?").bind(code).first();
  if(!coupon||!coupon.is_active)return fail("كود الخصم غير صحيح أو غير متاح",404);
  if(coupon.expires_at&&Number(coupon.expires_at)<=Date.now())return fail("انتهت صلاحية كود الخصم",400);
- const usage=await env.DB.prepare("SELECT COUNT(*) count FROM coupon_redemptions WHERE coupon_id=? AND (status='redeemed' OR (status='reserved' AND created_at>datetime('now','-24 hours')))").bind(coupon.id).first();
+ await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='plan' AND status='reserved' AND reference_id IN (SELECT id FROM plan_payment_intents WHERE status='pending' AND created_at<datetime('now','-1 day'))").run();
+ await env.DB.prepare("UPDATE plan_payment_intents SET status='expired' WHERE status='pending' AND created_at<datetime('now','-1 day')").run();
+ const usage=await env.DB.prepare("SELECT COUNT(*) count FROM coupon_redemptions WHERE coupon_id=? AND (status IN ('redeemed','reserved'))").bind(coupon.id).first();
  if(Number(usage?.count||0)>=Number(coupon.max_uses))return fail("تم استخدام الحد الأقصى لهذا الكوبون",409);
  const base=cycle==="yearly"?monthlyPrice*12:monthlyPrice,standard=await standardDiscount(env,cycle),afterStandard=Math.round(base*(100-standard)/100),amount=Math.round(afterStandard*(100-Number(coupon.discount_percent))/100);
  return json({ok:true,code:coupon.code,coupon_id:coupon.id,discount_percent:Number(coupon.discount_percent),standard_discount_percent:standard,base_amount_egp:base,amount_before_coupon_egp:afterStandard,amount_egp:amount,savings_egp:afterStandard-amount});
