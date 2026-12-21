@@ -1,4 +1,4 @@
-import {json,fail,body,clean,requireAdmin,auditAdmin} from "../../_lib.js";
+import {json,fail,body,clean,requireAdmin,auditAdmin,notifyCustomer} from "../../_lib.js";
 const validPlans=["free","starter","pro","business"];
 function addMonths(timestamp,months){const d=new Date(timestamp),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.getTime();}
 export async function onRequestPatch({request,env,params}){
@@ -24,6 +24,7 @@ export async function onRequestPatch({request,env,params}){
  }
  await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(d.decision,note,now,row.id).run();
  if(d.decision==="rejected")await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='plan' AND reference_id=? AND status IN ('reserved','redeemed')").bind(row.id).run();
+ await notifyCustomer(env,row.owner_id,row.store_id,"plan_change",d.decision==="approved"?"تم تحديث باقتك":"طلب تغيير الباقة مرفوض",d.decision==="approved"?"تم تفعيل الباقة الجديدة: "+row.requested_plan:"لم نتمكن من قبول طلب تغيير الباقة. راجع الإدارة لمعرفة التفاصيل.",row.id);
  await auditAdmin(env,actor,"plan_change_"+d.decision,"plan_request",row.id,{store_id:row.store_id,requested_plan:row.requested_plan});
  return json({ok:true,status:d.decision,billing_cycle:row.billing_cycle||"monthly",duration_months:Number(row.duration_months||1)});
 }
