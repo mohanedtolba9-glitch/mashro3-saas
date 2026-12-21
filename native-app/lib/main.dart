@@ -547,7 +547,7 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
       final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
       final reduced=backdropReducedMotion.value;
       final phase=reduced?0.0:_controller.value;
-      final density=backdropAdaptivePerformance.value?.72:1.0;
+      final density=backdropAdaptivePerformance.value ? .72 : 1.0;
       return CustomPaint(painter:_LightningPainter(phase,preset.accent,preset.background,_seed,
         rainEnabled:backdropRainEnabled.value&&!reduced,
         batsEnabled:backdropBatsEnabled.value&&!reduced,
@@ -2212,7 +2212,7 @@ class _AdminHomeState extends State<AdminHome>{
       ValueListenableBuilder<bool>(valueListenable:backdropLightningEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('ضربات البرق','Lightning flashes')),value:v,onChanged:(x)=>_saveBackdropOption(backdropLightningEnabled,'backdrop_lightning',x))),
       const Divider(height:12),
       ValueListenableBuilder<bool>(valueListenable:backdropReducedMotion,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تقليل الحركة والوميض','Reduce motion and flashes')),subtitle:Text(_tx('إيقاف حركة المطر والخفافيش والبرق.','Stop animated rain, bats and lightning.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropReducedMotion,'backdrop_reduced_motion',x))),
-      ValueListenableBuilder<bool>(valueListenable:backdropAdaptivePerformance,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تحسين الأداء تلقائيًا','Adaptive performance')),subtitle:Text(_tx('تقليل كثافة المؤثرات لتخفيف الحمل على الجهاز.','Reduce effect density to lower device load.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropAdaptivePerformance,'backdrop_adaptive',x))),
+      ValueListenableBuilder<bool>(valueListenable:backdropAdaptivePerformance,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('وضع الأداء الخفيف','Performance saver mode')),subtitle:Text(_tx('تقليل كثافة المؤثرات لتخفيف الحمل على الجهاز.','Reduce effect density to lower device load.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropAdaptivePerformance,'backdrop_adaptive',x))),
     ]))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:ValueListenableBuilder<double>(valueListenable:selectedSurfaceOpacity,builder:(ctx,opacity,_){
       final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
