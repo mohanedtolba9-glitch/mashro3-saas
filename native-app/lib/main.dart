@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.11';
+const appVersion = '1.1.12';
 const storage = FlutterSecureStorage();
 
 
@@ -816,16 +816,11 @@ function Write-Status([hashtable]$Data) {
   Move-Item -LiteralPath $tmp -Destination $StatusPath -Force
 }
 try {
-  Write-Log 'Installer process started.'
-  [System.IO.File]::WriteAllText($ReadyPath, 'ready', (New-Object System.Text.UTF8Encoding($false)))
-  Write-Log 'Ready handshake written; waiting for the app to exit.'
-  $p = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
-  if ($p) { $p.WaitForExit() }
-  Write-Log 'Main app process exited; continuing installation.'
+  Write-Log 'Installer process started; validating package before app shutdown.'
   if (-not (Test-Path -LiteralPath $Archive -PathType Leaf)) { throw 'PACKAGE_MISSING: ملف التحديث غير موجود.' }
   $extract = Join-Path $WorkDir 'expanded'
   New-Item -ItemType Directory -Force -Path $extract | Out-Null
-  Write-Log ('Expanding archive: ' + $Archive)
+  Write-Log ('Expanding archive before shutdown: ' + $Archive)
   Expand-Archive -LiteralPath $Archive -DestinationPath $extract -Force
   $sourceExe = Join-Path $extract $ExeName
   if (-not (Test-Path -LiteralPath $sourceExe -PathType Leaf)) {
@@ -838,6 +833,12 @@ try {
   try { [System.IO.File]::WriteAllText($probe, 'test') }
   catch { throw 'PERMISSION_DENIED: Windows لا يسمح بالكتابة داخل مجلد التطبيق.' }
   finally { Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue }
+  Write-Log 'Package extraction, executable check, and destination write test succeeded.'
+  [System.IO.File]::WriteAllText($ReadyPath, 'ready', (New-Object System.Text.UTF8Encoding($false)))
+  Write-Log 'Ready handshake written after preflight; waiting for the app to exit.'
+  $p = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+  if ($p) { $p.WaitForExit() }
+  Write-Log 'Main app process exited; copying the prevalidated package.'
   Write-Log ('Copying update files into: ' + $InstallDir)
   & robocopy $extract $InstallDir /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /COPY:DAT /DCOPY:DAT
   $copyCode = $LASTEXITCODE
