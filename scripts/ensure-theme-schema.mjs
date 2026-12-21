@@ -41,3 +41,7 @@ run(["--file","migrations/0025_growth_and_operations.sql"]);
 if(!run(["--command","SELECT loyalty_consent FROM orders LIMIT 1"],true)){
  run(["--file","migrations/0026_storefront_loyalty_consent.sql"]);
 }
+
+if(!run(["--command","SELECT subscription_pause_until FROM stores LIMIT 1"],true)){
+ run(["--file","migrations/0027_subscription_pause.sql"]);
+}
