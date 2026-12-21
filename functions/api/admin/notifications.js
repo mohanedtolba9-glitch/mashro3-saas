@@ -1,4 +1,4 @@
-import {json,fail,requireAdmin} from "../_lib.js";
+import {json,fail,requireAdmin,id} from "../_lib.js";
 export async function onRequestGet({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
  const queries=[
@@ -12,6 +12,23 @@ export async function onRequestGet({request,env}){
  ];
  const all=[];
  for(const [kind,sql] of queries){try{const r=await env.DB.prepare(sql+" ORDER BY created_at DESC LIMIT 30").all();all.push(...(r.results||[]));}catch(e){console.error("Admin notification source failed",kind,e);}}
+ // SLA alerts are generated automatically whenever the admin app polls notifications.
+ try{
+  const rule=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_sla_alerts'").first();
+  if(rule?.setting_value!=="0"){
+   const overdue=await env.DB.prepare(`SELECT t.id,t.subject,t.priority,t.created_at,t.store_id,s.name store_name,
+    (SELECT MIN(m.created_at) FROM support_messages m WHERE m.ticket_id=t.id AND m.sender_type='admin') first_reply_at
+    FROM support_tickets t JOIN stores s ON s.id=t.store_id WHERE t.status!='resolved' ORDER BY t.created_at ASC LIMIT 200`).all();
+   for(const t of overdue.results||[]){
+    const created=Date.parse(String(t.created_at).replace(" ","T")+"Z"),reply=t.first_reply_at?Date.parse(String(t.first_reply_at).replace(" ","T")+"Z"):null;
+    const elapsed=Math.max(0,Math.floor(((reply||Date.now())-created)/60000)),target=t.priority==="urgent"?30:t.priority==="high"?120:480;
+    if(elapsed<=target)continue;
+    const eventId=id();
+    const inserted=await env.DB.prepare("INSERT OR IGNORE INTO automation_events(id,rule_key,entity_type,entity_id,status,details_json) VALUES(?,'automation_sla_alerts','support_ticket',?,'completed',?)").bind(eventId,t.id,JSON.stringify({subject:t.subject,priority:t.priority,response_minutes:elapsed,sla_minutes:target})).run();
+    if(Number(inserted.meta?.changes||0)>0)all.push({id:eventId,created_at:new Date().toISOString(),type:"sla",title:"تجاوز وقت الاستجابة المستهدف",detail:t.subject+" · "+elapsed+" دقيقة / "+target+" دقيقة",store_name:t.store_name});
+   }
+  }
+ }catch(e){console.error("Automatic SLA monitor failed",e?.message||e);}
  all.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
  return json({notifications:all.slice(0,100)});
 }
