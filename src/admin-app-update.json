@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.1",
-  "release_notes": "• إشعارات داخل التطبيق بتصميم Dynamic Island متحرك، يظهر أعلى الشاشة ويختفي تلقائيًا.\n• تأثير البرق أصبح بمسارات ونقاط انطلاق عشوائية متجددة في كل مرة.\n• يتضمن أيضًا انتقالات القوائم وأصوات النجاح والخطأ واختصار ESC على Windows.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.1/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.2",
+  "release_notes": "• إصلاح آلية تثبيت تحديث Windows وإعادة تشغيل التطبيق والتحقق من نجاح تشغيل النسخة الجديدة.\n• توحيد رقم الإصدار داخل التطبيق مع رقم الحزمة حتى لا يظل يطلب التحديث بعد تثبيته.\n• يتضمن تحسينات Dynamic Island والبرق العشوائي والانتقالات وأصوات النجاح والخطأ.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.2/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
