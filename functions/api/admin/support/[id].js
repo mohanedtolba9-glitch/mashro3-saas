@@ -1,21 +1,40 @@
 import {json,fail,body,clean,id,requireSupport,notifyCustomer} from "../../_lib.js";
+async function supportActor(request){const actor=await requireSupport(request);return actor;}
 export async function onRequestGet({request,env,params}){
- if(!await requireSupport(request,env))return fail("Support staff sign-in required",401);
- const ticket=await env.DB.prepare("SELECT t.*,s.name store_name,s.slug,u.name owner_name,u.email owner_email FROM support_tickets t JOIN stores s ON s.id=t.store_id JOIN users u ON u.id=t.owner_id WHERE t.id=?").bind(params.id).first();
- if(!ticket)return fail("Ticket not found",404);
+ const actor=await supportActor(request);if(!actor)return fail("Support staff sign-in required",401);
+ const ticket=await env.DB.prepare("SELECT t.*,s.name store_name,s.slug,u.name owner_name,u.email owner_email FROM support_tickets t JOIN stores s ON s.id=t.store_id JOIN users u ON u.id=t.owner_id WHERE t.id=?").bind(params.id).first();if(!ticket)return fail("Ticket not found",404);
  await env.DB.prepare("UPDATE support_messages SET read_at=CURRENT_TIMESTAMP WHERE ticket_id=? AND sender_type='customer' AND read_at IS NULL").bind(ticket.id).run();
- const messages=await env.DB.prepare("SELECT id,sender_type,sender_id,message,reply_to_id,read_at,created_at FROM support_messages WHERE ticket_id=? ORDER BY created_at ASC LIMIT 300").bind(ticket.id).all();
- return json({ticket,messages:messages.results||[]});
+ const [messages,reactions,prefs]=await Promise.all([
+  env.DB.prepare("SELECT id,sender_type,sender_id,message,reply_to_id,read_at,created_at FROM support_messages WHERE ticket_id=? ORDER BY created_at ASC LIMIT 300").bind(ticket.id).all(),
+  env.DB.prepare("SELECT r.message_id,r.emoji,r.actor_id,r.actor_type FROM support_message_reactions r JOIN support_messages m ON m.id=r.message_id WHERE m.ticket_id=?").bind(ticket.id).all(),
+  env.DB.prepare("SELECT is_pinned,is_muted,is_archived FROM support_ticket_preferences WHERE ticket_id=? AND actor_id=? AND actor_type='admin'").bind(ticket.id,actor.id).first()
+ ]);
+ return json({ticket,messages:messages.results||[],reactions:reactions.results||[],preferences:prefs||{is_pinned:0,is_muted:0,is_archived:0}});
 }
 export async function onRequestPatch({request,env,params}){
- const actor=await requireSupport(request,env);if(!actor)return fail("Support staff sign-in required",401);
+ const actor=await supportActor(request);if(!actor)return fail("Support staff sign-in required",401);
  const d=await body(request);if(!d)return fail("Invalid request");
  const ticket=await env.DB.prepare("SELECT id,store_id,owner_id,subject FROM support_tickets WHERE id=?").bind(params.id).first();if(!ticket)return fail("Ticket not found",404);
+ const action=clean(d.action,20);
+ if(action==="react"){
+  const messageId=clean(d.message_id,80),emoji=clean(d.emoji,8);
+  if(!["👍","❤️","😂","👏","🔥"].includes(emoji))return fail("Invalid reaction");
+  const message=await env.DB.prepare("SELECT id FROM support_messages WHERE id=? AND ticket_id=?").bind(messageId,ticket.id).first();if(!message)return fail("Message not found",404);
+  await env.DB.prepare("INSERT INTO support_message_reactions(message_id,actor_id,actor_type,emoji) VALUES(?,?,'admin',?) ON CONFLICT(message_id,actor_id,actor_type,emoji) DO NOTHING").bind(messageId,actor.id,emoji).run();return json({ok:true});
+ }
+ if(action==="unreact"){
+  await env.DB.prepare("DELETE FROM support_message_reactions WHERE message_id=? AND actor_id=? AND actor_type='admin' AND emoji=?").bind(clean(d.message_id,80),actor.id,clean(d.emoji,8)).run();return json({ok:true});
+ }
+ if(["pin","mute","archive"].includes(action)){
+  const column=action==="pin"?"is_pinned":action==="mute"?"is_muted":"is_archived";
+  const enabled=d.enabled===true?1:0;
+  await env.DB.prepare("INSERT INTO support_ticket_preferences(ticket_id,actor_id,actor_type,"+column+") VALUES(?,?,'admin',?) ON CONFLICT(ticket_id,actor_id,actor_type) DO UPDATE SET "+column+"=excluded."+column+",updated_at=CURRENT_TIMESTAMP").bind(ticket.id,actor.id,enabled).run();
+  return json({ok:true,[column]:enabled});
+ }
  const message=clean(d.message,3000),status=d.status,priority=d.priority;
  if(status!==undefined&&!["open","in_progress","waiting_customer","resolved"].includes(status))return fail("Invalid ticket status");
  if(priority!==undefined&&!["normal","high","urgent"].includes(priority))return fail("Invalid priority");
- const statements=[];
- const replyTo=clean(d.reply_to_id,80);
+ const statements=[],replyTo=clean(d.reply_to_id,80);
  if(replyTo){const parent=await env.DB.prepare("SELECT id FROM support_messages WHERE id=? AND ticket_id=?").bind(replyTo,ticket.id).first();if(!parent)return fail("Reply target not found",404);}
  if(message.length>=2)statements.push(env.DB.prepare("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message,reply_to_id) VALUES(?,?,'admin',?,?,?)").bind(id(),ticket.id,actor.role==='admin'?'platform-admin':actor.id,message,replyTo||null));
  if(status!==undefined||priority!==undefined)statements.push(env.DB.prepare("UPDATE support_tickets SET status=COALESCE(?,status),priority=COALESCE(?,priority),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status??null,priority??null,ticket.id));
