@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.3';
+const appVersion = '1.1.4';
 const storage = FlutterSecureStorage();
 
 
