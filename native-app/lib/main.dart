@@ -1204,7 +1204,8 @@ try {
       settingsData=await Api.request('/api/admin/settings',cookie:widget.cookie);
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));return;}
     final plans=(planData['plans'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
-    final discounts=Map<String,dynamic>.from(planData['discounts']??{'discount_monthly_percent':0,'discount_yearly_percent':30});\n    final discountControllers={'discount_monthly_percent':TextEditingController(text:discounts['discount_monthly_percent'].toString()),'discount_yearly_percent':TextEditingController(text:discounts['discount_yearly_percent'].toString())};
+    final discounts=Map<String,dynamic>.from(planData['discounts']??{'discount_monthly_percent':0,'discount_yearly_percent':30});
+    final discountControllers={'discount_monthly_percent':TextEditingController(text:discounts['discount_monthly_percent'].toString()),'discount_yearly_percent':TextEditingController(text:discounts['discount_yearly_percent'].toString())};
     final settings=Map<String,dynamic>.from(settingsData['settings']??{});
     final editors=<String,Map<String,TextEditingController>>{};
     final levels=<String,Map<String,String>>{};
