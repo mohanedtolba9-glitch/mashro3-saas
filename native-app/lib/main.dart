@@ -1264,17 +1264,19 @@ class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
   @override void initState(){
     super.initState();
     final now=DateTime.now();
-    start=_readDate(widget.store['subscription_started_at'])??DateTime(now.year,now.month,now.day);
-    end=_readDate(widget.store['subscription_ends_at'])??start.add(const Duration(days:30));
+    final rawStart=_readDateTime(widget.store['subscription_started_at']);
+    final rawEnd=_readDateTime(widget.store['subscription_ends_at']);
+    start=rawStart==null?DateTime(now.year,now.month,now.day):DateTime(rawStart.year,rawStart.month,rawStart.day);
+    end=rawEnd==null?start.add(const Duration(days:30)):DateTime(rawEnd.year,rawEnd.month,rawEnd.day);
     if(!end.isAfter(start))end=start.add(const Duration(days:30));
     cycle=widget.store['subscription_cycle']=='yearly'?'yearly':'monthly';
-    durationController=TextEditingController(text:'${end.difference(start).inDays+1}');
+    final elapsedDays=rawStart!=null&&rawEnd!=null&&rawEnd.isAfter(rawStart)?(rawEnd.difference(rawStart).inMilliseconds/Duration.millisecondsPerDay).ceil():end.difference(start).inDays;
+    durationController=TextEditingController(text:'${elapsedDays.clamp(1,1825)}');
   }
-  DateTime? _readDate(dynamic value){
+  DateTime? _readDateTime(dynamic value){
     final ms=int.tryParse(value?.toString()??'');
     if(ms==null||ms<=0)return null;
-    final d=DateTime.fromMillisecondsSinceEpoch(ms);
-    return DateTime(d.year,d.month,d.day);
+    return DateTime.fromMillisecondsSinceEpoch(ms);
   }
   String _fmt(DateTime d)=>'${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year}';
   void _syncEndFromDuration(){
