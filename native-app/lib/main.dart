@@ -783,15 +783,15 @@ try {
   $installedHash = (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash
   if ($sourceHash -ne $installedHash) { throw 'VERIFY_FAILED: النسخة المثبتة لا تطابق ملف التحديث.' }
 
-  # Launch the verified executable first; only report success after Windows accepts it.
+  # Persist the result before launching: the new app checks this file during startup.
+  Write-Status @{status='success';version=$Version;notes=$Notes;error_code='';error_message=''}
   $newProcess = Start-Process -FilePath $installedExe -WorkingDirectory $InstallDir -PassThru
   if (-not $newProcess -or $newProcess.Id -le 0) { throw 'RESTART_FAILED: Windows could not start the updated application.' }
-  Start-Sleep -Milliseconds 900
+  Start-Sleep -Milliseconds 1200
   try {
     $newProcess.Refresh()
     if ($newProcess.HasExited) { throw 'RESTART_FAILED: The updated application exited immediately after launch.' }
   } catch { throw 'RESTART_FAILED: The updated application did not stay open.' }
-  Write-Status @{status='success';version=$Version;notes=$Notes;error_code='';error_message=''}
   Remove-Item -LiteralPath $WorkDir -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
   $message = $_.Exception.Message
@@ -806,10 +806,13 @@ try {
   }
 }
 ''',flush:true);
-      await Process.start('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',script.path,
+      final installer=await Process.start('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',script.path,
         '-ProcessId',pid.toString(),'-Archive',archive.path,'-InstallDir',installDir,'-ExeName',exeName,
         '-WorkDir',temp.path,'-StatusPath',statusPath,'-Version',updateVersion??'','-Notes',updateNotes??''],
         mode:ProcessStartMode.detached);
+      if(installer.pid<=0)throw Exception('INSTALLER_START_FAILED: تعذر تشغيل أداة تثبيت التحديث.');
+      // Give the detached installer time to initialize before closing this process.
+      await Future<void>.delayed(const Duration(milliseconds::500));
       exit(0);
     }catch(e){
       final message=e.toString().replaceFirst('Exception: ','');
