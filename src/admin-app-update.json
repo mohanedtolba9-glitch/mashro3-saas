@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.28",
-  "release_notes": "• استكمال الترجمات الإنجليزية في صفحات الإدارة وإعدادات الباقات والخصومات والكوبونات ووسائل الدفع.\n• تحسين اتساق عرض اللغة الإنجليزية في عناصر الواجهة.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.28/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.29",
+  "release_notes": "• إضافة مركز الذكاء والأتمتة داخل تطبيق الإدارة.\n• مؤشرات صحة العملاء ومخاطر فقدهم ومواعيد انتهاء الاشتراكات.\n• مراقبة وقت استجابة الدعم وتجاوزات SLA.\n• قواعد تلقائية لإشعارات الترحيب والتجديد والطلبات والمخزون.\n• تسجيل أحداث الإشعارات الآلية وسجل المتابعة.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.29/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
