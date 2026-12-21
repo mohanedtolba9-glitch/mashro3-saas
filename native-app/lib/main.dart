@@ -758,8 +758,8 @@ class _LightningPainter extends CustomPainter {
         final rate=flightRates[i%flightRates.length];
         // Each bat crosses the scene in one direction; the wrap happens well
         // outside the visible frame, avoiding the abrupt mid-screen turn/flip.
-        final travel=(phase*rate+i*.173)%1.24;
-        final x=size.width*(travel-.12);
+        final travel=(phase*rate+i*.173)%1.0;
+        final x=size.width*(travel*1.24-.12);
         final lane=i%4;
         final flightPhase=phase*rate*math.pi*2+i*.71;
         final y=size.height*(.13+lane*.095)
