@@ -15,7 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.28';
+const appVersion = '1.1.29';
 const storage = FlutterSecureStorage();
 
 
@@ -683,7 +683,7 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[]; Map<String,dynamic> financeSummary={},automationSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
@@ -1127,6 +1127,8 @@ class _AdminHomeState extends State<AdminHome>{
       final st=await Api.request('/api/admin/support',cookie:widget.cookie);
       final controls=await Api.request('/api/admin/settings',cookie:widget.cookie);
       final cp=await Api.request('/api/admin/call-permissions',cookie:widget.cookie);
+      final insightData=await Api.request('/api/admin/insights',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
+      final automationData=await Api.request('/api/admin/automation-rules',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final controlSettings=Map<String,dynamic>.from(controls['settings']??{});
       stores=(s['stores'] as List?)??[];
       requests=(p['payment_intents'] as List?)??[];
@@ -1140,6 +1142,11 @@ class _AdminHomeState extends State<AdminHome>{
       chats=(c['chats'] as List?)??[];
       supportTickets=(st['tickets'] as List?)??[];
       callPermissions=(cp['customers'] as List?)??[];
+      automationSummary=Map<String,dynamic>.from(insightData['summary']??{});
+      healthCustomers=(insightData['customers'] as List?)??[];
+      slaTickets=(insightData['sla_tickets'] as List?)??[];
+      automationRules=(automationData['rules'] as List?)??[];
+      automationEvents=(automationData['events'] as List?)??[];
       chatAvailable=controlSettings['chat_availability']!='unavailable';
       voiceCallsEnabled=controlSettings['voice_calls_enabled']=='1'||controlSettings['voice_calls_enabled']==1||controlSettings['voice_calls_enabled']==true;
       videoCallsEnabled=controlSettings['video_calls_enabled']=='1'||controlSettings['video_calls_enabled']==1||controlSettings['video_calls_enabled']==true;
@@ -1155,7 +1162,7 @@ class _AdminHomeState extends State<AdminHome>{
     ));
   }
   @override Widget build(BuildContext context){
-    final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings()];
+    final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings(),_automationHub()];
     return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
       appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(
   width:38,
@@ -1222,6 +1229,7 @@ class _AdminHomeState extends State<AdminHome>{
               NavigationRailDestination(icon:Icon(Icons.receipt_long_outlined),label:Text(_tx('الطلبات','Requests'))),
               NavigationRailDestination(icon:Icon(Icons.notifications_outlined),label:Text(_tx('الإشعارات','Alerts'))),
               NavigationRailDestination(icon:Icon(Icons.settings_outlined),label:Text(_tx('الإعدادات','Settings'))),
+              NavigationRailDestination(icon:Icon(Icons.auto_awesome_outlined),label:Text(_tx('الذكاء والأتمتة','Automation'))),
             ],
           ),
           const VerticalDivider(width:1),
@@ -1235,12 +1243,73 @@ class _AdminHomeState extends State<AdminHome>{
         NavigationDestination(icon:Icon(Icons.receipt_long_outlined),label:_tx('الطلبات','Requests')),
         NavigationDestination(icon:Icon(Icons.notifications_outlined),label:_tx('الإشعارات','Alerts')),
         NavigationDestination(icon:Icon(Icons.settings_outlined),label:_tx('الإعدادات','Settings')),
+        NavigationDestination(icon:Icon(Icons.auto_awesome_outlined),label:_tx('الذكاء','Automation')),
       ]):null,
     ));
   }
 
   String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
   String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _ui('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
+  Future<void> _saveAutomationRule(String key,bool enabled) async {
+    final rules=automationRules.map((x)=>Map<String,dynamic>.from(x as Map)).map((x)=>x['key']==key?{...x,'enabled':enabled}:x).toList();
+    try{
+      await Api.request('/api/admin/automation-rules',method:'PATCH',body:{'rules':rules.map((x)=>{'key':x['key'],'enabled':x['enabled']==true}).toList()},cookie:widget.cookie);
+      if(mounted)setState(()=>automationRules=rules);
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تم تحديث قاعدة التشغيل التلقائي','Automation rule updated'))));
+      await load();
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
+  Widget _automationHub(){
+    final accent=themePresets[selectedThemeIndex.value].accent;
+    Widget metric(String label,dynamic value,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>760?235:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:accent),const SizedBox(height:7),Text(label,style:const TextStyle(color:Colors.white60,fontSize:12)),Text(value?.toString()??'0',style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900))]))));
+    final riskLabel=(v)=>v=='high'?_tx('مرتفع','High'):v=='medium'?_tx('متوسط','Medium'):_tx('منخفض','Low');
+    return RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
+      Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(_tx('الذكاء والأتمتة','Automation & intelligence'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900)),Text(_tx('متابعة صحة العملاء وتشغيل قواعد النظام تلقائيًا.','Customer health monitoring and automatic system rules.'),style:const TextStyle(color:Colors.white60,fontSize:12))])),IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),
+      const SizedBox(height:14),
+      Wrap(spacing:10,runSpacing:10,children:[
+        metric(_tx('العملاء النشطون','Active customers'),automationSummary['active'],Icons.verified_user_outlined),
+        metric(_tx('عملاء عاليي المخاطر','High-risk customers'),automationSummary['high_risk'],Icons.warning_amber_rounded),
+        metric(_tx('اشتراكات تنتهي خلال 30 يوم','Expiring in 30 days'),automationSummary['expiring_30d'],Icons.event_busy_outlined),
+        metric(_tx('الإيراد الشهري المتكرر التقديري','Estimated monthly recurring revenue'),_money(automationSummary['estimated_mrr']),Icons.trending_up),
+        metric(_tx('تجاوزات وقت استجابة الدعم','Support SLA breaches'),automationSummary['sla_breached'],Icons.timer_off_outlined),
+        metric(_tx('إيرادات الطلبات آخر 30 يوم','Order revenue · 30 days'),_money(automationSummary['orders_revenue_30d']),Icons.payments_outlined),
+      ]),
+      const SizedBox(height:16),
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(_tx('قواعد التشغيل التلقائي','Automation rules'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+        Text(_tx('النظام ينفذ الإشعارات عند وقوع الحدث، من غير متابعة يدوية منك.','The system runs notifications when their events occur, without manual follow-up.'),style:const TextStyle(color:Colors.white60,fontSize:11)),
+        const SizedBox(height:8),
+        ...automationRules.map((rule)=>SwitchListTile(contentPadding:EdgeInsets.zero,value:rule['enabled']==true,title:Text(rule['label']?.toString()??rule['key']?.toString()??''),onChanged:(v)=>_saveAutomationRule(rule['key'].toString(),v))),
+      ]))),
+      const SizedBox(height:16),
+      Text(_tx('صحة العملاء ومخاطر فقدهم','Customer health & churn risk'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+      if(healthCustomers.isEmpty)Text(_tx('لا توجد بيانات كافية حتى الآن.','No customer data yet.'),style:const TextStyle(color:Colors.white60)),
+      ...healthCustomers.take(100).map((customer){
+        final score=double.tryParse(customer['health_score']?.toString()??'0')??0;
+        final risk=customer['churn_risk']?.toString()??'low';
+        return Card(child:ListTile(
+          leading:CircleAvatar(backgroundColor:(risk=='high'?Colors.redAccent:risk=='medium'?Colors.orangeAccent:Colors.greenAccent).withValues(alpha:.15),child:Text(score.toInt().toString(),style:TextStyle(color:risk=='high'?Colors.redAccent:risk=='medium'?Colors.orangeAccent:Colors.greenAccent,fontWeight:FontWeight.w900))),
+          title:Text(customer['store_name']?.toString()??''),
+          subtitle:Text('${customer['owner_email']??''} · ${_tx('مخاطر','Risk')}: ${riskLabel(risk)} · ${_tx('آخر طلب','Last order')}: ${customer['last_order_at']??'—'}',maxLines:2,overflow:TextOverflow.ellipsis),
+          trailing:Text('${customer['days_to_expiry']??'—'} ${_tx('يوم','days')}',style:const TextStyle(fontSize:11)),
+        ));
+      }),
+      const SizedBox(height:16),
+      Text(_tx('متابعة وقت استجابة الدعم','Support response SLA'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+      Text(_tx('الهدف: عاجل 30 دقيقة، مرتفع ساعتان، عادي 8 ساعات.','Targets: urgent 30m, high 2h, normal 8h.'),style:const TextStyle(color:Colors.white60,fontSize:11)),
+      if(slaTickets.isEmpty)Text(_tx('لا توجد تذاكر مفتوحة.','No open tickets.'),style:const TextStyle(color:Colors.white60)),
+      ...slaTickets.take(50).map((ticket)=>Card(child:ListTile(
+        leading:Icon(ticket['sla_breached']==true?Icons.warning_amber_rounded:Icons.support_agent,color:ticket['sla_breached']==true?Colors.redAccent:accent),
+        title:Text(ticket['subject']?.toString()??''),
+        subtitle:Text('${ticket['store_name']??''} · ${ticket['response_minutes']??0}/${ticket['sla_minutes']??0} ${_tx('دقيقة','min')}'),
+        trailing:Text(ticket['sla_breached']==true?_tx('متأخر','Overdue'):_tx('ضمن الوقت','On time'),style:TextStyle(color:ticket['sla_breached']==true?Colors.redAccent:Colors.greenAccent,fontSize:10)),
+      ))),
+      const SizedBox(height:16),
+      Text(_tx('سجل التشغيل الآلي','Automation event log'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+      if(automationEvents.isEmpty)Text(_tx('سيظهر سجل الإشعارات الآلية هنا بعد تنفيذها.','Automated notification events will appear here.'),style:const TextStyle(color:Colors.white60)),
+      ...automationEvents.take(30).map((event)=>ListTile(dense:true,leading:Icon(Icons.bolt,color:accent),title:Text(event['rule_key']?.toString()??''),subtitle:Text('${event['entity_type']??''} · ${event['entity_id']??''} · ${event['created_at']??''}',maxLines:2,overflow:TextOverflow.ellipsis))),
+    ]));
+  }
   Widget _finance()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('التحليل المالي','Financial analytics'),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
     Text(_tx('الإيرادات المحصلة فعليًا والمصروفات المسجلة وصافي الربح مقارنة بالشهر السابق.','Collected revenue, recorded expenses, and net profit compared with the previous month.'),style:TextStyle(color:Colors.white60,fontSize:12)),
