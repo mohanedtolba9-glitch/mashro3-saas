@@ -536,12 +536,10 @@ class _LightningBackdrop extends StatefulWidget {
 }
 class _LightningBackdropState extends State<_LightningBackdrop> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  int _seed=math.Random().nextInt(1<<30);
-  double _lastPhase=0;
+  final int _seed=0x4B484F46;
   @override void initState(){
     super.initState();
     _controller=AnimationController(vsync:this,duration:const Duration(milliseconds:4200));
-    _controller.addListener(_handleCycle);
     backdropReducedMotion.addListener(_syncMotion);
     backdropRainEnabled.addListener(_syncMotion);
     backdropBatsEnabled.addListener(_syncMotion);
@@ -557,13 +555,12 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
       _controller.repeat();
     }
   }
-  void _handleCycle(){final phase=_controller.value;if(phase<_lastPhase)_seed++;_lastPhase=phase;}
   @override void dispose(){
     backdropReducedMotion.removeListener(_syncMotion);
     backdropRainEnabled.removeListener(_syncMotion);
     backdropBatsEnabled.removeListener(_syncMotion);
     backdropLightningEnabled.removeListener(_syncMotion);
-    _controller.removeListener(_handleCycle);_controller.dispose();super.dispose();
+    _controller.dispose();super.dispose();
   }
   @override Widget build(BuildContext context)=>AnimatedBuilder(
     animation:Listenable.merge([selectedThemeIndex,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance]),
@@ -621,7 +618,7 @@ class _LightningPainter extends CustomPainter {
     // Layered atmospheric fog drifting along the skyline, tinted by the active theme.
     final fogBase=size.height*.62;
     for(var i=0;i<4;i++){
-      final drift=math.sin(phase*math.pi*2*(.22+i*.035)+i*1.8)*size.width*.055;
+      final drift=math.sin(phase*math.pi*2*(i+1)+i*1.8)*size.width*.055;
       final fogRect=Rect.fromLTWH(-size.width*.18+drift,fogBase+i*size.height*.055,size.width*1.36,size.height*.19);
       final fog=Paint()
         ..shader=LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[
@@ -686,7 +683,7 @@ class _LightningPainter extends CustomPainter {
       canvas.drawPath(secondary,farGlow);canvas.drawPath(secondary,farCore);
     }
     if(batsEnabled){
-      final batPaint=Paint()..color=Color.lerp(accent,Colors.white,.20)!.withValues(alpha: .52 * (density < 1 ? .78 : 1));
+      final batPaint=Paint()..color=Color.lerp(accent,Colors.white,.12)!.withValues(alpha: .78 * (density < 1 ? .82 : 1));
       const flightRates=<double>[1,2,1,3,2,1,3];
       for(var i=0;i<(7*density).ceil();i++){
         // Integer-cycle travel keeps each bat's position periodic at the loop
@@ -696,22 +693,27 @@ class _LightningPainter extends CustomPainter {
         final x=(t*1.30-.15)*size.width;
         final lane=i%4;
         final y=size.height*(.13+lane*.095)+math.sin(phase*math.pi*2*(i%2==0?2:3)+i*1.7)*size.height*.028;
-        final scale=.62+(i%3)*.13;
+        final scale=.72+(i%3)*.14;
         canvas.save();canvas.translate(x,y);canvas.scale(scale);
         final flap=math.sin(phase*math.pi*2*2+i*1.1);
         final wingTip=-13-flap*7;
+        // Readable bat silhouette: pointed ears, angular wing tips and scalloped membranes.
         final bat=Path()
-          ..moveTo(0,-5)
-          ..lineTo(-4,-13)..lineTo(-7,-5)
-          ..cubicTo(-15,-7,-22,wingTip-2,-31,wingTip)
-          ..cubicTo(-29,-3,-24,2,-20,0)
-          ..cubicTo(-18,7,-13,8,-9,3)
-          ..cubicTo(-6,8,-3,9,0,7)
-          ..cubicTo(3,9,6,8,9,3)
-          ..cubicTo(13,8,18,7,20,0)
-          ..cubicTo(24,2,29,-3,31,wingTip)
-          ..cubicTo(22,wingTip-2,15,-7,7,-5)
-          ..lineTo(4,-13)..lineTo(0,-5)..close();
+          ..moveTo(-3,-3)
+          ..lineTo(-7,-15)..lineTo(-1,-10)
+          ..lineTo(0,-7)
+          ..lineTo(1,-10)..lineTo(7,-15)..lineTo(4,-3)
+          ..cubicTo(12,-7,21,-13,31,wingTip)
+          ..lineTo(25,-2)
+          ..cubicTo(22,1,19,1,16,-1)
+          ..cubicTo(15,5,11,6,8,2)
+          ..cubicTo(6,8,2,9,0,5)
+          ..cubicTo(-2,9,-6,8,-8,2)
+          ..cubicTo(-11,6,-15,5,-16,-1)
+          ..cubicTo(-19,1,-22,1,-25,-2)
+          ..lineTo(-31,wingTip)
+          ..cubicTo(-21,-13,-12,-7,-3,-3)
+          ..close();
         canvas.drawPath(bat,batPaint);
         final body=Paint()..color=batPaint.color.withValues(alpha:.95);
         canvas.drawOval(Rect.fromCenter(center:const Offset(0,1),width:5.2,height:13),body);
