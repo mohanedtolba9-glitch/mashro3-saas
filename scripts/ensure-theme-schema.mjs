@@ -31,3 +31,4 @@ run(["--command","CREATE INDEX IF NOT EXISTS idx_guest_chat_messages_chat ON gue
 
 // Ensure the customer-success, referral, loyalty, add-on, knowledge-base and automation tables exist.
 run(["--file","migrations/0022_customer_success_automation.sql"]);
+run(["--file","migrations/0023_customer_success_idempotency.sql"]);
