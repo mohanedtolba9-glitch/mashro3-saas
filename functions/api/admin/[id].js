@@ -1,8 +1,8 @@
-import {json,fail,body,requireAdmin} from "../_lib.js";
+import {json,fail,body,requireAdmin,auditAdmin} from "../_lib.js";
 const plans=["free","starter","pro","business"];
 function addMonths(timestamp,months){const d=new Date(timestamp),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.getTime();}
 export async function onRequestPatch({request,env,params}) {
- if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
+ const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
  try {
  const d=await body(request); if(!d) return fail("Invalid request");
  if(d.telegram_chat_id!==undefined){const chat=String(d.telegram_chat_id||"").trim();if(chat&&!/^-?[0-9]{1,20}$/.test(chat))return fail("Enter a valid Telegram Chat ID");const saved=await env.DB.prepare("UPDATE stores SET telegram_chat_id=? WHERE id=?").bind(chat,params.id).run();if(!saved.meta?.changes)return fail("Store not found",404);}
@@ -32,6 +32,7 @@ export async function onRequestPatch({request,env,params}) {
  if(d.monthly_price_egp!==undefined){const price=Number(d.monthly_price_egp);if(!Number.isSafeInteger(price)||price<0||price>10000000)return fail("Monthly account price must be a whole EGP amount between 0 and 10000000");const current=await env.DB.prepare("SELECT subscription_cycle FROM stores WHERE id=?").bind(params.id).first();if(!current)return fail("Store not found",404);const billed=current.subscription_cycle==="yearly"?Math.round(price*12*.7):price;const r=await env.DB.prepare("UPDATE stores SET monthly_price_egp=?,subscription_amount_egp=? WHERE id=?").bind(price,billed,params.id).run();if(!r.meta.changes)return fail("Store not found",404);}
  if(d.renew===true){const now=Date.now();const store=await env.DB.prepare("SELECT subscription_ends_at,monthly_price_egp FROM stores WHERE id=?").bind(params.id).first();if(!store)return fail("Store not found",404);const start=Math.max(now,Number(store.subscription_ends_at||0)),price=Number(store.monthly_price_egp||99);await env.DB.prepare("UPDATE stores SET subscription_started_at=?,subscription_ends_at=?,subscription_cycle='monthly',subscription_amount_egp=?,status='active' WHERE id=?").bind(start,addMonths(start,1),price,params.id).run();await env.DB.prepare("DELETE FROM sessions WHERE user_id=(SELECT owner_id FROM stores WHERE id=?)").bind(params.id).run();}
  if(d.status!==undefined){if(!["active","suspended"].includes(d.status))return fail("Invalid status");if(d.status==="active"){const s=await env.DB.prepare("SELECT subscription_ends_at FROM stores WHERE id=?").bind(params.id).first();if(!s)return fail("Store not found",404);if(Number(s.subscription_ends_at||0)+5*24*60*60*1000<Date.now())return fail("Subscription expired. Renew the store before activating it.",403)}await env.DB.prepare("UPDATE stores SET status=? WHERE id=?").bind(d.status,params.id).run();if(d.status==="suspended")await env.DB.prepare("DELETE FROM sessions WHERE user_id=(SELECT owner_id FROM stores WHERE id=?)").bind(params.id).run();}
+ await auditAdmin(env,actor,"store_updated","store",params.id,{fields:Object.keys(d),plan:d.plan,status:d.status,renew:d.renew===true});
  return json({ok:true});
  } catch(error) {
   console.error("Admin store update failed",error);
@@ -39,8 +40,9 @@ export async function onRequestPatch({request,env,params}) {
  }
 }
 export async function onRequestDelete({request,env,params}) {
- if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
+ const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
  const r=await env.DB.prepare("DELETE FROM users WHERE id=(SELECT owner_id FROM stores WHERE id=?)").bind(params.id).run();
  if(!r.meta.changes)return fail("Store not found",404);
+ await auditAdmin(env,actor,"store_deleted","store",params.id);
  return json({ok:true});
 }
