@@ -15,7 +15,9 @@ export async function onRequestPost({request,env}){
  if(!plan)return fail("This plan is not currently available",400);
  const monthlyPrice=Number(plan.monthly_price);
  if(!Number.isSafeInteger(monthlyPrice)||monthlyPrice<=0)return fail("This plan does not require online payment",400);
- const discountPercent=await discountRate(env,billingCycle);\n const baseAmount=billingCycle==="yearly"?monthlyPrice*12:monthlyPrice;\n const amount=Math.round(baseAmount*(100-discountPercent)/100);
+ const discountPercent=await discountRate(env,billingCycle);
+ const baseAmount=billingCycle==="yearly"?monthlyPrice*12:monthlyPrice;
+ const amount=Math.round(baseAmount*(100-discountPercent)/100);
  const pendingRequest=await env.DB.prepare("SELECT id FROM plan_change_requests WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
  if(pendingRequest)return fail("You already have a plan change request waiting for review",409);
  const pendingIntent=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
