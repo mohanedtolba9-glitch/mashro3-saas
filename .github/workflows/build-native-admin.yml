@@ -21,6 +21,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Use CocoaPods only for iOS WebRTC framework
+        run: flutter config --no-enable-swift-package-manager
       - name: Create iOS runner
         working-directory: native-app
         run: flutter create --platforms=ios .
