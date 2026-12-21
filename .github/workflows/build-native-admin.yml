@@ -134,8 +134,8 @@ jobs:
           [System.Management.Automation.Language.Parser]::ParseFile($runtimeScript, [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { throw ("UPDATER_POWERSHELL_SYNTAX: " + (($errors | ForEach-Object { $_.Message }) -join "; ")) }
           $ready = $script.IndexOf('WriteAllText($ReadyPath, ''ready''')
-          $expand = $script.IndexOf("Expand-Archive")
-          if ($expand -lt 0 -or $ready -lt 0 -or $expand -gt $ready) { throw "UPDATER_PREFLIGHT_ORDER_INVALID: package extraction must happen before ready handshake." }
+          $expand = $script.IndexOf('[System.IO.Compression.ZipFile]::OpenRead')
+          if ($expand -lt 0 -or $ready -lt 0 -or $expand -gt $ready) { throw "UPDATER_PREFLIGHT_ORDER_INVALID: ZIP validation and extraction must happen before ready handshake." }
           Write-Host "Updater source and UTF-16LE runtime script syntax/preflight order verified."
       - name: End-to-end test Windows updater install and restart
         working-directory: native-app
