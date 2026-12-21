@@ -80,7 +80,7 @@ Uint8List _feedbackWave(bool success) {
 void _playFeedback(bool success) {
   unawaited(_feedbackPlayer
       .play(BytesSource(_feedbackWave(success)),
-          volume: success ? .62 : .82)
+          volume: success ? _successFeedbackVolume : _errorFeedbackVolume)
       .catchError((_) {}));
 }
 
@@ -94,7 +94,8 @@ Future<void> _toggleFullscreen() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  _feedbackPlayer = AudioPlayer();\n  _menuPlayer = AudioPlayer();
+  _feedbackPlayer = AudioPlayer();
+  _menuPlayer = AudioPlayer();
   if (Platform.isWindows) {
     await windowManager.ensureInitialized();
   }
@@ -182,7 +183,10 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     final saved = await storage.read(key:'admin_cookie');
     final pin = await storage.read(key:'app_pin');
     final savedTheme=int.tryParse((await storage.read(key:'app_theme_index'))??'0')??0;
-    final savedEmblem=int.tryParse((await storage.read(key:'app_emblem_index'))??'0')??0;\n    _menuClickVolume=double.tryParse((await storage.read(key:'sound_menu_click'))??'.18')??.18;\n    _successFeedbackVolume=double.tryParse((await storage.read(key:'sound_success'))??'.62')??.62;\n    _errorFeedbackVolume=double.tryParse((await storage.read(key:'sound_error'))??'.82')??.82;\n    _notificationVolume=double.tryParse((await storage.read(key:'sound_notification'))??'.24')??.24;
+    final savedEmblem=int.tryParse((await storage.read(key:'app_emblem_index'))??'0')??0;\n    _menuClickVolume=double.tryParse((await storage.read(key:'sound_menu_click'))??'.18')??.18;
+    _successFeedbackVolume=double.tryParse((await storage.read(key:'sound_success'))??'.62')??.62;
+    _errorFeedbackVolume=double.tryParse((await storage.read(key:'sound_error'))??'.82')??.82;
+    _notificationVolume=double.tryParse((await storage.read(key:'sound_notification'))??'.24')??.24;
     selectedThemeIndex.value=savedTheme.clamp(0,themePresets.length-1).toInt();
     selectedEmblemIndex.value=savedEmblem.clamp(0,emblemIcons.length-1).toInt();
     if (saved != null) {
@@ -1278,7 +1282,8 @@ try {
       ]))),
     ))));
     for(final group in editors.values){for(final controller in group.values){controller.dispose();}}
-    for(final controller in paymentControllers.values){controller.dispose();}\n    for(final controller in discountControllers.values){controller.dispose();}
+    for(final controller in paymentControllers.values){controller.dispose();}
+    for(final controller in discountControllers.values){controller.dispose();}
   }
   Widget _soundSlider(String label,double value,String key)=>Padding(padding:const EdgeInsets.only(top:10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Expanded(child:Text(label)),Text('${(value*100).round()}%')]),Slider(value:value.clamp(0.0,1.0).toDouble(),min:0,max:1,onChanged:(v)=>_saveSoundLevel(key,v))]));
   Future<void> _saveSoundLevel(String key,double value) async {
