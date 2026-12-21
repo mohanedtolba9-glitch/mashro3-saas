@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.6';
+const appVersion = '1.1.8';
 const storage = FlutterSecureStorage();
 
 
@@ -718,7 +718,7 @@ class _AdminHomeState extends State<AdminHome>{
       if(!mounted)return;
       showDialog<void>(context:context,builder:(c)=>AlertDialog(
         title:Text(_ui('تحديث التطبيق متاح')),
-        content:Text('${_ui('الإصدار ')}${updateVersion??''} ${_ui('متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.')}\\n\\n${updateNotes??''}'),
+        content:Text('${_ui('الإصدار ')}${updateVersion??''} ${_ui('متاح. سيتم تثبيت تحديثات iPhone من خلال TestFlight أو App Store بعد نشر النسخة الموقّعة هناك.')}\n\n${updateNotes??''}'),
         actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_ui('حسنًا')))],
       ));
     }
@@ -730,16 +730,75 @@ class _AdminHomeState extends State<AdminHome>{
     if(uri==null||uri.scheme!='https'||uri.host!='github.com'){
       await _showUpdateFailure('INVALID_UPDATE_URL','رابط تحديث Windows غير صالح أو غير آمن.'); return;
     }
-    final messenger=ScaffoldMessenger.of(context);
-    messenger.showSnackBar(SnackBar(content:Text(_ui('جاري تنزيل التحديث... لا تغلق التطبيق.'))));
+    final temp=await Directory.systemTemp.createTemp('khofash_update_');
+    final archive=File('${temp.path}\\khofash-update.zip');
+    double progress=0;
+    int received=0,total=0;
+    StateSetter? updateProgress;
+    final progressDialog=showDialog<void>(
+      context:context,barrierDismissible:false,
+      builder:(dialogContext)=>StatefulBuilder(builder:(dialogContext,setDialogState){
+        updateProgress=setDialogState;
+        final receivedMb=(received/1048576).toStringAsFixed(1);
+        final totalText=total>0?' / ${(total/1048576).toStringAsFixed(1)} MB':'';
+        return PopScope(canPop:false,child:AlertDialog(
+          title:Row(children:[const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2.4)),const SizedBox(width:12),Expanded(child:Text(_tx('جاري تنزيل ملفات التحديث','Downloading update files')))]),
+          content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Text(_tx('التطبيق سيظل مفتوحًا حتى يكتمل التنزيل.','The app will stay open until the download is complete.'),style:const TextStyle(color:Colors.white70)),
+            const SizedBox(height:18),LinearProgressIndicator(value:total>0?progress:null,minHeight:7),const SizedBox(height:10),
+            Text(total>0?'${(progress*100).toStringAsFixed(0)}%  •  $receivedMb$totalText':'$receivedMb MB',textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w700)),
+          ]),
+        ));
+      }),
+    );
     try{
-      final response=await http.get(uri).timeout(const Duration(minutes:5));
-      if(response.statusCode!=200||response.bodyBytes.length<1000000){
-        throw Exception('DOWNLOAD_HTTP_${response.statusCode}: تعذر تنزيل ملف التحديث.');
+      final client=http.Client();
+      try{
+        final request=http.Request('GET',uri)..followRedirects=true;
+        final response=await client.send(request).timeout(const Duration(minutes:5));
+        if(response.statusCode!=200)throw Exception('DOWNLOAD_HTTP_${response.statusCode}: تعذر تنزيل ملف التحديث.');
+        total=response.contentLength??0;
+        final sink=archive.openWrite();
+        try{
+          await for(final chunk in response.stream){
+            sink.add(chunk);received+=chunk.length;
+            if(total>0){final next=(received/total).clamp(0.0,1.0).toDouble();updateProgress?.call(()=>progress=next);}
+            updateProgress?.call((){});
+          }
+          await sink.flush();
+        } finally {await sink.close();}
+      } finally {client.close();}
+
+      final downloadedLength=await archive.length();
+      if(downloadedLength<1000000)throw Exception('DOWNLOAD_TOO_SMALL: ملف التحديث الذي تم تنزيله غير مكتمل.');
+      final headerFile=await archive.open();
+      final header=await headerFile.read(4);
+      await headerFile.close();
+      if(header.length<4||header[0]!=0x50||header[1]!=0x4b||header[2]!=0x03||header[3]!=0x04){
+        throw Exception('DOWNLOAD_INVALID_ZIP: الملف الذي تم تنزيله ليس حزمة ZIP صالحة.');
       }
-      final temp=await Directory.systemTemp.createTemp('khofash_update_');
-      final archive=File('${temp.path}\\khofash-update.zip');
-      await archive.writeAsBytes(response.bodyBytes,flush:true);
+      if(mounted&&Navigator.of(context,rootNavigator:true).canPop())Navigator.of(context,rootNavigator:true).pop();
+      await progressDialog;
+      if(!mounted)return;
+
+      final sizeMb=(downloadedLength/1048576).toStringAsFixed(1);
+      final installNow=await showDialog<bool>(
+        context:context,barrierDismissible:false,
+        builder:(dialogContext)=>AlertDialog(
+          title:Row(children:[const Icon(Icons.verified_rounded,color:Colors.lightGreenAccent,size:28),const SizedBox(width:10),Expanded(child:Text(_tx('الملفات جاهزة للتثبيت','Files ready to install')))]),
+          content:Text('${_tx('تم تنزيل ملفات الإصدار','Version files downloaded')} ${updateVersion??''} ($sizeMb MB).\n\n${_tx('التطبيق لم يُغلق حتى الآن. اضغط بدء التثبيت عندما تكون جاهزًا.','The app is still open. Choose Install now when you are ready.')}'),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(_tx('تأجيل','Later'))),
+            FilledButton.icon(onPressed:()=>Navigator.pop(dialogContext,true),icon:const Icon(Icons.system_update_alt),label:Text(_tx('بدء التثبيت','Install now'))),
+          ],
+        ),
+      );
+      if(installNow!=true){
+        await temp.delete(recursive:true);
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تم تجهيز التحديث ويمكنك تثبيته لاحقًا.','The update is ready and can be installed later.'))));
+        return;
+      }
+
       final installDir=File(Platform.resolvedExecutable).parent.path;
       final exeName=Platform.resolvedExecutable.split(Platform.pathSeparator).last;
       final script=File('${temp.path}\\install-update.ps1');
@@ -773,7 +832,6 @@ try {
   try { [System.IO.File]::WriteAllText($probe, 'test') }
   catch { throw 'PERMISSION_DENIED: Windows لا يسمح بالكتابة داخل مجلد التطبيق.' }
   finally { Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue }
-
   & robocopy $extract $InstallDir /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /COPY:DAT /DCOPY:DAT
   $copyCode = $LASTEXITCODE
   if ($copyCode -gt 7) { throw "FILE_COPY_FAILED: فشل نسخ ملفات التحديث (Robocopy $copyCode)." }
@@ -782,16 +840,12 @@ try {
   $sourceHash = (Get-FileHash -LiteralPath $sourceExe -Algorithm SHA256).Hash
   $installedHash = (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash
   if ($sourceHash -ne $installedHash) { throw 'VERIFY_FAILED: النسخة المثبتة لا تطابق ملف التحديث.' }
-
-  # Persist the result before launching: the new app checks this file during startup.
   Write-Status @{status='success';version=$Version;notes=$Notes;error_code='';error_message=''}
   $newProcess = Start-Process -FilePath $installedExe -WorkingDirectory $InstallDir -PassThru
   if (-not $newProcess -or $newProcess.Id -le 0) { throw 'RESTART_FAILED: Windows could not start the updated application.' }
-  Start-Sleep -Milliseconds 1200
-  try {
-    $newProcess.Refresh()
-    if ($newProcess.HasExited) { throw 'RESTART_FAILED: The updated application exited immediately after launch.' }
-  } catch { throw 'RESTART_FAILED: The updated application did not stay open.' }
+  Start-Sleep -Milliseconds 1500
+  $newProcess.Refresh()
+  if ($newProcess.HasExited) { throw 'RESTART_FAILED: The updated application did not stay open.' }
   Remove-Item -LiteralPath $WorkDir -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
   $message = $_.Exception.Message
@@ -799,24 +853,37 @@ try {
   if ($message -match '^([A-Z_]+):') { $code = $Matches[1]; $message = $message -replace '^[A-Z_]+:\s*','' }
   try { Write-Status @{status='failed';version=$Version;notes='';error_code=$code;error_message=$message} } catch {}
   $oldExe = Join-Path $InstallDir $ExeName
+  $restarted = $false
   if (Test-Path -LiteralPath $oldExe -PathType Leaf) {
-    Start-Process -FilePath $oldExe -WorkingDirectory $InstallDir
-  } else {
-    try { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(($code + ': ' + $message),'KHOFASH ADMIN - Update failed') | Out-Null } catch {}
+    try {
+      $oldProcess = Start-Process -FilePath $oldExe -WorkingDirectory $InstallDir -PassThru
+      Start-Sleep -Milliseconds 1200
+      $oldProcess.Refresh()
+      $restarted = -not $oldProcess.HasExited
+    } catch { $restarted = $false }
+  }
+  if (-not $restarted) {
+    try {
+      Add-Type -AssemblyName System.Windows.Forms
+      [System.Windows.Forms.MessageBox]::Show(($code + ': ' + $message + [Environment]::NewLine + [Environment]::NewLine + 'KHOFASH ADMIN could not restart automatically.'),'KHOFASH ADMIN - Update failed') | Out-Null
+    } catch {}
   }
 }
 ''',flush:true);
-      final installer=await Process.start('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',script.path,
+      final installer=await Process.start('powershell.exe',[
+        '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',script.path,
         '-ProcessId',pid.toString(),'-Archive',archive.path,'-InstallDir',installDir,'-ExeName',exeName,
-        '-WorkDir',temp.path,'-StatusPath',statusPath,'-Version',updateVersion??'','-Notes',updateNotes??''],
-        mode:ProcessStartMode.detached);
+        '-WorkDir',temp.path,'-StatusPath',statusPath,'-Version',updateVersion??'','-Notes',updateNotes??''
+      ],mode:ProcessStartMode.detached);
       if(installer.pid<=0)throw Exception('INSTALLER_START_FAILED: تعذر تشغيل أداة تثبيت التحديث.');
-      // Give the detached installer time to initialize before closing this process.
-      await Future<void>.delayed(const Duration(milliseconds:500));
+      await Future<void>.delayed(const Duration(milliseconds:800));
       exit(0);
     }catch(e){
       final message=e.toString().replaceFirst('Exception: ','');
-      final code=message.startsWith('DOWNLOAD_HTTP_')?'DOWNLOAD_FAILED':'UPDATE_PREPARATION_FAILED';
+      final code=message.startsWith('DOWNLOAD_HTTP_')||message.startsWith('DOWNLOAD_TOO_SMALL')||message.startsWith('DOWNLOAD_INVALID_ZIP')?'DOWNLOAD_FAILED':'UPDATE_PREPARATION_FAILED';
+      if(mounted&&Navigator.of(context,rootNavigator:true).canPop())Navigator.of(context,rootNavigator:true).pop();
+      await progressDialog;
+      await temp.delete(recursive:true).catchError((_)=>temp);
       await _showUpdateFailure(code,message);
     }
   }
