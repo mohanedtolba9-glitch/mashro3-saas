@@ -124,3 +124,5 @@ CREATE TABLE IF NOT EXISTS subscription_invoices (
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_subscription_invoices_store ON subscription_invoices(store_id,created_at DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_automation_events_once ON automation_events(rule_key,entity_type,entity_id) WHERE status='completed';
