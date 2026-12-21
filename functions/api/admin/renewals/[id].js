@@ -9,16 +9,17 @@ export async function onRequestPatch({request,env,params}) {
   if(row.status!=="pending") return fail("This request has already been reviewed",409);
   const now=Date.now();
   if(d.decision==="approved") {
-    const store=await env.DB.prepare("SELECT subscription_ends_at FROM stores WHERE id=?").bind(row.store_id).first();
+    const store=await env.DB.prepare("SELECT subscription_ends_at,monthly_price_egp FROM stores WHERE id=?").bind(row.store_id).first();
     if(!store) return fail("Store not found",404);
     const start=Math.max(now,Number(store.subscription_ends_at||0));
-    const end=start+30*24*60*60*1000;
+    const months=Math.max(1,Math.min(12,Number(row.duration_months||1))),end=new Date(start),day=end.getUTCDate();end.setUTCDate(1);end.setUTCMonth(end.getUTCMonth()+months);const last=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()+1,0)).getUTCDate();end.setUTCDate(Math.min(day,last));
+    const endAt=end.getTime(),cycle=row.billing_cycle==="yearly"?"yearly":"monthly";
     await env.DB.batch([
-      env.DB.prepare("UPDATE stores SET subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(start,end,row.store_id),
+      env.DB.prepare("UPDATE stores SET subscription_started_at=?,subscription_ends_at=?,subscription_cycle=?,subscription_amount_egp=?,status='active' WHERE id=?").bind(start,endAt,cycle,Number(row.amount_egp||store.monthly_price_egp||99),row.store_id),
       env.DB.prepare("UPDATE renewal_requests SET status='approved',decided_at=?,applied_at=? WHERE id=? AND status='pending'").bind(now,now,row.id),
       env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(row.owner_id)
     ]);
-    return json({ok:true,status:"approved",subscription_ends_at:end});
+    return json({ok:true,status:"approved",subscription_ends_at:endAt,billing_cycle:cycle,duration_months:months});
   }
   const reason=clean(d.reason,500);
   await env.DB.prepare("UPDATE renewal_requests SET status='rejected',decided_at=? WHERE id=? AND status='pending'").bind(now,row.id).run();
