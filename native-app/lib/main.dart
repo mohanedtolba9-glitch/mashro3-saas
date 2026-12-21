@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.2';
+const appVersion = '1.1.3';
 const storage = FlutterSecureStorage();
 
 
@@ -324,6 +324,46 @@ class _PinGateState extends State<PinGate>{
       ctrl.clear();
     }
   }
+  Future<void> _recoverPin() async {
+    final emailController=TextEditingController();
+    final passwordController=TextEditingController();
+    final credentials=await showDialog<Map<String,String>>(context:context,builder:(dialogContext)=>AlertDialog(
+      title:Text(_tx('استعادة رمز التطبيق','Recover app PIN')),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text(_tx('أدخل بريد الإدارة وكلمة المرور للتحقق من هويتك.','Enter your admin email and password to verify your identity.')),
+        const SizedBox(height:12),
+        TextField(controller:emailController,keyboardType:TextInputType.emailAddress,autofillHints:const [AutofillHints.username],decoration:InputDecoration(labelText:_tx('البريد الإلكتروني','Admin email'))),
+        const SizedBox(height:10),
+        TextField(controller:passwordController,obscureText:true,autofillHints:const [AutofillHints.password],decoration:InputDecoration(labelText:_tx('كلمة مرور الإدارة','Admin password'))),
+      ]),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(dialogContext),child:Text(_tx('إلغاء','Cancel'))),
+        FilledButton(onPressed:()=>Navigator.pop(dialogContext,{'email':emailController.text.trim(),'password':passwordController.text}),child:Text(_tx('تحقق واستعادة','Verify & recover'))),
+      ],
+    ));
+    emailController.dispose();passwordController.dispose();
+    if(credentials==null||!mounted)return;
+    setState(()=>checking=true);
+    try{
+      final response=await http.post(Uri.parse('$apiBase/api/admin/auth/login'),
+        headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:jsonEncode({'email':credentials['email'],'password':credentials['password'],'device_name':'PIN recovery','device_platform':Platform.isWindows?'windows':Platform.isIOS?'ios':'other','remember':false})
+      ).timeout(const Duration(seconds:20));
+      Map<String,dynamic> data={};
+      if(response.body.isNotEmpty){final decoded=jsonDecode(response.body);if(decoded is Map)data=Map<String,dynamic>.from(decoded);}
+      if(response.statusCode<200||response.statusCode>=300){
+        throw Exception(data['error']?.toString()??_tx('بيانات الإدارة غير صحيحة','Admin credentials are incorrect'));
+      }
+      await storage.delete(key:'app_pin');
+      _playFeedback(true);
+      if(mounted)widget.onUnlock();
+    }catch(e){
+      _playFeedback(false);
+      if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));
+    }finally{
+      if(mounted)setState(()=>checking=false);
+    }
+  }
   @override void dispose(){ctrl.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Scaffold(
     body:Stack(children:[
@@ -340,7 +380,9 @@ class _PinGateState extends State<PinGate>{
         if(savedPin==null) const CircularProgressIndicator()
         else TextField(controller:ctrl,autofocus:true,obscureText:true,textAlign:TextAlign.center,keyboardType:TextInputType.number,maxLength:savedPin!.length,inputFormatters:[FilteringTextInputFormatter.digitsOnly],style:const TextStyle(fontSize:25,letterSpacing:12,fontWeight:FontWeight.bold),decoration:InputDecoration(counterText:'',filled:true,fillColor:themePresets[selectedThemeIndex.value].surface,hintText:'•  •  •  •',hintStyle:const TextStyle(color:Colors.white30,letterSpacing:8),prefixIcon:Icon(Icons.lock_outline,color:themePresets[selectedThemeIndex.value].accent),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(18),borderSide:BorderSide(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.35))),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(18),borderSide:BorderSide(color:themePresets[selectedThemeIndex.value].accent,width:1.5))),onChanged:(_){if(error!=null)setState(()=>error=null);if(savedPin!=null&&ctrl.text.length==savedPin!.length)check();}),
         if(error!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(error!,style:const TextStyle(color:Colors.redAccent,fontWeight:FontWeight.w600))),
-        const SizedBox(height:20),
+        const SizedBox(height:8),
+        TextButton.icon(onPressed:checking?null:_recoverPin,icon:const Icon(Icons.lock_reset),label:Text(_tx('نسيت الرقم السري؟ استعادة آمنة','Forgot PIN? Secure recovery'))),
+        const SizedBox(height:12),
         Row(mainAxisAlignment:MainAxisAlignment.center,children:[for(var i=0;i<3;i++)Container(margin:const EdgeInsets.symmetric(horizontal:4),width:5,height:5,decoration:BoxDecoration(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.35+.2*i),shape:BoxShape.circle,boxShadow:[BoxShadow(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.3),blurRadius:8)]))]),
       ]))))),
     ])
@@ -1048,8 +1090,55 @@ try {
     Text(_tx('نظرة عامة','Overview'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
     Row(children:[Expanded(child:_stat(_tx('المتاجر','Stores'),stores.length,Icons.storefront)),const SizedBox(width:12),Expanded(child:_stat(_tx('الطلبات','Requests'),requests.length,Icons.notifications_active_outlined))]),
     const SizedBox(height:18),Text(_tx('حسابات المتاجر','Store accounts'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...stores.take(30).map((s)=>Card(child:ListTile(title:Text('${s['store_name']??_ui('متجر')}'),subtitle:Text('${s['owner_email']??''}'),trailing:PopupMenuButton<String>(initialValue:s['plan']?.toString(),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>const [PopupMenuItem(value:'free',child:Text('التجربة')),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))],child:Chip(label:Text('${s['plan']??''}'))))))
+    ...stores.take(30).map((s)=>Card(child:ListTile(
+     onTap:()=>_showStoreDetails(s),
+     leading:const Icon(Icons.storefront_outlined),
+     title:Text('${s['store_name']??_ui('متجر')}'),
+     subtitle:Text('${s['owner_name']??''} · ${s['owner_email']??''}',maxLines:2,overflow:TextOverflow.ellipsis),
+     trailing:Wrap(mainAxisSize:MainAxisSize.min,spacing:4,children:[
+       Chip(label:Text('${s['plan']??''}')),
+       PopupMenuButton<String>(tooltip:_tx('تغيير الباقة','Change plan'),onSelected:(v)=>_changePlan(s,v),itemBuilder:(c)=>const [PopupMenuItem(value:'free',child:Text('التجربة')),PopupMenuItem(value:'starter',child:Text('Starter')),PopupMenuItem(value:'pro',child:Text('Pro')),PopupMenuItem(value:'business',child:Text('Business'))]),
+     ]),
+   )))
   ]));
+  Widget _storeDetailRow(String label,dynamic value,{IconData icon=Icons.info_outline}) {
+    final text=(value==null||value.toString().trim().isEmpty)?_tx('غير مسجل','Not recorded'):value.toString();
+    return ListTile(dense:true,leading:Icon(icon,color:themePresets[selectedThemeIndex.value].accent),title:Text(label,style:const TextStyle(color:Colors.white60,fontSize:12)),subtitle:Text(text,style:const TextStyle(fontWeight:FontWeight.w600)));
+  }
+  Future<void> _showStoreDetails(dynamic store) async {
+    final s=Map<String,dynamic>.from(store as Map);
+    await showModalBottomSheet<void>(
+      context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].surface,
+      builder:(sheetContext)=>SafeArea(child:FractionallySizedBox(heightFactor:.88,child:Column(children:[
+        Padding(padding:const EdgeInsets.fromLTRB(18,18,18,10),child:Row(children:[
+          Icon(Icons.manage_accounts_outlined,color:themePresets[selectedThemeIndex.value].accent,size:26),
+          const SizedBox(width:10),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(_tx('تفاصيل حساب العميل','Customer account details'),style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+            Text((s['store_name']??_ui('متجر')).toString(),style:const TextStyle(color:Colors.white60)),
+          ])),
+          IconButton(onPressed:()=>Navigator.pop(sheetContext),icon:const Icon(Icons.close)),
+        ])),
+        const Divider(height:1),
+        Expanded(child:ListView(padding:const EdgeInsets.symmetric(vertical:8),children:[
+          _storeDetailRow(_tx('اسم صاحب الحساب','Account owner'),s['owner_name'],icon:Icons.person_outline),
+          _storeDetailRow(_tx('البريد الإلكتروني','Email'),s['owner_email'],icon:Icons.email_outlined),
+          _storeDetailRow(_tx('رقم التواصل للمتجر','Store contact phone'),s['phone'],icon:Icons.phone_outlined),
+          _storeDetailRow(_tx('اسم المتجر','Store name'),s['store_name'],icon:Icons.storefront_outlined),
+          _storeDetailRow(_tx('معرّف المتجر','Store slug'),s['slug'],icon:Icons.link),
+          _storeDetailRow(_tx('حالة الحساب','Account status'),_statusLabel(s['status']),icon:Icons.verified_user_outlined),
+          _storeDetailRow(_tx('الباقة الحالية','Current plan'),s['plan'],icon:Icons.workspace_premium_outlined),
+          _storeDetailRow(_tx('السعر الشهري','Monthly price'),s['monthly_price_egp']==null?null:'${s['monthly_price_egp']} ${_ui('جنيه')}',icon:Icons.payments_outlined),
+          _storeDetailRow(_tx('تاريخ إنشاء الحساب','Account created'),s['created_at'],icon:Icons.calendar_today_outlined),
+          _storeDetailRow(_tx('بداية الاشتراك','Subscription start'),s['subscription_started_at'],icon:Icons.event_available_outlined),
+          _storeDetailRow(_tx('نهاية الاشتراك','Subscription end'),s['subscription_ends_at'],icon:Icons.event_busy_outlined),
+          _storeDetailRow(_tx('عدد المنتجات','Products'),s['products_count'],icon:Icons.inventory_2_outlined),
+          _storeDetailRow(_tx('عدد الطلبات','Orders'),s['orders_count'],icon:Icons.shopping_bag_outlined),
+        ])),
+        Padding(padding:const EdgeInsets.all(14),child:SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>Navigator.pop(sheetContext),icon:const Icon(Icons.check),label:Text(_tx('تم','Done'))))),
+      ]))),
+    );
+  }
   Future<void> _changePlan(dynamic store,String plan) async {
     if(store['plan']==plan)return;
     try {
