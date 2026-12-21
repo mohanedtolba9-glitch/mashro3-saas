@@ -1,5 +1,5 @@
 name: Build KHOFASH ADMIN Native Apps
-# Build KHOFASH ADMIN 1.1.1 with Dynamic Island notifications and randomized lightning.
+# Fix Windows update install/restart verification and synchronize app version to 1.1.2.
 permissions:
   contents: write
 on:
@@ -147,9 +147,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.1
+          tag_name: v1.1.2
           target_commitish: main
-          name: KHOFASH ADMIN v1.1.1
+          name: KHOFASH ADMIN v1.1.2
           files: khofash-admin-windows-x64.zip
           overwrite_files: true
           make_latest: true
