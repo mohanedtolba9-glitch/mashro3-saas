@@ -615,9 +615,9 @@ class _LightningPainter extends CustomPainter {
   @override void paint(Canvas canvas,Size size){
     final rect=Offset.zero&size;final primary=lightningEnabled?_pulse(.19,.035):0.0,after=lightningEnabled?_pulse(.235,.018)*.72:0.0,far=lightningEnabled?_pulse(.69,.028)*.42:0.0;
     final flash=(primary+after+far).clamp(0.0,1.0).toDouble();final tint=Color.lerp(accent,Colors.white,.18)!;
-    canvas.drawRect(rect,Paint()..color=background.withValues(alpha:.22));
-    canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.10),background.withValues(alpha:0)]).createShader(rect));
-    canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.9+(seed%17)/17*1.8,-.95+(seed%11)/11*.45),radius:1,colors:[accent.withValues(alpha:.025+.16*flash),background.withValues(alpha:0)]).createShader(rect));
+    canvas.drawRect(rect,Paint()..color=Colors.black.withValues(alpha:.16));
+    canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.065),background.withValues(alpha:0)]).createShader(rect));
+    canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.9+(seed%17)/17*1.8,-.95+(seed%11)/11*.45),radius:1,colors:[accent.withValues(alpha:.012+.085*flash),background.withValues(alpha:0)]).createShader(rect));
     // Layered atmospheric fog drifting along the skyline, tinted by the active theme.
     final fogBase=size.height*.62;
     for(var i=0;i<(density<1?2:4);i++){
@@ -625,7 +625,7 @@ class _LightningPainter extends CustomPainter {
       final fogRect=Rect.fromLTWH(-size.width*.18+drift,fogBase+i*size.height*.055,size.width*1.36,size.height*.19);
       final fog=Paint()
         ..shader=LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[
-          accent.withValues(alpha:(.025+flash*.075)*(1-i*.12)),
+          accent.withValues(alpha:(.012+flash*.045)*(1-i*.12)),
           background.withValues(alpha:.015),
           background.withValues(alpha:0),
         ]).createShader(fogRect)
@@ -657,7 +657,7 @@ class _LightningPainter extends CustomPainter {
       canvas.drawPath(edge,reflection);
     }
     // Fine, continuous rain: warm translucent streaks with a subtle lightning response.
-    final rainTint=Color.lerp(accent,Colors.white,.18)!;
+    final rainTint=Color.lerp(const Color(0xFFB8C9DA),Colors.white,.20)!;
     final rainPaint=Paint()
       ..color=rainTint
       ..style=PaintingStyle.stroke
@@ -671,22 +671,23 @@ class _LightningPainter extends CustomPainter {
       final travel=phase*(size.height+length)*drop.speed;
       final y=(drop.y*size.height+travel)%(size.height+length)-length;
       final x=drop.x*size.width;
-      rainPaint.color=rainTint.withValues(alpha:(drop.opacity*(1+1.1*flash)).clamp(0.0,.48).toDouble());
+      rainPaint.color=rainTint.withValues(alpha:(drop.opacity*1.25*(1+1.15*flash)).clamp(0.0,.42).toDouble());
       canvas.drawLine(Offset(x,y),Offset(x+2.5,y+length),rainPaint);
       }
     }
-    if(lightningEnabled){
+    if(lightningEnabled&&flash>.025){
       final random=math.Random(seed),bolt=_randomBolt(random,size),secondary=_randomBolt(random,size);
-      final glow=Paint()..color=accent.withValues(alpha:.02+.52*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=(density<1?7:10)..maskFilter=MaskFilter.blur(BlurStyle.normal,density<1?11:18);
-      final middle=Paint()..color=tint.withValues(alpha:.015+.72*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=(density<1?2.5:3.2)..maskFilter=MaskFilter.blur(BlurStyle.normal,density<1?2:3.5);
-      final core=Paint()..color=Colors.white.withValues(alpha:.01+.94*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=1.15;
+      final glow=Paint()..color=accent.withValues(alpha:.52*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=(density<1?7:10)..maskFilter=MaskFilter.blur(BlurStyle.normal,density<1?11:18);
+      final middle=Paint()..color=tint.withValues(alpha:.72*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=(density<1?2.5:3.2)..maskFilter=MaskFilter.blur(BlurStyle.normal,density<1?2:3.5);
+      final core=Paint()..color=Colors.white.withValues(alpha:.94*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=1.15;
       canvas.drawPath(bolt,glow);canvas.drawPath(bolt,middle);canvas.drawPath(bolt,core);
-      final farGlow=Paint()..color=accent.withValues(alpha:.01+.24*far)..style=PaintingStyle.stroke..strokeWidth=(density<1?3.5:5)..maskFilter=MaskFilter.blur(BlurStyle.normal,density<1?7:12);
-      final farCore=Paint()..color=tint.withValues(alpha:.01+.38*far)..style=PaintingStyle.stroke..strokeWidth=1;
+      final farGlow=Paint()..color=accent.withValues(alpha:.24*far)..style=PaintingStyle.stroke..strokeWidth=(density<1?3.5:5)..maskFilter=MaskFilter.blur(BlurStyle.normal,density<1?7:12);
+      final farCore=Paint()..color=tint.withValues(alpha:.38*far)..style=PaintingStyle.stroke..strokeWidth=1;
       canvas.drawPath(secondary,farGlow);canvas.drawPath(secondary,farCore);
     }
     if(batsEnabled){
-      final batPaint=Paint()..color=Color.lerp(accent,Colors.white,.12)!.withValues(alpha: .78 * (density < 1 ? .82 : 1));
+      final batPaint=Paint()..color=const Color(0xFF080B13).withValues(alpha:.88*(density<1?.88:1));
+      final batEdge=Paint()..color=accent.withValues(alpha:.32)..style=PaintingStyle.stroke..strokeWidth:.85;
       const flightRates=<double>[1,2,1,3,2,1,3];
       for(var i=0;i<(7*density).ceil();i++){
         // Integer-cycle travel keeps each bat's position periodic at the loop
@@ -718,7 +719,8 @@ class _LightningPainter extends CustomPainter {
           ..cubicTo(-21,-13,-12,-7,-3,-3)
           ..close();
         canvas.drawPath(bat,batPaint);
-        final body=Paint()..color=batPaint.color.withValues(alpha:.95);
+        canvas.drawPath(bat,batEdge);
+        final body=Paint()..color=batPaint.color.withValues(alpha:.98);
         canvas.drawOval(Rect.fromCenter(center:const Offset(0,1),width:5.2,height:13),body);
         canvas.restore();
       }
