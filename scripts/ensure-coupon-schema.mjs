@@ -41,4 +41,8 @@ execute("CREATE TABLE IF NOT EXISTS admin_audit_logs (id TEXT PRIMARY KEY,actor_
 execute("CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit_logs(created_at DESC)");
 execute("CREATE INDEX IF NOT EXISTS idx_admin_audit_entity ON admin_audit_logs(entity_type,entity_id,created_at DESC)");
 execute("CREATE TABLE IF NOT EXISTS store_call_permissions (store_id TEXT PRIMARY KEY REFERENCES stores(id) ON DELETE CASCADE,voice_enabled INTEGER NOT NULL DEFAULT 0 CHECK(voice_enabled IN (0,1)),video_enabled INTEGER NOT NULL DEFAULT 0 CHECK(video_enabled IN (0,1)),updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
-console.log("Coupon, chat availability, audit log and per-customer call permissions schema is ready.");
+execute("CREATE TABLE IF NOT EXISTS customer_notifications (id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,store_id TEXT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,kind TEXT NOT NULL DEFAULT 'general',title TEXT NOT NULL,message TEXT NOT NULL DEFAULT '',entity_id TEXT NOT NULL DEFAULT '',read_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+execute("CREATE INDEX IF NOT EXISTS idx_customer_notifications_user ON customer_notifications(user_id,read_at,created_at DESC)");
+execute("CREATE TABLE IF NOT EXISTS customer_feedback (id TEXT PRIMARY KEY,store_id TEXT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),message TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+execute("CREATE INDEX IF NOT EXISTS idx_customer_feedback_created ON customer_feedback(created_at DESC)");
+console.log("Coupon, chat, audit, call permissions, customer notifications and feedback schema is ready.");
