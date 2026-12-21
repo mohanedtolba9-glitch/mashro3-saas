@@ -23,7 +23,7 @@ export async function onRequestPatch({request,env,params}){
   if(!updated.meta.changes)return fail("Store not found",404);
  }
  await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(d.decision,note,now,row.id).run();
- if(d.decision==="approved"){
+ if(d.decision==="approved"&&(paidAmount!==null||row.requested_plan!=="free")){
   const approvedStore=await env.DB.prepare("SELECT subscription_amount_egp FROM stores WHERE id=?").bind(row.store_id).first();
   await env.DB.prepare("INSERT OR IGNORE INTO subscription_invoices(id,store_id,owner_id,amount_egp,description,status,reference_id) VALUES(?,?,?,?,?,'paid',?)").bind(crypto.randomUUID(),row.store_id,row.owner_id,Number(paidAmount??approvedStore?.subscription_amount_egp??0),`تغيير الباقة إلى ${row.requested_plan} · ${row.billing_cycle||"monthly"}`,"plan:"+row.id).run();
  }
