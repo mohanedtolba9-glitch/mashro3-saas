@@ -686,7 +686,7 @@ class _LightningPainter extends CustomPainter {
       canvas.drawPath(secondary,farGlow);canvas.drawPath(secondary,farCore);
     }
     if(batsEnabled){
-      final batPaint=Paint()..color=const Color(0xFF080B13).withValues(alpha:.88*(density<1?.88:1));
+      final batPaint=Paint()..color=const Color(0xFF080B13).withValues(alpha:.88*(density < 1 ? .88 : 1));
       final batEdge=Paint()..color=accent.withValues(alpha:.32)..style=PaintingStyle.stroke..strokeWidth:.85;
       const flightRates=<double>[1,2,1,3,2,1,3];
       for(var i=0;i<(7*density).ceil();i++){
