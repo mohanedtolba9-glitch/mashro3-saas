@@ -759,3 +759,35 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 .plan-grace-note{margin:0;text-align:center;color:var(--muted);font-size:10px;line-height:1.5}
 @media(max-width:1050px){.pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.pricing-grid{display:flex;gap:13px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:12px;padding:3px 12px 18px;margin:0 -12px 12px;-webkit-overflow-scrolling:touch}.pricing-grid>.plan-public-card{flex:0 0 min(86vw,360px);scroll-snap-align:center;padding:18px;gap:12px}.plan-public-price{min-height:78px}.plan-public-description{min-height:0}.pricing-grid::-webkit-scrollbar{height:5px}.pricing-grid::-webkit-scrollbar-thumb{background:#806638;border-radius:8px}}
+
+
+/* KHOFASH ADMIN visual correction: keep atmosphere behind a readable command center. */
+.admin-console{background:#090711!important;color:#f7f3ff}
+.admin-console:before{
+  z-index:-2!important;opacity:1!important;
+  background:
+    linear-gradient(180deg,rgba(7,6,13,.94) 0%,rgba(7,6,13,.88) 48%,rgba(7,6,13,.78) 100%),
+    url("/khofash-city-bg.webp?v=2") center bottom/cover no-repeat!important;
+}
+.admin-console:after{z-index:-1!important;opacity:.065!important;animation-duration:2.8s!important}
+.admin-console>.admin-atmosphere{z-index:0!important}
+.admin-console>.wrap{position:relative;z-index:2!important}
+.admin-console .stat,
+.admin-console .card,
+.admin-console .side{
+  background:rgba(17,13,25,.97)!important;
+  border-color:rgba(205,177,235,.20)!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.34)!important;
+  backdrop-filter:blur(12px);
+}
+.admin-console .stat{min-width:0}
+.admin-console .stat small,.admin-console .card .muted{color:#c3b8d0}
+.admin-console .stat b{color:#f4d58f}
+.admin-console .night-bat{width:42px;height:22px;opacity:.36;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--storm-color) 45%,transparent))}
+.admin-console .bat-two{opacity:.25}
+.admin-console .bat-three{opacity:.18}
+.admin-console .storm-lightning{opacity:0;pointer-events:none}
+@media(max-width:800px){
+ .admin-console:before{background-position:center bottom!important}
+ .admin-console>.wrap{z-index:2!important}
+}
