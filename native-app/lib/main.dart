@@ -626,7 +626,7 @@ class _LightningPainter extends CustomPainter {
           background.withValues(alpha:.015),
           background.withValues(alpha:0),
         ]).createShader(fogRect)
-        ..maskFilter=MaskFilter.blur(BlurStyle.normal,size.height*(.025+i*.006)*(density<1?.62:1));
+        ..maskFilter=MaskFilter.blur(BlurStyle.normal,size.height*(.025+i*.006)*(density < 1 ? .62 : 1));
       canvas.drawRect(fogRect,fog);
     }
     // Brief theme-colored skyline edge reflections during lightning flashes.
