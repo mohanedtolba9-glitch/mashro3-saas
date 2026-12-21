@@ -9,6 +9,7 @@ export async function onRequestPost({request,env}){
  const store=await getPublicStore(env,slug);if(!store)return fail("Store not found",404);
  const link=await env.DB.prepare("SELECT id FROM marketing_links WHERE store_id=? AND code=? AND is_active=1").bind(store.id,code).first();
  if(!link)return fail("Marketing link not found",404);
- await env.DB.prepare("INSERT OR IGNORE INTO marketing_events(id,store_id,link_id,event_type,session_key) VALUES(?,?,?,?,?)").bind(id(),store.id,link.id,eventType,sessionKey).run();
+ const existing=await env.DB.prepare("SELECT id FROM marketing_events WHERE store_id=? AND link_id=? AND event_type=? AND session_key=? LIMIT 1").bind(store.id,link.id,eventType,sessionKey).first();
+ if(!existing)await env.DB.prepare("INSERT INTO marketing_events(id,store_id,link_id,event_type,session_key) VALUES(?,?,?,?,?)").bind(id(),store.id,link.id,eventType,sessionKey).run();
  return json({ok:true});
 }
