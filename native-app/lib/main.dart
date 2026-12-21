@@ -688,19 +688,26 @@ class _LightningPainter extends CustomPainter {
     if(batsEnabled){
       final batPaint=Paint()..color=const Color(0xFF080B13).withValues(alpha:.88*(density < 1 ? .88 : 1));
       final batEdge=Paint()..color=accent.withValues(alpha:.32)..style=PaintingStyle.stroke..strokeWidth:.85;
-      const flightRates=<double>[1,2,1,3,2,1,3];
+      const flightRates=<double>[1,1,2,1,2,1,1];
       for(var i=0;i<(7*density).ceil();i++){
-        // Integer-cycle travel keeps each bat's position periodic at the loop
-        // boundary; it exits beyond the edge before re-entering from the other.
+        // Bats follow smooth looping flight paths with individual offsets,
+        // gentle banking and natural changes in altitude.
         final rate=flightRates[i%flightRates.length];
-        final t=(phase*rate+i*.173)%1.0;
-        final x=(t*1.30-.15)*size.width;
+        final orbit=phase*rate+i*.173;
+        final heading=math.cos(orbit*math.pi*2);
+        final x=size.width*(.5+.61*math.sin(orbit*math.pi*2));
         final lane=i%4;
-        final y=size.height*(.13+lane*.095)+math.sin(phase*math.pi*2*(i%2==0?2:3)+i*1.7)*size.height*.028;
-        final scale=.72+(i%3)*.14;
-        canvas.save();canvas.translate(x,y);canvas.scale(scale);
-        final flap=math.sin(phase*math.pi*2*2+i*1.1);
-        final wingTip=-13-flap*7;
+        final y=size.height*(.13+lane*.095)
+          +math.sin(orbit*math.pi*4+i*.71)*size.height*.025
+          +math.sin(orbit*math.pi*2+i*1.9)*size.height*.018;
+        final scale=(.68+(i%3)*.13)*(1+.045*math.sin(orbit*math.pi*2));
+        // Uneven wingbeat rhythm creates power strokes followed by gliding.
+        final wingCycle=phase*rate*5.2+i*.237;
+        final wingWave=(math.sin(wingCycle*math.pi*2)+.28*math.sin(wingCycle*math.pi*4+1.1)).clamp(-1.0,1.0);
+        final bank=math.sin(orbit*math.pi*2+i*1.3)*.16;
+        canvas.save();canvas.translate(x,y);canvas.rotate(bank+(heading<0?math.pi:0));canvas.scale(scale);
+        final flap=wingWave;
+        final wingTip=-13-flap*10;
         // Readable bat silhouette: pointed ears, angular wing tips and scalloped membranes.
         final bat=Path()
           ..moveTo(-3,-3)
