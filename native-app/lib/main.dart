@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.0';
+const appVersion = '1.1.2';
 const storage = FlutterSecureStorage();
 
 
@@ -732,8 +732,15 @@ try {
   $installedHash = (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash
   if ($sourceHash -ne $installedHash) { throw 'VERIFY_FAILED: النسخة المثبتة لا تطابق ملف التحديث.' }
 
+  # Launch the verified executable first; only report success after Windows accepts it.
+  $newProcess = Start-Process -FilePath $installedExe -WorkingDirectory $InstallDir -PassThru
+  if (-not $newProcess -or $newProcess.Id -le 0) { throw 'RESTART_FAILED: Windows could not start the updated application.' }
+  Start-Sleep -Milliseconds 900
+  try {
+    $newProcess.Refresh()
+    if ($newProcess.HasExited) { throw 'RESTART_FAILED: The updated application exited immediately after launch.' }
+  } catch { throw 'RESTART_FAILED: The updated application did not stay open.' }
   Write-Status @{status='success';version=$Version;notes=$Notes;error_code='';error_message=''}
-  Start-Process -FilePath $installedExe -WorkingDirectory $InstallDir
   Remove-Item -LiteralPath $WorkDir -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
   $message = $_.Exception.Message
@@ -748,7 +755,7 @@ try {
   }
 }
 ''',flush:true);
-      await Process.start('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',script.path,
+      await Process.start('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',script.path,
         '-ProcessId',pid.toString(),'-Archive',archive.path,'-InstallDir',installDir,'-ExeName',exeName,
         '-WorkDir',temp.path,'-StatusPath',statusPath,'-Version',updateVersion??'','-Notes',updateNotes??''],
         mode:ProcessStartMode.detached);
