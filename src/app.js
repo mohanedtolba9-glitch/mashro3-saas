@@ -1,4 +1,5 @@
 const app=document.querySelector("#app");
+let customerCallPollTimer=null;
 const $=s=>document.querySelector(s);
 const money=n=>new Intl.NumberFormat(getLanguage()==="ar"?"ar-EG":"en-GB",{style:"currency",currency:"EGP",maximumFractionDigits:0}).format(n||0);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -730,10 +731,78 @@ async function renderCustomerSupport(panel){
  document.querySelector("#supportNewForm").onsubmit=async e=>{e.preventDefault();const msg=document.querySelector("#supportNewMsg");msg.textContent="جاري الإرسال...";try{await api("/api/support/tickets",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});e.target.reset();msg.className="success";msg.textContent="تم إرسال التذكرة بنجاح.";await load()}catch(err){msg.className="error";msg.textContent=err.message}};
  document.querySelector("#supportRefresh").onclick=load;document.querySelector("#supportTicketSearch").oninput=()=>load();await load();
 }
+async function startCustomerSupportCall(ticketId,mediaType,incomingCallId=null){
+ const path="/api/support/tickets/"+encodeURIComponent(ticketId)+"/call";
+ const modal=document.createElement("div");modal.className="modal-back";modal.innerHTML='<div class="modal" style="max-width:760px"><div class="modal-head"><div><div class="eyebrow">SECURE SUPPORT CALL</div><h2>'+(mediaType==="video"?"مكالمة فيديو":"مكالمة صوتية")+'</h2><p id="customerCallStatus" class="muted small">جاري تجهيز المكالمة...</p></div><button type="button" class="icon-close" id="customerCallClose">×</button></div><div class="call-video-stage"><video id="customerRemoteVideo" autoplay playsinline></video><video id="customerLocalVideo" autoplay playsinline muted></video></div><div class="actions"><button type="button" class="btn secondary" id="customerCallMic">كتم الميكروفون</button>'+(mediaType==="video"?'<button type="button" class="btn secondary" id="customerCallCamera">إيقاف الكاميرا</button>':'')+'<button type="button" class="btn danger" id="customerCallEnd">إنهاء المكالمة</button></div></div>';document.body.append(modal);
+ const status=modal.querySelector("#customerCallStatus"),remoteVideo=modal.querySelector("#customerRemoteVideo"),localVideo=modal.querySelector("#customerLocalVideo");
+ let pc=null,localStream=null,callId=incomingCallId,remoteSet=false,closed=false,muted=false,cameraOff=false,pollTimer=null;const seen=new Set(),pendingRemote=[],pendingLocal=[];
+ const send=async data=>api(path,{method:"POST",body:data});
+ const flushLocal=async()=>{for(const c of pendingLocal)await send({action:"candidate",call_id:callId,candidate:c});pendingLocal.length=0};
+ const flushRemote=async()=>{if(!remoteSet||!pc)return;for(const c of pendingRemote){try{await pc.addIceCandidate(new RTCIceCandidate(c))}catch{}}pendingRemote.length=0};
+ const cleanup=async(end=true)=>{if(closed)return;closed=true;if(pollTimer)clearInterval(pollTimer);if(end&&callId){try{await send({action:"end",call_id:callId})}catch{}}try{pc?.close();localStream?.getTracks().forEach(t=>t.stop());remoteVideo.srcObject=null;localVideo.srcObject=null}catch{}modal.remove()};
+ const setStatus=t=>{if(status)status.textContent=t};
+ try{
+  const initial=incomingCallId?await api(path):null;
+  const incomingCall=incomingCallId?initial?.active_call:null;
+  if(incomingCallId&&(!incomingCall||incomingCall.id!==incomingCallId))throw new Error("المكالمة لم تعد متاحة");
+  localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:mediaType==="video"?{facingMode:"user",width:{ideal:640},height:{ideal:480}}:false});
+  localVideo.srcObject=localStream;
+  pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+  pc.onicecandidate=async e=>{if(!e.candidate)return;const c={candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex};if(!callId)pendingLocal.push(c);else try{await send({action:"candidate",call_id:callId,candidate:c})}catch{}};
+  pc.ontrack=e=>{if(e.streams?.[0]){remoteVideo.srcObject=e.streams[0];setStatus("المكالمة متصلة")}};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==="connected")setStatus("المكالمة متصلة");if(pc.connectionState==="failed")setStatus("تعذر الاتصال عبر الشبكة الحالية؛ قد يحتاج الخادم إلى إعداد TURN.");if(pc.connectionState==="disconnected")setStatus("الاتصال غير مستقر...")};
+  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+  if(incomingCallId){
+   await pc.setRemoteDescription(new RTCSessionDescription({type:"offer",sdp:incomingCall.offer_sdp}));remoteSet=true;
+   for(const row of initial.candidates||[]){try{const c=JSON.parse(row.candidate_json);pendingRemote.push(c);seen.add(row.id)}catch{}}
+   await flushRemote();
+   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+   await send({action:"answer",call_id:callId,answer_sdp:answer.sdp});
+   await flushLocal();setStatus("تم الرد على المكالمة...");
+  }else{
+   const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+   const result=await send({action:"create",media_type:mediaType,offer_sdp:offer.sdp});callId=result.call_id;
+   await flushLocal();setStatus("جاري الاتصال بالإدارة...");
+  }
+  pollTimer=setInterval(async()=>{
+   if(closed||!callId)return;
+   try{
+    const state=await api(path),call=state.active_call;
+    if(!call||call.id!==callId){setStatus("انتهت المكالمة");clearInterval(pollTimer);return}
+    if(["declined","ended","missed"].includes(call.status)){setStatus(call.status==="declined"?"تم رفض المكالمة":"انتهت المكالمة");clearInterval(pollTimer);return}
+    if(!incomingCallId&&call.answer_sdp&&!remoteSet){await pc.setRemoteDescription(new RTCSessionDescription({type:"answer",sdp:call.answer_sdp}));remoteSet=true;await flushRemote()}
+    for(const row of state.candidates||[]){if(!row.id||seen.has(row.id))continue;seen.add(row.id);try{const c=JSON.parse(row.candidate_json);if(remoteSet)await pc.addIceCandidate(new RTCIceCandidate(c));else pendingRemote.push(c)}catch{}}
+   }catch(e){setStatus(e.message||"تعذر تحديث حالة المكالمة")}
+  },1000);
+ }catch(e){setStatus(e.message||"تعذر بدء المكالمة");}
+ modal.querySelector("#customerCallMic").onclick=()=>{const tracks=localStream?.getAudioTracks()||[];tracks.forEach(t=>t.enabled=!t.enabled);muted=tracks.length?!tracks[0].enabled:false;modal.querySelector("#customerCallMic").textContent=muted?"تشغيل الميكروفون":"كتم الميكروفون"};
+ modal.querySelector("#customerCallCamera")?.addEventListener("click",()=>{const tracks=localStream?.getVideoTracks()||[];tracks.forEach(t=>t.enabled=!t.enabled);cameraOff=tracks.length?!tracks[0].enabled:false;modal.querySelector("#customerCallCamera").textContent=cameraOff?"تشغيل الكاميرا":"إيقاف الكاميرا"});
+ modal.querySelector("#customerCallClose").onclick=()=>cleanup(true);modal.querySelector("#customerCallEnd").onclick=()=>cleanup(true);
+}
 async function openCustomerTicket(ticketId){
  const area=document.querySelector("#supportConversation");if(!area)return;area.innerHTML='<div class="card muted">جاري فتح المحادثة...</div>';
- try{const data=await api("/api/support/tickets/"+encodeURIComponent(ticketId));area.innerHTML='<section class="card support-chat"><div class="content-head"><div><div class="eyebrow">SUPPORT TICKET</div><h3>'+esc(data.ticket.subject)+'</h3></div><span class="pill">'+esc(data.ticket.status)+'</span><div class="actions"><button type="button" class="btn ghost small" data-ticket-action="pin" data-enabled="'+(data.preferences?.is_pinned?0:1)+'">'+(data.preferences?.is_pinned?'إلغاء التثبيت':'تثبيت')+'</button><button type="button" class="btn ghost small" data-ticket-action="mute" data-enabled="'+(data.preferences?.is_muted?0:1)+'">'+(data.preferences?.is_muted?'إلغاء الكتم':'كتم')+'</button><button type="button" class="btn ghost small" data-ticket-action="archive" data-enabled="1">إخفاء المحادثة</button></div></div><div class="support-messages">'+(data.messages||[]).map(m=>'<article class="support-message '+(m.sender_type==="customer"?"mine":"theirs")+'"><small>'+(m.sender_type==="customer"?"أنت":"خدمة العملاء")+' · '+new Date(m.created_at+"Z").toLocaleString(getLanguage()==="ar"?"ar-EG":"en-GB")+'</small><p>'+esc(m.message)+'</p>'+(m.reply_to_id?'<small class="muted">رد على رسالة سابقة</small>':'')+(m.sender_type==="customer"&&m.read_at?'<small class="muted">تمت القراءة</small>':'')+'<button type="button" class="btn ghost small" data-reply-message="'+esc(m.id)+'">رد على الرسالة</button><div class="message-reactions">'+["👍","❤️","😂","👏","🔥"].map(e=>'<button type="button" class="btn ghost small" data-react-message="'+esc(m.id)+'" data-emoji="'+e+'">'+e+' '+((data.reactions||[]).filter(r=>r.message_id===m.id&&r.emoji===e).length||"")+'</button>').join("")+'</div></article>').join("")+'</div>'+(data.ticket.status==="resolved"?'<p class="muted small">تم حل هذه التذكرة. افتح تذكرة جديدة إذا احتجت مساعدة أخرى.</p>':data.chat_available===false?'<p class="muted small">الإدارة غير متاحة حاليًا لاستقبال الردود. تقدر ترجع لاحقًا.</p>':'<form id="customerReplyForm"><input type="hidden" name="reply_to_id"><div class="field"><label>ردك</label><textarea name="message" rows="3" maxlength="3000" required></textarea></div><button class="btn">إرسال الرد</button><span id="customerReplyMsg" class="muted small"></span></form>')+'</section>';
- area.querySelectorAll("[data-react-message]").forEach(b=>b.onclick=async()=>{try{await api("/api/support/tickets/"+encodeURIComponent(ticketId),{method:"POST",body:JSON.stringify({action:"react",message_id:b.dataset.reactMessage,emoji:b.dataset.emoji})});await openCustomerTicket(ticketId)}catch(err){alert(err.message)}});area.querySelectorAll("[data-ticket-action]").forEach(b=>b.onclick=async()=>{try{await api("/api/support/tickets/"+encodeURIComponent(ticketId),{method:"POST",body:JSON.stringify({action:b.dataset.ticketAction,enabled:b.dataset.enabled==="1"})});await openCustomerTicket(ticketId);if(b.dataset.ticketAction==="archive")await renderCustomerSupport(document.querySelector("#supportConversation")?.parentElement||document.querySelector(".dashboard-content"))}catch(err){alert(err.message)}});area.querySelectorAll("[data-react-message]").forEach(b=>b.onclick=async()=>{try{await api("/api/support/tickets/"+encodeURIComponent(ticketId),{method:"POST",body:JSON.stringify({action:"react",message_id:b.dataset.reactMessage,emoji:b.dataset.emoji})});await openCustomerTicket(ticketId)}catch(err){alert(err.message)}});area.querySelectorAll("[data-ticket-action]").forEach(b=>b.onclick=async()=>{try{await api("/api/support/tickets/"+encodeURIComponent(ticketId),{method:"POST",body:JSON.stringify({action:b.dataset.ticketAction,enabled:b.dataset.enabled==="1"})});if(b.dataset.ticketAction==="archive"){document.querySelector("#supportRefresh")?.click();return;}await openCustomerTicket(ticketId)}catch(err){alert(err.message)}});const form=document.querySelector("#customerReplyForm");if(form){area.querySelectorAll("[data-reply-message]").forEach(b=>b.onclick=()=>{form.elements.reply_to_id.value=b.dataset.replyMessage;form.querySelector("textarea").placeholder="بترد على الرسالة المحددة...";form.querySelector("textarea").focus()});}if(form)form.onsubmit=async e=>{e.preventDefault();const msg=document.querySelector("#customerReplyMsg");try{await api("/api/support/tickets/"+encodeURIComponent(ticketId),{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});await openCustomerTicket(ticketId)}catch(err){msg.className="error";msg.textContent=err.message}};
+ if(customerCallPollTimer)clearInterval(customerCallPollTimer);
+ try{
+  const data=await api("/api/support/tickets/"+encodeURIComponent(ticketId));
+  const callPath="/api/support/tickets/"+encodeURIComponent(ticketId)+"/call";
+  let callState=await api(callPath),callPermissions={};
+  try{callPermissions=await api("/api/chat-status?store_id="+encodeURIComponent(store?.id||""))}catch{}
+  const renderCallControls=()=>{
+   const incoming=callState.active_call?.caller_type==="admin"&&callState.active_call?.status==="ringing";
+   const history=(callState.history||[]).slice(0,4);
+   return (incoming?'<button type="button" class="btn" data-answer-support-call="'+esc(callState.active_call.id)+'">رد على المكالمة الواردة · '+(callState.active_call.media_type==="video"?"فيديو":"صوت")+'</button>':'')+
+    (callPermissions.voice_calls_enabled?'<button type="button" class="btn secondary small" data-start-support-call="audio">اتصال صوتي</button>':'')+
+    (callPermissions.video_calls_enabled?'<button type="button" class="btn secondary small" data-start-support-call="video">اتصال فيديو</button>':'')+
+    (history.length?'<div class="muted small">سجل المكالمات: '+history.map(x=>esc(x.media_type==="video"?"فيديو":"صوت")+' · '+esc(x.status)).join(" | ")+'</div>':'');
+  };
+  area.innerHTML='<section class="card support-chat"><div class="content-head"><div><div class="eyebrow">SUPPORT TICKET</div><h3>'+esc(data.ticket.subject)+'</h3></div><span class="pill">'+esc(data.ticket.status)+'</span></div><div id="customerCallControls" class="actions">'+renderCallControls()+'</div><div class="support-messages">'+(data.messages||[]).map(m=>'<article class="support-message '+(m.sender_type==="customer"?"mine":"theirs")+'"><small>'+(m.sender_type==="customer"?"أنت":"خدمة العملاء")+' · '+new Date(m.created_at+"Z").toLocaleString(getLanguage()==="ar"?"ar-EG":"en-GB")+'</small><p>'+esc(m.message)+'</p>'+(m.reply_to_id?'<small class="muted">رد على رسالة سابقة</small>':'')+(m.sender_type==="customer"&&m.read_at?'<small class="muted">تمت القراءة</small>':'')+'<button type="button" class="btn ghost small" data-reply-message="'+esc(m.id)+'">رد على الرسالة</button></article>').join("")+'</div>'+(data.ticket.status==="resolved"?'<p class="muted small">تم حل هذه التذكرة. افتح تذكرة جديدة إذا احتجت مساعدة أخرى.</p>':data.chat_available===false?'<p class="muted small">الإدارة غير متاحة حاليًا لاستقبال الردود. تقدر ترجع لاحقًا.</p>':'<form id="customerReplyForm"><input type="hidden" name="reply_to_id"><div class="field"><label>ردك</label><textarea name="message" rows="3" maxlength="3000" required></textarea></div><button class="btn">إرسال الرد</button><span id="customerReplyMsg" class="muted small"></span></form>')+'</section>';
+  const callBox=area.querySelector("#customerCallControls");
+  const bindCalls=()=>{callBox?.querySelectorAll("[data-start-support-call]").forEach(b=>b.onclick=()=>startCustomerSupportCall(ticketId,b.dataset.startSupportCall));callBox?.querySelector("[data-answer-support-call]")?.addEventListener("click",b=>startCustomerSupportCall(ticketId,callState.active_call.media_type,callState.active_call.id));};
+  bindCalls();
+  customerCallPollTimer=setInterval(async()=>{if(!area.isConnected){clearInterval(customerCallPollTimer);return}try{callState=await api(callPath);const box=area.querySelector("#customerCallControls");if(box){box.innerHTML=renderCallControls();bindCalls()}}catch{}},3000);
+  const form=document.querySelector("#customerReplyForm");if(form){area.querySelectorAll("[data-reply-message]").forEach(b=>b.onclick=()=>{form.elements.reply_to_id.value=b.dataset.replyMessage;form.querySelector("textarea").placeholder="بترد على الرسالة المحددة...";form.querySelector("textarea").focus()});}if(form)form.onsubmit=async e=>{e.preventDefault();const msg=document.querySelector("#customerReplyMsg");try{await api("/api/support/tickets/"+encodeURIComponent(ticketId),{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});await openCustomerTicket(ticketId)}catch(err){msg.className="error";msg.textContent=err.message}};
+  area.querySelectorAll("[data-react-message]").forEach(b=>b.onclick=async()=>{try{await api("/api/support/tickets/"+encodeURIComponent(ticketId),{method:"POST",body:JSON.stringify({action:"react",message_id:b.dataset.reactMessage,emoji:b.dataset.emoji})});await openCustomerTicket(ticketId)}catch(err){alert(err.message)}});
+  area.querySelectorAll("[data-ticket-action]").forEach(b=>b.onclick=async()=>{try{await api("/api/support/tickets/"+encodeURIComponent(ticketId),{method:"POST",body:JSON.stringify({action:b.dataset.ticketAction,enabled:b.dataset.enabled==="1"})});if(b.dataset.ticketAction==="archive"){document.querySelector("#supportRefresh")?.click();return;}await openCustomerTicket(ticketId)}catch(err){alert(err.message)}});
  }catch(e){area.innerHTML='<div class="card error">'+esc(e.message)+'</div>'}
 }
 async function showAdminSupport(){
