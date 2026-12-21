@@ -135,6 +135,9 @@ jobs:
       - name: Static analysis
         working-directory: native-app
         run: flutter analyze --no-pub
+      - name: Run Flutter unit tests
+        working-directory: native-app
+        run: flutter test --no-pub
       - name: Validate embedded updater PowerShell syntax
         working-directory: native-app
         shell: pwsh
