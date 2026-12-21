@@ -68,8 +68,9 @@ jobs:
           db.executescript(open('migrations/0011_plan_change_requests.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0012_plan_payment_intents.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0014_annual_subscriptions.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0015_store_telegram_chat.sql', encoding='utf-8').read())
           required = {
-              'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp'},
+              'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
               'owner_recovery_codes': {'user_id', 'code_hash', 'expires_at', 'attempts', 'created_at'},
               'support_tickets': {'store_id', 'owner_id', 'subject', 'category', 'status', 'priority'},
