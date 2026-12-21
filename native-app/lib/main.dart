@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.17';
+const appVersion = '1.1.18';
 const storage = FlutterSecureStorage();
 
 
@@ -1407,6 +1407,58 @@ class _AdminHomeState extends State<AdminHome>{
     await storage.write(key:key,value:v.toStringAsFixed(2));
     if(mounted)setState((){});
   }
+  Future<void> _showTelegramSettings() async {
+    final token=TextEditingController();
+    var connected=false,managed=false,saving=false,username='';
+    String? status;
+    try{
+      final r=await Api.request('/api/admin/telegram/config',cookie:widget.cookie);
+      connected=r['connected']==true;
+      managed=r['managed_by_environment']==true;
+      username=r['username']?.toString()??'';
+      status=connected?_tx('البوت متصل','Bot connected'):_tx('غير متصل','Not connected');
+    }catch(e){status=e.toString().replaceFirst('Exception: ','');}
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet)=>SafeArea(child:Padding(
+      padding:EdgeInsets.fromLTRB(16,18,16,MediaQuery.viewInsetsOf(ctx).bottom+14),
+      child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Row(children:[const Icon(Icons.telegram,color:Color(0xFF55B8E8),size:28),const SizedBox(width:10),Expanded(child:Text(_tx('ربط بوت تيليجرام','Connect Telegram bot'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+        const SizedBox(height:8),
+        Text(status??'',style:TextStyle(color:connected?Colors.lightGreenAccent:Colors.white70,fontWeight:FontWeight.w700)),
+        if(username.isNotEmpty)Text('@$username',style:const TextStyle(color:Colors.white60)),
+        if(managed)Padding(padding:const EdgeInsets.only(top:8),child:Text(_tx('التوكن مُدار من أسرار Cloudflare ولا يمكن تغييره من التطبيق.','This token is managed by Cloudflare secrets and cannot be changed here.'),style:const TextStyle(color:Colors.white60,fontSize:12))),
+        if(!managed) ...[
+          const SizedBox(height:12),
+          TextField(controller:token,obscureText:true,autocorrect:false,enableSuggestions:false,decoration:InputDecoration(labelText:_tx('Bot Token','Bot Token'),hintText:'123456:ABC...',prefixIcon:const Icon(Icons.key_outlined))),
+          const SizedBox(height:10),
+          FilledButton.icon(onPressed:saving?null:()async{
+            if(token.text.trim().isEmpty)return;
+            setSheet(()=>saving=true);
+            try{
+              final result=await Api.request('/api/admin/telegram/config',method:'POST',body:{'token':token.text.trim()},cookie:widget.cookie);
+              connected=true;username=result['username']?.toString()??'';token.clear();
+              status=_tx('تم التحقق من البوت وحفظ التوكن بشكل مشفر','Bot verified and token stored encrypted');
+            }catch(e){status=e.toString().replaceFirst('Exception: ','');}
+            if(ctx.mounted)setSheet((){saving=false;});
+          },icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.verified_user_outlined),label:Text(_tx('تحقق واحفظ بأمان','Verify and save securely'))),
+        ],
+        const SizedBox(height:8),
+        OutlinedButton.icon(onPressed:!connected||saving?null:()async{
+          setSheet(()=>saving=true);
+          try{await Api.request('/api/admin/telegram/setup',method:'POST',body:{},cookie:widget.cookie);status=_tx('تم ربط Webhook بنجاح','Webhook connected successfully');}
+          catch(e){status=e.toString().replaceFirst('Exception: ','');}
+          if(ctx.mounted)setSheet((){saving=false;});
+        },icon:const Icon(Icons.link),label:Text(_tx('اختبار الربط وتفعيل Webhook','Test connection and enable webhook'))),
+        if(connected&&!managed)TextButton.icon(onPressed:saving?null:()async{
+          setSheet(()=>saving=true);
+          try{await Api.request('/api/admin/telegram/config',method:'DELETE',cookie:widget.cookie);connected=false;username='';status=_tx('تم فصل البوت','Bot disconnected');}
+          catch(e){status=e.toString().replaceFirst('Exception: ','');}
+          if(ctx.mounted)setSheet((){saving=false;});
+        },icon:const Icon(Icons.link_off,color:Colors.redAccent),label:Text(_tx('فصل البوت','Disconnect bot'))),
+        if(status!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text(status!,style:const TextStyle(color:Colors.white70,fontSize:12))),
+      ]),
+    ))));
+    token.dispose();
+  }
   Future<void> _showCoupons() async {
     final code=TextEditingController(),discount=TextEditingController(text:'10'),limit=TextEditingController(text:'100');
     var loading=true,creating=false;List<dynamic> coupons=[];
@@ -1476,6 +1528,7 @@ class _AdminHomeState extends State<AdminHome>{
     ]))),
     Card(child:ListTile(leading:const Icon(Icons.tune,color:Color(0xFFD6AE6D)),title:Text(_ui('إدارة الباقات ووسائل الدفع')),subtitle:Text(_ui('الأسعار والخصومات ومميزات كل باقة وطرق الدفع وتفعيلها')),trailing:const Icon(Icons.chevron_right),onTap:_showPlatformControls)),
     Card(child:ListTile(leading:const Icon(Icons.confirmation_number_outlined,color:Color(0xFFD6AE6D)),title:Text(_ui('إدارة كوبونات الخصم')),subtitle:Text(_ui('إنشاء أكواد خصم وتحديد النسبة وعدد مرات الاستخدام')),trailing:const Icon(Icons.chevron_right),onTap:_showCoupons)),
+     Card(child:ListTile(leading:const Icon(Icons.telegram,color:Color(0xFF55B8E8)),title:Text(_tx('إعدادات بوت تيليجرام','Telegram bot settings')),subtitle:Text(_tx('ربط البوت والتحقق من التوكن وإدارة Webhook','Connect the bot, verify its token and manage the webhook')),trailing:const Icon(Icons.chevron_right),onTap:_showTelegramSettings)),
     Card(child:ListTile(leading:const Icon(Icons.translate),title:Text(_tx('لغة التطبيق','App language')),subtitle:Text(english?'English':'العربية'),trailing:const Icon(Icons.swap_horiz),onTap:_toggleLanguage)),
      Card(child:ListTile(leading:const Icon(Icons.link),title:Text(_tx('موقع العملاء الرئيسي','Main customer website')),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
     Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:Text(_tx('قفل التطبيق برقم PIN','Lock app with PIN')),subtitle:Text(_tx('اختيار 4 أو 6 أو 8 أرقام','Choose 4, 6, or 8 digits')),onTap:_setPin)),
