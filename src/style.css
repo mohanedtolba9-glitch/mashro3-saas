@@ -766,8 +766,8 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 .admin-console:before{
   z-index:-2!important;opacity:1!important;
   background:
-    linear-gradient(180deg,rgba(7,6,13,.94) 0%,rgba(7,6,13,.88) 48%,rgba(7,6,13,.78) 100%),
-    url("/khofash-city-bg.webp?v=2") center bottom/cover no-repeat!important;
+    linear-gradient(180deg,rgba(7,6,13,.34) 0%,rgba(7,6,13,.20) 48%,rgba(7,6,13,.12) 100%),
+    url("/khofash-city-bg.webp?v=3") center center/cover no-repeat!important;
 }
 .admin-console:after{z-index:-1!important;opacity:.065!important;animation-duration:2.8s!important}
 .admin-console>.admin-atmosphere{z-index:0!important}
