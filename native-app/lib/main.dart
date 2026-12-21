@@ -118,13 +118,15 @@ const themePresets=<ThemePreset>[
 const emblemIcons=<IconData>[Icons.shield_moon,Icons.nightlight_round,Icons.bolt,Icons.diamond,Icons.auto_awesome,Icons.stars];
 final selectedThemeIndex=ValueNotifier<int>(0);
 final selectedEmblemIndex=ValueNotifier<int>(0);
+final selectedSurfaceOpacity=ValueNotifier<double>(.78);
 
 class KhofashApp extends StatelessWidget {
   const KhofashApp({super.key});
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-    valueListenable:selectedThemeIndex,
-    builder:(context,index,_){
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation:Listenable.merge([selectedThemeIndex,selectedSurfaceOpacity]),
+    builder:(context,_){
+      final index=selectedThemeIndex.value;
       final preset=themePresets[index.clamp(0,themePresets.length-1).toInt()];
       return MaterialApp(
         title:'KHOFASH ADMIN',debugShowCheckedModeBanner:false,
@@ -133,7 +135,7 @@ class KhofashApp extends StatelessWidget {
           scaffoldBackgroundColor:preset.background,
           colorScheme:ColorScheme.fromSeed(seedColor:preset.accent,brightness:Brightness.dark,surface:preset.surface),
           useMaterial3:true,
-          cardTheme:CardThemeData(color:preset.surface.withValues(alpha:.88),elevation:12,shadowColor:preset.accent.withValues(alpha:.20),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22))),
+          cardTheme:CardThemeData(color:preset.surface.withValues(alpha:selectedSurfaceOpacity.value),elevation:12,shadowColor:preset.accent.withValues(alpha:.20),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22))),
           appBarTheme:AppBarTheme(backgroundColor:preset.background,foregroundColor:Colors.white,surfaceTintColor:Colors.transparent),
           inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:preset.surface,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13))),
         ),
@@ -550,7 +552,7 @@ class AdminHome extends StatefulWidget {
 }
 class _AdminHomeState extends State<AdminHome>{
   int tab=0; bool busy=true, english=false; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[]; Map<String,dynamic> financeSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
-  @override void initState(){super.initState();_restoreLanguage();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
+  @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
   String get _updateStatusPath {
@@ -683,6 +685,8 @@ class _AdminHomeState extends State<AdminHome>{
   String _themeLabel(ThemePreset preset)=>_ui(preset.name);
   Future<void> _restoreLanguage() async {final saved=await storage.read(key:'app_language');if(mounted)setState(()=>english=saved=='en');}
   Future<void> _toggleLanguage() async {setState(()=>english=!english);await storage.write(key:'app_language',value:english?'en':'ar');}
+  Future<void> _restoreSurfaceOpacity() async {final saved=double.tryParse((await storage.read(key:'surface_opacity'))??'');if(saved!=null)selectedSurfaceOpacity.value=saved.clamp(.35,.96).toDouble();}
+  Future<void> _saveSurfaceOpacity(double value) async {final v=value.clamp(.35,.96).toDouble();selectedSurfaceOpacity.value=v;await storage.write(key:'surface_opacity',value:v.toStringAsFixed(2));if(mounted)setState((){});}
   Future<void> checkForAppUpdate({bool silent=false}) async {
     if(updateChecking)return;
     if(mounted)setState(()=>updateChecking=true);
@@ -1379,6 +1383,16 @@ class _AdminHomeState extends State<AdminHome>{
       const SizedBox(height:13),
       Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(_themeLabel(themePresets[i])),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
     ]))),
+    Card(child:Padding(padding:const EdgeInsets.all(16),child:ValueListenableBuilder<double>(valueListenable:selectedSurfaceOpacity,builder:(ctx,opacity,_){
+      final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
+      return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[const Icon(Icons.opacity),const SizedBox(width:9),Expanded(child:Text(_tx('شفافية الواجهة','Interface transparency'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold))),Text('${(opacity*100).round()}%',style:TextStyle(color:preset.accent,fontWeight:FontWeight.w900))]),
+        const SizedBox(height:5),Text(_tx('اسحب المؤشر وشاهد المعاينة تتغير لحظيًا قبل حفظ الدرجة.','Drag the slider and preview the transparency live.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+        Slider(value:opacity,min:.35,max:.96,divisions:61,label:'${(opacity*100).round()}%',onChanged:_saveSurfaceOpacity),
+        const SizedBox(height:6),
+        Container(height:104,width:double.infinity,decoration:BoxDecoration(borderRadius:BorderRadius.circular(17),gradient:LinearGradient(colors:[preset.background,Color.lerp(preset.background,preset.accent,.24)!,preset.background],begin:Alignment.topLeft,end:Alignment.bottomRight),border:Border.all(color:preset.accent.withValues(alpha:.35))),child:Center(child:Container(width:230,padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:preset.surface.withValues(alpha:opacity),borderRadius:BorderRadius.circular(14),border:Border.all(color:preset.accent.withValues(alpha:.7)),boxShadow:[BoxShadow(color:preset.accent.withValues(alpha:.13),blurRadius:18)]),child:Text(_tx('معاينة شفافية المربعات','Panel transparency preview'),textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w800)))),
+      ]);
+    }))),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tx('اختيار أيقونة الواجهة','Choose app icon'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
       const SizedBox(height:5),Text(_tx('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.','Choose the emblem shown beside the app name.'),style:TextStyle(color:Colors.white60,fontSize:12)),
