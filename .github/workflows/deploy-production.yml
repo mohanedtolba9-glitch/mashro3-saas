@@ -53,12 +53,13 @@ jobs:
         run: |
           set -euo pipefail
           EMAIL="mashro3-smoke-${GITHUB_RUN_ID}@example.invalid"
+          REFERRAL_EMAIL="ci-referral-${GITHUB_RUN_NUMBER}@example.com"
           ADMIN_TEST_TOKEN="$(openssl rand -hex 32)"
           ADMIN_TEST_HASH="$(printf '%s' "$ADMIN_TEST_TOKEN" | sha256sum | cut -d ' ' -f1)"
           ADMIN_TEST_EXPIRY="$(( $(date +%s) * 1000 + 600000 ))"
-          export EMAIL ADMIN_TEST_TOKEN
+          export EMAIL REFERRAL_EMAIL ADMIN_TEST_TOKEN
           cleanup() {
-            npx --yes wrangler@4 d1 execute mashro3-db --remote --command="DELETE FROM admin_sessions WHERE token_hash='$ADMIN_TEST_HASH'; DELETE FROM stores WHERE owner_id IN (SELECT id FROM users WHERE email='$EMAIL'); DELETE FROM users WHERE email='$EMAIL';" --config wrangler.toml || true
+            npx --yes wrangler@4 d1 execute mashro3-db --remote --command="DELETE FROM admin_sessions WHERE token_hash='$ADMIN_TEST_HASH'; DELETE FROM stores WHERE owner_id IN (SELECT id FROM users WHERE email IN ('$EMAIL','$REFERRAL_EMAIL')); DELETE FROM users WHERE email IN ('$EMAIL','$REFERRAL_EMAIL');" --config wrangler.toml || true
           }
           trap cleanup EXIT
           npx --yes wrangler@4 d1 execute mashro3-db --remote --command="INSERT INTO admin_sessions(token_hash,expires_at) VALUES('$ADMIN_TEST_HASH',$ADMIN_TEST_EXPIRY);" --config wrangler.toml
@@ -116,6 +117,19 @@ jobs:
           const dashboardResponse = await fetch(base+'/api/dashboard',{headers:{cookie}});
           const dashboard = await dashboardResponse.json();
           if(!dashboardResponse.ok || !dashboard.store?.slug) throw new Error('Customer dashboard/store verification failed');
+          if(!Array.isArray(dashboard.stock_forecast)) throw new Error('Store dashboard stock forecast response is missing');
+          const dailyReportResponse = await fetch(base+'/api/admin/daily-report',{headers:{cookie:adminCookie}});
+          const dailyReport = await dailyReportResponse.json();
+          if(!dailyReportResponse.ok || !dailyReport.summary || dailyReport.period_hours!==24) throw new Error('Admin daily operations report endpoint failed: '+JSON.stringify(dailyReport));
+          const noteCreateResponse = await fetch(base+'/api/admin/customer-notes',{method:'POST',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({store_id:dashboard.store.id,note:'CI-only customer note verification'})});
+          const noteCreated = await noteCreateResponse.json();
+          if(noteCreateResponse.status!==201 || !noteCreated.id) throw new Error('Admin customer note creation failed: '+JSON.stringify(noteCreated));
+          const noteListResponse = await fetch(base+'/api/admin/customer-notes?store_id='+encodeURIComponent(dashboard.store.id),{headers:{cookie:adminCookie}});
+          const noteList = await noteListResponse.json();
+          if(!noteListResponse.ok || !noteList.notes?.some(x=>x.id===noteCreated.id)) throw new Error('Admin customer note retrieval failed');
+          const customerNotesDenied = await fetch(base+'/api/admin/customer-notes?store_id='+encodeURIComponent(dashboard.store.id),{headers:{cookie}});
+          if(customerNotesDenied.status!==401) throw new Error('Customer session unexpectedly accessed private admin notes');
+          console.log('PASS: stock forecast payload, daily operations report, private customer notes create/read, and admin-only authorization');
 
           const referralResponse = await fetch(base+'/api/referrals',{headers:{cookie}});
           const referralData = await referralResponse.json();
@@ -123,7 +137,7 @@ jobs:
           const invoiceResponse = await fetch(base+'/api/invoices',{headers:{cookie}});
           const invoiceData = await invoiceResponse.json();
           if(!invoiceResponse.ok || !Array.isArray(invoiceData.invoices)) throw new Error('Customer invoice history endpoint failed: '+JSON.stringify(invoiceData));
-          const referredEmail = 'ci-referral-'+String(process.env.GITHUB_RUN_NUMBER||Date.now())+'@example.com';
+          const referredEmail = process.env.REFERRAL_EMAIL;
           const referredResponse = await fetch(base+'/api/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:'CI Referral Customer',email:referredEmail,password:'CI-Test-Password-2026',referral_code:referralData.code})});
           if(referredResponse.status!==200) throw new Error('Referral signup failed: '+await referredResponse.text());
           const referralAfterResponse = await fetch(base+'/api/referrals',{headers:{cookie}});
