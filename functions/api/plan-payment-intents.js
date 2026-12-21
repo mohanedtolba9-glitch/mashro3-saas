@@ -23,7 +23,9 @@ export async function onRequestPost({request,env}){
   coupon=await env.DB.prepare("SELECT id,code,discount_percent,max_uses,is_active,expires_at FROM subscription_coupons WHERE code=?").bind(couponCode).first();
   if(!coupon||!coupon.is_active)return fail("كود الخصم غير صحيح أو غير متاح",400);
   if(coupon.expires_at&&Number(coupon.expires_at)<=Date.now())return fail("انتهت صلاحية كود الخصم",400);
-  const used=await env.DB.prepare("SELECT COUNT(*) count FROM coupon_redemptions WHERE coupon_id=? AND (status='redeemed' OR (status='reserved' AND created_at>datetime('now','-24 hours')))").bind(coupon.id).first();
+ await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='plan' AND status='reserved' AND reference_id IN (SELECT id FROM plan_payment_intents WHERE status='pending' AND created_at<datetime('now','-1 day'))").run();
+ await env.DB.prepare("UPDATE plan_payment_intents SET status='expired' WHERE status='pending' AND created_at<datetime('now','-1 day')").run();
+  const used=await env.DB.prepare("SELECT COUNT(*) count FROM coupon_redemptions WHERE coupon_id=? AND (status IN ('redeemed','reserved'))").bind(coupon.id).first();
   if(Number(used?.count||0)>=Number(coupon.max_uses))return fail("تم استخدام الحد الأقصى لهذا الكوبون",409);
   amount=Math.round(afterPlanDiscount*(100-Number(coupon.discount_percent))/100);
  }
@@ -34,7 +36,7 @@ export async function onRequestPost({request,env}){
  if(pendingIntent)return fail("You already have a payment checkout in progress. Finish it before starting another.",409);
  const intentId=id();
  if(coupon){
-  const reservation=await env.DB.prepare("INSERT INTO coupon_redemptions(id,coupon_id,store_id,reference_id,reference_type,status) SELECT ?,id,?,?,'plan','reserved' FROM subscription_coupons c WHERE c.id=? AND c.is_active=1 AND (c.expires_at IS NULL OR c.expires_at>?) AND (SELECT COUNT(*) FROM coupon_redemptions r WHERE r.coupon_id=c.id AND (r.status='redeemed' OR (r.status='reserved' AND r.created_at>datetime('now','-24 hours'))))<c.max_uses").bind(id(),store.id,intentId,coupon.id,Date.now()).run();
+  const reservation=await env.DB.prepare("INSERT INTO coupon_redemptions(id,coupon_id,store_id,reference_id,reference_type,status) SELECT ?,id,?,?,'plan','reserved' FROM subscription_coupons c WHERE c.id=? AND c.is_active=1 AND (c.expires_at IS NULL OR c.expires_at>?) AND (SELECT COUNT(*) FROM coupon_redemptions r WHERE r.coupon_id=c.id AND (r.status IN ('redeemed','reserved')))<c.max_uses").bind(id(),store.id,intentId,coupon.id,Date.now()).run();
   if(!reservation.meta?.changes)return fail("الكوبون وصل للحد الأقصى من الاستخدام",409);
  }
  try{
