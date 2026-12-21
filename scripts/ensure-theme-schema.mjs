@@ -28,3 +28,6 @@ run(["--command","CREATE TABLE IF NOT EXISTS guest_chats (id TEXT PRIMARY KEY,gu
 run(["--command","CREATE INDEX IF NOT EXISTS idx_guest_chats_updated ON guest_chats(needs_human DESC,updated_at DESC)"]);
 run(["--command","CREATE TABLE IF NOT EXISTS guest_chat_messages (id TEXT PRIMARY KEY,chat_id TEXT NOT NULL REFERENCES guest_chats(id) ON DELETE CASCADE,sender_type TEXT NOT NULL,message TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"]);
 run(["--command","CREATE INDEX IF NOT EXISTS idx_guest_chat_messages_chat ON guest_chat_messages(chat_id,created_at)"]);
+
+// Ensure the customer-success, referral, loyalty, add-on, knowledge-base and automation tables exist.
+run(["--file","migrations/0022_customer_success_automation.sql"]);
