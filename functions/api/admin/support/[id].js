@@ -2,7 +2,7 @@ import {json,fail,body,clean,id,requireSupport,notifyCustomer} from "../../_lib.
 async function supportActor(request,env){const actor=await requireSupport(request,env);return actor;}
 export async function onRequestGet({request,env,params}){
  const actor=await supportActor(request,env);if(!actor)return fail("Support staff sign-in required",401);
- const ticket=await env.DB.prepare("SELECT t.*,s.name store_name,s.slug,u.name owner_name,u.email owner_email FROM support_tickets t JOIN stores s ON s.id=t.store_id JOIN users u ON u.id=t.owner_id WHERE t.id=?").bind(params.id).first();if(!ticket)return fail("Ticket not found",404);
+ const ticket=await env.DB.prepare("SELECT t.*,s.name store_name,s.slug,s.plan store_plan,s.status store_status,s.subscription_ends_at,s.monthly_price_egp,u.name owner_name,u.email owner_email,(SELECT COUNT(*) FROM products p WHERE p.store_id=s.id AND p.active=1) products_count,(SELECT COUNT(*) FROM orders o WHERE o.store_id=s.id) orders_count FROM support_tickets t JOIN stores s ON s.id=t.store_id JOIN users u ON u.id=t.owner_id WHERE t.id=?").bind(params.id).first();if(!ticket)return fail("Ticket not found",404);
  await env.DB.prepare("UPDATE support_messages SET read_at=CURRENT_TIMESTAMP WHERE ticket_id=? AND sender_type='customer' AND read_at IS NULL").bind(ticket.id).run();
  const [messages,reactions,prefs]=await Promise.all([
   env.DB.prepare("SELECT id,sender_type,sender_id,message,reply_to_id,read_at,created_at FROM support_messages WHERE ticket_id=? ORDER BY created_at ASC LIMIT 300").bind(ticket.id).all(),
