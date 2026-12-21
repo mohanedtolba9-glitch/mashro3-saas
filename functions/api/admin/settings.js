@@ -1,10 +1,11 @@
 import {json,fail,body,requireAdmin,auditAdmin} from "../_lib.js";
 const PAYMENT_KEYS=["payment_wallet_number","payment_instapay_username","payment_telda_username","support_whatsapp_number","payment_wallet_enabled","payment_instapay_enabled","payment_telda_enabled"];
 const CALL_KEYS=["call_mode","chat_availability","voice_calls_enabled","video_calls_enabled"];
+const SERVICE_KEYS=["service_status","service_message"];
 export async function onRequestGet({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
- let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619",support_whatsapp_number:"",payment_wallet_enabled:"1",payment_instapay_enabled:"1",payment_telda_enabled:"1",call_mode:"off",chat_availability:"available",voice_calls_enabled:"0",video_calls_enabled:"0"};
- try{const keys=[...PAYMENT_KEYS,...CALL_KEYS],marks=keys.map(()=>"?").join(",");const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ("+marks+")").bind(...keys).all();settings={...settings,...Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]))};}catch{}
+ let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619",support_whatsapp_number:"",payment_wallet_enabled:"1",payment_instapay_enabled:"1",payment_telda_enabled:"1",call_mode:"off",chat_availability:"available",voice_calls_enabled:"0",video_calls_enabled:"0",service_status:"operational",service_message:""};
+ try{const keys=[...PAYMENT_KEYS,...CALL_KEYS,...SERVICE_KEYS],marks=keys.map(()=>"?").join(",");const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ("+marks+")").bind(...keys).all();settings={...settings,...Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]))};}catch{}
  return json({settings});
 }
 export async function onRequestPatch({request,env}){
@@ -32,6 +33,15 @@ export async function onRequestPatch({request,env}){
  }
  for(const key of ["voice_calls_enabled","video_calls_enabled"]){
   if(Object.prototype.hasOwnProperty.call(d,key))statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(key,d[key]===true||d[key]===1||d[key]==="1"?"1":"0"));
+ }
+ if(Object.prototype.hasOwnProperty.call(d,"service_status")){
+  const status=String(d.service_status);
+  if(!["operational","degraded","maintenance"].includes(status))return fail("Invalid service status");
+  statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('service_status',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(status));
+ }
+ if(Object.prototype.hasOwnProperty.call(d,"service_message")){
+  const message=String(d.service_message||"").trim().slice(0,240);
+  statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('service_message',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(message));
  }
  if(!statements.length)return fail("No supported settings provided");
  await env.DB.batch(statements);
