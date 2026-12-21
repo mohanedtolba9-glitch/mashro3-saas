@@ -10,6 +10,9 @@ export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const d=await body(request);if(!d)return fail("Invalid request");
  const requested=String(d.requested_plan||"");
+ const billingCycle=String(d.billing_cycle||"monthly");
+ if(!["monthly","yearly"].includes(billingCycle)||(requested==="free"&&billingCycle!=="monthly"))return fail("Choose a valid billing cycle");
+ const durationMonths=billingCycle==="yearly"?12:1;
  const store=await env.DB.prepare("SELECT id,name,plan,status FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
  if(!store)return fail("Store not found",404);
  if(!["active","suspended"].includes(store.status))return fail("This store cannot request a plan change",403);
@@ -22,8 +25,8 @@ export async function onRequestPost({request,env}){
  const pending=await env.DB.prepare("SELECT id FROM plan_change_requests WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
  if(pending)return fail("You already have a plan change request waiting for review",409);
  const note=clean(d.note,500),requestId=id();
- await env.DB.prepare("INSERT INTO plan_change_requests(id,store_id,owner_id,current_plan,requested_plan,customer_note) VALUES(?,?,?,?,?,?)").bind(requestId,store.id,user.id,store.plan,requested,note).run();
- const message=["NEW PLAN CHANGE REQUEST","Store: "+store.name,"Owner: "+user.name,"Email: "+user.email,"Current plan: "+store.plan,"Requested plan: "+plan.name+" ("+requested+")","Request ID: "+requestId,note?"Customer note: "+note:""].filter(Boolean).join("\n");
+ await env.DB.prepare("INSERT INTO plan_change_requests(id,store_id,owner_id,current_plan,requested_plan,billing_cycle,duration_months,customer_note) VALUES(?,?,?,?,?,?,?,?)").bind(requestId,store.id,user.id,store.plan,requested,billingCycle,durationMonths,note).run();
+ const message=["NEW PLAN CHANGE REQUEST","Store: "+store.name,"Owner: "+user.name,"Email: "+user.email,"Current plan: "+store.plan,"Requested plan: "+plan.name+" ("+requested+")","Billing cycle: "+billingCycle,"Duration months: "+durationMonths,"Request ID: "+requestId,note?"Customer note: "+note:""].filter(Boolean).join("\n");
  const notified=await telegram(env,message);
- return json({ok:true,request_id:requestId,status:"pending",notification_sent:notified},201);
+ return json({ok:true,request_id:requestId,status:"pending",billing_cycle:billingCycle,duration_months:durationMonths,notification_sent:notified},201);
 }
