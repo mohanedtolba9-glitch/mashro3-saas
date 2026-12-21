@@ -702,10 +702,10 @@ class _LightningPainter extends CustomPainter {
           +math.sin(orbit*math.pi*2+i*1.9)*size.height*.018;
         final scale=(.68+(i%3)*.13)*(1+.045*math.sin(orbit*math.pi*2));
         // Uneven wingbeat rhythm creates power strokes followed by gliding.
-        final wingCycle=phase*rate*5.2+i*.237;
+        final wingCycle=phase*rate*5.0+i*.237;
         final wingWave=(math.sin(wingCycle*math.pi*2)+.28*math.sin(wingCycle*math.pi*4+1.1)).clamp(-1.0,1.0);
         final bank=math.sin(orbit*math.pi*2+i*1.3)*.16;
-        canvas.save();canvas.translate(x,y);canvas.rotate(bank+(heading<0?math.pi:0));canvas.scale(scale);
+        canvas.save();canvas.translate(x,y);canvas.rotate(bank);canvas.scale(heading<0?-scale:scale,scale);
         final flap=wingWave;
         final wingTip=-13-flap*10;
         // Readable bat silhouette: pointed ears, angular wing tips and scalloped membranes.
