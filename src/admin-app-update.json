@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.18",
-  "release_notes": "• إضافة التحكم المباشر في شفافية واجهة التطبيق مع معاينة فورية.\n• إضافة إنشاء كوبونات الاشتراك وتحديد نسبة الخصم وحد الاستخدام وتطبيقها على الاشتراكات والتجديد.\n• إضافة التحكم العام في إتاحة الشات والمكالمات الصوتية والفيديو لكل العملاء.\n• إضافة إعدادات ربط Telegram وتحسينات المحادثات وسجل الإدارة.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.18/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.19",
+  "release_notes": "• إضافة التحكم في قواعد الأتمتة من داخل KHOFASH ADMIN.\n• رسائل ترحيب تلقائية وتنبيهات انتهاء الاشتراك وفترة السماح.\n• إضافة مركز مساعدة للعملاء داخل لوحة MASHRO3.\n• تحسين إدارة إشعارات العملاء والتحكم في تنبيهات ردود الدعم والتجديد.\n• إصلاحات وتحسينات على التحديث الداخلي واختبار التثبيت وإعادة التشغيل.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.19/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
