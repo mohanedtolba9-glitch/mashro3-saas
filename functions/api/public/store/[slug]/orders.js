@@ -45,6 +45,27 @@ export async function onRequestPost({request,env,params}) {
   for(const p of reserved){try{await env.DB.prepare("UPDATE products SET stock=stock+? WHERE id=? AND store_id=?").bind(p.quantity,p.id,store.id).run()}catch{}}
   return fail(e?.message==="STOCK_CHANGED"?"المخزون اتغير أثناء الطلب. حدّث الصفحة وحاول تاني.":"تعذر حفظ الطلب، حاول مرة أخرى",e?.message==="STOCK_CHANGED"?409:500);
  }
+ // Telegram is an optional notification channel. The order is already committed to D1;
+ // a missing bot, invalid chat ID, or Telegram outage must never roll back or fail checkout.
+ if(store.telegram_chat_id&&env.TELEGRAM_BOT_TOKEN){
+  const orderMessage=[
+   "🛍️ طلب جديد في "+store.name,
+   "رقم الطلب: "+orderId,
+   "العميل: "+customer,
+   "الهاتف: "+phone,
+   "العنوان: "+gov+" · "+district+" · "+address,
+   "المنتجات: "+lines.map(p=>p.name+" × "+p.quantity).join("، "),
+   "الإجمالي: "+total+" جنيه",
+   "طريقة الدفع: "+(payment==="whatsapp"?"تحويل واتساب":"الدفع عند الاستلام")
+  ].join("\n");
+  try{
+   const notification=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({chat_id:store.telegram_chat_id,text:orderMessage,disable_web_page_preview:true})
+   });
+   if(!notification.ok)console.error("Store Telegram order notification failed",store.id,notification.status);
+  }catch(error){console.error("Store Telegram order notification failed",store.id,error?.message||"network error");}
+ }
  const whatsappUrl=payment==="whatsapp"?"https://wa.me/"+wa+"?text="+encodeURIComponent("مرحبًا، أنا صاحب الطلب رقم "+orderId+" بإجمالي "+total+" جنيه. أريد تأكيد طريقة التحويل."):null;
  return json({ok:true,order_id:orderId,total,whatsapp_url:whatsappUrl,payment_instructions:store.payment_instructions||""},201);
 }
