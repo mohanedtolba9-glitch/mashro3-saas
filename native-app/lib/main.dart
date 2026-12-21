@@ -568,7 +568,7 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
       final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
       final reduced=backdropReducedMotion.value;
       final phase=reduced?0.0:_controller.value;
-      final density=backdropAdaptivePerformance.value ? .72 : 1.0;
+      final density=backdropAdaptivePerformance.value ? .58 : 1.0;
       return CustomPaint(painter:_LightningPainter(phase,preset.accent,preset.background,_seed,
         rainEnabled:backdropRainEnabled.value&&!reduced,
         batsEnabled:backdropBatsEnabled.value&&!reduced,
@@ -617,7 +617,7 @@ class _LightningPainter extends CustomPainter {
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.9+(seed%17)/17*1.8,-.95+(seed%11)/11*.45),radius:1,colors:[accent.withValues(alpha:.025+.16*flash),background.withValues(alpha:0)]).createShader(rect));
     // Layered atmospheric fog drifting along the skyline, tinted by the active theme.
     final fogBase=size.height*.62;
-    for(var i=0;i<4;i++){
+    for(var i=0;i<(density<1?2:4);i++){
       final drift=math.sin(phase*math.pi*2*(i+1)+i*1.8)*size.width*.055;
       final fogRect=Rect.fromLTWH(-size.width*.18+drift,fogBase+i*size.height*.055,size.width*1.36,size.height*.19);
       final fog=Paint()
@@ -626,7 +626,7 @@ class _LightningPainter extends CustomPainter {
           background.withValues(alpha:.015),
           background.withValues(alpha:0),
         ]).createShader(fogRect)
-        ..maskFilter=MaskFilter.blur(BlurStyle.normal,size.height*(.025+i*.006));
+        ..maskFilter=MaskFilter.blur(BlurStyle.normal,size.height*(.025+i*.006)*(density<1?.62:1));
       canvas.drawRect(fogRect,fog);
     }
     // Brief theme-colored skyline edge reflections during lightning flashes.
@@ -674,11 +674,11 @@ class _LightningPainter extends CustomPainter {
     }
     if(lightningEnabled){
       final random=math.Random(seed),bolt=_randomBolt(random,size),secondary=_randomBolt(random,size);
-      final glow=Paint()..color=accent.withValues(alpha:.02+.52*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=10..maskFilter=const MaskFilter.blur(BlurStyle.normal,18);
-      final middle=Paint()..color=tint.withValues(alpha:.015+.72*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=3.2..maskFilter=const MaskFilter.blur(BlurStyle.normal,3.5);
+      final glow=Paint()..color=accent.withValues(alpha:.02+.52*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=(density<1?7:10)..maskFilter=MaskFilter.blur(BlurStyle.normal,density<1?11:18);
+      final middle=Paint()..color=tint.withValues(alpha:.015+.72*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=(density<1?2.5:3.2)..maskFilter=MaskFilter.blur(BlurStyle.normal,density<1?2:3.5);
       final core=Paint()..color=Colors.white.withValues(alpha:.01+.94*flash)..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=1.15;
       canvas.drawPath(bolt,glow);canvas.drawPath(bolt,middle);canvas.drawPath(bolt,core);
-      final farGlow=Paint()..color=accent.withValues(alpha:.01+.24*far)..style=PaintingStyle.stroke..strokeWidth=5..maskFilter=const MaskFilter.blur(BlurStyle.normal,12);
+      final farGlow=Paint()..color=accent.withValues(alpha:.01+.24*far)..style=PaintingStyle.stroke..strokeWidth=(density<1?3.5:5)..maskFilter=MaskFilter.blur(BlurStyle.normal,density<1?7:12);
       final farCore=Paint()..color=tint.withValues(alpha:.01+.38*far)..style=PaintingStyle.stroke..strokeWidth=1;
       canvas.drawPath(secondary,farGlow);canvas.drawPath(secondary,farCore);
     }
