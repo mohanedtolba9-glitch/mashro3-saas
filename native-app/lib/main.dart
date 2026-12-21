@@ -1419,7 +1419,7 @@ class _AdminHomeState extends State<AdminHome>{
           }catch(e){setSheet(()=>saving=false);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
         },icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save),label:Text(_ui('حفظ كل الإعدادات')))),
       ]))),
-    );}));
+      }));
     for(final group in editors.values){for(final controller in group.values){controller.dispose();}}
     for(final controller in paymentControllers.values){controller.dispose();}
     for(final controller in discountControllers.values){controller.dispose();}
