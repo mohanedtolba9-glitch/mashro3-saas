@@ -1045,8 +1045,9 @@ class _AdminHomeState extends State<AdminHome>{
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
   Widget _chatInbox()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
+    SizedBox(width:double.infinity,child:FilledButton.icon(style:FilledButton.styleFrom(padding:const EdgeInsets.symmetric(vertical:16)),onPressed:()=>_setChatControl('chat_availability',chatAvailable?'unavailable':'available'),icon:Icon(chatAvailable?Icons.wifi_tethering:Icons.do_not_disturb_on),label:Text(chatAvailable?_ui('متاح للعملاء · إيقاف الشات بالكامل'): _ui('غير متاح حاليًا · إعادة فتح الشات')))),
+    const SizedBox(height:8),
     Wrap(spacing:8,runSpacing:8,children:[
-      FilledButton.icon(onPressed:()=>_setChatControl('chat_availability',chatAvailable?'unavailable':'available'),icon:Icon(chatAvailable?Icons.wifi_tethering:Icons.do_not_disturb_on),label:Text(chatAvailable?_ui('متاح للعملاء · إيقاف الشات'): _ui('غير متاح حاليًا · إعادة فتح الشات'))),
       OutlinedButton.icon(onPressed:()=>_setChatControl('voice_calls_enabled',!voiceCallsEnabled),icon:Icon(voiceCallsEnabled?Icons.call:Icons.call_end),label:Text(_ui(voiceCallsEnabled?'الصوت متاح':'الصوت مغلق'))),
       OutlinedButton.icon(onPressed:()=>_setChatControl('video_calls_enabled',!videoCallsEnabled),icon:Icon(videoCallsEnabled?Icons.videocam:Icons.videocam_off),label:Text(_ui(videoCallsEnabled?'الفيديو متاح':'الفيديو مغلق'))),
     ]),
