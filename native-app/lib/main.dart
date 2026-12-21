@@ -679,23 +679,10 @@ class _LightningPainter extends CustomPainter {
   @override void paint(Canvas canvas,Size size){
     final rect=Offset.zero&size;final primary=lightningEnabled?_pulse(.19,.035):0.0,after=lightningEnabled?_pulse(.235,.018)*.72:0.0,far=lightningEnabled?_pulse(.69,.028)*.42:0.0;
     final flash=(primary+after+far).clamp(0.0,1.0).toDouble();final tint=Color.lerp(accent,Colors.white,.18)!;
-    canvas.drawRect(rect,Paint()..color=Colors.black.withValues(alpha:.055));
-    canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.065),background.withValues(alpha:0)]).createShader(rect));
+    canvas.drawRect(rect,Paint()..color=Colors.black.withValues(alpha:.018));
+    canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.55,-.75),radius:1.25,colors:[accent.withValues(alpha:.032),background.withValues(alpha:0)]).createShader(rect));
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment(-.9+(seed%17)/17*1.8,-.95+(seed%11)/11*.45),radius:1,colors:[accent.withValues(alpha:.012+.085*flash),background.withValues(alpha:0)]).createShader(rect));
-    // Layered atmospheric fog drifting along the skyline, tinted by the active theme.
-    final fogBase=size.height*.62;
-    for(var i=0;i<(density<1?1:2);i++){
-      final drift=math.sin(phase*math.pi*2*(i+1)+i*1.8)*size.width*.055;
-      final fogRect=Rect.fromLTWH(-size.width*.18+drift,fogBase+i*size.height*.055,size.width*1.36,size.height*.19);
-      final fog=Paint()
-        ..shader=LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[
-          accent.withValues(alpha:(.004+flash*.018)*(1-i*.12)),
-          background.withValues(alpha:.006),
-          background.withValues(alpha:0),
-        ]).createShader(fogRect)
-        ..maskFilter=MaskFilter.blur(BlurStyle.normal,size.height*(.012+i*.003)*(density < 1 ? .62 : 1));
-      canvas.drawRect(fogRect,fog);
-    }
+    // Keep the city image crisp; atmospheric movement comes from rain and lightning, not a blur layer.
     // Brief theme-colored skyline edge reflections during lightning flashes.
     if(flash>.015){
       final reflection=Paint()..color=Color.lerp(accent,Colors.white,.25)!.withValues(alpha:(flash*.42).clamp(0,.42))..style=PaintingStyle.stroke..strokeWidth=1.15..strokeCap=StrokeCap.round..maskFilter=const MaskFilter.blur(BlurStyle.normal,2.2);
@@ -750,8 +737,8 @@ class _LightningPainter extends CustomPainter {
       canvas.drawPath(secondary,farGlow);canvas.drawPath(secondary,farCore);
     }
     if(batsEnabled){
-      final batPaint=Paint()..color=const Color(0xFF080B13).withValues(alpha:.88*(density < 1 ? .88 : 1));
-      final batEdge=Paint()..color=accent.withValues(alpha:.32)..style=PaintingStyle.stroke..strokeWidth=.85;
+      final batPaint=Paint()..color=const Color(0xFF111B2A).withValues(alpha:.92*(density < 1 ? .88 : 1));
+      final batEdge=Paint()..color=Color.lerp(accent,const Color(0xFFE2EAF4),.28)!.withValues(alpha:.58)..style=PaintingStyle.stroke..strokeWidth=1.05;
       const flightRates=<double>[1,1,2,1,2,1,1];
       for(var i=0;i<(7*density).ceil();i++){
         // Bats follow smooth looping flight paths with individual offsets,
@@ -773,23 +760,22 @@ class _LightningPainter extends CustomPainter {
         final bank=math.sin(flightPhase)*.11;
         canvas.save();canvas.translate(x,y);canvas.rotate(bank);canvas.scale(scale,scale);
         final flap=wingWave;
-        final wingTip=-13-flap*10;
-        // Readable bat silhouette: pointed ears, angular wing tips and scalloped membranes.
+        final wingTip=-17-flap*9;
+        // Distinct bat anatomy: upright ears, long pointed wing fingers and deep membrane scallops.
         final bat=Path()
-          ..moveTo(-3,-3)
-          ..lineTo(-7,-15)..lineTo(-1,-10)
-          ..lineTo(0,-7)
-          ..lineTo(1,-10)..lineTo(7,-15)..lineTo(4,-3)
-          ..cubicTo(12,-7,21,-13,31,wingTip)
-          ..lineTo(25,-2)
-          ..cubicTo(22,1,19,1,16,-1)
-          ..cubicTo(15,5,11,6,8,2)
-          ..cubicTo(6,8,2,9,0,5)
-          ..cubicTo(-2,9,-6,8,-8,2)
-          ..cubicTo(-11,6,-15,5,-16,-1)
-          ..cubicTo(-19,1,-22,1,-25,-2)
+          ..moveTo(-3,-4)
+          ..lineTo(-6,-15)..lineTo(-1,-10)..lineTo(0,-6)
+          ..lineTo(1,-10)..lineTo(6,-15)..lineTo(3,-4)
+          ..cubicTo(11,-8,21,-16,31,wingTip)
+          ..lineTo(26,-4)
+          ..cubicTo(23,-1,20,-1,17,-4)
+          ..cubicTo(15,2,11,3,8,-1)
+          ..cubicTo(6,7,2,8,0,4)
+          ..cubicTo(-2,8,-6,7,-8,-1)
+          ..cubicTo(-11,3,-15,2,-17,-4)
+          ..cubicTo(-20,-1,-23,-1,-26,-4)
           ..lineTo(-31,wingTip)
-          ..cubicTo(-21,-13,-12,-7,-3,-3)
+          ..cubicTo(-21,-16,-11,-8,-3,-4)
           ..close();
         canvas.drawPath(bat,batPaint);
         canvas.drawPath(bat,batEdge);
