@@ -1,0 +1,1 @@
+ALTER TABLE stores ADD COLUMN telegram_chat_id TEXT NOT NULL DEFAULT '';
