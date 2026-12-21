@@ -1,5 +1,9 @@
 import {json,fail,body,clean,id,userFrom} from "./_lib.js";
 async function renewalStore(env,userId){return await env.DB.prepare("SELECT * FROM stores WHERE owner_id=? AND status IN ('active','suspended') ORDER BY created_at DESC LIMIT 1").bind(userId).first()}
+async function discountRate(env,cycle){
+ const key=cycle==="yearly"?"discount_yearly_percent":"discount_monthly_percent";
+ try{const r=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key=?").bind(key).first();const n=Number(r?.setting_value??(cycle==="yearly"?30:0));return Number.isInteger(n)&&n>=0&&n<=100?n:(cycle==="yearly"?30:0);}catch{return cycle==="yearly"?30:0;}
+}
 export async function onRequestGet({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const store=await renewalStore(env,user.id);if(!store)return fail("Store subscription is inactive",403);
