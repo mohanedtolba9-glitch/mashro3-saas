@@ -426,6 +426,9 @@ if(serviceStatus.status!=="operational"){const statusTitle=serviceStatus.status=
 if(document.querySelector("#addProduct")){document.querySelector("#addProduct").onclick=()=>productModal();const limit=currentPlan?.products_limit??10;if(limit>=0&&products.length>=limit){document.querySelector("#addProduct").disabled=true;document.querySelector("#addProduct").title="Plan product limit reached";}document.querySelector("#panel").insertAdjacentHTML("beforeend",`<p class="muted small">Plan usage: ${products.length} / ${limit<0?"Unlimited":limit} products · ${currentPlan?.monthly_orders_limit<0?"Unlimited":currentPlan?.monthly_orders_limit??30} orders per month.</p>`)}
 document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>productModal(products.find(x=>x.id===b.dataset.edit)));
 document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("Remove this product from your storefront? Past orders will keep their item details."))return;try{await api(`/api/products/${b.dataset.del}`,{method:"DELETE"});await dashboard();renderDashboard("products")}catch(e){alert(e.message)}});
+if(tab==="settings"){
+ p.insertAdjacentHTML("beforeend",'<section class="card" style="margin-top:18px"><div class="eyebrow">DATA PORTABILITY</div><h3>تصدير بيانات متجرك</h3><p class="muted small">حمّل نسخة CSV من منتجاتك أو طلباتك. الملف يخص متجرك الحالي فقط.</p><div class="actions"><a class="btn secondary" href="/api/export-data?type=products">تصدير المنتجات CSV</a><a class="btn secondary" href="/api/export-data?type=orders">تصدير الطلبات CSV</a></div></section>');
+}
 if(tab==="support")renderCustomerSupport(p);
 if(tab==="notifications")renderCustomerNotifications(p);
 if(tab==="feedback")renderCustomerFeedback(p);
