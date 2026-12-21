@@ -4,7 +4,7 @@ export async function onRequestPatch({request,env,params}) {
   if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
   const d=await body(request);
   if(!d || !["approved","rejected"].includes(d.decision)) return fail("Choose approve or reject");
-  const row=await env.DB.prepare("SELECT id,store_id,owner_id,status FROM renewal_requests WHERE id=?").bind(params.id).first();
+  const row=await env.DB.prepare("SELECT id,store_id,owner_id,amount_egp,billing_cycle,duration_months,status FROM renewal_requests WHERE id=?").bind(params.id).first();
   if(!row) return fail("Renewal request not found",404);
   if(row.status!=="pending") return fail("This request has already been reviewed",409);
   const now=Date.now();
