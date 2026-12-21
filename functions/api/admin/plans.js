@@ -31,7 +31,7 @@ export async function onRequestPatch({request,env}) {
   if(!Number.isSafeInteger(themes)||themes<3||themes>10||!Number.isSafeInteger(priority)||priority<0||priority>2||!Number.isSafeInteger(sortOrder)||sortOrder<0||sortOrder>99) return fail("Check theme count, support level and display order");
   const inventory=p.inventory_level??old.inventory_level,analytics=p.analytics_level??old.analytics_level,customization=p.customization_level??old.customization_level,isActive=p.is_active===undefined?old.is_active===1:!!p.is_active;
   if(!["basic","advanced"].includes(inventory)||!["basic","advanced"].includes(analytics)||!["limited","enhanced","full"].includes(customization)) return fail("Choose valid feature levels");
-  statements.push(env.DB.prepare("UPDATE plans SET name=?,monthly_price=?,description=?,is_active=?,products_limit=?,monthly_orders_limit=?,inventory_level=?,analytics_level=?,customization_level=?,priority_support=?,theme_count=?,sort_order=?,updated_at=CURRENT_TIMESTAMP WHERE code=?").bind(name,price,isActive?1:0,products,orders,inventory,analytics,customization,priority,themes,sortOrder,p.code));
+  statements.push(env.DB.prepare("UPDATE plans SET name=?,monthly_price=?,description=?,is_active=?,products_limit=?,monthly_orders_limit=?,inventory_level=?,analytics_level=?,customization_level=?,priority_support=?,theme_count=?,sort_order=?,updated_at=CURRENT_TIMESTAMP WHERE code=?").bind(name,price,description,isActive?1:0,products,orders,inventory,analytics,customization,priority,themes,sortOrder,p.code));
  }
  const discounts={...(await getDiscounts(env)),...(data.discounts||{})};
  for(const key of settingKeys){
