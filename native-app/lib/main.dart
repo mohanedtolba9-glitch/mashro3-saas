@@ -812,7 +812,7 @@ try {
         mode:ProcessStartMode.detached);
       if(installer.pid<=0)throw Exception('INSTALLER_START_FAILED: تعذر تشغيل أداة تثبيت التحديث.');
       // Give the detached installer time to initialize before closing this process.
-      await Future<void>.delayed(const Duration(milliseconds::500));
+      await Future<void>.delayed(const Duration(milliseconds:500));
       exit(0);
     }catch(e){
       final message=e.toString().replaceFirst('Exception: ','');
