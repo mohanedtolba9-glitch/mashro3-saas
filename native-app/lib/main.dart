@@ -1299,11 +1299,13 @@ class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
     });
   }
   void _setCycle(String value){
-    final days=value=='yearly'?365:30;
+    final months=value=='yearly'?12:1;
+    final next=DateTime(start.year,start.month+months,start.day);
+    final nextEnd=next.subtract(const Duration(seconds:1));
     setState((){
       cycle=value;
-      durationController.text=days.toString();
-      end=DateTime(start.year,start.month,start.day).add(Duration(days:days-1,hours:23,minutes:59,seconds:59));
+      end=nextEnd;
+      durationController.text='${nextEnd.difference(DateTime(start.year,start.month,start.day)).inDays+1}';
     });
   }
   Future<void> _save() async {
@@ -1352,6 +1354,18 @@ class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
           ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.event_busy,color:accent),title:Text(_tx('نهاية الاشتراك','Subscription end')),subtitle:Text(_fmt(end)),trailing:const Icon(Icons.edit_calendar),onTap:_pickEnd),
           const SizedBox(height:8),
           TextField(controller:durationController,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_tx('مدة الاشتراك بالأيام','Duration in days'),helperText:_tx('تعديل المدة يحدّث تاريخ الانتهاء تلقائيًا','Changing the duration recalculates the end date'),prefixIcon:const Icon(Icons.timelapse)),onChanged:(_)=>_syncEndFromDuration()),
+          const SizedBox(height:12),
+          Builder(builder:(context){
+            final monthly=double.tryParse(widget.store['monthly_price_egp']?.toString()??'')??0;
+            final billed=cycle=='yearly'?(monthly*12*0.7).round():monthly.round();
+            return Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:accent.withOpacity(.10),borderRadius:BorderRadius.circular(12),border:Border.all(color:accent.withOpacity(.35))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(_tx('قيمة الاشتراك حسب النوع المختار','Subscription amount for selected cycle'),style:const TextStyle(fontWeight:FontWeight.w700)),
+              const SizedBox(height:5),
+              Text(cycle=='yearly'?_tx('خصم 30% مطبق على إجمالي 12 شهرًا','30% discount applied to the 12-month total'):_tx('السعر الشهري دون خصم سنوي','Monthly price, no annual discount'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+              const SizedBox(height:5),
+              Text('${billed.toString()} ${_tx('جنيه','EGP')}',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:accent)),
+            ]));
+          }),
         ]))),
         const SizedBox(height:12),
         FilledButton.icon(onPressed:saving?null:_save,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_outlined),label:Text(saving?_tx('جاري الحفظ...','Saving...'):_tx('حفظ التعديلات','Save changes'))),
