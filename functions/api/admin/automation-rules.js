@@ -7,7 +7,8 @@ const RULES={
  automation_order_status_notifications:"إشعارات تحديث حالة الطلب والدفع",
  automation_low_stock_alerts:"تنبيهات انخفاض المخزون",
  automation_sla_alerts:"تنبيهات تجاوز وقت الرد",
- automation_customer_engagement:"تذكيرات تنشيط المتجر والعملاء"
+ automation_customer_engagement:"تذكيرات تنشيط المتجر والعملاء",
+ automation_referral_rewards:"إشعارات مكافآت الإحالة"
 };
 export async function onRequestGet({request,env}){
  const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
