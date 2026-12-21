@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.10",
-  "release_notes": "• إصدار تجريبي لتشخيص وإصلاح تشغيل أداة التثبيت على Windows.\\n• يعرض تفاصيل خروج PowerShell ورسائل الخطأ بدل انتظار صامت لمدة 15 ثانية.\\n• يستخدم مسار Windows PowerShell الكامل ويسجل مراحل التشغيل قبل إغلاق التطبيق.",
-  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.10/khofash-admin-windows-x64.zip",
+  "latest_version": "1.1.11",
+  "release_notes": "• إصدار جديد مستقل لإصلاح مسار تحديث Windows من داخل التطبيق.\n• التحقق من جاهزية المثبّت قبل إغلاق التطبيق.\n• التحقق من سلامة الحزمة ونسخ الملفات قبل إعادة التشغيل.",
+  "windows_url": "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.11/khofash-admin-windows-x64.zip",
   "ios_url": ""
 }
