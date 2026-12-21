@@ -27,6 +27,7 @@ async function decidePlan(env,id,decision){
  const status=decision==="approved"?"approved":"rejected";
  const updated=await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(status,decision==="approved"?"تم اعتماد الطلب من تيليجرام.":"تم رفض الطلب من تيليجرام.",Date.now(),id).run();
  if(!updated.meta?.changes)return {ok:false,message:"تمت مراجعة الطلب من قبل."};
+ if(decision==="rejected")await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='plan' AND reference_id=? AND status IN ('reserved','redeemed')").bind(id).run();
  const details=await env.DB.prepare("SELECT s.name store_name,u.name owner_name,r.requested_plan FROM plan_change_requests r JOIN stores s ON s.id=r.store_id JOIN users u ON u.id=r.owner_id WHERE r.id=?").bind(id).first();
  return {ok:true,message:decision==="approved"?"تم اعتماد الباقة وتفعيلها لمدة "+(row.billing_cycle==="yearly"?"12 شهرًا":"شهر واحد")+" وتطبيق الثيم الجديد.":"تم رفض طلب تغيير الباقة.",details};
 }
