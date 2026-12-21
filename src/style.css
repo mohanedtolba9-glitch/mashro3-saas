@@ -694,3 +694,24 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 .store-telegram-admin label{font-size:11px;color:var(--muted);line-height:1.5}
 .store-telegram-admin input{width:100%;min-width:0;background:#090909;color:var(--text);border:1px solid #383126;border-radius:7px;padding:9px;font-size:12px}
 .store-telegram-admin .btn{white-space:normal;line-height:1.45}
+
+
+/* KHOFASH ADMIN — animated night city atmosphere */
+.admin-console{position:relative;isolation:isolate;--storm-color:var(--admin-accent,#e9b94f);--storm-color-2:var(--admin-accent-2,#8d5cff)}
+.admin-console:before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.94) 0%,rgba(0,0,0,.60) 42%,rgba(0,0,0,.22) 100%),url("/khofash-city-bg.webp?v=1") center bottom/cover no-repeat;opacity:.94}
+.admin-console:after{content:"";position:fixed;inset:-30% -15%;z-index:-1;pointer-events:none;background:repeating-linear-gradient(108deg,transparent 0 17px,rgba(205,220,255,.25) 18px,transparent 19px 34px);opacity:.19;transform:translate3d(0,-4%,0);animation:khRainDrift 1.2s linear infinite}
+.admin-console>.admin-atmosphere{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
+.admin-console>.wrap{position:relative;z-index:1}
+.admin-atmosphere:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 52% 58%,color-mix(in srgb,var(--storm-color) 13%,transparent),transparent 52%);opacity:.7}
+.night-bat{position:absolute;display:block;font-size:clamp(17px,2vw,27px);line-height:1;color:var(--storm-color);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--storm-color) 75%,transparent));opacity:.8;will-change:transform}
+.bat-one{top:17%;left:-8%;animation:khBatFlightOne 29s linear infinite}
+.bat-two{top:29%;left:-12%;font-size:19px;opacity:.55;animation:khBatFlightTwo 37s linear -11s infinite}
+.bat-three{top:12%;left:-10%;font-size:15px;opacity:.42;animation:khBatFlightThree 43s linear -23s infinite}
+.storm-lightning{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg,transparent 20%,color-mix(in srgb,var(--storm-color-2) 18%,transparent) 55%,transparent 88%);mix-blend-mode:screen;animation:khLightning 11s infinite}
+@keyframes khRainDrift{from{transform:translate3d(1.5%, -5%,0)}to{transform:translate3d(-1.5%, 5%,0)}}
+@keyframes khBatFlightOne{0%{transform:translate3d(-5vw,0,0) rotate(-4deg) scale(.8)}20%{transform:translate3d(25vw,3vh,0) rotate(5deg) scale(1)}48%{transform:translate3d(55vw,-2vh,0) rotate(-3deg) scale(.92)}74%{transform:translate3d(85vw,2vh,0) rotate(4deg) scale(1.05)}100%{transform:translate3d(115vw,-1vh,0) rotate(-2deg) scale(.82)}}
+@keyframes khBatFlightTwo{0%{transform:translate3d(-4vw,0,0) rotate(5deg) scale(.75)}35%{transform:translate3d(38vw,-4vh,0) rotate(-5deg) scale(1.05)}70%{transform:translate3d(78vw,3vh,0) rotate(4deg) scale(.9)}100%{transform:translate3d(118vw,-2vh,0) rotate(-3deg) scale(.8)}}
+@keyframes khBatFlightThree{0%{transform:translate3d(-3vw,0,0) rotate(-2deg)}30%{transform:translate3d(35vw,2vh,0) rotate(4deg)}65%{transform:translate3d(75vw,-3vh,0) rotate(-4deg)}100%{transform:translate3d(115vw,1vh,0) rotate(2deg)}}
+@keyframes khLightning{0%,6%,7%,34%,35%,36%,100%{opacity:0}6.2%{opacity:.24}6.5%{opacity:.04}6.8%{opacity:.34}7.2%{opacity:0}34.2%{opacity:.12}34.6%{opacity:0}35.1%{opacity:.28}35.4%{opacity:0}}
+@media(max-width:700px){.admin-console:before{background-position:54% bottom}.admin-console:after{opacity:.12}.night-bat{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.admin-console:after,.night-bat,.storm-lightning{animation:none!important}.admin-console:after{transform:none;opacity:.08}.night-bat{display:none}}
