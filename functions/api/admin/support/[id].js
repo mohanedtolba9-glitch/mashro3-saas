@@ -1,7 +1,7 @@
 import {json,fail,body,clean,id,requireSupport,notifyCustomer} from "../../_lib.js";
-async function supportActor(request){const actor=await requireSupport(request);return actor;}
+async function supportActor(request,env){const actor=await requireSupport(request,env);return actor;}
 export async function onRequestGet({request,env,params}){
- const actor=await supportActor(request);if(!actor)return fail("Support staff sign-in required",401);
+ const actor=await supportActor(request,env);if(!actor)return fail("Support staff sign-in required",401);
  const ticket=await env.DB.prepare("SELECT t.*,s.name store_name,s.slug,u.name owner_name,u.email owner_email FROM support_tickets t JOIN stores s ON s.id=t.store_id JOIN users u ON u.id=t.owner_id WHERE t.id=?").bind(params.id).first();if(!ticket)return fail("Ticket not found",404);
  await env.DB.prepare("UPDATE support_messages SET read_at=CURRENT_TIMESTAMP WHERE ticket_id=? AND sender_type='customer' AND read_at IS NULL").bind(ticket.id).run();
  const [messages,reactions,prefs]=await Promise.all([
@@ -20,7 +20,7 @@ export async function onRequestPatch({request,env,params}){
   const messageId=clean(d.message_id,80),emoji=clean(d.emoji,8);
   if(!["👍","❤️","😂","👏","🔥"].includes(emoji))return fail("Invalid reaction");
   const message=await env.DB.prepare("SELECT id FROM support_messages WHERE id=? AND ticket_id=?").bind(messageId,ticket.id).first();if(!message)return fail("Message not found",404);
-  await env.DB.prepare("INSERT INTO support_message_reactions(message_id,actor_id,actor_type,emoji) VALUES(?,?,'admin',?) ON CONFLICT(message_id,actor_id,actor_type,emoji) DO NOTHING").bind(messageId,actor.id,emoji).run();return json({ok:true});
+  await env.DB.prepare("INSERT INTO support_message_reactions(id,message_id,actor_id,actor_type,emoji) VALUES(?,?,?,'admin',?) ON CONFLICT(message_id,actor_id,actor_type,emoji) DO NOTHING").bind(id(),messageId,actor.id,emoji).run();return json({ok:true});
  }
  if(action==="unreact"){
   await env.DB.prepare("DELETE FROM support_message_reactions WHERE message_id=? AND actor_id=? AND actor_type='admin' AND emoji=?").bind(clean(d.message_id,80),actor.id,clean(d.emoji,8)).run();return json({ok:true});

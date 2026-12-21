@@ -19,7 +19,7 @@ export async function onRequestPost({request,env,params}){
   const messageId=clean(d.message_id,80),emoji=clean(d.emoji,8);
   if(!["👍","❤️","😂","👏","🔥"].includes(emoji))return fail("Invalid reaction");
   const message=await env.DB.prepare("SELECT id FROM support_messages WHERE id=? AND ticket_id=?").bind(messageId,ctx.ticket.id).first();if(!message)return fail("Message not found",404);
-  await env.DB.prepare("INSERT INTO support_message_reactions(message_id,actor_id,actor_type,emoji) VALUES(?,?,'customer',?) ON CONFLICT(message_id,actor_id,actor_type,emoji) DO NOTHING").bind(messageId,ctx.user.id,emoji).run();
+  await env.DB.prepare("INSERT INTO support_message_reactions(id,message_id,actor_id,actor_type,emoji) VALUES(?,?,?,'customer',?) ON CONFLICT(message_id,actor_id,actor_type,emoji) DO NOTHING").bind(id(),messageId,ctx.user.id,emoji).run();
   return json({ok:true});
  }
  if(["pin","mute","archive"].includes(action)){
