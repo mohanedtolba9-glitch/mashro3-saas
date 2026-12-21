@@ -12,7 +12,7 @@ export async function onRequestGet({request,env,params}){
  return json({ticket,messages:messages.results||[],reactions:reactions.results||[],preferences:prefs||{is_pinned:0,is_muted:0,is_archived:0}});
 }
 export async function onRequestPatch({request,env,params}){
- const actor=await supportActor(request);if(!actor)return fail("Support staff sign-in required",401);
+ const actor=await supportActor(request,env);if(!actor)return fail("Support staff sign-in required",401);
  const d=await body(request);if(!d)return fail("Invalid request");
  const ticket=await env.DB.prepare("SELECT id,store_id,owner_id,subject FROM support_tickets WHERE id=?").bind(params.id).first();if(!ticket)return fail("Ticket not found",404);
  const action=clean(d.action,20);
