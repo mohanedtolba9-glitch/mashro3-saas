@@ -15,17 +15,77 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.38';
+const appVersion = '1.1.39';
 const storage = FlutterSecureStorage();
 
 
 late final AudioPlayer _feedbackPlayer;
 late final AudioPlayer _menuPlayer;
+late final AudioPlayer _notificationPlayer;
 double _menuClickVolume=.18,_successFeedbackVolume=.62,_errorFeedbackVolume=.82,_notificationVolume=.24;
-Uint8List _menuClickWave(){const rate=22050;const count=2205;final bytes=Uint8List(44+count*2);final h=ByteData.sublistView(bytes);void t(int o,String s){for(var i=0;i<s.length;i++){bytes[o+i]=s.codeUnitAt(i);}}t(0,'RIFF');h.setUint32(4,36+count*2,Endian.little);t(8,'WAVE');t(12,'fmt ');h.setUint32(16,16,Endian.little);h.setUint16(20,1,Endian.little);h.setUint16(22,1,Endian.little);h.setUint32(24,rate,Endian.little);h.setUint32(28,rate*2,Endian.little);h.setUint16(32,2,Endian.little);h.setUint16(34,16,Endian.little);t(36,'data');h.setUint32(40,count*2,Endian.little);for(var i=0;i<count;i++){final x=i/rate;final envelope=math.exp(-42*x);final sample=math.sin(2*math.pi*(1250-2400*x)*x)*envelope*.22;h.setInt16(44+i*2,(sample.clamp(-.9,.9)*32767).round(),Endian.little);}return bytes;}
-void _playMenuClick(){if(_menuClickVolume<=0)return;unawaited(_menuPlayer.stop().then((_)=>_menuPlayer.play(BytesSource(_menuClickWave()),volume:_menuClickVolume)).catchError((_){}));}
+Uint8List buildMenuClickWave(){const rate=22050;const count=2205;final bytes=Uint8List(44+count*2);final h=ByteData.sublistView(bytes);void t(int o,String s){for(var i=0;i<s.length;i++){bytes[o+i]=s.codeUnitAt(i);}}t(0,'RIFF');h.setUint32(4,36+count*2,Endian.little);t(8,'WAVE');t(12,'fmt ');h.setUint32(16,16,Endian.little);h.setUint16(20,1,Endian.little);h.setUint16(22,1,Endian.little);h.setUint32(24,rate,Endian.little);h.setUint32(28,rate*2,Endian.little);h.setUint16(32,2,Endian.little);h.setUint16(34,16,Endian.little);t(36,'data');h.setUint32(40,count*2,Endian.little);for(var i=0;i<count;i++){final x=i/rate;final envelope=math.exp(-42*x);final sample=math.sin(2*math.pi*(1250-2400*x)*x)*envelope*.22;h.setInt16(44+i*2,(sample.clamp(-.9,.9)*32767).round(),Endian.little);}return bytes;}
+Uint8List buildNotificationWave() {
+  const rate = 22050;
+  const count = 7938;
+  final bytes = Uint8List(44 + count * 2);
+  final header = ByteData.sublistView(bytes);
+  void putText(int offset, String value) {
+    for (var i = 0; i < value.length; i++) {
+      bytes[offset + i] = value.codeUnitAt(i);
+    }
+  }
+  putText(0, 'RIFF');
+  header.setUint32(4, 36 + count * 2, Endian.little);
+  putText(8, 'WAVE');
+  putText(12, 'fmt ');
+  header.setUint32(16, 16, Endian.little);
+  header.setUint16(20, 1, Endian.little);
+  header.setUint16(22, 1, Endian.little);
+  header.setUint32(24, rate, Endian.little);
+  header.setUint32(28, rate * 2, Endian.little);
+  header.setUint16(32, 2, Endian.little);
+  header.setUint16(34, 16, Endian.little);
+  putText(36, 'data');
+  header.setUint32(40, count * 2, Endian.little);
+  for (var i = 0; i < count; i++) {
+    final t = i / rate;
+    final first = t < .18 ? math.sin(2 * math.pi * 880 * t) * math.exp(-15 * t) * .20 : 0.0;
+    final second = t >= .13 && t < .36
+        ? math.sin(2 * math.pi * 1175 * (t - .13)) * math.exp(-13 * (t - .13)) * .17
+        : 0.0;
+    final sample = (first + second).clamp(-.9, .9);
+    header.setInt16(44 + i * 2, (sample * 32767).round(), Endian.little);
+  }
+  return bytes;
+}
 
-Uint8List _feedbackWave(bool success) {
+Future<void> _playAudio(
+  AudioPlayer player,
+  Uint8List wave,
+  double volume,
+  String label, {
+  bool restart = false,
+}) async {
+  final level = volume.clamp(0.0, 1.0).toDouble();
+  if (level <= 0) return;
+  try {
+    if (restart) await player.stop();
+    await player.play(BytesSource(wave), volume: level);
+  } catch (error, stackTrace) {
+    debugPrint('KHOFASH audio playback failed [$label]: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
+}
+
+void _playMenuClick() {
+  unawaited(_playAudio(_menuPlayer, buildMenuClickWave(), _menuClickVolume, 'menu click', restart: true));
+}
+
+void _playNotification() {
+  unawaited(_playAudio(_notificationPlayer, buildNotificationWave(), _notificationVolume, 'notification'));
+}
+
+Uint8List buildFeedbackWave(bool success) {
   const rate = 22050;
   final seconds = success ? .48 : .92;
   final count = (rate * seconds).round();
@@ -79,10 +139,12 @@ Uint8List _feedbackWave(bool success) {
 }
 
 void _playFeedback(bool success) {
-  unawaited(_feedbackPlayer
-      .play(BytesSource(_feedbackWave(success)),
-          volume: success ? _successFeedbackVolume : _errorFeedbackVolume)
-      .catchError((_) {}));
+  unawaited(_playAudio(
+    _feedbackPlayer,
+    buildFeedbackWave(success),
+    success ? _successFeedbackVolume : _errorFeedbackVolume,
+    success ? 'success feedback' : 'error feedback',
+  ));
 }
 
 Future<void> _toggleFullscreen() async {
@@ -97,6 +159,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _feedbackPlayer = AudioPlayer();
   _menuPlayer = AudioPlayer();
+  _notificationPlayer = AudioPlayer();
   if (Platform.isWindows) {
     await windowManager.ensureInitialized();
   }
@@ -1274,7 +1337,7 @@ class _AdminHomeState extends State<AdminHome>{
     }
   }
   void _showDynamicIslandNotification(Map<String,dynamic> item){
-    if(!mounted)return;if(_notificationVolume>0)unawaited(_menuPlayer.play(BytesSource(_menuClickWave()),volume:_notificationVolume).catchError((_){}));_notificationOverlay?.remove();
+    if(!mounted)return;_playNotification();_notificationOverlay?.remove();
     final accent=themePresets[selectedThemeIndex.value].accent,title=item['title']?.toString()??_tx('إشعار جديد','New notification');
     final subtitle=[item['store_name']?.toString()??'',item['detail']?.toString()??''].where((x)=>x.trim().isNotEmpty).join(' · ');
     late OverlayEntry entry;
@@ -2066,7 +2129,63 @@ class _AdminHomeState extends State<AdminHome>{
     for(final controller in paymentControllers.values){controller.dispose();}
     for(final controller in discountControllers.values){controller.dispose();}
   }
-  Widget _soundSlider(String label,double value,String key)=>Padding(padding:const EdgeInsets.only(top:10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Expanded(child:Text(label)),Text('${(value*100).round()}%')]),Slider(value:value.clamp(0.0,1.0).toDouble(),min:0,max:1,onChanged:(v)=>_saveSoundLevel(key,v))]));
+  void _previewSound(String key) {
+    switch (key) {
+      case 'sound_menu_click':
+        _playMenuClick();
+        break;
+      case 'sound_success':
+        _playFeedback(true);
+        break;
+      case 'sound_error':
+        _playFeedback(false);
+        break;
+      case 'sound_notification':
+        _playNotification();
+        break;
+    }
+  }
+
+  Future<void> _restoreDefaultSoundLevels() async {
+    const defaults = <String, String>{
+      'sound_menu_click': '.18',
+      'sound_success': '.62',
+      'sound_error': '.82',
+      'sound_notification': '.24',
+    };
+    try {
+      await Future.wait(defaults.entries.map((entry) => storage.write(key: entry.key, value: entry.value)));
+      _menuClickVolume = .18;
+      _successFeedbackVolume = .62;
+      _errorFeedbackVolume = .82;
+      _notificationVolume = .24;
+      if (mounted) setState(() {});
+    } catch (error, stackTrace) {
+      debugPrint('KHOFASH audio settings reset failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_ui('تعذر استعادة مستويات الصوت'))),
+        );
+      }
+    }
+  }
+
+  Widget _soundSlider(String label,double value,String key)=>Padding(
+    padding:const EdgeInsets.only(top:10),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+        Expanded(child:Text(label)),
+        Text('${(value*100).round()}%'),
+        IconButton(
+          tooltip:_ui('تجربة الصوت'),
+          onPressed:()=>_previewSound(key),
+          icon:const Icon(Icons.play_arrow_rounded),
+        ),
+      ]),
+      Slider(value:value.clamp(0.0,1.0).toDouble(),min:0,max:1,onChanged:(v)=>_saveSoundLevel(key,v)),
+    ]),
+  );
   Future<void> _saveSoundLevel(String key,double value) async {
     final v=value.clamp(0.0,1.0).toDouble();
     if(key=='sound_menu_click')_menuClickVolume=v;
@@ -2373,7 +2492,7 @@ class _AdminHomeState extends State<AdminHome>{
       onTap:updateAvailable?openAppUpdate:()=>checkForAppUpdate(),
     )),
         Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[const Icon(Icons.volume_up_outlined),const SizedBox(width:9),Text(_ui('التحكم في الأصوات'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      Row(children:[const Icon(Icons.volume_up_outlined),const SizedBox(width:9),Expanded(child:Text(_ui('التحكم في الأصوات'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold))),IconButton(tooltip:_ui('استعادة الافتراضي'),onPressed:_restoreDefaultSoundLevels,icon:const Icon(Icons.restart_alt))]),
       Text(_ui('تحكم مستقل في مستوى كل مؤثر صوتي، والتغييرات محفوظة على الجهاز.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
       _soundSlider(_ui('صوت الضغط على أيقونات القائمة'),_menuClickVolume,'sound_menu_click'),
       _soundSlider(_ui('صوت النجاح والتأكيد'),_successFeedbackVolume,'sound_success'),
