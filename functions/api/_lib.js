@@ -149,13 +149,17 @@ export async function requireSupport(request,env){
 }
 export async function notifyCustomer(env,userId,storeId,kind,title,message,entityId="") {
  try {
-  const rule=kind==="support"?"automation_support_reply_notifications":(kind==="subscription"||kind==="plan_change"?"automation_renewal_notifications":null);
-  if(rule){
-   const setting=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key=?").bind(rule).first();
-   if(setting?.setting_value==="0")return;
-  }
+  const rule=kind==="support"?"automation_support_reply_notifications":
+   (kind==="subscription"||kind==="plan_change"?"automation_renewal_notifications":
+   (kind==="welcome"?"automation_welcome_notification":
+   (kind==="order_status"||kind==="payment_status"?"automation_order_status_notifications":
+   (kind==="low_stock"?"automation_low_stock_alerts":null))));
+  if(rule){const setting=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key=?").bind(rule).first();if(setting?.setting_value==="0")return;}
+  const notificationId=id();
   await env.DB.prepare("INSERT INTO customer_notifications(id,user_id,store_id,kind,title,message,entity_id) VALUES(?,?,?,?,?,?,?)")
-   .bind(id(),clean(userId,80),clean(storeId,80),clean(kind,40),clean(title,160),clean(message,1200),clean(entityId,100)).run();
+   .bind(notificationId,clean(userId,80),clean(storeId,80),clean(kind,40),clean(title,160),clean(message,1200),clean(entityId,100)).run();
+  await env.DB.prepare("INSERT INTO automation_events(id,rule_key,entity_type,entity_id,status,details_json) VALUES(?,?,?,?, 'completed',?)")
+   .bind(id(),rule||"customer_notification","store",clean(storeId,80),JSON.stringify({kind,title,entity_id:entityId,notification_id:notificationId}).slice(0,3000)).run().catch(()=>{});
  } catch(error) { console.error("Customer notification write failed",error?.message||error); }
 }
 export async function auditAdmin(env,actor,action,entityType="",entityId="",details={}) {
