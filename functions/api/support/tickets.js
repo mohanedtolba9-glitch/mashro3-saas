@@ -1,4 +1,4 @@
-import {json,fail,body,clean,id,userFrom,getStore} from "../_lib.js";
+import {json,fail,body,clean,id,userFrom,getStore,classifySupportPriority} from "../_lib.js";
 async function chatAvailable(env){const r=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='chat_availability'").first();return r?.setting_value!=="unavailable";}
 export async function onRequestGet({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
@@ -16,8 +16,9 @@ export async function onRequestPost({request,env}){
  if(subject.length<4||message.length<5)return fail("Add a subject and a message (at least 5 characters)");
  if(!["general","billing","orders","products","technical","account"].includes(category))return fail("Invalid support category");
  const ticketId=id();
+ const priority=classifySupportPriority(subject,message,category);
  await env.DB.batch([
-  env.DB.prepare("INSERT INTO support_tickets(id,store_id,owner_id,subject,category,status,priority) VALUES(?,?,?,?,?,'open','normal')").bind(ticketId,store.id,user.id,subject,category),
+  env.DB.prepare("INSERT INTO support_tickets(id,store_id,owner_id,subject,category,status,priority) VALUES(?,?,?,?,?,?,?)").bind(ticketId,store.id,user.id,subject,category,"open",priority),
   env.DB.prepare("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message) VALUES(?,?,'customer',?,?)").bind(id(),ticketId,user.id,message)
  ]);
  return json({ok:true,ticket_id:ticketId},201);
