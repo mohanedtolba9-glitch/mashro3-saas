@@ -7,7 +7,7 @@ export async function onRequestGet({request,env,params}){
  const [messages,reactions,prefs]=await Promise.all([
   env.DB.prepare("SELECT id,sender_type,sender_id,message,reply_to_id,read_at,created_at FROM support_messages WHERE ticket_id=? ORDER BY created_at ASC LIMIT 300").bind(ticket.id).all(),
   env.DB.prepare("SELECT r.message_id,r.emoji,r.actor_id,r.actor_type FROM support_message_reactions r JOIN support_messages m ON m.id=r.message_id WHERE m.ticket_id=?").bind(ticket.id).all(),
-  env.DB.prepare("SELECT is_pinned,is_muted,is_archived FROM support_ticket_preferences WHERE ticket_id=? AND actor_id=? AND actor_type='admin'").bind(ticket.id,actor.id).first()
+  env.DB.prepare("SELECT is_pinned,is_muted,is_archived FROM support_ticket_preferences WHERE ticket_id=? AND actor_id=? AND actor_type='admin'").bind(ticket.id,(actor.id||'primary')).first()
  ]);
  return json({ticket,messages:messages.results||[],reactions:reactions.results||[],preferences:prefs||{is_pinned:0,is_muted:0,is_archived:0}});
 }
@@ -20,15 +20,15 @@ export async function onRequestPatch({request,env,params}){
   const messageId=clean(d.message_id,80),emoji=clean(d.emoji,8);
   if(!["👍","❤️","😂","👏","🔥"].includes(emoji))return fail("Invalid reaction");
   const message=await env.DB.prepare("SELECT id FROM support_messages WHERE id=? AND ticket_id=?").bind(messageId,ticket.id).first();if(!message)return fail("Message not found",404);
-  await env.DB.prepare("INSERT INTO support_message_reactions(id,message_id,actor_id,actor_type,emoji) VALUES(?,?,?,'admin',?) ON CONFLICT(message_id,actor_id,actor_type,emoji) DO NOTHING").bind(id(),messageId,actor.id,emoji).run();return json({ok:true});
+  await env.DB.prepare("INSERT INTO support_message_reactions(id,message_id,actor_id,actor_type,emoji) VALUES(?,?,?,'admin',?) ON CONFLICT(message_id,actor_id,actor_type,emoji) DO NOTHING").bind(id(),messageId,(actor.id||'primary'),emoji).run();return json({ok:true});
  }
  if(action==="unreact"){
-  await env.DB.prepare("DELETE FROM support_message_reactions WHERE message_id=? AND actor_id=? AND actor_type='admin' AND emoji=?").bind(clean(d.message_id,80),actor.id,clean(d.emoji,8)).run();return json({ok:true});
+  await env.DB.prepare("DELETE FROM support_message_reactions WHERE message_id=? AND actor_id=? AND actor_type='admin' AND emoji=?").bind(clean(d.message_id,80),(actor.id||'primary'),clean(d.emoji,8)).run();return json({ok:true});
  }
  if(["pin","mute","archive"].includes(action)){
   const column=action==="pin"?"is_pinned":action==="mute"?"is_muted":"is_archived";
   const enabled=d.enabled===true?1:0;
-  await env.DB.prepare("INSERT INTO support_ticket_preferences(ticket_id,actor_id,actor_type,"+column+") VALUES(?,?,'admin',?) ON CONFLICT(ticket_id,actor_id,actor_type) DO UPDATE SET "+column+"=excluded."+column+",updated_at=CURRENT_TIMESTAMP").bind(ticket.id,actor.id,enabled).run();
+  await env.DB.prepare("INSERT INTO support_ticket_preferences(ticket_id,actor_id,actor_type,"+column+") VALUES(?,?,'admin',?) ON CONFLICT(ticket_id,actor_id,actor_type) DO UPDATE SET "+column+"=excluded."+column+",updated_at=CURRENT_TIMESTAMP").bind(ticket.id,(actor.id||'primary'),enabled).run();
   return json({ok:true,[column]:enabled});
  }
  const message=clean(d.message,3000),status=d.status,priority=d.priority;
@@ -36,7 +36,7 @@ export async function onRequestPatch({request,env,params}){
  if(priority!==undefined&&!["normal","high","urgent"].includes(priority))return fail("Invalid priority");
  const statements=[],replyTo=clean(d.reply_to_id,80);
  if(replyTo){const parent=await env.DB.prepare("SELECT id FROM support_messages WHERE id=? AND ticket_id=?").bind(replyTo,ticket.id).first();if(!parent)return fail("Reply target not found",404);}
- if(message.length>=2)statements.push(env.DB.prepare("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message,reply_to_id) VALUES(?,?,'admin',?,?,?)").bind(id(),ticket.id,actor.role==='admin'?'platform-admin':actor.id,message,replyTo||null));
+ if(message.length>=2)statements.push(env.DB.prepare("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message,reply_to_id) VALUES(?,?,'admin',?,?,?)").bind(id(),ticket.id,actor.role==='admin'?'platform-admin':(actor.id||'primary'),message,replyTo||null));
  if(status!==undefined||priority!==undefined)statements.push(env.DB.prepare("UPDATE support_tickets SET status=COALESCE(?,status),priority=COALESCE(?,priority),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status??null,priority??null,ticket.id));
  else if(message.length>=2)statements.push(env.DB.prepare("UPDATE support_tickets SET status='waiting_customer',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(ticket.id));
  if(!statements.length)return fail("No changes provided");
