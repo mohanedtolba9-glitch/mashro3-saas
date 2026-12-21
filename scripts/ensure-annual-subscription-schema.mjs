@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 
 const columns = [
+  ["stores", "telegram_chat_id TEXT NOT NULL DEFAULT ''"],
   ["stores", "subscription_cycle TEXT NOT NULL DEFAULT 'monthly' CHECK(subscription_cycle IN ('monthly','yearly'))"],
   ["stores", "subscription_amount_egp INTEGER NOT NULL DEFAULT 0 CHECK(subscription_amount_egp >= 0)"],
   ["plan_change_requests", "billing_cycle TEXT NOT NULL DEFAULT 'monthly' CHECK(billing_cycle IN ('monthly','yearly'))"],
