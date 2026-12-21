@@ -15,7 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.36';
+const appVersion = '1.1.38';
 const storage = FlutterSecureStorage();
 
 
@@ -687,7 +687,7 @@ class _LightningPainter extends CustomPainter {
     }
     if(batsEnabled){
       final batPaint=Paint()..color=const Color(0xFF080B13).withValues(alpha:.88*(density < 1 ? .88 : 1));
-      final batEdge=Paint()..color=accent.withValues(alpha:.32)..style=PaintingStyle.stroke..strokeWidth:.85;
+      final batEdge=Paint()..color=accent.withValues(alpha:.32)..style=PaintingStyle.stroke..strokeWidth=.85;
       const flightRates=<double>[1,1,2,1,2,1,1];
       for(var i=0;i<(7*density).ceil();i++){
         // Bats follow smooth looping flight paths with individual offsets,
