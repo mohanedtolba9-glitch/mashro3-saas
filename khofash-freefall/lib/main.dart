@@ -57,7 +57,7 @@ class _LauncherPageState extends State<LauncherPage> {
       setState(() { checking = false; status = 'هذا الإصدار مخصص لنظام Windows 10/11.'; });
       return;
     }
-    final paths = <String>['$programFiles\\Freefall\\bin\\freefall-windows.exe', r'C:\\Program Files (x86)\\Freefall\\bin\\freefall-windows.exe'];
+    final paths = <String>['$programFiles\\Freefall\\bin\\freefall-windows.exe', r'C:\Program Files (x86)\Freefall\bin\freefall-windows.exe'];
     String? found;
     for (final path in paths) { if (await File(path).exists()) { found = path; break; } }
     if (!mounted) return;
