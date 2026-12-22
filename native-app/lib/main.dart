@@ -1990,6 +1990,11 @@ class _AdminHomeState extends State<AdminHome>{
           icon:const Icon(Icons.archive_outlined),
           label:Text(_tx('أرشفة الحساب مع الاحتفاظ بالسجلات','Archive account and retain records')),
         ))),
+        Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:SizedBox(width:double.infinity,child:OutlinedButton.icon(
+          onPressed:()=>_manageCustomerDevices(s,sheetContext),
+          icon:const Icon(Icons.devices_other),
+          label:Text(_tx('إدارة الأجهزة وحظر جهاز محدد','Manage devices and block a device')),
+        ))),
         Expanded(child:ListView(padding:const EdgeInsets.symmetric(vertical:8),children:[
           _storeDetailRow(_tx('اسم صاحب الحساب','Account owner'),s['owner_name'],icon:Icons.person_outline),
           _storeDetailRow(_tx('البريد الإلكتروني','Email'),s['owner_email'],icon:Icons.email_outlined),
@@ -2061,6 +2066,55 @@ class _AdminHomeState extends State<AdminHome>{
       ],
     )));
     reason.dispose();days.dispose();
+  }
+  Future<void> _manageCustomerDevices(Map<String,dynamic> customer,BuildContext sheetContext) async {
+    final userId=customer['owner_id']?.toString()??'';
+    if(userId.isEmpty)return;
+    List<dynamic> devices=[];
+    try{final result=await Api.request('/api/admin/users/${Uri.encodeComponent(userId)}/devices',cookie:widget.cookie);devices=(result['devices'] as List?)??[];}
+    catch(e){if(sheetContext.mounted)ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));return;}
+    if(!sheetContext.mounted)return;
+    await showDialog<void>(context:sheetContext,builder:(dialog)=>StatefulBuilder(builder:(dialog,setDialog)=>AlertDialog(
+      title:Text(_tx('أجهزة العميل المسجلة','Customer registered devices')),
+      content:SizedBox(width:520,height:360,child:devices.isEmpty?Center(child:Text(_tx('لم يتم تسجيل أجهزة بعد. ستظهر الأجهزة بعد تسجيل دخول العميل من إصدار الموقع المحدّث.','No devices registered yet. Devices appear after sign-in from the updated website.'))):ListView(children:devices.map((device){
+        final blocked=device['ban_reason']!=null;
+        final hash=device['device_hash']?.toString()??'';
+        return ListTile(
+          contentPadding:EdgeInsets.zero,
+          leading:Icon(blocked?Icons.phonelink_erase:Icons.devices_other,color:blocked?Colors.redAccent:themePresets[selectedThemeIndex.value].accent),
+          title:Text(device['device_label']?.toString()??_tx('جهاز متصفح','Browser device'),maxLines:1,overflow:TextOverflow.ellipsis),
+          subtitle:Text('${_tx('آخر ظهور','Last seen')}: ${device['last_seen_at']??'—'}${blocked?' · '+_tx('محظور','Blocked'):''}',maxLines:2,overflow:TextOverflow.ellipsis),
+          trailing:TextButton(onPressed:()async{
+            if(blocked){
+              try{await Api.request('/api/admin/users/${Uri.encodeComponent(userId)}/devices',method:'PATCH',body:{'action':'unban','device_hash':hash},cookie:widget.cookie);final r=await Api.request('/api/admin/users/${Uri.encodeComponent(userId)}/devices',cookie:widget.cookie);setDialog(()=>devices=(r['devices'] as List?)??[]);}
+              catch(e){if(dialog.mounted)ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content:Text(e.toString())));}
+            }else{
+              final reason=TextEditingController(text:_tx('حظر الجهاز بقرار من الإدارة','Device blocked by platform administration'));
+              final days=TextEditingController(text:'30');
+              var permanent=false;
+              final choice=await showDialog<bool>(context:dialog,builder:(d)=>StatefulBuilder(builder:(d,setD)=>AlertDialog(
+                title:Text(_tx('حظر الجهاز','Block device')),
+                content:Column(mainAxisSize:MainAxisSize.min,children:[
+                  TextField(controller:reason,decoration:InputDecoration(labelText:_tx('السبب','Reason'))),
+                  TextField(controller:days,enabled:!permanent,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_tx('المدة بالأيام','Duration in days'))),
+                  CheckboxListTile(contentPadding:EdgeInsets.zero,value:permanent,title:Text(_tx('دائم','Permanent')),onChanged:(v)=>setD(()=>permanent=v??false)),
+                ]),
+                actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(d,true),child:Text(_tx('حظر','Block')))],
+              )));
+              if(choice==true){
+                final count=int.tryParse(days.text.trim());
+                if(reason.text.trim().length>=3&&(permanent||(count!=null&&count>0&&count<=3650))){
+                  try{await Api.request('/api/admin/users/${Uri.encodeComponent(userId)}/devices',method:'PATCH',body:{'action':'ban','device_hash':hash,'reason':reason.text.trim(),'duration_days':permanent?null:count},cookie:widget.cookie);final r=await Api.request('/api/admin/users/${Uri.encodeComponent(userId)}/devices',cookie:widget.cookie);setDialog(()=>devices=(r['devices'] as List?)??[]);}
+                  catch(e){if(dialog.mounted)ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content:Text(e.toString())));}
+                }
+              }
+              reason.dispose();days.dispose();
+            }
+          },child:Text(blocked?_tx('فك الحظر','Unblock'):_tx('حظر','Block'))),
+        );
+      }).toList())),
+      actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tx('إغلاق','Close')))],
+    )));
   }
   Future<void> _toggleSupportConversationBlock(dynamic ticket,bool currentlyBlocked) async {
     final reason=TextEditingController(text:_tx('إيقاف المحادثة بقرار من الإدارة','Conversation paused by platform administration'));
