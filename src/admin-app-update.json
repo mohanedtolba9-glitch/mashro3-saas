@@ -1,6 +1,6 @@
 {
   "latest_version": "1.1.53",
-  "windows_sha256": "",
+  "windows_sha256": "e934c2f3c911ecdfc64d81e1091eed321af0aec05b5bba140953ff1e54d7d6dd",
   "release_notes": "إصلاح نظام التحديث: منع تنزيل حزم قديمة، والتحقق من بصمة SHA-256، والتأكد من أن الإصدار الذي بدأ تشغيله هو الإصدار المطلوب.",
   "windows_url": "https://mashro3-saas.pages.dev/api/admin-app-update/download",
   "ios_url": ""
