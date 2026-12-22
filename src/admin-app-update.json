@@ -1,6 +1,6 @@
 {
   "latest_version": "1.1.55",
-  "windows_sha256": "0588c9541c24f9cf73156df36bcce880b545bda948e37ceef128e8455b12d066",
+  "windows_sha256": "6ed57293f1a0b06e91d5b745055cb2fb623051b90ca9689be3c22965d7212be9",
   "release_notes": "إضافة KHOFASH AI إلى تطبيق Windows، وتفعيل الردود الذكية في محادثة زوار الموقع، مع ربط الواجهات بخدمة AI المشتركة.",
   "windows_url": "https://mashro3-saas.pages.dev/api/admin-app-update/download",
   "ios_url": ""
