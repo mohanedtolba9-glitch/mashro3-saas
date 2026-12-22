@@ -122,7 +122,7 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
       final request = await client.getUrl(Uri.parse(url));
       final response = await request.close().timeout(const Duration(seconds: 30));
       if (response.statusCode != 200) throw Exception('فشل تنزيل ملف التحقق.');
-      return response.transform(utf8.decoder).join();
+      return await response.transform(utf8.decoder).join();
     } finally { client.close(force: true); }
   }
 
