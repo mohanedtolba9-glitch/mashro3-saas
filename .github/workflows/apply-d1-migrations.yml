@@ -22,3 +22,4 @@ jobs:
         run: |
           npx wrangler d1 execute mashro3-db --remote --config wrangler.toml --file migrations/0029_account_moderation_archive.sql
           npx wrangler d1 execute mashro3-db --remote --config wrangler.toml --file migrations/0030_customer_account_archive.sql
+          npx wrangler d1 execute mashro3-db --remote --config wrangler.toml --file migrations/0031_support_conversation_blocks.sql
