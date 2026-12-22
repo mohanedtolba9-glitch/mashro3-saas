@@ -1014,3 +1014,6 @@ body.seasonal-back_to_school .baynzo-announcement{background:linear-gradient(100
 body.seasonal-black_friday .baynzo-announcement{background:linear-gradient(100deg,#151522,#29233e,#141c2a);border-color:#9d82d877;color:#f4efff}
 body.seasonal-black_friday .discount-tag{background:linear-gradient(100deg,#6d48a6,#246d83);color:#fff}
 @media(prefers-reduced-motion:reduce){.seasonal-atmosphere,.seasonal-atmosphere:before,.seasonal-atmosphere:after,.seasonal-atmosphere span{animation:none!important;transition:none!important}.seasonal-atmosphere{display:none!important}}
+
+body.seasonal-christmas .discount-tag::before{content:"🎄 ";}
+body.seasonal-christmas .plan-billing-summary em::before{content:"🎄 ";}
