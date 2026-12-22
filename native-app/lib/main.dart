@@ -19,7 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:crypto/crypto.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.55';
+const appVersion = '1.1.56';
 const storage = FlutterSecureStorage();
 
 
@@ -1968,6 +1968,12 @@ class _AdminHomeState extends State<AdminHome>{
       OutlinedButton.icon(onPressed:()=>_setChatControl('voice_calls_enabled',!voiceCallsEnabled),icon:Icon(voiceCallsEnabled?Icons.call:Icons.call_end),label:Text(_ui(voiceCallsEnabled?'الصوت متاح':'الصوت مغلق'))),
       OutlinedButton.icon(onPressed:()=>_setChatControl('video_calls_enabled',!videoCallsEnabled),icon:Icon(videoCallsEnabled?Icons.videocam:Icons.videocam_off),label:Text(_ui(videoCallsEnabled?'الفيديو متاح':'الفيديو مغلق'))),
     ]),
+    const SizedBox(height:10),
+    Card(child:ListTile(
+      leading:const Icon(Icons.auto_awesome,color:Colors.amberAccent),
+      title:Text(_tx('KHOFASH AI · الرد التلقائي','KHOFASH AI · Automatic replies'),style:const TextStyle(fontWeight:FontWeight.w900)),
+      subtitle:Text(_tx('يرد على رسائل زوار الموقع وتذاكر دعم العملاء، ويحوّل الحالات الحساسة أو غير الواضحة إلى فريق الدعم البشري.','Replies to website visitor chats and customer support tickets, and hands sensitive or uncertain cases to the human support team.'),style:const TextStyle(color:Colors.white70,fontSize:12)),
+    )),
     const SizedBox(height:18),
     Text(_tx('اعتراضات حظر الحسابات','Account ban appeals'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     if(banAppeals.where((a)=>a['status']=='pending').isEmpty)Text(_tx('لا توجد اعتراضات معلقة.','No pending appeals.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
@@ -2121,6 +2127,7 @@ class _AdminHomeState extends State<AdminHome>{
           }catch(e){if(dialog.mounted)setDialog(()=>sending=false);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
         }
         Widget messageBubble(dynamic msg){
+          final ai=msg['sender_id']=='khofash-ai';
           final mine=msg['sender_type']=='admin';
           final related=reactions.where((r)=>r['message_id']==msg['id']).toList();
           final created=DateTime.tryParse(msg['created_at']?.toString()??'');
@@ -2138,7 +2145,7 @@ class _AdminHomeState extends State<AdminHome>{
                 boxShadow:mine?[BoxShadow(color:preset.accent.withValues(alpha:.07),blurRadius:15)]:null,
               ),
               child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text(mine?_tx('أنت · الإدارة','You · Admin'):_tx('العميل','Customer'),style:TextStyle(color:mine?preset.accent:Colors.white70,fontSize:10,fontWeight:FontWeight.w800)),
+                Text(ai?_tx('KHOFASH AI · رد تلقائي','KHOFASH AI · Automated reply'):mine?_tx('أنت · الإدارة','You · Admin'):_tx('العميل','Customer'),style:TextStyle(color:(mine||ai)?preset.accent:Colors.white70,fontSize:10,fontWeight:FontWeight.w800)),
                 const SizedBox(height:4),SelectableText(msg['message']?.toString()??'',style:const TextStyle(fontSize:14,height:1.4,color:Colors.white)),
                 const SizedBox(height:4),
                 Row(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.end,children:[
