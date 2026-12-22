@@ -20,6 +20,7 @@ async function fallbackAssistantReply(env,message){
  return {message:"مش هقدر أأكدلك إجابة دقيقة من المعلومات المتاحة عندي. حولت رسالتك لخدمة العملاء، وهيتم الرد عليك في أقرب وقت.",escalated:true};
 }
 async function assistantReply(env,message,history=[]){
+ if(/استرداد|استرجاع|ارجاع|خصم|اتخصم|دفع|فاتورة|تحويل|محفظة|instapay|تلدا|payment|billing|refund|chargeback|invoice|password|كلمة المرور|باسورد|تسجيل الدخول|اختراق|مخترق|خصوصية|privacy|security|عايز موظف|موظف بشري|شكوى|تصعيد/i.test(String(message||"")))return {message:"وصلت رسالتك، وحولتها لفريق خدمة العملاء لمراجعتها والرد عليك. مش هديك معلومة غير مؤكدة، وموظف الدعم هيتابع معاك.",escalated:true};
  try{
   const [knowledgeResult,plansResult]=await Promise.all([
    env.DB.prepare("SELECT title,category,content FROM knowledge_articles WHERE is_published=1 ORDER BY sort_order,updated_at DESC LIMIT 12").all(),
