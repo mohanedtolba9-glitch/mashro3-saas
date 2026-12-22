@@ -1,4 +1,4 @@
-import {json,fail,requireAdmin,id,passwordRecord,auditAdmin} from "../_lib.js";
+import {json,fail,requireAdmin,id,passwordRecord,auditAdmin} from "../../_lib.js";
 
 export async function onRequestPost({request,env}) {
  const actor=await requireAdmin(request,env);
