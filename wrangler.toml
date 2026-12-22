@@ -8,3 +8,6 @@ database_name = "mashro3-db"
 database_id = "3dc4b119-974c-47f3-898d-b93e501931a5"
 
 # Pages Functions are copied from src/functions during npm run build.
+
+[ai]
+binding = "AI"
