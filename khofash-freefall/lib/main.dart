@@ -160,14 +160,15 @@ try {
   Expand-Archive -LiteralPath $ZipPath -DestinationPath $stage -Force
   if (!(Test-Path (Join-Path $stage $ExeName))) { throw 'Updated executable missing from package.' }
   if (Test-Path $backup) { Remove-Item $backup -Recurse -Force }
-  Move-Item -LiteralPath $AppDir -Destination $backup
+  New-Item -ItemType Directory -Path $backup | Out-Null
+  Copy-Item -Path (Join-Path $AppDir '*') -Destination $backup -Recurse -Force
   try {
-    Move-Item -LiteralPath $stage -Destination $AppDir
+    Copy-Item -Path (Join-Path $stage '*') -Destination $AppDir -Recurse -Force
   } catch {
-    Move-Item -LiteralPath $backup -Destination $AppDir
+    Copy-Item -Path (Join-Path $backup '*') -Destination $AppDir -Recurse -Force
     throw
   }
-  Start-Process -FilePath (Join-Path $AppDir $ExeName)
+  Start-Process -FilePath (Join-Path $AppDir $ExeName) -WorkingDirectory $AppDir
   Start-Sleep -Seconds 3
   Remove-Item $backup -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
