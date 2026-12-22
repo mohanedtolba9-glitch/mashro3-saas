@@ -259,10 +259,11 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup --no-progress -y
+          $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
           $candidates = @(
             (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
-            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
-            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup\ISCC.exe'),
+            (Join-Path $programFilesX86 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $programFilesX86 'Inno Setup\ISCC.exe'),
             (Join-Path $env:ChocolateyInstall 'bin\ISCC.exe')
           )
           $isccPath = $candidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
@@ -272,61 +273,11 @@ jobs:
           }
           if (!$isccPath) { throw "INNO_SETUP_COMPILER_NOT_FOUND: checked $($candidates -join '; ')." }
 
-          $pubspec = Get-Content 'native-app/pubspec.yaml' -Raw
-          if ($pubspec -notmatch '(?m)^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+[0-9]+\s*
-      - name: Read native app version
-        id: app_version
-        if: github.ref == 'refs/heads/main'
-        shell: pwsh
-        run: |
           $line = Select-String -Path 'native-app/pubspec.yaml' -Pattern '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+[0-9]+' | Select-Object -First 1
           if (-not $line) { throw 'Could not read native app version from pubspec.yaml' }
           $version = $line.Matches[0].Groups[1].Value
-          "version=$version" >> $env:GITHUB_OUTPUT
-      - name: Publish Windows update release
-        if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.app_version.outputs.version }}
-          target_commitish: main
-          name: BAYNZO ADMIN v${{ steps.app_version.outputs.version }}
-          files: |
-            khofash-admin-windows-x64.zip
-            khofash-admin-windows-x64-setup.exe
-          overwrite_files: true
-          generate_release_notes: true
-          prerelease: false
-          make_latest: true
-) {
-            throw 'Could not read native app version from pubspec.yaml'
-          }
-          $version = $Matches[1]
           $installerScript = Get-Content 'native-app/windows/installer.iss' -Raw
-          $installerScript = [regex]::Replace($installerScript, '(?m)^#define MyAppVersion "[^"]+"
-      - name: Read native app version
-        id: app_version
-        if: github.ref == 'refs/heads/main'
-        shell: pwsh
-        run: |
-          $line = Select-String -Path 'native-app/pubspec.yaml' -Pattern '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+[0-9]+' | Select-Object -First 1
-          if (-not $line) { throw 'Could not read native app version from pubspec.yaml' }
-          $version = $line.Matches[0].Groups[1].Value
-          "version=$version" >> $env:GITHUB_OUTPUT
-      - name: Publish Windows update release
-        if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.app_version.outputs.version }}
-          target_commitish: main
-          name: BAYNZO ADMIN v${{ steps.app_version.outputs.version }}
-          files: |
-            khofash-admin-windows-x64.zip
-            khofash-admin-windows-x64-setup.exe
-          overwrite_files: true
-          generate_release_notes: true
-          prerelease: false
-          make_latest: true
-, ('#define MyAppVersion "' + $version + '"'))
+          $installerScript = [regex]::Replace($installerScript, '(?m)^#define MyAppVersion "[^"]+"', ('#define MyAppVersion "' + $version + '"'))
           $generatedScript = 'native-app/windows/installer.generated.iss'
           [System.IO.File]::WriteAllText($generatedScript, $installerScript, [System.Text.UTF8Encoding]::new($false))
           & $isccPath $generatedScript
