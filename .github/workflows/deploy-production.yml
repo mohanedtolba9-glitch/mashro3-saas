@@ -245,8 +245,8 @@ jobs:
           if(!paidPlan) throw new Error('No paid plan available for checkout smoke test');
           const intentResponse = await fetch(base+'/api/plan-payment-intents',{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({requested_plan:paidPlan.code,billing_cycle:'yearly',note:'CI annual checkout smoke test - no payment submitted'})});
           const intent = await intentResponse.json();
-          const expectedAnnualAmount=Math.round(Number(paidPlan.monthly_price)*12*0.7);
-          if(!intentResponse.ok || !intent.intent_id || Number(intent.amount_egp)!==expectedAnnualAmount || intent.billing_cycle!=='yearly' || Number(intent.duration_months)!==12 || Number(intent.discount_percent)!==30) throw new Error('Annual plan intent or 30% discount calculation failed: '+JSON.stringify(intent));
+          const expectedAnnualAmount=Math.round(Number(paidPlan.monthly_price)*12*0.6);
+          if(!intentResponse.ok || !intent.intent_id || Number(intent.amount_egp)!==expectedAnnualAmount || intent.billing_cycle!=='yearly' || Number(intent.duration_months)!==12 || Number(intent.discount_percent)!==40) throw new Error('Annual plan intent or 40% discount calculation failed: '+JSON.stringify(intent));
           const checkout = new URL(intent.payment_url);
           if(checkout.searchParams.get('order')!==intent.intent_id || Number(checkout.hash.slice(1))!==expectedAnnualAmount) throw new Error('Annual plan redirect amount/order mismatch');
 
