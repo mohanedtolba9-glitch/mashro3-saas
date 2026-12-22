@@ -12,7 +12,7 @@ function customerDeviceId(){
 }
 async function api(url,opts={}){
  const headers={"Content-Type":"application/json","X-KHOFASH-DEVICE":customerDeviceId(),...(opts.headers||{})};
- const r=await fetch(url,{credentials:"same-origin",headers,...opts});
+ const r=await fetch(url,{...opts,credentials:"same-origin",headers});
  let d={};try{d=await r.json()}catch{}
  if(!r.ok){const error=Error(d.error||"Something went wrong");error.status=r.status;throw error}
  return d;
