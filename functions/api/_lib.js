@@ -41,7 +41,20 @@ export async function verifyPassword(password,record){
  return false;
 }
 function cookie(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));if(!part)return "";try{return decodeURIComponent(part.slice(name.length+1))}catch{return ""}}
-export async function userFrom(request,env){const token=cookie(request,"mashro3_session");if(!token)return null;const tokenHash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.name,u.email,u.is_active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=? AND s.expires_at>?").bind(tokenHash,Date.now()).first();return row&&row.is_active?row:null}
+export async function userFrom(request,env){
+ const token=cookie(request,"mashro3_session");if(!token)return null;
+ const tokenHash=await digest(token),now=Date.now();
+ const row=await env.DB.prepare("SELECT u.id,u.name,u.email,u.is_active,b.expires_at ban_expires_at FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN account_bans b ON b.user_id=u.id WHERE s.id_hash=? AND s.expires_at>?").bind(tokenHash,now).first();
+ if(!row)return null;
+ if(row.ban_expires_at!==null&&row.ban_expires_at!==undefined&&Number(row.ban_expires_at)>0&&Number(row.ban_expires_at)<=now){
+  await env.DB.batch([
+   env.DB.prepare("DELETE FROM account_bans WHERE user_id=? AND expires_at<=?").bind(row.id,now),
+   env.DB.prepare("UPDATE users SET is_active=1 WHERE id=?").bind(row.id)
+  ]);
+  row.is_active=1;
+ }else if(row.ban_expires_at!==null&&row.ban_expires_at!==undefined)return null;
+ return row.is_active?row:null;
+}
 export async function createSession(userId,env,request){const token=crypto.randomUUID()+crypto.randomUUID();const tokenHash=await digest(token);const expiry=Date.now()+30*24*60*60*1000;await env.DB.prepare("INSERT INTO sessions(id_hash,user_id,expires_at) VALUES(?,?,?)").bind(tokenHash,userId,expiry).run();const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_session=${encodeURIComponent(token)}; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=2592000`}
 export function clearSession(request){const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_session=; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=0`}
 export async function requireUser(request,env){return userFrom(request,env)}
