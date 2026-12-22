@@ -18,7 +18,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.49';
+const appVersion = '1.1.50';
 const storage = FlutterSecureStorage();
 
 
@@ -215,7 +215,7 @@ class KhofashApp extends StatelessWidget {
           listTileTheme:ListTileThemeData(iconColor:preset.accent),
           useMaterial3:true,
           cardTheme:CardThemeData(color:preset.surface.withValues(alpha:selectedSurfaceOpacity.value),elevation:12,shadowColor:preset.accent.withValues(alpha:.20),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22))),
-          appBarTheme:AppBarTheme(backgroundColor:preset.background,foregroundColor:Colors.white,surfaceTintColor:Colors.transparent),
+          appBarTheme:AppBarTheme(backgroundColor:preset.background,foregroundColor:Colors.white,surfaceTintColor:Colors.transparent,iconTheme:IconThemeData(color:preset.accent),actionsIconTheme:IconThemeData(color:preset.accent)),
           inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:preset.surface,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13))),
         ),
 
@@ -1910,7 +1910,7 @@ class _AdminHomeState extends State<AdminHome>{
     Text(_tx('محادثات بدأتها الإدارة','Admin-initiated conversations'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     const SizedBox(height:8),TextField(decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:_tx('ابحث في محادثات العملاء','Search customer conversations')),onChanged:(v)=>setState(()=>supportSearch=v.trim().toLowerCase())),
     if(supportTickets.isEmpty)Text(_tx('لم تبدأ أي محادثات مع العملاء بعد.','No admin-initiated conversations yet.')),
-    ...supportTickets.where((t)=>supportSearch.isEmpty||('${t['subject']??''} ${t['store_name']??''} ${t['owner_email']??''} ${t['last_message']??''}').toLowerCase().contains(supportSearch)).map((t)=>Card(child:ListTile(leading:CircleAvatar(backgroundColor:const Color(0xFF69D8FF).withValues(alpha:.14),child:Icon(t['is_pinned']==1?Icons.push_pin:t['is_muted']==1?Icons.notifications_off_outlined:Icons.person_outline,color:const Color(0xFF69D8FF))),title:Text(t['store_name']?.toString()??_ui('عميل'),style:const TextStyle(fontWeight:FontWeight.w900)),subtitle:Text('${t['subject']??_ui('محادثة')} · ${t['owner_email']??''}\n${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(_statusLabel(t['status'])),Text('${t['message_count']??0} ${_tx('رسالة','messages')}',style:const TextStyle(fontSize:9,color:Colors.white54))]),PopupMenuButton<String>(tooltip:_tx('إدارة المحادثة','Manage conversation'),onSelected:(v){if(v=='block'||v=='unblock')_toggleSupportConversationBlock(t,v=='unblock');if(v=='trash')_trashSupportConversation(t);},itemBuilder:(c)=>[PopupMenuItem(value:t['is_blocked']==1||t['is_blocked']==true?'unblock':'block',child:Text(t['is_blocked']==1||t['is_blocked']==true?_tx('إعادة فتح المحادثة','Unblock conversation'):_tx('إيقاف المحادثة فقط','Block conversation'))),PopupMenuItem(value:'trash',child:Text(_tx('نقل المحادثة لسلة المحذوفات','Move conversation to recycle bin')))])]),onTap:()=>_openSupportConversation(t)))),
+    ...supportTickets.where((t)=>supportSearch.isEmpty||('${t['subject']??''} ${t['store_name']??''} ${t['owner_email']??''} ${t['last_message']??''}').toLowerCase().contains(supportSearch)).map((t)=>Card(child:ListTile(leading:CircleAvatar(backgroundColor:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent.withValues(alpha:.14),child:Icon(t['is_pinned']==1?Icons.push_pin:t['is_muted']==1?Icons.notifications_off_outlined:Icons.person_outline,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent)),title:Text(t['store_name']?.toString()??_ui('عميل'),style:const TextStyle(fontWeight:FontWeight.w900)),subtitle:Text('${t['subject']??_ui('محادثة')} · ${t['owner_email']??''}\n${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(_statusLabel(t['status'])),Text('${t['message_count']??0} ${_tx('رسالة','messages')}',style:const TextStyle(fontSize:9,color:Colors.white54))]),PopupMenuButton<String>(tooltip:_tx('إدارة المحادثة','Manage conversation'),onSelected:(v){if(v=='block'||v=='unblock')_toggleSupportConversationBlock(t,v=='unblock');if(v=='trash')_trashSupportConversation(t);},itemBuilder:(c)=>[PopupMenuItem(value:t['is_blocked']==1||t['is_blocked']==true?'unblock':'block',child:Text(t['is_blocked']==1||t['is_blocked']==true?_tx('إعادة فتح المحادثة','Unblock conversation'):_tx('إيقاف المحادثة فقط','Block conversation'))),PopupMenuItem(value:'trash',child:Text(_tx('نقل المحادثة لسلة المحذوفات','Move conversation to recycle bin')))])]),onTap:()=>_openSupportConversation(t)))),
   ]));
   Future<void> _startCustomerConversation() async {
     final activeStores=stores.where((s)=>s['status']?.toString()=='active').toList();
@@ -2020,7 +2020,7 @@ class _AdminHomeState extends State<AdminHome>{
                 const SizedBox(height:4),
                 Row(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.end,children:[
                   if(time.isNotEmpty)Text(time,style:const TextStyle(fontSize:9,color:Colors.white54)),
-                  if(mine)Padding(padding:const EdgeInsets.only(left:4),child:Icon(read?Icons.done_all:Icons.done,size:14,color:read?const Color(0xFF69D8FF):Colors.white54)),
+                  if(mine)Padding(padding:const EdgeInsets.only(left:4),child:Icon(read?Icons.done_all:Icons.done,size:14,color:read?themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent:Colors.white54)),
                 ]),
                 if(related.isNotEmpty)Padding(padding:const EdgeInsets.only(top:4),child:Wrap(spacing:4,children:[for(final emoji in ['👍','❤️','😂','👏','🔥'])if(related.any((r)=>r['emoji']==emoji))Container(padding:const EdgeInsets.symmetric(horizontal:7,vertical:3),decoration:BoxDecoration(color:Colors.black.withValues(alpha:.18),borderRadius:BorderRadius.circular(20)),child:Text('$emoji ${related.where((r)=>r['emoji']==emoji).length}',style:const TextStyle(fontSize:11)))])),
                 Align(alignment:Alignment.centerRight,child:PopupMenuButton<String>(
