@@ -2040,7 +2040,8 @@ class _AdminHomeState extends State<AdminHome>{
           onPressed:()=>_manageCustomerBan(s,sheetContext),
           icon:Icon(s['is_active']==0||s['ban_reason']!=null?Icons.lock_open:Icons.block),
           label:Text(s['is_active']==0||s['ban_reason']!=null?_tx('فك حظر الحساب','Unban account'):_tx('إيقاف / حظر الحساب','Suspend / ban account')),
-        ))),\n        Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:SizedBox(width:double.infinity,child:OutlinedButton.icon(
+        ))),
+        Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:SizedBox(width:double.infinity,child:OutlinedButton.icon(
           onPressed:()=>_archiveCustomer(s,sheetContext),
           icon:const Icon(Icons.archive_outlined),
           label:Text(_tx('أرشفة الحساب مع الاحتفاظ بالسجلات','Archive account and retain records')),
