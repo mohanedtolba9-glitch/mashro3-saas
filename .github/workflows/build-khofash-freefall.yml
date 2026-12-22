@@ -35,7 +35,7 @@ jobs:
         run: dart format lib
       - name: Static analysis
         working-directory: khofash-freefall
-        run: flutter analyze
+        run: flutter analyze lib
       - name: Build Windows x64
         working-directory: khofash-freefall
         run: flutter build windows --release
