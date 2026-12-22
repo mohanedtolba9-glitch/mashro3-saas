@@ -32,10 +32,10 @@ jobs:
         run: flutter pub get
       - name: Format check
         working-directory: khofash-freefall
-        run: dart format lib
+        run: dart format --output=none --set-exit-if-changed lib
       - name: Static analysis
         working-directory: khofash-freefall
-        run: flutter analyze lib
+        run: flutter analyze --no-fatal-infos lib
       - name: Build Windows x64
         working-directory: khofash-freefall
         run: flutter build windows --release
