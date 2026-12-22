@@ -327,8 +327,9 @@ jobs:
           prerelease: false
           make_latest: true
 , ('#define MyAppVersion "' + $version + '"'))
-          [System.IO.File]::WriteAllText((Join-Path $env:RUNNER_TEMP 'baynzo-installer.iss'), $installerScript, [System.Text.UTF8Encoding]::new($false))
-          & $isccPath (Join-Path $env:RUNNER_TEMP 'baynzo-installer.iss') "/DSourceDir=$((Resolve-Path 'native-app').Path)"
+          $generatedScript = 'native-app/windows/installer.generated.iss'
+          [System.IO.File]::WriteAllText($generatedScript, $installerScript, [System.Text.UTF8Encoding]::new($false))
+          & $isccPath $generatedScript
           if ($LASTEXITCODE -ne 0) { throw 'Windows installer compilation failed.' }
           $setup = 'khofash-admin-windows-x64-setup.exe'
           if (!(Test-Path $setup) -or (Get-Item $setup).Length -lt 1000000) { throw 'WINDOWS_INSTALLER_OUTPUT_INVALID: setup executable is missing or unexpectedly small.' }
