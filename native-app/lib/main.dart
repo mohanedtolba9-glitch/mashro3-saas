@@ -888,7 +888,7 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[], archivedAccounts=[]; Map<String,dynamic> financeSummary={},automationSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[], archivedAccounts=[], supportTrashTickets=[], supportTrashMessages=[]; Map<String,dynamic> financeSummary={},automationSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
@@ -1415,6 +1415,7 @@ class _AdminHomeState extends State<AdminHome>{
       final cp=await Api.request('/api/admin/call-permissions',cookie:widget.cookie);
       final ba=await Api.request('/api/admin/ban-appeals',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final ar=await Api.request('/api/admin/archived-accounts',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
+      final tr=await Api.request('/api/admin/support-trash',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final insightData=await Api.request('/api/admin/insights',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final automationData=await Api.request('/api/admin/automation-rules',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final controlSettings=Map<String,dynamic>.from(controls['settings']??{});
@@ -1432,6 +1433,8 @@ class _AdminHomeState extends State<AdminHome>{
       callPermissions=(cp['customers'] as List?)??[];
       banAppeals=(ba['appeals'] as List?)??[];
       archivedAccounts=(ar['archives'] as List?)??[];
+      supportTrashTickets=(tr['tickets'] as List?)??[];
+      supportTrashMessages=(tr['messages'] as List?)??[];
       automationSummary=Map<String,dynamic>.from(insightData['summary']??{});
       healthCustomers=(insightData['customers'] as List?)??[];
       slaTickets=(insightData['sla_tickets'] as List?)??[];
@@ -1696,6 +1699,21 @@ class _AdminHomeState extends State<AdminHome>{
       subtitle:Text('${a['owner_email']??''} · ${a['deleted_at']??''}',maxLines:2,overflow:TextOverflow.ellipsis),
       trailing:const Icon(Icons.chevron_right),
       onTap:()=>_openArchivedAccount(a),
+    ))),
+    const SizedBox(height:18),
+    Text(_tx('سلة محذوفات المحادثات والرسائل','Conversation and message recycle bin'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+    if(supportTrashTickets.isEmpty&&supportTrashMessages.isEmpty)Text(_tx('سلة المحذوفات فارغة.','Recycle bin is empty.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+    ...supportTrashTickets.take(40).map((x)=>Card(child:ListTile(
+      leading:const Icon(Icons.delete_outline,color:Colors.orangeAccent),
+      title:Text(x['subject']?.toString()??_tx('محادثة محذوفة','Deleted conversation')),
+      subtitle:Text('${x['owner_email']??''} · ${x['deleted_at']??''}',maxLines:2,overflow:TextOverflow.ellipsis),
+      trailing:TextButton(onPressed:()=>_restoreSupportTrash(x,message:false),child:Text(_tx('استعادة','Restore'))),
+    ))),
+    ...supportTrashMessages.take(40).map((x)=>Card(child:ListTile(
+      leading:const Icon(Icons.message_outlined,color:Colors.orangeAccent),
+      title:Text(x['subject']?.toString()??_tx('رسالة محذوفة','Deleted message')),
+      subtitle:Text('${x['message']??''} · ${x['owner_email']??''}',maxLines:2,overflow:TextOverflow.ellipsis),
+      trailing:TextButton(onPressed:()=>_restoreSupportTrash(x,message:true),child:Text(_tx('استعادة','Restore'))),
     ))),
     const SizedBox(height:18),
     Text(_tx('صلاحيات المكالمات لكل عميل','Call permissions per customer'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
@@ -2171,6 +2189,31 @@ class _AdminHomeState extends State<AdminHome>{
       }).toList())),
       actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(_tx('إغلاق','Close')))],
     )));
+  }
+  Future<void> _restoreSupportTrash(dynamic item,{required bool message}) async {
+    final ticketId=item['ticket_id']?.toString()??'';
+    if(ticketId.isEmpty)return;
+    try{
+      await Api.request('/api/admin/support/${Uri.encodeComponent(ticketId)}',method:'PATCH',body:{
+        'action':message?'restore_message':'restore_conversation',
+        if(message)'message_id':item['message_id']?.toString()??'',
+      },cookie:widget.cookie);
+      await load();
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تمت الاستعادة من سلة المحذوفات','Restored from recycle bin'))));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
+  Future<void> _trashSupportConversation(dynamic ticket) async {
+    final confirm=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(
+      title:Text(_tx('نقل المحادثة لسلة المحذوفات؟','Move conversation to recycle bin?')),
+      content:Text(_tx('ستختفي من صندوق المحادثات النشطة، ويمكن استعادتها من سلة المحذوفات.','It will leave the active inbox and can be restored from the recycle bin.')),
+      actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(d,true),child:Text(_tx('نقل للسلة','Move to trash')))],
+    ));
+    if(confirm!=true)return;
+    try{
+      await Api.request('/api/admin/support/${Uri.encodeComponent(ticket['id'].toString())}',method:'PATCH',body:{'action':'delete_conversation','reason':'Moved to recycle bin by administrator'},cookie:widget.cookie);
+      await load();
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تم نقل المحادثة إلى سلة المحذوفات','Conversation moved to recycle bin'))));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
   Future<void> _toggleSupportConversationBlock(dynamic ticket,bool currentlyBlocked) async {
     final reason=TextEditingController(text:_tx('إيقاف المحادثة بقرار من الإدارة','Conversation paused by platform administration'));
