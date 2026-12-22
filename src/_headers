@@ -1,0 +1,7 @@
+/admin-app-update.json
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  Pragma: no-cache
+
+/api/admin-app-update/download
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  Pragma: no-cache
