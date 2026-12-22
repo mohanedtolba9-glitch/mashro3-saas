@@ -41,6 +41,21 @@ export async function verifyPassword(password,record){
  return false;
 }
 function cookie(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));if(!part)return "";try{return decodeURIComponent(part.slice(name.length+1))}catch{return ""}}
+export async function deviceHashForRequest(request){
+ const supplied=clean(request.headers.get("X-KHOFASH-DEVICE"),160);
+ const fallback=(request.headers.get("User-Agent")||"unknown")+"|"+(request.headers.get("CF-Connecting-IP")||"unknown");
+ return digest("KHOFASH_DEVICE_V1:"+(supplied||fallback));
+}
+export async function activeDeviceBan(request,env){
+ const hash=await deviceHashForRequest(request),now=Date.now();
+ const row=await env.DB.prepare("SELECT reason,expires_at FROM device_bans WHERE device_hash=?").bind(hash).first();
+ if(!row)return null;
+ if(row.expires_at!==null&&row.expires_at!==undefined&&Number(row.expires_at)<=now){
+  await env.DB.prepare("DELETE FROM device_bans WHERE device_hash=? AND expires_at<=?").bind(hash,now).run();
+  return null;
+ }
+ return row;
+}
 export async function userFrom(request,env){
  const token=cookie(request,"mashro3_session");if(!token)return null;
  const tokenHash=await digest(token),now=Date.now();
@@ -53,9 +68,26 @@ export async function userFrom(request,env){
   ]);
   row.is_active=1;
  }else if(row.ban_expires_at!==null&&row.ban_expires_at!==undefined)return null;
- return row.is_active?row:null;
+ if(!row.is_active)return null;
+ const device=await env.DB.prepare("SELECT sd.device_hash,b.device_hash banned_hash,b.expires_at ban_expires_at FROM session_devices sd LEFT JOIN device_bans b ON b.device_hash=sd.device_hash WHERE sd.session_hash=?").bind(tokenHash).first();
+ if(device?.device_hash){
+  if(device.banned_hash&&(device.ban_expires_at===null||Number(device.ban_expires_at)>now))return null;
+  if(device.banned_hash)await env.DB.prepare("DELETE FROM device_bans WHERE device_hash=? AND expires_at<=?").bind(device.device_hash,now).run();
+  await env.DB.prepare("UPDATE customer_devices SET last_seen_at=CURRENT_TIMESTAMP WHERE device_hash=?").bind(device.device_hash).run();
+ }
+ return row;
 }
-export async function createSession(userId,env,request){const token=crypto.randomUUID()+crypto.randomUUID();const tokenHash=await digest(token);const expiry=Date.now()+30*24*60*60*1000;await env.DB.prepare("INSERT INTO sessions(id_hash,user_id,expires_at) VALUES(?,?,?)").bind(tokenHash,userId,expiry).run();const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_session=${encodeURIComponent(token)}; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=2592000`}
+export async function createSession(userId,env,request){
+ const token=crypto.randomUUID()+crypto.randomUUID(),tokenHash=await digest(token),expiry=Date.now()+30*24*60*60*1000;
+ const deviceHash=await deviceHashForRequest(request),deviceLabel=clean(request.headers.get("User-Agent"),180)||"Browser device";
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO sessions(id_hash,user_id,expires_at) VALUES(?,?,?)").bind(tokenHash,userId,expiry),
+  env.DB.prepare("INSERT INTO session_devices(session_hash,device_hash) VALUES(?,?)").bind(tokenHash,deviceHash),
+  env.DB.prepare("INSERT INTO customer_devices(device_hash,user_id,device_label) VALUES(?,?,?) ON CONFLICT(device_hash) DO UPDATE SET user_id=excluded.user_id,device_label=excluded.device_label,last_seen_at=CURRENT_TIMESTAMP").bind(deviceHash,userId,deviceLabel)
+ ]);
+ const secure=new URL(request.url).protocol==="https:"?"; Secure":"";
+ return `mashro3_session=${encodeURIComponent(token)}; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=2592000`;
+}
 export function clearSession(request){const secure=new URL(request.url).protocol==="https:"?"; Secure":"";return `mashro3_session=; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=0`}
 export async function requireUser(request,env){return userFrom(request,env)}
 async function resolveStorePause(env,store){
