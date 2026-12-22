@@ -1,5 +1,5 @@
-const RELEASE_ASSET = "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.40/khofash-admin-windows-x64.zip";
-const CACHE_KEY = "https://mashro3-saas.pages.dev/__edge-cache/khofash-admin-v1.1.40-windows-x64.zip";
+const RELEASE_ASSET = "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.49/khofash-admin-windows-x64.zip";
+const CACHE_KEY = "https://mashro3-saas.pages.dev/__edge-cache/khofash-admin-v1.1.49-windows-x64.zip";
 
 export async function onRequest({ request, waitUntil }) {
   const method = request.method.toUpperCase();
