@@ -606,25 +606,48 @@ class _LightningBackdrop extends StatefulWidget {
   const _LightningBackdrop();
   @override State<_LightningBackdrop> createState()=>_LightningBackdropState();
 }
-class _LightningBackdropState extends State<_LightningBackdrop> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+class _LightningBackdropState extends State<_LightningBackdrop> with TickerProviderStateMixin {
+  late final AnimationController _controller,_rainController,_batController;
   final int _seed=0x4B484F46;
+  static const _baseCycleMs=4200;
   @override void initState(){
     super.initState();
-    _controller=AnimationController(vsync:this,duration:const Duration(milliseconds:4200));
+    _controller=AnimationController(vsync:this,duration:const Duration(milliseconds:_baseCycleMs));
+    _rainController=AnimationController(vsync:this,duration:const Duration(milliseconds:_baseCycleMs));
+    _batController=AnimationController(vsync:this,duration:const Duration(milliseconds:_baseCycleMs));
     backdropReducedMotion.addListener(_syncMotion);
     backdropRainEnabled.addListener(_syncMotion);
     backdropBatsEnabled.addListener(_syncMotion);
     backdropLightningEnabled.addListener(_syncMotion);
+    backdropRainSpeed.addListener(_syncEffectSpeeds);
+    backdropBatSpeed.addListener(_syncEffectSpeeds);
+    _syncEffectSpeeds();
     _syncMotion();
   }
+  void _retimeEffect(AnimationController controller,double speed){
+    final milliseconds=(_baseCycleMs/speed.clamp(.35,2.5)).round();
+    controller.duration=Duration(milliseconds:milliseconds);
+    if(!controller.isAnimating||backdropReducedMotion.value)return;
+    final remaining=(1-controller.value).clamp(.001,1.0).toDouble();
+    final remainingMs=(milliseconds*remaining).round().clamp(1,milliseconds).toInt();
+    unawaited(controller.animateTo(1.0,duration:Duration(milliseconds:remainingMs),curve:Curves.linear).orCancel.then((_){
+      if(mounted&&!backdropReducedMotion.value)controller.repeat();
+    }).catchError((_){ }));
+  }
+  void _syncEffectSpeeds(){
+    _retimeEffect(_rainController,backdropRainSpeed.value);
+    _retimeEffect(_batController,backdropBatSpeed.value);
+  }
   void _syncMotion(){
-    // Keep one uninterrupted clock for every visual layer. Individual effects
-    // are hidden by their switches; only reduced-motion pauses the clock.
+    // Three continuous clocks keep ambient motion, rain and bat speed independent.
     if(backdropReducedMotion.value){
-      if(_controller.isAnimating)_controller.stop(canceled:false);
-    }else if(!_controller.isAnimating){
-      _controller.repeat();
+      for(final controller in [_controller,_rainController,_batController]){
+        if(controller.isAnimating)controller.stop(canceled:false);
+      }
+    }else{
+      for(final controller in [_controller,_rainController,_batController]){
+        if(!controller.isAnimating)controller.repeat();
+      }
     }
   }
   @override void dispose(){
@@ -632,10 +655,12 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
     backdropRainEnabled.removeListener(_syncMotion);
     backdropBatsEnabled.removeListener(_syncMotion);
     backdropLightningEnabled.removeListener(_syncMotion);
-    _controller.dispose();super.dispose();
+    backdropRainSpeed.removeListener(_syncEffectSpeeds);
+    backdropBatSpeed.removeListener(_syncEffectSpeeds);
+    _controller.dispose();_rainController.dispose();_batController.dispose();super.dispose();
   }
   @override Widget build(BuildContext context)=>AnimatedBuilder(
-    animation:Listenable.merge([_controller,selectedThemeIndex,customBackdropPath,selectedBackdropScene,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance,backdropRainSpeed,backdropBatSpeed]),
+    animation:Listenable.merge([_controller,_rainController,_batController,selectedThemeIndex,customBackdropPath,selectedBackdropScene,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance,backdropRainSpeed,backdropBatSpeed]),
     child:ValueListenableBuilder<String?>(valueListenable:customBackdropPath,builder:(context,path,_)=>
       ValueListenableBuilder<int>(valueListenable:selectedBackdropScene,builder:(context,scene,_){
         if(path!=null)return Image.file(File(path),fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true,errorBuilder:(context,error,stack)=>Image.asset('assets/khofash-city-bg-hq.webp',fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true));
@@ -652,11 +677,10 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
           background??const SizedBox.expand()
         else
           CustomPaint(painter:_BackdropScenePainter(phase,selectedBackdropScene.value,preset.accent),child:const SizedBox.expand()),
-        CustomPaint(painter:_LightningPainter(phase,preset.accent,preset.background,_seed,
+        CustomPaint(painter:_LightningPainter(phase,_rainController.value,_batController.value,preset.accent,preset.background,_seed,
           rainEnabled:backdropRainEnabled.value&&!reduced,
           batsEnabled:backdropBatsEnabled.value&&!reduced,
           lightningEnabled:backdropLightningEnabled.value&&!reduced,
-          rainSpeed:backdropRainSpeed.value,batSpeed:backdropBatSpeed.value,
           density:density),child:const SizedBox.expand()),
       ]);
     });
@@ -681,7 +705,7 @@ class _BackdropScenePainter extends CustomPainter {
   }
   void _fog(Canvas canvas,Size size){
     for(var i=0;i<4;i++){
-      final x=((phase*size.width*.26+i*size.width*.34)%(size.width*1.35))-size.width*.16;
+      final x=size.width*(.5+.22*math.sin(phase*math.pi*2+i*1.4));
       final rect=Rect.fromCenter(center:Offset(x,size.height*(.56+i*.085)),width:size.width*.58,height:size.height*.12);
       canvas.drawOval(rect,Paint()..shader=RadialGradient(colors:[accent.withValues(alpha:.10),accent.withValues(alpha:0)]).createShader(rect));
     }
@@ -831,9 +855,9 @@ class _RainDrop {
 }
 
 class _LightningPainter extends CustomPainter {
-  final double phase; final Color accent,background; final int seed;
-  final bool rainEnabled,batsEnabled,lightningEnabled; final double density,rainSpeed,batSpeed;
-  _LightningPainter(this.phase,this.accent,this.background,this.seed,{this.rainEnabled=true,this.batsEnabled=true,this.lightningEnabled=true,this.density=1,this.rainSpeed=1,this.batSpeed=1});
+  final double phase,rainPhase,batPhase; final Color accent,background; final int seed;
+  final bool rainEnabled,batsEnabled,lightningEnabled; final double density;
+  _LightningPainter(this.phase,this.rainPhase,this.batPhase,this.accent,this.background,this.seed,{this.rainEnabled=true,this.batsEnabled=true,this.lightningEnabled=true,this.density=1});
   static final List<_RainDrop> _rainDrops=List<_RainDrop>.generate(240,(i){
     final random=math.Random(0x4B484F46+i*7919);
     return _RainDrop(random.nextDouble(),random.nextDouble(),10+random.nextDouble()*15,.20+random.nextDouble()*.16,1+(i%3));
@@ -902,7 +926,7 @@ class _LightningPainter extends CustomPainter {
       final length=drop.length;
       // Each drop completes an integer number of full loops, so the rain never
       // pauses or jumps when the lightning animation returns to phase zero.
-      final travel=phase*(size.height+length)*drop.speed*rainSpeed.clamp(.35,2.5);
+      final travel=rainPhase*(size.height+length)*drop.speed;
       final y=(drop.y*size.height+travel)%(size.height+length)-length;
       final x=drop.x*size.width;
       rainPaint.color=rainTint.withValues(alpha:(drop.opacity*1.25*(1+1.15*flash)).clamp(0.0,.42).toDouble());
@@ -929,16 +953,16 @@ class _LightningPainter extends CustomPainter {
         final rate=flightRates[i%flightRates.length];
         // Each bat crosses the scene in one direction; the wrap happens well
         // outside the visible frame, avoiding the abrupt mid-screen turn/flip.
-        final travel=(phase*rate*batSpeed.clamp(.35,2.5)+i*.173)%1.0;
+        final travel=(batPhase*rate+i*.173)%1.0;
         final x=size.width*(travel*1.24-.12);
         final lane=i%4;
-        final flightPhase=phase*rate*batSpeed.clamp(.35,2.5)*math.pi*2+i*.71;
+        final flightPhase=batPhase*rate*math.pi*2+i*.71;
         final y=size.height*(.13+lane*.095)
           +math.sin(flightPhase)*size.height*.03
           +math.sin(flightPhase*.53+i*1.9)*size.height*.018;
         final scale=(.76+(i%3)*.12)*(1+.04*math.sin(flightPhase));
         // Uneven power strokes alternate with short, smooth glides.
-        final wingCycle=phase*rate*batSpeed.clamp(.35,2.5)*5.0+i*.237;
+        final wingCycle=batPhase*rate*5.0+i*.237;
         final wingWave=(math.sin(wingCycle*math.pi*2)+.24*math.sin(wingCycle*math.pi*4+1.1)).clamp(-1.0,1.0);
         final bank=math.sin(flightPhase)*.11;
         canvas.save();canvas.translate(x,y);canvas.rotate(bank);canvas.scale(scale,scale);
