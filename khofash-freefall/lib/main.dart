@@ -385,7 +385,9 @@ try {
   Widget build(BuildContext context) {
     final active = session != null;
     return Scaffold(
-      body: Stack(children: [\n      Positioned.fill(child: AnimatedBuilder(animation: cyberPulse, builder: (context, _) => DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(cyberPulse.value * .55 - .3, -.8), radius: 1.35, colors: [purple.withValues(alpha: .075 + cyberPulse.value * .035), const Color(0xFF090711), const Color(0xFF06050B)])))),\n      SafeArea(child: Center(child: ConstrainedBox(
+      body: Stack(children: [
+      Positioned.fill(child: AnimatedBuilder(animation: cyberPulse, builder: (context, _) => DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(cyberPulse.value * .55 - .3, -.8), radius: 1.35, colors: [purple.withValues(alpha: .075 + cyberPulse.value * .035), const Color(0xFF090711), const Color(0xFF06050B)])))),
+      SafeArea(child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1120),
         child: Padding(padding: const EdgeInsets.all(22), child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -399,7 +401,7 @@ try {
           ],
         )),
       ))),
-    );
+    ]));
   }
 
   Widget header() => AnimatedBuilder(animation: cyberPulse, builder: (context, _) => Row(children: [
@@ -415,7 +417,7 @@ try {
     Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(color: purple.withValues(alpha: .1), borderRadius: BorderRadius.circular(30), border: Border.all(color: purple.withValues(alpha: .35))),
       child: Text(checking ? 'فحص...' : (session != null ? 'يعمل' : installed ? 'مثبت' : 'غير مثبت'), style: const TextStyle(color: purple, fontWeight: FontWeight.bold))),
-  ]);
+  ]));
 
   Widget privacyNotice() => Card(child: Padding(padding: const EdgeInsets.all(15), child: const Row(
     crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -511,6 +513,29 @@ try {
     Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('التحكم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), const SizedBox(height: 14),
       providerSettings(),
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.all(11),
+        decoration: BoxDecoration(color: purple.withValues(alpha: .07), borderRadius: BorderRadius.circular(12), border: Border.all(color: purple.withValues(alpha: .25))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Icon(Icons.system_update_alt, color: purple, size: 18),
+            const SizedBox(width: 7),
+            const Expanded(child: Text('تحديث التطبيق', style: TextStyle(fontWeight: FontWeight.bold))),
+            IconButton(tooltip: 'فحص التحديثات', visualDensity: VisualDensity.compact, onPressed: checkingUpdate || downloadingUpdate ? null : checkForUpdates, icon: const Icon(Icons.refresh, color: purple, size: 19)),
+          ]),
+          Text(updateStatus, style: const TextStyle(color: Colors.white60, fontSize: 11, height: 1.4)),
+          if (updateAvailable) ...[
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: downloadingUpdate ? null : downloadAndInstallUpdate,
+              icon: downloadingUpdate ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.download),
+              label: Text(downloadingUpdate ? 'جاري التحديث...' : 'تنزيل وتثبيت التحديث'),
+              style: FilledButton.styleFrom(backgroundColor: purple, foregroundColor: const Color(0xFF160E22)),
+            ),
+          ],
+        ]),
+      ),
       const SizedBox(height: 12),
       if (!installed) FilledButton.icon(
         onPressed: checking || installing ? null : installFreefall,
