@@ -1019,7 +1019,7 @@ class _UpdateResultDialogState extends State<_UpdateResultDialog> with SingleTic
     final gold=const Color(0xFFE8BD70), cyan=const Color(0xFF72D9FF);
     final accent=widget.success?gold:const Color(0xFFFF7188);
     final title=widget.success?(widget.english?'UPDATE INSTALLED':'تم التحديث بنجاح'):(widget.english?'UPDATE FAILED':'فشل التحديث');
-    final body=widget.success?(widget.english?'KHOFASH ADMIN is now up to date':'التطبيق الآن على أحدث إصدار'):(widget.english?'The update could not be completed':'تعذر إكمال التحديث');
+    final body=widget.success?(widget.english?'BAYNZO ADMIN is now up to date':'التطبيق الآن على أحدث إصدار'):(widget.english?'The update could not be completed':'تعذر إكمال التحديث');
     return Dialog(backgroundColor:Colors.transparent,insetPadding:const EdgeInsets.symmetric(horizontal:22,vertical:24),
       child:GestureDetector(behavior:HitTestBehavior.opaque,onTap:()=>Navigator.of(context).pop(),
         child:AnimatedBuilder(animation:_controller,builder:(context,child)=>Transform.scale(scale:1+(_controller.value*.012),
@@ -1037,7 +1037,7 @@ class _UpdateResultDialogState extends State<_UpdateResultDialog> with SingleTic
               const SizedBox(height:14),Text(title,textAlign:TextAlign.center,style:TextStyle(color:accent,fontSize:18,fontWeight:FontWeight.w900,letterSpacing:1.1)),
               const SizedBox(height:7),Text(body,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontSize:15,fontWeight:FontWeight.w700)),
               if(widget.success)...[
-                const SizedBox(height:7),Text('KHOFASH ADMIN  v${widget.version}',style:TextStyle(color:gold.withValues(alpha:.9),fontSize:12,fontWeight:FontWeight.w800,letterSpacing:1)),
+                const SizedBox(height:7),Text('BAYNZO ADMIN  v${widget.version}',style:TextStyle(color:gold.withValues(alpha:.9),fontSize:12,fontWeight:FontWeight.w800,letterSpacing:1)),
                 if(widget.features.isNotEmpty)...[
                   const SizedBox(height:16),Align(alignment:Alignment.centerRight,child:Text(widget.english?'WHAT’S NEW':'أهم مميزات التحديث',style:TextStyle(color:cyan,fontSize:11,fontWeight:FontWeight.w900,letterSpacing:1))),
                   const SizedBox(height:8),...widget.features.take(5).map((feature)=>Padding(padding:const EdgeInsets.only(bottom:7),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.check_circle_rounded,size:16,color:gold),const SizedBox(width:8),Expanded(child:Text(feature,style:const TextStyle(color:Colors.white70,fontSize:12,height:1.35)))]))),
@@ -2983,7 +2983,7 @@ class _AdminHomeState extends State<AdminHome>{
   }
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
-    Text(_tx('خصص شكل KHOFASH ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.','Customize KHOFASH ADMIN in one place. Your choices are saved on this device.'),style:TextStyle(color:Colors.white60,fontSize:12)),
+    Text(_tx('خصص شكل BAYNZO ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.','Customize BAYNZO ADMIN in one place. Your choices are saved on this device.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tx('اختيار الثيم','Choose theme'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
