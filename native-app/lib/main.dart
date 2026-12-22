@@ -194,6 +194,7 @@ final backdropAdaptivePerformance=ValueNotifier<bool>(false);
 final backdropRainSpeed=ValueNotifier<double>(1.0);
 final backdropBatSpeed=ValueNotifier<double>(1.0);
 final customBackdropPath=ValueNotifier<String?>(null);
+final selectedBackdropScene=ValueNotifier<int>(0);
 
 class KhofashApp extends StatelessWidget {
   const KhofashApp({super.key});
@@ -634,7 +635,7 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
     _controller.dispose();super.dispose();
   }
   @override Widget build(BuildContext context)=>AnimatedBuilder(
-    animation:Listenable.merge([_controller,selectedThemeIndex,customBackdropPath,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance,backdropRainSpeed,backdropBatSpeed]),
+    animation:Listenable.merge([_controller,selectedThemeIndex,customBackdropPath,selectedBackdropScene,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance,backdropRainSpeed,backdropBatSpeed]),
     builder:(context,_){
       final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
       final reduced=backdropReducedMotion.value;
@@ -643,8 +644,10 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
       return Stack(fit:StackFit.expand,children:[
         if(customBackdropPath.value!=null)
           Image.file(File(customBackdropPath.value!),fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true,errorBuilder:(context,error,stack)=>SvgPicture.asset('assets/khofash-city-bg.svg',fit:BoxFit.cover,alignment:Alignment.center))
+        else if(selectedBackdropScene.value==0)
+          SvgPicture.asset('assets/khofash-city-bg.svg',fit:BoxFit.cover,alignment:Alignment.center)
         else
-          SvgPicture.asset('assets/khofash-city-bg.svg',fit:BoxFit.cover,alignment:Alignment.center),
+          CustomPaint(painter:_BackdropScenePainter(phase,selectedBackdropScene.value,themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),child:const SizedBox.expand()),
         CustomPaint(painter:_LightningPainter(phase,preset.accent,preset.background,_seed,
           rainEnabled:backdropRainEnabled.value&&!reduced,
           batsEnabled:backdropBatsEnabled.value&&!reduced,
@@ -654,6 +657,168 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
       ]);
     });
 }
+class _BackdropScenePainter extends CustomPainter {
+  final double phase;
+  final int scene;
+  final Color accent;
+  const _BackdropScenePainter(this.phase,this.scene,this.accent);
+  void _moon(Canvas canvas,Size size,double x,double y,double radius){
+    final center=Offset(size.width*x,size.height*y);
+    canvas.drawCircle(center,radius*1.55,Paint()..color=accent.withValues(alpha:.10));
+    canvas.drawCircle(center,radius,Paint()..shader=RadialGradient(colors:[Colors.white.withValues(alpha:.94),accent.withValues(alpha:.72)]).createShader(Rect.fromCircle(center:center,radius:radius)));
+  }
+  void _stars(Canvas canvas,Size size){
+    final random=math.Random(427+scene*31);
+    for(var i=0;i<95;i++){
+      final x=random.nextDouble()*size.width,y=random.nextDouble()*size.height*.72;
+      final alpha=.18+.62*(.5+.5*math.sin(phase*math.pi*2+i*1.37));
+      canvas.drawCircle(Offset(x,y),i%15==0?1.8:.75,Paint()..color=Colors.white.withValues(alpha:alpha));
+    }
+  }
+  void _fog(Canvas canvas,Size size){
+    for(var i=0;i<4;i++){
+      final x=((phase*size.width*.26+i*size.width*.34)%(size.width*1.35))-size.width*.16;
+      final rect=Rect.fromCenter(center:Offset(x,size.height*(.56+i*.085)),width:size.width*.58,height:size.height*.12);
+      canvas.drawOval(rect,Paint()..shader=RadialGradient(colors:[accent.withValues(alpha:.10),accent.withValues(alpha:0)]).createShader(rect));
+    }
+  }
+  void _city(Canvas canvas,Size size,{bool neon=false}){
+    final random=math.Random(91+scene);
+    var x=0.0;
+    while(x<size.width){
+      final w=size.width*(.045+random.nextDouble()*.065),h=size.height*(.18+random.nextDouble()*.32);
+      final rect=Rect.fromLTWH(x,size.height-h,w,h);
+      canvas.drawRect(rect,Paint()..color=const Color(0xFF080A12));
+      for(var wx=x+5;wx<x+w-3;wx+=10){
+        for(var wy=rect.top+9;wy<size.height-5;wy+=14){
+          final lit=math.sin(wx*wy*.002+phase*7)>-.1;
+          if(lit)canvas.drawRect(Rect.fromLTWH(wx,wy,2.6,4),Paint()..color=accent.withValues(alpha:.18+.38*(.5+.5*math.sin(phase*6+wx))));
+        }
+      }
+      if(neon)canvas.drawLine(Offset(x,rect.top),Offset(x+w,rect.top),Paint()..color=accent.withValues(alpha:.65)..strokeWidth:1.3);
+      x+=w+2;
+    }
+  }
+  void _castle(Canvas canvas,Size size){
+    final paint=Paint()..color=const Color(0xFF09080F);
+    final ground=size.height*.82;
+    canvas.drawRect(Rect.fromLTWH(size.width*.13,ground-size.height*.25,size.width*.74,size.height*.25),paint);
+    for(final fraction in [.16,.30,.67,.80]){
+      final h=size.height*(fraction==.30||fraction==.67?.48:.34),rect=Rect.fromLTWH(size.width*fraction,ground-h,size.width*.12,h);
+      canvas.drawRect(rect,paint);
+      final roof=Path()..moveTo(rect.left-4,rect.top)..lineTo(rect.center.dx,rect.top-size.height*.10)..lineTo(rect.right+4,rect.top)..close();
+      canvas.drawPath(roof,paint);
+      canvas.drawRect(Rect.fromLTWH(rect.center.dx-2.5,rect.top+12,5,12),Paint()..color=accent.withValues(alpha:.72));
+    }
+    _moon(canvas,size,.77,.20,size.width*.06);
+  }
+  void _forest(Canvas canvas,Size size){
+    final random=math.Random(22),dark=Paint()..color=const Color(0xFF030A08);
+    for(var i=0;i<24;i++){
+      final x=i*size.width/23+(random.nextDouble()-.5)*12,h=size.height*(.25+random.nextDouble()*.36),w=size.width*.022;
+      final path=Path()..moveTo(x-w,size.height*.86)..lineTo(x-w*.4,size.height-h*.42)..lineTo(x-w*1.8,size.height-h*.42)..lineTo(x,size.height-h)..lineTo(x+w*1.8,size.height-h*.42)..lineTo(x+w*.4,size.height-h*.42)..lineTo(x+w,size.height*.86)..close();
+      canvas.drawPath(path,dark);
+    }
+    _moon(canvas,size,.73,.19,size.width*.05);
+  }
+  void _mountains(Canvas canvas,Size size){
+    for(var layer=0;layer<3;layer++){
+      final path=Path()..moveTo(0,size.height*.78);
+      for(var i=0;i<=10;i++){
+        final x=size.width*i/10,y=size.height*(.44+layer*.12)+math.sin(i*2.1+layer)*size.height*.10;
+        path.lineTo(x,y);
+      }
+      path.lineTo(size.width,size.height);path.lineTo(0,size.height);path.close();
+      canvas.drawPath(path,Paint()..color=Color.lerp(const Color(0xFF0A101A),Colors.black,layer*.18)!);
+    }
+    for(var band=0;band<3;band++){
+      final path=Path();
+      for(var i=0;i<=55;i++){
+        final x=size.width*i/55,y=size.height*(.22+band*.07)+math.sin(i*.15+phase*math.pi*2+band)*size.height*.025;
+        if(i==0)path.moveTo(x,y);else path.lineTo(x,y);
+      }
+      canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth:5..strokeCap=StrokeCap.round..color=accent.withValues(alpha:.12));
+    }
+    _moon(canvas,size,.79,.18,size.width*.045);
+  }
+  void _waves(Canvas canvas,Size size){
+    _moon(canvas,size,.5,.18,size.width*.055);
+    for(var layer=0;layer<5;layer++){
+      final path=Path()..moveTo(0,size.height*(.61+layer*.08));
+      for(var i=0;i<=70;i++){
+        final x=size.width*i/70,y=size.height*(.61+layer*.08)+math.sin(i*.19+phase*math.pi*2+layer)*size.height*.018;
+        path.lineTo(x,y);
+      }
+      path.lineTo(size.width,size.height);path.lineTo(0,size.height);path.close();
+      canvas.drawPath(path,Paint()..color=Color.lerp(const Color(0xFF061222),accent,.035+layer*.018)!);
+      canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth:1..color=accent.withValues(alpha:.16));
+    }
+  }
+  void _dunes(Canvas canvas,Size size){
+    _moon(canvas,size,.77,.19,size.width*.055);
+    for(var layer=0;layer<4;layer++){
+      final path=Path()..moveTo(0,size.height*(.69+layer*.08));
+      for(var i=0;i<=60;i++){
+        final x=size.width*i/60,y=size.height*(.69+layer*.08)+math.sin(i*.09+phase*math.pi*2+layer)*size.height*.035;
+        path.lineTo(x,y);
+      }
+      path.lineTo(size.width,size.height);path.lineTo(0,size.height);path.close();
+      canvas.drawPath(path,Paint()..color=Color.lerp(const Color(0xFF1B100C),accent,.04+layer*.025)!);
+    }
+  }
+  void _embers(Canvas canvas,Size size){
+    final random=math.Random(817+scene);
+    for(var i=0;i<75;i++){
+      final x=random.nextDouble()*size.width+math.sin(phase*math.pi*2+i)*7;
+      final y=(1-((phase+i*.137)%1))*size.height;
+      canvas.drawCircle(Offset(x,y),i%8==0?1.9:1.0,Paint()..color=accent.withValues(alpha:.20+.48*(1-y/size.height)));
+    }
+  }
+  @override void paint(Canvas canvas,Size size){
+    final rect=Offset.zero&size;
+    final palette=switch(scene){
+      1=><Color>[const Color(0xFF07060D),const Color(0xFF24152B),const Color(0xFF08070C)],
+      2=><Color>[const Color(0xFF030A08),const Color(0xFF12271D),const Color(0xFF040807)],
+      3=><Color>[const Color(0xFF050713),const Color(0xFF18203C),const Color(0xFF05070E)],
+      4=><Color>[const Color(0xFF07101B),const Color(0xFF1B3443),const Color(0xFF050A13)],
+      5=><Color>[const Color(0xFF040B17),const Color(0xFF0D263B),const Color(0xFF03070E)],
+      6=><Color>[const Color(0xFF160D0A),const Color(0xFF3A2117),const Color(0xFF090706)],
+      7=><Color>[const Color(0xFF070512),const Color(0xFF251443),const Color(0xFF05040C)],
+      8=><Color>[const Color(0xFF090A12),const Color(0xFF1A1A28),const Color(0xFF06070B)],
+      9=><Color>[const Color(0xFF10070A),const Color(0xFF36131A),const Color(0xFF070609)],
+      10=><Color>[const Color(0xFF08080F),const Color(0xFF202033),const Color(0xFF05060A)],
+      _=><Color>[const Color(0xFF08090F),const Color(0xFF141827),const Color(0xFF05060A)]
+    };
+    canvas.drawRect(rect,Paint()..shader=LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:palette).createShader(rect));
+    _stars(canvas,size);
+    switch(scene){
+      case 1: _castle(canvas,size);_fog(canvas,size);break;
+      case 2: _forest(canvas,size);_fog(canvas,size);break;
+      case 3: _city(canvas,size,neon:true);break;
+      case 4: _mountains(canvas,size);break;
+      case 5: _waves(canvas,size);break;
+      case 6: _dunes(canvas,size);break;
+      case 7:
+        for(var band=0;band<4;band++){
+          final path=Path();
+          for(var i=0;i<=75;i++){
+            final t=i/75*math.pi*4+phase*math.pi*2+band,rad=size.width*(.05+i/75*.34);
+            final point=Offset(size.width*.5+math.cos(t)*rad,size.height*.36+math.sin(t)*rad*.42);
+            if(i==0)path.moveTo(point.dx,point.dy);else path.lineTo(point.dx,point.dy);
+          }
+          canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth:1.4..color=accent.withValues(alpha:.18));
+        }
+        break;
+      case 8: _city(canvas,size);_fog(canvas,size);break;
+      case 9: _castle(canvas,size);_embers(canvas,size);break;
+      case 10: _moon(canvas,size,.5,.18,size.width*.05);_city(canvas,size);_fog(canvas,size);_embers(canvas,size);break;
+    }
+    if(scene!=3&&scene!=7)_embers(canvas,size);
+    canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment.center,radius:1.15,colors:[Colors.transparent,Colors.black.withValues(alpha:.38)]).createShader(rect));
+  }
+  @override bool shouldRepaint(covariant _BackdropScenePainter oldDelegate)=>oldDelegate.phase!=phase||oldDelegate.scene!=scene||oldDelegate.accent!=accent;
+}
+
 class _RainDrop {
   final double x, y, length, opacity;
   final int speed;
@@ -1104,6 +1269,8 @@ class _AdminHomeState extends State<AdminHome>{
     backdropBatSpeed.value=batSpeed.clamp(.35,2.5).toDouble();
     final customPath=await storage.read(key:'custom_backdrop_path');
     if(customPath!=null&&await File(customPath).exists())customBackdropPath.value=customPath;
+    final scene=int.tryParse((await storage.read(key:'backdrop_scene'))??'0')??0;
+    selectedBackdropScene.value=scene.clamp(0,10).toInt();
   }
   Future<void> _pickCustomBackdrop() async {
     try{
@@ -1132,6 +1299,7 @@ class _AdminHomeState extends State<AdminHome>{
     await storage.delete(key:'custom_backdrop_path');
     if(mounted)setState((){});
   }
+  Future<void> _saveBackdropScene(int value) async {selectedBackdropScene.value=value.clamp(0,10).toInt();await storage.write(key:'backdrop_scene',value:selectedBackdropScene.value.toString());}
   Future<void> _saveBackdropOption(ValueNotifier<bool> notifier,String key,bool value)async{
     notifier.value=value;await storage.write(key:key,value:value?'1':'0');if(mounted)setState((){});
   }
@@ -2774,6 +2942,15 @@ class _AdminHomeState extends State<AdminHome>{
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Icon(Icons.nights_stay_outlined,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),const SizedBox(width:9),Text(_tx('أجواء الخلفية السينمائية','Cinematic background effects'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
       const SizedBox(height:5),Text(_tx('تحكم مستقل في المطر والخفافيش والبرق، مع خيارات للحركة والأداء.','Control rain, bats and lightning independently, with motion and performance options.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+      const SizedBox(height:12),
+      Text(_tx('اختيار خلفية متحركة','Choose an animated background'),style:const TextStyle(fontWeight:FontWeight.w800)),
+      const SizedBox(height:7),
+      ValueListenableBuilder<int>(valueListenable:selectedBackdropScene,builder:(context,value,_){
+        const arabic=['المدينة الأصلية','القصر القوطي','الغابة المسكونة','المدينة السيبرانية','الشفق فوق الجبال','بحر منتصف الليل','كثبان القمر','المجرة','أسطح ممطرة','الآثار المتوهجة','مدينة الضباب'];
+        const english=['Original city','Gothic castle','Haunted forest','Cyber city','Mountain aurora','Midnight ocean','Moonlit dunes','Galaxy','Rainy rooftops','Ember ruins','Fog city'];
+        return Wrap(spacing:7,runSpacing:7,children:[for(var i=0;i<arabic.length;i++)ChoiceChip(label:Text(_tx(arabic[i],english[i])),selected:value==i,onSelected:(_)=>_saveBackdropScene(i))]);
+      }),
+
       const SizedBox(height:10),
       OutlinedButton.icon(onPressed:_pickCustomBackdrop,icon:const Icon(Icons.wallpaper_outlined),label:Text(_tx('اختيار خلفية من الجهاز','Choose a background from this device'))),
       ValueListenableBuilder<String?>(valueListenable:customBackdropPath,builder:(context,path,_)=>
