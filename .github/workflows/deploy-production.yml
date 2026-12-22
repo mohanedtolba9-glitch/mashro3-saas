@@ -66,7 +66,7 @@ jobs:
           ADMIN_TEST_EXPIRY="$(( $(date +%s) * 1000 + 600000 ))"
           export EMAIL REFERRAL_EMAIL ADMIN_TEST_TOKEN
           cleanup() {
-            ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --command="DELETE FROM admin_sessions WHERE token_hash='$ADMIN_TEST_HASH'; DELETE FROM stores WHERE owner_id IN (SELECT id FROM users WHERE email IN ('$EMAIL','$REFERRAL_EMAIL')); DELETE FROM users WHERE email IN ('$EMAIL','$REFERRAL_EMAIL');" --config wrangler.toml || true
+            ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --command="DELETE FROM admin_sessions WHERE token_hash='$ADMIN_TEST_HASH'; DELETE FROM archived_accounts WHERE owner_email IN ('$EMAIL','$REFERRAL_EMAIL'); DELETE FROM stores WHERE owner_id IN (SELECT id FROM users WHERE email IN ('$EMAIL','$REFERRAL_EMAIL')); DELETE FROM users WHERE email IN ('$EMAIL','$REFERRAL_EMAIL');" --config wrangler.toml || true
           }
           trap cleanup EXIT
           ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --command="INSERT INTO admin_sessions(token_hash,expires_at) VALUES('$ADMIN_TEST_HASH',$ADMIN_TEST_EXPIRY);" --config wrangler.toml
@@ -203,6 +203,19 @@ jobs:
           const referralAfter = await referralAfterResponse.json();
           if(!referralAfter.referrals?.some(x=>x.referred_email===referredEmail && x.status==='pending')) throw new Error('Referral attribution was not recorded');
           console.log('PASS: customer referral code, referred signup attribution, loyalty wallet, and invoice history endpoint');
+
+          const storesAfterReferral = await (await fetch(base+'/api/admin/stores',{headers:{cookie:adminCookie}})).json();
+          const referredStore = storesAfterReferral.stores?.find(s=>s.owner_email===referredEmail);
+          if(!referredStore) throw new Error('Admin could not locate the referred customer account for archive verification');
+          const archiveResponse = await fetch(base+'/api/admin/users/'+encodeURIComponent(referredStore.owner_id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({action:'archive'})});
+          if(!archiveResponse.ok) throw new Error('Customer account archive failed: '+await archiveResponse.text());
+          const archives = await (await fetch(base+'/api/admin/archived-accounts',{headers:{cookie:adminCookie}})).json();
+          if(!archives.archives?.some(a=>a.owner_email===referredEmail)) throw new Error('Archived account was not retained in the admin archive');
+          const activeStoresAfterArchive = await (await fetch(base+'/api/admin/stores',{headers:{cookie:adminCookie}})).json();
+          if(activeStoresAfterArchive.stores?.some(s=>s.owner_email===referredEmail)) throw new Error('Archived account still appears in the active customer list');
+          const archivedLogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:referredEmail,password:'CI-Test-Password-2026'})});
+          if(archivedLogin.status!==403) throw new Error('Archived customer account can still sign in');
+          console.log('PASS: account archive retains an admin record, removes customer from active list, and blocks sign-in');
 
 
           const productResponse = await fetch(base+'/api/products',{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({name:'TEST ONLY smoke product',description:'Temporary automated test product',price:125,stock:5})});
