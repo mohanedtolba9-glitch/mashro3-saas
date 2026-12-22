@@ -1,6 +1,10 @@
 name: Apply MASHRO3 D1 migrations
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'migrations/**'
+      - '.github/workflows/apply-d1-migrations.yml'
 jobs:
   migrate:
     runs-on: ubuntu-latest
