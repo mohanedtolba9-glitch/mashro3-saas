@@ -16,7 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.40';
+const appVersion = '1.1.41';
 const storage = FlutterSecureStorage();
 
 
@@ -189,6 +189,8 @@ final backdropBatsEnabled=ValueNotifier<bool>(true);
 final backdropLightningEnabled=ValueNotifier<bool>(true);
 final backdropReducedMotion=ValueNotifier<bool>(false);
 final backdropAdaptivePerformance=ValueNotifier<bool>(false);
+final backdropRainSpeed=ValueNotifier<double>(1.0);
+final backdropBatSpeed=ValueNotifier<double>(1.0);
 
 class KhofashApp extends StatelessWidget {
   const KhofashApp({super.key});
@@ -627,7 +629,7 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
     _controller.dispose();super.dispose();
   }
   @override Widget build(BuildContext context)=>AnimatedBuilder(
-    animation:Listenable.merge([_controller,selectedThemeIndex,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance]),
+    animation:Listenable.merge([_controller,selectedThemeIndex,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance,backdropRainSpeed,backdropBatSpeed]),
     builder:(context,_){
       final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
       final reduced=backdropReducedMotion.value;
@@ -639,6 +641,7 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
           rainEnabled:backdropRainEnabled.value&&!reduced,
           batsEnabled:backdropBatsEnabled.value&&!reduced,
           lightningEnabled:backdropLightningEnabled.value&&!reduced,
+          rainSpeed:backdropRainSpeed.value,batSpeed:backdropBatSpeed.value,
           density:density),child:const SizedBox.expand()),
       ]);
     });
@@ -651,30 +654,32 @@ class _RainDrop {
 
 class _LightningPainter extends CustomPainter {
   final double phase; final Color accent,background; final int seed;
-  final bool rainEnabled,batsEnabled,lightningEnabled; final double density;
-  _LightningPainter(this.phase,this.accent,this.background,this.seed,{this.rainEnabled=true,this.batsEnabled=true,this.lightningEnabled=true,this.density=1});
+  final bool rainEnabled,batsEnabled,lightningEnabled; final double density,rainSpeed,batSpeed;
+  _LightningPainter(this.phase,this.accent,this.background,this.seed,{this.rainEnabled=true,this.batsEnabled=true,this.lightningEnabled=true,this.density=1,this.rainSpeed=1,this.batSpeed=1});
   static final List<_RainDrop> _rainDrops=List<_RainDrop>.generate(240,(i){
     final random=math.Random(0x4B484F46+i*7919);
     return _RainDrop(random.nextDouble(),random.nextDouble(),10+random.nextDouble()*15,.20+random.nextDouble()*.16,1+(i%3));
   },growable:false);
   double _pulse(double center,double width)=>(1-(phase-center).abs()/width).clamp(0.0,1.0).toDouble();
   Path _randomBolt(math.Random r,Size size){
-    final edge=r.nextInt(4); late Offset point; late double dx,dy;
-    if(edge==0){point=Offset(size.width*(.06+r.nextDouble()*.88),-4);dx=0;dy=1;}
-    else if(edge==1){point=Offset(-4,size.height*(.06+r.nextDouble()*.88));dx=1;dy=0;}
-    else if(edge==2){point=Offset(size.width+4,size.height*(.06+r.nextDouble()*.88));dx=-1;dy=0;}
-    else{point=Offset(size.width*(.06+r.nextDouble()*.88),size.height+4);dx=0;dy=-1;}
+    // Realistic cloud-to-ground bolt: always starts above the skyline and
+    // travels down through the scene, with a short branching leader.
+    var point=Offset(size.width*(.12+r.nextDouble()*.76),-8);
     final path=Path()..moveTo(point.dx,point.dy);
-    final step=(edge==0||edge==3?size.height:size.width)*(.075+r.nextDouble()*.025);
-    for(var i=0;i<8;i++){
-      final jitter=(r.nextDouble()-.5)*step*1.55;
-      point=dx==0?Offset((point.dx+jitter).clamp(0,size.width).toDouble(),point.dy+dy*step):Offset(point.dx+dx*step,(point.dy+jitter).clamp(0,size.height).toDouble());
+    final step=size.height*(.075+r.nextDouble()*.025);
+    for(var i=0;i<11;i++){
+      final jitter=(r.nextDouble()-.5)*step*1.45;
+      point=Offset((point.dx+jitter).clamp(0,size.width).toDouble(),point.dy+step);
       path.lineTo(point.dx,point.dy);
     }
-    var branchPoint=Offset((point.dx+(r.nextDouble()-.5)*size.width*.28).clamp(0,size.width).toDouble(),(point.dy+(r.nextDouble()-.5)*size.height*.22).clamp(0,size.height).toDouble());
+    var branchPoint=Offset((point.dx+(r.nextDouble()-.5)*size.width*.18).clamp(0,size.width).toDouble(),(point.dy-size.height*.22).clamp(0,size.height).toDouble());
     final branch=Path()..moveTo(branchPoint.dx,branchPoint.dy);
-    for(var i=0;i<3;i++){branchPoint=Offset((branchPoint.dx+(r.nextDouble()-.5)*size.width*.11).clamp(0,size.width).toDouble(),(branchPoint.dy+(r.nextDouble()-.5)*size.height*.13).clamp(0,size.height).toDouble());branch.lineTo(branchPoint.dx,branchPoint.dy);}
-    path.addPath(branch,Offset.zero);return path;
+    for(var i=0;i<4;i++){
+      branchPoint=Offset((branchPoint.dx+(r.nextDouble()-.5)*size.width*.10).clamp(0,size.width).toDouble(),(branchPoint.dy+size.height*.055).clamp(0,size.height).toDouble());
+      branch.lineTo(branchPoint.dx,branchPoint.dy);
+    }
+    path.addPath(branch,Offset.zero);
+    return path;
   }
   @override void paint(Canvas canvas,Size size){
     final rect=Offset.zero&size;final primary=lightningEnabled?_pulse(.19,.035):0.0,after=lightningEnabled?_pulse(.235,.018)*.72:0.0,far=lightningEnabled?_pulse(.69,.028)*.42:0.0;
@@ -719,7 +724,7 @@ class _LightningPainter extends CustomPainter {
       final length=drop.length;
       // Each drop completes an integer number of full loops, so the rain never
       // pauses or jumps when the lightning animation returns to phase zero.
-      final travel=phase*(size.height+length)*drop.speed;
+      final travel=phase*(size.height+length)*drop.speed*rainSpeed.clamp(.35,2.5);
       final y=(drop.y*size.height+travel)%(size.height+length)-length;
       final x=drop.x*size.width;
       rainPaint.color=rainTint.withValues(alpha:(drop.opacity*1.25*(1+1.15*flash)).clamp(0.0,.42).toDouble());
@@ -746,16 +751,16 @@ class _LightningPainter extends CustomPainter {
         final rate=flightRates[i%flightRates.length];
         // Each bat crosses the scene in one direction; the wrap happens well
         // outside the visible frame, avoiding the abrupt mid-screen turn/flip.
-        final travel=(phase*rate+i*.173)%1.0;
+        final travel=(phase*rate*batSpeed.clamp(.35,2.5)+i*.173)%1.0;
         final x=size.width*(travel*1.24-.12);
         final lane=i%4;
-        final flightPhase=phase*rate*math.pi*2+i*.71;
+        final flightPhase=phase*rate*batSpeed.clamp(.35,2.5)*math.pi*2+i*.71;
         final y=size.height*(.13+lane*.095)
           +math.sin(flightPhase)*size.height*.03
           +math.sin(flightPhase*.53+i*1.9)*size.height*.018;
         final scale=(.76+(i%3)*.12)*(1+.04*math.sin(flightPhase));
         // Uneven power strokes alternate with short, smooth glides.
-        final wingCycle=phase*rate*5.0+i*.237;
+        final wingCycle=phase*rate*batSpeed.clamp(.35,2.5)*5.0+i*.237;
         final wingWave=(math.sin(wingCycle*math.pi*2)+.24*math.sin(wingCycle*math.pi*4+1.1)).clamp(-1.0,1.0);
         final bank=math.sin(flightPhase)*.11;
         canvas.save();canvas.translate(x,y);canvas.rotate(bank);canvas.scale(scale,scale);
@@ -2465,6 +2470,15 @@ class _AdminHomeState extends State<AdminHome>{
       ValueListenableBuilder<bool>(valueListenable:backdropRainEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('المطر المائل','Slanted rain')),value:v,onChanged:(x)=>_saveBackdropOption(backdropRainEnabled,'backdrop_rain',x))),
       ValueListenableBuilder<bool>(valueListenable:backdropBatsEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('الخفافيش المتحركة','Animated bats')),value:v,onChanged:(x)=>_saveBackdropOption(backdropBatsEnabled,'backdrop_bats',x))),
       ValueListenableBuilder<bool>(valueListenable:backdropLightningEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('ضربات البرق','Lightning flashes')),value:v,onChanged:(x)=>_saveBackdropOption(backdropLightningEnabled,'backdrop_lightning',x))),
+      const SizedBox(height:8),
+      ValueListenableBuilder<double>(valueListenable:backdropBatSpeed,builder:(c,v,_)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[Expanded(child:Text(_tx('سرعة الخفافيش','Bat speed'))),Text('${v.toStringAsFixed(1)}×')]),
+        Slider(value:v,min:.35,max:2.5,divisions:43,onChanged:(x)=>_saveBackdropSpeed(backdropBatSpeed,'backdrop_bat_speed',x)),
+      ])),
+      ValueListenableBuilder<double>(valueListenable:backdropRainSpeed,builder:(c,v,_)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[Expanded(child:Text(_tx('سرعة المطر','Rain speed'))),Text('${v.toStringAsFixed(1)}×')]),
+        Slider(value:v,min:.35,max:2.5,divisions:43,onChanged:(x)=>_saveBackdropSpeed(backdropRainSpeed,'backdrop_rain_speed',x)),
+      ])),
       const Divider(height:12),
       ValueListenableBuilder<bool>(valueListenable:backdropReducedMotion,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تقليل الحركة والوميض','Reduce motion and flashes')),subtitle:Text(_tx('إيقاف حركة المطر والخفافيش والبرق.','Stop animated rain, bats and lightning.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropReducedMotion,'backdrop_reduced_motion',x))),
       ValueListenableBuilder<bool>(valueListenable:backdropAdaptivePerformance,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('توفير الأداء','Performance saver')),subtitle:Text(_tx('شغّل الخيار عند الحاجة لتقليل كثافة المؤثرات وتخفيف الحمل، وأوقفه للعودة للجودة الكاملة.','Turn this on when you want fewer effects and lower device load; turn it off for full effects.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropAdaptivePerformance,'backdrop_adaptive',x))),
@@ -2516,6 +2530,11 @@ class _AdminHomeState extends State<AdminHome>{
     Card(child:ListTile(leading:const Icon(Icons.notifications_active_outlined),title:Text(_tx('الإشعارات','Notifications')),subtitle:Text(_ui('الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.')))),
     const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:Text(_tx('تسجيل الخروج','Sign out')))
   ]);
+  Future<void> _saveBackdropSpeed(ValueNotifier<double> target,String key,double value) async {
+    final speed=value.clamp(.35,2.5).toDouble();
+    target.value=speed;
+    await storage.write(key:key,value:speed.toStringAsFixed(2));
+  }
   Future<void> _saveTheme(int index) async {selectedThemeIndex.value=index;await storage.write(key:'app_theme_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
   Future<void> _showDevices() async {
