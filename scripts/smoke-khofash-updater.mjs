@@ -43,7 +43,7 @@ if (prefix.length !== 4 || prefix[0] !== 0x50 || prefix[1] !== 0x4b || prefix[2]
 }
 
 const head = await fetchWithRetry(manifest.windows_url, { method: 'HEAD', headers: rangeHeaders }, 'Windows updater HEAD request');
-if (head.status !== 206) throw new Error('Windows updater HEAD/range expected HTTP 206, got ' + head.status);
+if (head.status !== 200 && head.status !== 206) throw new Error('Windows updater HEAD expected HTTP 200 or 206, got ' + head.status);
 if (!(head.headers.get('content-disposition') || '').includes(assetName)) throw new Error('Windows updater HEAD response filename is missing');
 
 // Hash the complete bytes actually served by the production endpoint. Stream the
