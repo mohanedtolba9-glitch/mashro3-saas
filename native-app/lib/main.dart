@@ -1740,7 +1740,7 @@ class _AdminHomeState extends State<AdminHome>{
     Text(_tx('محادثات بدأتها الإدارة','Admin-initiated conversations'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     const SizedBox(height:8),TextField(decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:_tx('ابحث في محادثات العملاء','Search customer conversations')),onChanged:(v)=>setState(()=>supportSearch=v.trim().toLowerCase())),
     if(supportTickets.isEmpty)Text(_tx('لم تبدأ أي محادثات مع العملاء بعد.','No admin-initiated conversations yet.')),
-    ...supportTickets.where((t)=>supportSearch.isEmpty||('${t['subject']??''} ${t['store_name']??''} ${t['owner_email']??''} ${t['last_message']??''}').toLowerCase().contains(supportSearch)).map((t)=>Card(child:ListTile(leading:CircleAvatar(backgroundColor:const Color(0xFF69D8FF).withValues(alpha:.14),child:Icon(t['is_pinned']==1?Icons.push_pin:t['is_muted']==1?Icons.notifications_off_outlined:Icons.person_outline,color:const Color(0xFF69D8FF))),title:Text(t['store_name']?.toString()??_ui('عميل'),style:const TextStyle(fontWeight:FontWeight.w900)),subtitle:Text('${t['subject']??_ui('محادثة')} · ${t['owner_email']??''}\n${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(_statusLabel(t['status'])),Text('${t['message_count']??0} ${_tx('رسالة','messages')}',style:const TextStyle(fontSize:9,color:Colors.white54))]),PopupMenuButton<String>(tooltip:_tx('إدارة المحادثة','Manage conversation'),onSelected:(v)=>_toggleSupportConversationBlock(t,v=='unblock'),itemBuilder:(c)=>[PopupMenuItem(value:t['is_blocked']==1||t['is_blocked']==true?'unblock':'block',child:Text(t['is_blocked']==1||t['is_blocked']==true?_tx('إعادة فتح المحادثة','Unblock conversation'):_tx('إيقاف المحادثة فقط','Block conversation')))])]),onTap:()=>_openSupportConversation(t)))),
+    ...supportTickets.where((t)=>supportSearch.isEmpty||('${t['subject']??''} ${t['store_name']??''} ${t['owner_email']??''} ${t['last_message']??''}').toLowerCase().contains(supportSearch)).map((t)=>Card(child:ListTile(leading:CircleAvatar(backgroundColor:const Color(0xFF69D8FF).withValues(alpha:.14),child:Icon(t['is_pinned']==1?Icons.push_pin:t['is_muted']==1?Icons.notifications_off_outlined:Icons.person_outline,color:const Color(0xFF69D8FF))),title:Text(t['store_name']?.toString()??_ui('عميل'),style:const TextStyle(fontWeight:FontWeight.w900)),subtitle:Text('${t['subject']??_ui('محادثة')} · ${t['owner_email']??''}\n${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(_statusLabel(t['status'])),Text('${t['message_count']??0} ${_tx('رسالة','messages')}',style:const TextStyle(fontSize:9,color:Colors.white54))]),PopupMenuButton<String>(tooltip:_tx('إدارة المحادثة','Manage conversation'),onSelected:(v){if(v=='block'||v=='unblock')_toggleSupportConversationBlock(t,v=='unblock');if(v=='trash')_trashSupportConversation(t);},itemBuilder:(c)=>[PopupMenuItem(value:t['is_blocked']==1||t['is_blocked']==true?'unblock':'block',child:Text(t['is_blocked']==1||t['is_blocked']==true?_tx('إعادة فتح المحادثة','Unblock conversation'):_tx('إيقاف المحادثة فقط','Block conversation'))),PopupMenuItem(value:'trash',child:Text(_tx('نقل المحادثة لسلة المحذوفات','Move conversation to recycle bin')))])]),onTap:()=>_openSupportConversation(t)))),
   ]));
   Future<void> _startCustomerConversation() async {
     final activeStores=stores.where((s)=>s['status']?.toString()=='active').toList();
@@ -1856,8 +1856,14 @@ class _AdminHomeState extends State<AdminHome>{
                 Align(alignment:Alignment.centerRight,child:PopupMenuButton<String>(
                   tooltip:_tx('تفاعل مع الرسالة','React to message'),padding:EdgeInsets.zero,constraints:const BoxConstraints(minWidth:42),
                   icon:const Icon(Icons.add_reaction_outlined,size:16,color:Colors.white54),
-                  onSelected:(emoji)=>action('react',messageId:msg['id'].toString(),emoji:emoji),
-                  itemBuilder:(_)=>[for(final emoji in ['👍','❤️','😂','👏','🔥'])PopupMenuItem(value:emoji,child:Text(emoji))],
+                  onSelected:(value){
+                    if(value=='delete'||value=='restore'){action(value=='delete'?'delete_message':'restore_message',messageId:msg['id'].toString());}
+                    else{action('react',messageId:msg['id'].toString(),emoji:value);}
+                  },
+                  itemBuilder:(_)=>[
+                    for(final emoji in ['👍','❤️','😂','👏','🔥'])PopupMenuItem(value:emoji,child:Text(emoji)),
+                    PopupMenuItem(value:msg['is_deleted']==1||msg['is_deleted']==true?'restore':'delete',child:Text(msg['is_deleted']==1||msg['is_deleted']==true?_tx('استعادة الرسالة','Restore message'):_tx('حذف الرسالة إلى السلة','Move message to trash'))),
+                  ],
                 )),
               ]),
             ),
