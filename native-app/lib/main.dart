@@ -880,7 +880,7 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[]; Map<String,dynamic> financeSummary={},automationSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[], archivedAccounts=[]; Map<String,dynamic> financeSummary={},automationSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
@@ -1375,7 +1375,7 @@ class _AdminHomeState extends State<AdminHome>{
       final c=await Api.request('/api/admin/chat',cookie:widget.cookie);
       final st=await Api.request('/api/admin/support',cookie:widget.cookie);
       final controls=await Api.request('/api/admin/settings',cookie:widget.cookie);
-      final cp=await Api.request('/api/admin/call-permissions',cookie:widget.cookie);\n      final ba=await Api.request('/api/admin/ban-appeals',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
+      final cp=await Api.request('/api/admin/call-permissions',cookie:widget.cookie);\n      final ba=await Api.request('/api/admin/ban-appeals',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});\n      final ar=await Api.request('/api/admin/archived-accounts',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final insightData=await Api.request('/api/admin/insights',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final automationData=await Api.request('/api/admin/automation-rules',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final controlSettings=Map<String,dynamic>.from(controls['settings']??{});
@@ -1390,7 +1390,7 @@ class _AdminHomeState extends State<AdminHome>{
       financeEntries=(f['entries'] as List?)??[];
       chats=(c['chats'] as List?)??[];
       supportTickets=(st['tickets'] as List?)??[];
-      callPermissions=(cp['customers'] as List?)??[];\n      banAppeals=(ba['appeals'] as List?)??[];
+      callPermissions=(cp['customers'] as List?)??[];\n      banAppeals=(ba['appeals'] as List?)??[];\n      archivedAccounts=(ar['archives'] as List?)??[];
       automationSummary=Map<String,dynamic>.from(insightData['summary']??{});
       healthCustomers=(insightData['customers'] as List?)??[];
       slaTickets=(insightData['sla_tickets'] as List?)??[];
@@ -1646,6 +1646,16 @@ class _AdminHomeState extends State<AdminHome>{
         OutlinedButton(onPressed:()=>_reviewBanAppeal(a,'rejected'),child:Text(_tx('رفض الاعتراض','Reject appeal'))),
       ]),
     ])))),
+    const SizedBox(height:18),
+    Text(_tx('أرشيف الحسابات المحذوفة','Archived customer accounts'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+    if(archivedAccounts.isEmpty)Text(_tx('لا توجد حسابات مؤرشفة.','No archived accounts.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+    ...archivedAccounts.take(30).map((a)=>Card(child:ListTile(
+      leading:const Icon(Icons.archive_outlined),
+      title:Text(a['owner_name']?.toString()??''),
+      subtitle:Text('${a['owner_email']??''} · ${a['deleted_at']??''}',maxLines:2,overflow:TextOverflow.ellipsis),
+      trailing:const Icon(Icons.chevron_right),
+      onTap:()=>_openArchivedAccount(a),
+    ))),
     const SizedBox(height:18),
     Text(_tx('صلاحيات المكالمات لكل عميل','Call permissions per customer'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     Text(_tx('تقدر تسمح أو تمنع المكالمات الصوتية والفيديو لكل متجر بشكل مستقل.','Allow or deny audio and video calls for each customer separately.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
@@ -2155,6 +2165,35 @@ class _AdminHomeState extends State<AdminHome>{
       await load();
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تمت أرشفة الحساب والاحتفاظ بسجلاته','Account archived with records preserved'))));
     }catch(e){if(sheetContext.mounted)ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
+  Future<void> _openArchivedAccount(dynamic item) async {
+    try{
+      final result=await Api.request('/api/admin/archived-accounts/${Uri.encodeComponent(item['id'].toString())}',cookie:widget.cookie);
+      final archive=Map<String,dynamic>.from(result['archive']??{}),snapshot=Map<String,dynamic>.from(archive['snapshot']??{});
+      final products=(snapshot['products'] as List?)??[],orders=(snapshot['orders'] as List?)??[],tickets=(snapshot['support_tickets'] as List?)??[],invoices=(snapshot['subscription_invoices'] as List?)??[],messages=(snapshot['support_messages'] as List?)??[];
+      if(!mounted)return;
+      await showDialog<void>(context:context,builder:(d)=>AlertDialog(
+        title:Text(_tx('سجل الحساب المؤرشف','Archived account record')),
+        content:SizedBox(width:520,height:420,child:ListView(children:[
+          Text('${archive['owner_name']??''} · ${archive['owner_email']??''}',style:const TextStyle(fontWeight:FontWeight.w900)),
+          Text('${_tx('تاريخ الأرشفة','Archived')}: ${archive['deleted_at']??'—'}',style:const TextStyle(color:Colors.white60,fontSize:11)),
+          const Divider(),
+          Wrap(spacing:8,runSpacing:8,children:[
+            _overviewMetric(_tx('المنتجات','Products'),products.length.toString(),Icons.inventory_2_outlined),
+            _overviewMetric(_tx('الطلبات','Orders'),orders.length.toString(),Icons.shopping_bag_outlined),
+            _overviewMetric(_tx('المحادثات','Conversations'),tickets.length.toString(),Icons.forum_outlined),
+            _overviewMetric(_tx('الفواتير','Invoices'),invoices.length.toString(),Icons.receipt_long_outlined),
+          ]),
+          const SizedBox(height:10),
+          Text(_tx('الفواتير المحفوظة','Preserved invoices'),style:const TextStyle(fontWeight:FontWeight.w800)),
+          ...invoices.take(30).map((x)=>ListTile(dense:true,title:Text(x['description']?.toString()??''),subtitle:Text('${x['created_at']??''} · ${x['status']??''}'),trailing:Text('${x['amount_egp']??0} ${_ui('جنيه')}'))),
+          Text(_tx('محادثات الدعم المحفوظة','Preserved support conversations'),style:const TextStyle(fontWeight:FontWeight.w800)),
+          ...tickets.take(30).map((x)=>ListTile(dense:true,title:Text(x['subject']?.toString()??''),subtitle:Text('${x['created_at']??''} · ${x['status']??''}'))),
+          Text('${_tx('عدد الرسائل المحفوظة','Preserved messages')}: ${messages.length}',style:const TextStyle(color:Colors.white60,fontSize:12)),
+        ])),
+        actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(_tx('إغلاق','Close')))],
+      ));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
   Future<void> _reviewBanAppeal(dynamic appeal,String status) async {
     final id=appeal['id']?.toString()??'';
