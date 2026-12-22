@@ -1,4 +1,4 @@
-import {json,fail,requireAdmin} from "../../_lib.js";
+import {json,fail,requireAdmin} from "../../../_lib.js";
 
 export async function onRequestGet({request,env,params}){
  const actor=await requireAdmin(request,env);
