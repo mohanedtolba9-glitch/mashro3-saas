@@ -1,6 +1,6 @@
 import {json,fail,body,clean,id,userFrom,getStore} from "../../_lib.js";
 async function chatAvailable(env){const r=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='chat_availability'").first();return r?.setting_value!=="unavailable";}
-async function ticketFor(request,env,ticketId){const user=await userFrom(request,env);if(!user)return {error:fail("Please sign in",401)};const store=await getStore(env,user.id);if(!store)return {error:fail("Store subscription is inactive",403)};const ticket=await env.DB.prepare("SELECT id,subject,category,status,priority,created_at,updated_at FROM support_tickets WHERE id=? AND store_id=?").bind(ticketId,store.id).first();if(!ticket)return {error:fail("Ticket not found",404)};return {user,store,ticket};}
+async function ticketFor(request,env,ticketId){const user=await userFrom(request,env);if(!user)return {error:fail("Please sign in",401)};const store=await getStore(env,user.id);if(!store)return {error:fail("Store subscription is inactive",403)};const ticket=await env.DB.prepare("SELECT t.id,t.subject,t.category,t.status,t.priority,t.created_at,t.updated_at,(SELECT reason FROM support_ticket_blocks b WHERE b.ticket_id=t.id) conversation_block_reason FROM support_tickets t WHERE t.id=? AND t.store_id=?").bind(ticketId,store.id).first();if(!ticket)return {error:fail("Ticket not found",404)};return {user,store,ticket};}
 export async function onRequestGet({request,env,params}){
  const ctx=await ticketFor(request,env,params.id);if(ctx.error)return ctx.error;
  await env.DB.prepare("UPDATE support_messages SET read_at=CURRENT_TIMESTAMP WHERE ticket_id=? AND sender_type IN ('admin','support') AND read_at IS NULL").bind(ctx.ticket.id).run();
@@ -32,6 +32,7 @@ export async function onRequestPost({request,env,params}){
   const messageId=clean(d.message_id,80),emoji=clean(d.emoji,8);
   await env.DB.prepare("DELETE FROM support_message_reactions WHERE message_id=? AND actor_id=? AND actor_type='customer' AND emoji=?").bind(messageId,ctx.user.id,emoji).run();return json({ok:true});
  }
+ if(ctx.ticket.conversation_block_reason!==null&&ctx.ticket.conversation_block_reason!==undefined)return fail("هذه المحادثة موقوفة من الإدارة. يمكنك فتح محادثة دعم جديدة أو التواصل مع الإدارة.",403);
  if(!await chatAvailable(env))return fail("الإدارة غير متاحة حاليًا. تقدر ترجع تبعت رسالتك لاحقًا.",503);
  const message=clean(d.message,3000);if(message.length<2)return fail("Message is too short");
  if(ctx.ticket.status==="resolved")return fail("This ticket is resolved. Open a new ticket if you still need help.",409);
