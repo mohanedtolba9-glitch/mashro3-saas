@@ -1760,15 +1760,15 @@ class _AdminHomeState extends State<AdminHome>{
       final usage=Map<String,dynamic>.from(result['usage']??{});
       if(!mounted)return;
       setState((){
-        _adminAiRemaining=NumberValue(usage['remaining'],0);
-        _adminAiUsed=NumberValue(usage['used'],0);
-        _adminAiLimit=NumberValue(usage['limit'],150);
+        _adminAiRemaining=numberValue(usage['remaining'],0);
+        _adminAiUsed=numberValue(usage['used'],0);
+        _adminAiLimit=numberValue(usage['limit'],150);
         _adminAiError=null;
       });
     }catch(e){if(mounted)setState(()=>_adminAiError=e.toString().replaceFirst('Exception: ',''));}
     finally{if(mounted)setState(()=>_adminAiUsageLoading=false);}
   }
-  int NumberValue(dynamic value,int fallback)=>int.tryParse(value?.toString()??'')??fallback;
+  int numberValue(dynamic value,int fallback)=>int.tryParse(value?.toString()??'')??fallback;
   Future<void> _sendAdminAi() async {
     final question=_adminAiInput.text.trim();
     if(question.isEmpty||_adminAiBusy)return;
@@ -1824,7 +1824,7 @@ class _AdminHomeState extends State<AdminHome>{
           Text(mine?_tx('أنت','You'):'KHOFASH AI',style:TextStyle(color:accent,fontSize:10,fontWeight:FontWeight.w900)),
           const SizedBox(height:5),SelectableText(item['content']??'',style:const TextStyle(height:1.45)),
         ])));
-      })),
+      }))),
       const SizedBox(height:9),
       Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
         Expanded(child:TextField(controller:_adminAiInput,minLines:1,maxLines:4,maxLength:1200,decoration:InputDecoration(hintText:_tx('اكتب سؤالك للإدارة...','Ask the admin assistant...'),counterText:'',border:OutlineInputBorder(borderRadius:BorderRadius.circular(16))),onSubmitted:(_)=>_sendAdminAi())),
