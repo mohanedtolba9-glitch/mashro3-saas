@@ -1,4 +1,4 @@
-import {json,fail,body,clean,requireAdmin,auditAdmin} from "../../../_lib.js";
+import {json,fail,body,clean,requireAdmin,auditAdmin} from "../../_lib.js";
 export async function onRequestPatch({request,env,params}){
  const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
  const d=await body(request);if(!d)return fail("Invalid request");
