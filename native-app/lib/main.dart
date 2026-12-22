@@ -1,10 +1,10 @@
 // ignore_for_file: prefer_interpolation_to_compose_strings, empty_catches, use_build_context_synchronously
 import 'dart:async';
 import 'dart:convert';
-import 'package:crypto/crypto.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'package:crypto/crypto.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
