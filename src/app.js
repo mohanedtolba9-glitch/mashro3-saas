@@ -804,8 +804,9 @@ async function openRenewalModal(){
 }
 async function showAdminRenewals(){
  const modal=document.createElement("div");modal.className="modal-back";
- modal.innerHTML='<div class="modal admin-support-modal"><div class="modal-head"><div><div class="eyebrow">PAYMENT REVIEW</div><h2>مراجعة طلبات الدفع والتجديد</h2><p class="muted small">طلبات تجديد الاشتراك وطلبات ترقية الباقات المدفوعة بعد التحقق من التحويل.</p></div><button class="icon-close" id="closeRenewals">×</button></div><div id="renewalAdminList">جاري تحميل الطلبات...</div></div>';
+ modal.innerHTML='<div class="modal admin-support-modal"><div class="modal-head"><div><div class="eyebrow">PAYMENT REVIEW</div><h2>مراجعة طلبات الدفع والتجديد</h2><p class="muted small">طلبات تجديد الاشتراك وطلبات ترقية الباقات المدفوعة بعد التحقق من التحويل.</p><button type="button" class="btn secondary" id="createPaymentTest" style="margin-top:10px">إنشاء طلب دفع تجريبي</button></div><button class="icon-close" id="closeRenewals">×</button></div><div id="renewalAdminList">جاري تحميل الطلبات...</div></div>';
  document.body.append(modal);modal.querySelector("#closeRenewals").onclick=()=>modal.remove();
+ modal.querySelector("#createPaymentTest").onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="جاري إنشاء الطلب التجريبي...";try{const result=await api("/api/admin/plan-requests/test",{method:"POST",body:"{}"});alert("تم إنشاء طلب تجريبي معزول.\nالحساب: "+result.email+"\nالمتجر: "+result.store_name+"\nالمبلغ الاختباري: "+money(result.amount_egp)+"\nلا يوجد تحصيل مالي حقيقي.");await load()}catch(error){alert(error.message);b.disabled=false;b.textContent="إنشاء طلب دفع تجريبي"}};
  const load=async()=>{
   const area=modal.querySelector("#renewalAdminList");
   try{
