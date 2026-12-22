@@ -84,3 +84,4 @@ jobs:
           files: |
             KHOFASH-FREEFALL-Windows-x64.zip
             KHOFASH-FREEFALL-Windows-x64.zip.sha256
+# Rebuild after fixing the awaited HTTP response in the launcher.
