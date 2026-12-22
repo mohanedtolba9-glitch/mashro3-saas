@@ -3,7 +3,20 @@ let customerCallPollTimer=null;
 const $=s=>document.querySelector(s);
 const money=n=>new Intl.NumberFormat(getLanguage()==="ar"?"ar-EG":"en-GB",{style:"currency",currency:"EGP",maximumFractionDigits:0}).format(n||0);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function api(url,opts={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json",...(opts.headers||{})},...opts});let d={};try{d=await r.json()}catch{}if(!r.ok){const error=Error(d.error||"Something went wrong");error.status=r.status;throw error}return d}
+function customerDeviceId(){
+ try{
+  let value=localStorage.getItem("mashro3_device_id");
+  if(!value){value=globalThis.crypto?.randomUUID?.()||("device-"+Math.random().toString(36).slice(2)+Date.now().toString(36));localStorage.setItem("mashro3_device_id",value);}
+  return value;
+ }catch{return "browser-"+(navigator.userAgent||"unknown").slice(0,80);}
+}
+async function api(url,opts={}){
+ const headers={"Content-Type":"application/json","X-KHOFASH-DEVICE":customerDeviceId(),...(opts.headers||{})};
+ const r=await fetch(url,{credentials:"same-origin",headers,...opts});
+ let d={};try{d=await r.json()}catch{}
+ if(!r.ok){const error=Error(d.error||"Something went wrong");error.status=r.status;throw error}
+ return d;
+}
 
 
 const themeCatalog=[
