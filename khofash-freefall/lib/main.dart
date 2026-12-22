@@ -36,7 +36,11 @@ class LauncherPage extends StatefulWidget {
   @override State<LauncherPage> createState() => _LauncherPageState();
 }
 
-class _LauncherPageState extends State<LauncherPage> {
+class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderStateMixin {
+  late final AnimationController cyberPulse;
+  String updateStatus = 'جاري فحص التحديثات...';
+  bool checkingUpdate = false, downloadingUpdate = false, updateAvailable = false;
+  String? latestReleaseTag, latestZipUrl, latestHashUrl;
   final task = TextEditingController();
   final scroll = ScrollController();
   final logs = <String>[];
@@ -54,8 +58,133 @@ class _LauncherPageState extends State<LauncherPage> {
   bool get windows => Platform.isWindows;
   String get programFiles => Platform.environment['ProgramFiles'] ?? r'C:\Program Files';
 
-  @override void initState() { super.initState(); checkInstall(); refreshLocalModels(); }
-  @override void dispose() { task.dispose(); scroll.dispose(); outSub?.cancel(); errSub?.cancel(); super.dispose(); }
+  @override void initState() {
+    super.initState();
+    cyberPulse = AnimationController(vsync: this, duration: const Duration(seconds: 5))..repeat(reverse: true);
+    checkInstall();
+    refreshLocalModels();
+    checkForUpdates();
+  }
+  @override void dispose() { cyberPulse.dispose(); task.dispose(); scroll.dispose(); outSub?.cancel(); errSub?.cancel(); super.dispose(); }
+
+  Future<Map<String, dynamic>> latestRelease() async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+    try {
+      final request = await client.getUrl(Uri.parse('https://api.github.com/repos/mohanedtolba9-glitch/mashro3-saas/releases/latest'));
+      request.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+      request.headers.set(HttpHeaders.userAgentHeader, 'KHOFASH-FREEFALL');
+      final response = await request.close().timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) throw Exception('GitHub release API returned ${response.statusCode}');
+      return jsonDecode(await response.transform(utf8.decoder).join()) as Map<String, dynamic>;
+    } finally { client.close(force: true); }
+  }
+
+  Future<void> checkForUpdates() async {
+    if (checkingUpdate || downloadingUpdate) return;
+    setState(() { checkingUpdate = true; updateStatus = 'جاري فحص آخر إصدار...'; });
+    try {
+      final release = await latestRelease();
+      final assets = (release['assets'] as List? ?? []).whereType<Map>().toList();
+      String? zip, hash;
+      for (final asset in assets) {
+        final name = (asset['name'] ?? '').toString();
+        if (name == 'KHOFASH-FREEFALL-Windows-x64.zip') zip = (asset['browser_download_url'] ?? '').toString();
+        if (name == 'KHOFASH-FREEFALL-Windows-x64.zip.sha256') hash = (asset['browser_download_url'] ?? '').toString();
+      }
+      final tag = (release['tag_name'] ?? '').toString();
+      if (zip == null || hash == null || tag.isEmpty) throw Exception('آخر إصدار لا يحتوي على ملفات التحديث المطلوبة.');
+      final current = 'launcher-1.0.0';
+      if (!mounted) return;
+      setState(() {
+        latestReleaseTag = tag;
+        latestZipUrl = zip;
+        latestHashUrl = hash;
+        updateAvailable = tag != current;
+        updateStatus = updateAvailable ? 'يتوفر تحديث جديد: $tag' : 'أنت تستخدم أحدث إصدار.';
+      });
+    } catch (error) {
+      if (mounted) setState(() => updateStatus = 'تعذر فحص التحديثات: $error');
+    } finally { if (mounted) setState(() => checkingUpdate = false); }
+  }
+
+  Future<String> downloadText(String url) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final request = await client.getUrl(Uri.parse(url));
+      final response = await request.close().timeout(const Duration(seconds: 30));
+      if (response.statusCode != 200) throw Exception('فشل تنزيل ملف التحقق.');
+      return response.transform(utf8.decoder).join();
+    } finally { client.close(force: true); }
+  }
+
+  Future<void> downloadAndInstallUpdate() async {
+    if (!windows || downloadingUpdate || !updateAvailable || latestZipUrl == null || latestHashUrl == null) return;
+    setState(() { downloadingUpdate = true; updateStatus = 'جاري تنزيل التحديث والتحقق منه...'; });
+    try {
+      final root = Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path;
+      final work = Directory('$root\\KHOFASH-FREEFALL-update');
+      if (await work.exists()) await work.delete(recursive: true);
+      await work.create(recursive: true);
+      final zip = File('${work.path}\\update.zip');
+      final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+      try {
+        final req = await client.getUrl(Uri.parse(latestZipUrl!));
+        final res = await req.close().timeout(const Duration(minutes: 5));
+        if (res.statusCode != 200) throw Exception('فشل تنزيل حزمة التحديث.');
+        final sink = zip.openWrite();
+        await res.pipe(sink);
+        await sink.flush();
+        await sink.close();
+      } finally { client.close(force: true); }
+      final manifest = await downloadText(latestHashUrl!);
+      final match = RegExp(r'([a-fA-F0-9]{64})').firstMatch(manifest);
+      if (match == null) throw Exception('ملف التحقق غير صالح.');
+      final actual = sha256.convert(await zip.readAsBytes()).toString();
+      if (actual.toLowerCase() != match.group(1)!.toLowerCase()) {
+        await work.delete(recursive: true);
+        throw Exception('فشل التحقق من SHA-256؛ تم رفض التحديث.');
+      }
+      final exe = Platform.resolvedExecutable;
+      final appDir = File(exe).parent.path;
+      final script = File('${work.path}\\apply-update.ps1');
+      final scriptText = r'''
+param([int]$ProcessId, [string]$ZipPath, [string]$AppDir, [string]$ExeName, [string]$WorkDir)
+$ErrorActionPreference = 'Stop'
+try {
+  Wait-Process -Id $ProcessId
+  $stage = Join-Path $WorkDir 'stage'
+  $backup = Join-Path $WorkDir 'backup'
+  Expand-Archive -LiteralPath $ZipPath -DestinationPath $stage -Force
+  if (!(Test-Path (Join-Path $stage $ExeName))) { throw 'Updated executable missing from package.' }
+  if (Test-Path $backup) { Remove-Item $backup -Recurse -Force }
+  Move-Item -LiteralPath $AppDir -Destination $backup
+  try {
+    Move-Item -LiteralPath $stage -Destination $AppDir
+  } catch {
+    Move-Item -LiteralPath $backup -Destination $AppDir
+    throw
+  }
+  Start-Process -FilePath (Join-Path $AppDir $ExeName)
+  Start-Sleep -Seconds 3
+  Remove-Item $backup -Recurse -Force -ErrorAction SilentlyContinue
+} catch {
+  Add-Content -LiteralPath (Join-Path $WorkDir 'update-error.log') -Value $_
+}
+''';
+      await script.writeAsString(scriptText, flush: true);
+      final exeName = File(exe).uri.pathSegments.last;
+      await Process.start('powershell.exe', [
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script.path,
+        '-ProcessId', '${pid}', '-ZipPath', zip.path, '-AppDir', appDir,
+        '-ExeName', exeName, '-WorkDir', work.path,
+      ], mode: ProcessStartMode.detached, runInShell: false);
+      if (mounted) setState(() => updateStatus = 'تم التحقق. سيُغلق التطبيق ويُعاد تشغيله لتطبيق التحديث.');
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      exit(0);
+    } catch (error) {
+      if (mounted) setState(() { downloadingUpdate = false; updateStatus = 'فشل التحديث: $error'; });
+    }
+  }
 
   Future<void> checkInstall() async {
     if (!windows) {
@@ -258,7 +387,7 @@ class _LauncherPageState extends State<LauncherPage> {
   Widget build(BuildContext context) {
     final active = session != null;
     return Scaffold(
-      body: SafeArea(child: Center(child: ConstrainedBox(
+      body: Stack(children: [\n      Positioned.fill(child: AnimatedBuilder(animation: cyberPulse, builder: (context, _) => DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(cyberPulse.value * .55 - .3, -.8), radius: 1.35, colors: [purple.withValues(alpha: .075 + cyberPulse.value * .035), const Color(0xFF090711), const Color(0xFF06050B)])))),\n      SafeArea(child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1120),
         child: Padding(padding: const EdgeInsets.all(22), child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -275,7 +404,7 @@ class _LauncherPageState extends State<LauncherPage> {
     );
   }
 
-  Widget header() => Row(children: [
+  Widget header() => AnimatedBuilder(animation: cyberPulse, builder: (context, _) => Row(children: [
     Container(width: 58, height: 58, decoration: BoxDecoration(
       color: purple.withValues(alpha: .12), borderRadius: BorderRadius.circular(18),
       border: Border.all(color: purple.withValues(alpha: .45))),
@@ -412,7 +541,7 @@ class _LauncherPageState extends State<LauncherPage> {
       Hint(icon: Icons.lock_outline, text: 'لا تدخل كلمات مرور أو بيانات حساسة.'),
     ]))),
     const Spacer(),
-    const Text('KHOFASH • 1.0.0', textAlign: TextAlign.center, style: TextStyle(color: Colors.white30, letterSpacing: 1.1, fontSize: 11)),
+    const Text('KHOFASH • AUTO UPDATE', textAlign: TextAlign.center, style: TextStyle(color: Colors.white30, letterSpacing: 1.1, fontSize: 11)),
   ]);
 }
 
