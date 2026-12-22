@@ -636,18 +636,22 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
   }
   @override Widget build(BuildContext context)=>AnimatedBuilder(
     animation:Listenable.merge([_controller,selectedThemeIndex,customBackdropPath,selectedBackdropScene,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance,backdropRainSpeed,backdropBatSpeed]),
-    builder:(context,_){
+    child:ValueListenableBuilder<String?>(valueListenable:customBackdropPath,builder:(context,path,_)=>
+      ValueListenableBuilder<int>(valueListenable:selectedBackdropScene,builder:(context,scene,_){
+        if(path!=null)return Image.file(File(path),fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true,errorBuilder:(context,error,stack)=>Image.asset('assets/khofash-city-bg-hq.webp',fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true));
+        if(scene==0)return Image.asset('assets/khofash-city-bg-hq.webp',fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true);
+        return const SizedBox.expand();
+      })),
+    builder:(context,background){
       final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
       final reduced=backdropReducedMotion.value;
       final phase=reduced?0.0:_controller.value;
       final density=backdropAdaptivePerformance.value ? .58 : 1.0;
       return Stack(fit:StackFit.expand,children:[
-        if(customBackdropPath.value!=null)
-          Image.file(File(customBackdropPath.value!),fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true,errorBuilder:(context,error,stack)=>Image.asset('assets/khofash-city-bg-hq.webp',fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true))
-        else if(selectedBackdropScene.value==0)
-          Image.asset('assets/khofash-city-bg-hq.webp',fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true)
+        if(customBackdropPath.value!=null||selectedBackdropScene.value==0)
+          background??const SizedBox.expand()
         else
-          CustomPaint(painter:_BackdropScenePainter(phase,selectedBackdropScene.value,themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),child:const SizedBox.expand()),
+          CustomPaint(painter:_BackdropScenePainter(phase,selectedBackdropScene.value,preset.accent),child:const SizedBox.expand()),
         CustomPaint(painter:_LightningPainter(phase,preset.accent,preset.background,_seed,
           rainEnabled:backdropRainEnabled.value&&!reduced,
           batsEnabled:backdropBatsEnabled.value&&!reduced,
