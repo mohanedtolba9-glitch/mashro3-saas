@@ -2561,8 +2561,22 @@ class _AdminHomeState extends State<AdminHome>{
       await load();
     } catch(e) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ','')))); }
   }
+  Future<void> _createPaymentTest() async {
+    try {
+      final result=await Api.request('/api/admin/plan-requests/test',method:'POST',body:{},cookie:widget.cookie);
+      await load();
+      if(!mounted)return;
+      showDialog(context:context,builder:(d)=>AlertDialog(
+        title:Text(_tx('تم إنشاء طلب الدفع التجريبي','Test payment request created')),
+        content:Text('${_tx('الحساب','Account')}: ${result['email']??'—'}\n${_tx('المتجر','Store')}: ${result['store_name']??'—'}\n${_tx('المبلغ الاختباري','Test amount')}: ${result['amount_egp']??0} ${_ui('جنيه')}\n\n${_tx('هذا اختبار وهمي ولا يوجد تحصيل مالي حقيقي.','This is a simulated test; no real payment was collected.')}'),
+        actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(_ui('إغلاق')))],
+      ));
+    } catch(e) {
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+    }
+  }
   Widget _requests()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
-    Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:16),
+    Text(_tx('الطلبات والمدفوعات','Requests & payments'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),Align(alignment:Alignment.centerLeft,child:FilledButton.icon(onPressed:_createPaymentTest,icon:const Icon(Icons.science_outlined),label:Text(_tx('إنشاء طلب دفع تجريبي','Create test payment request')))),const SizedBox(height:16),
     Text(_tx('طلبات تغيير الباقة','Plan change requests'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     if(planRequests.isEmpty)Text(_tx('لا توجد طلبات تغيير باقة','No plan change requests')),
     ...planRequests.take(50).map((r)=>Card(child:ListTile(isThreeLine:true,leading:const Icon(Icons.workspace_premium_outlined,color:Color(0xFFD6AE6D)),title:Text('${r['display_requested_plan']??r['requested_plan']??_ui('باقة')} · ${r['store_name']??''}'),subtitle:Text('${r['owner_email']??''} · ${_ui(r['billing_cycle']=='yearly'?'سنوي · 12 شهرًا':'شهري · شهر واحد')} · ${_ui('حالة الطلب:')} ${_statusLabel(r['status'])} · ${_ui('الدفع:')} ${_ui(r['payment_status']??'غير مطلوب/غير مسجل')}'),trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_reviewPlan(r['id'].toString(),v),itemBuilder:(c)=>[PopupMenuItem(value:'approved',child:Text(_ui('موافقة'))),PopupMenuItem(value:'rejected',child:Text(_ui('رفض')))]):Text(_statusLabel(r['status']))))),
