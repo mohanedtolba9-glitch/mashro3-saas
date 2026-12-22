@@ -19,7 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:crypto/crypto.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.56';
+const appVersion = '1.1.57';
 const storage = FlutterSecureStorage();
 
 
@@ -2820,7 +2820,7 @@ class _AdminHomeState extends State<AdminHome>{
       await target.writeAsBytes(bytes, flush: true);
       final oldPath = _customSoundPaths[key];
       _customSoundPaths[key] = target.path;
-      await storage.write(key: 'custom_$key', value: target.path);
+      await storage.write(key: '${key}_custom_path', value: target.path);
       if (oldPath != null && oldPath != target.path) {
         try { await File(oldPath).delete(); } catch (_) {}
       }
@@ -2835,7 +2835,7 @@ class _AdminHomeState extends State<AdminHome>{
 
   Future<void> _removeCustomSound(String key) async {
     final path = _customSoundPaths.remove(key);
-    await storage.delete(key: 'custom_$key');
+    await storage.delete(key: '${key}_custom_path');
     if (path != null) {
       try { await File(path).delete(); } catch (_) {}
     }
