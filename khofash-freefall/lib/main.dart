@@ -43,13 +43,18 @@ class _LauncherPageState extends State<LauncherPage> {
   Process? session;
   StreamSubscription<String>? outSub, errSub;
   bool checking = true, installed = false, installing = false, starting = false;
+  bool localLoading = false;
+  String providerMode = 'local';
+  List<String> localModels = [];
+  String? selectedLocalModel;
+  String localStatus = 'جاري فحص Ollama المحلي...';
   double progress = 0;
   String status = 'جاري فحص تثبيت FreeFall...';
   String? launcherPath;
   bool get windows => Platform.isWindows;
   String get programFiles => Platform.environment['ProgramFiles'] ?? r'C:\Program Files';
 
-  @override void initState() { super.initState(); checkInstall(); }
+  @override void initState() { super.initState(); checkInstall(); refreshLocalModels(); }
   @override void dispose() { task.dispose(); scroll.dispose(); outSub?.cancel(); errSub?.cancel(); super.dispose(); }
 
   Future<void> checkInstall() async {
@@ -62,6 +67,49 @@ class _LauncherPageState extends State<LauncherPage> {
     for (final path in paths) { if (await File(path).exists()) { found = path; break; } }
     if (!mounted) return;
     setState(() { launcherPath = found; installed = found != null; checking = false; status = installed ? 'FreeFall مثبت. اكتب طلبك لتشغيل معاينة.' : 'FreeFall غير مثبت.'; });
+  }
+
+  Future<void> refreshLocalModels() async {
+    if (!windows || localLoading) return;
+    setState(() { localLoading = true; localStatus = 'جاري الاتصال بـ Ollama...'; });
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
+    try {
+      final request = await client.getUrl(Uri.parse('http://127.0.0.1:11434/api/tags'));
+      final response = await request.close().timeout(const Duration(seconds: 4));
+      if (response.statusCode != 200) throw Exception('Ollama لم يستجب بشكل صحيح.');
+      final body = await response.transform(utf8.decoder).join();
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      final models = ((data['models'] as List?) ?? [])
+          .whereType<Map>()
+          .map((item) => (item['name'] ?? '').toString())
+          .where((name) => name.isNotEmpty)
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        localModels = models;
+        if (selectedLocalModel == null || !models.contains(selectedLocalModel)) {
+          selectedLocalModel = models.isEmpty ? null : models.first;
+        }
+        localStatus = models.isEmpty
+            ? 'Ollama شغال لكن مفيش موديلات متحمّلة.'
+            : 'تم اكتشاف ${models.length} موديل محلي.';
+      });
+    } catch (_) {
+      if (mounted) setState(() {
+        localModels = [];
+        selectedLocalModel = null;
+        localStatus = 'Ollama غير متاح. ثبّته وشغّله ثم اضغط تحديث الموديلات.';
+      });
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => localLoading = false);
+    }
+  }
+
+  Future<void> openOllamaDownload() async {
+    if (windows) {
+      await Process.start('explorer.exe', ['https://ollama.com/download/windows'], mode: ProcessStartMode.detached);
+    }
   }
 
   void addLog(String line) {
@@ -143,10 +191,27 @@ class _LauncherPageState extends State<LauncherPage> {
     task.clear();
     addLog('أنت: $value');
     try {
+      final environment = Map<String, String>.from(Platform.environment);
+      if (providerMode == 'local') {
+        final model = selectedLocalModel;
+        if (model == null || !localModels.contains(model)) {
+          throw Exception('اختار موديل Ollama محلي بعد تحديث القائمة.');
+        }
+        // FreeFall reads these supported FREEFALL_* config overrides.
+        // The planner stays on this PC; local heuristics handle decisions.
+        environment['FREEFALL_PROVIDER'] = 'ollama:$model';
+        environment['FREEFALL_DECIDER'] = 'local';
+        environment['FREEFALL_OLLAMA_BASE_URL'] = 'http://127.0.0.1:11434/v1';
+      } else {
+        environment.remove('FREEFALL_PROVIDER');
+        environment.remove('FREEFALL_DECIDER');
+        environment.remove('FREEFALL_OLLAMA_BASE_URL');
+      }
       final process = await Process.start(
         launcherPath!,
         ['--mode', 'dry-run', '--text', value],
         workingDirectory: File(launcherPath!).parent.path,
+        environment: environment,
         runInShell: false,
       );
       session = process;
@@ -251,19 +316,75 @@ class _LauncherPageState extends State<LauncherPage> {
       )),
       const SizedBox(height: 10),
       Row(children: [
-        Expanded(child: TextField(controller: task, enabled: installed && !active && !starting, onSubmitted: (_) => sendTask(),
+        Expanded(child: TextField(controller: task, enabled: installed && !active && !starting && (providerMode == 'openrouter' || selectedLocalModel != null), onSubmitted: (_) => sendTask(),
           decoration: const InputDecoration(hintText: 'اكتب طلبًا للمعاينة...', prefixIcon: Icon(Icons.chat_bubble_outline)))),
         const SizedBox(width: 8),
-        FilledButton(onPressed: installed && !active && !starting ? sendTask : null,
+        FilledButton(onPressed: installed && !active && !starting && (providerMode == 'openrouter' || selectedLocalModel != null) ? sendTask : null,
           style: FilledButton.styleFrom(backgroundColor: purple, foregroundColor: const Color(0xFF160E22), minimumSize: const Size(52, 52)),
           child: const Icon(Icons.send_rounded)),
       ]),
     ],
   )));
 
+  Widget providerSettings() => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: .2),
+      borderRadius: BorderRadius.circular(13),
+      border: Border.all(color: purple.withValues(alpha: .22)),
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('مزود الذكاء الاصطناعي', style: TextStyle(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 9),
+      DropdownButtonFormField<String>(
+        value: providerMode,
+        isExpanded: true,
+        decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10)),
+        items: const [
+          DropdownMenuItem(value: 'local', child: Text('محلي — Ollama')),
+          DropdownMenuItem(value: 'openrouter', child: Text('OpenRouter — يحتاج رصيد')),
+        ],
+        onChanged: (value) {
+          if (value != null) setState(() => providerMode = value);
+        },
+      ),
+      if (providerMode == 'local') ...[
+        const SizedBox(height: 9),
+        DropdownButtonFormField<String>(
+          value: selectedLocalModel,
+          isExpanded: true,
+          decoration: const InputDecoration(isDense: true, labelText: 'الموديل المحلي', border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10)),
+          hint: const Text('مفيش موديلات مكتشفة'),
+          items: localModels.map((model) => DropdownMenuItem(value: model, child: Text(model, overflow: TextOverflow.ellipsis))).toList(),
+          onChanged: (value) => setState(() => selectedLocalModel = value),
+        ),
+        const SizedBox(height: 7),
+        Row(children: [
+          Expanded(child: Text(localStatus, style: const TextStyle(color: Colors.white60, fontSize: 11))),
+          IconButton(
+            tooltip: 'تحديث الموديلات',
+            visualDensity: VisualDensity.compact,
+            onPressed: localLoading ? null : refreshLocalModels,
+            icon: localLoading ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh, color: purple),
+          ),
+        ]),
+        if (localModels.isEmpty) TextButton.icon(
+          onPressed: openOllamaDownload,
+          icon: const Icon(Icons.download_outlined, size: 17),
+          label: const Text('تنزيل Ollama'),
+          style: TextButton.styleFrom(foregroundColor: purple, alignment: Alignment.centerLeft),
+        ),
+        const Text('الموديل لازم يكون مثبتًا محليًا ويدعم الصور؛ FreeFall يرسل له لقطات الشاشة أثناء التشغيل.', style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.4)),
+      ] else
+        const Text('سيستخدم مفتاح OPENROUTER_API_KEY الموجود على جهازك. قد يتطلب رصيدًا مدفوعًا.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.4)),
+    ]),
+  );
+
   Widget controls(bool active) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('التحكم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), const SizedBox(height: 14),
+      providerSettings(),
+      const SizedBox(height: 12),
       if (!installed) FilledButton.icon(
         onPressed: checking || installing ? null : installFreefall,
         icon: installing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.download_rounded),
