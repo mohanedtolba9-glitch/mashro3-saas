@@ -1004,7 +1004,7 @@ class _LightningPainter extends CustomPainter {
       }
     }
   }
-  @override bool shouldRepaint(covariant _LightningPainter old)=>old.phase!=phase||old.accent!=accent||old.background!=background||old.seed!=seed||old.rainEnabled!=rainEnabled||old.batsEnabled!=batsEnabled||old.lightningEnabled!=lightningEnabled||old.density!=density;
+  @override bool shouldRepaint(covariant _LightningPainter old)=>old.phase!=phase||old.rainPhase!=rainPhase||old.batPhase!=batPhase||old.accent!=accent||old.background!=background||old.seed!=seed||old.rainEnabled!=rainEnabled||old.batsEnabled!=batsEnabled||old.lightningEnabled!=lightningEnabled||old.density!=density;
 }
 class _UpdateResultDialog extends StatefulWidget {
   final bool success; final String version; final List<String> features; final String errorCode; final String errorMessage; final bool english; final VoidCallback onRetry;
