@@ -1,7 +1,7 @@
 {
-  "latest_version": "1.1.54",
+  "latest_version": "1.1.55",
   "windows_sha256": "a2ef518186209f6a54c047dc9e4cd950061aaff7fd7ba849690320d96e4051e9",
-  "release_notes": "إضافة زر إنشاء طلب دفع تجريبي داخل صفحة الطلبات والمدفوعات، مع استبعاد الفواتير وإشعارات العملاء للاختبارات.",
+  "release_notes": "إضافة KHOFASH AI إلى تطبيق Windows، وتفعيل الردود الذكية في محادثة زوار الموقع، مع ربط الواجهات بخدمة AI المشتركة.",
   "windows_url": "https://mashro3-saas.pages.dev/api/admin-app-update/download",
   "ios_url": ""
 }
