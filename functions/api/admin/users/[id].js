@@ -35,7 +35,8 @@ export async function onRequestPatch({request,env,params}){
   }
   await env.DB.batch([
    env.DB.prepare("INSERT INTO archived_accounts(id,original_user_id,original_store_id,owner_name,owner_email,snapshot_json,deleted_by) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.id,store?.id||"",owner.name,owner.email,JSON.stringify(snapshot),actor.email),
-   env.DB.prepare("INSERT INTO customer_account_archive_state(user_id,archived_by) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET archived_at=CURRENT_TIMESTAMP,archived_by=excluded.archived_by").bind(user.id,actor.email),\n   env.DB.prepare("UPDATE users SET is_active=0 WHERE id=?").bind(user.id),
+   env.DB.prepare("INSERT INTO customer_account_archive_state(user_id,archived_by) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET archived_at=CURRENT_TIMESTAMP,archived_by=excluded.archived_by").bind(user.id,actor.email),
+   env.DB.prepare("UPDATE users SET is_active=0 WHERE id=?").bind(user.id),
    env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(user.id)
   ]);
   await auditAdmin(env,actor,"customer_archived","customer",user.id,{store_id:store?.id||"",retained_tables:Object.keys(snapshot)});
