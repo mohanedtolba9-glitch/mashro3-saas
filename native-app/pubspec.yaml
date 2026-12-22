@@ -30,6 +30,7 @@ flutter:
   assets:
     - assets/khofash-admin-icon.png
     - assets/khofash-city-bg.svg
+    - assets/khofash-city-bg-hq.webp
     - assets/install-update.ps1
 
 flutter_launcher_icons:
