@@ -1,4 +1,4 @@
-import {json,fail,body,clean,requireAdmin,auditAdmin} from "../../../../_lib.js";
+import {json,fail,body,clean,requireAdmin,auditAdmin} from "../../../_lib.js";
 export async function onRequestGet({request,env,params}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
  const user=await env.DB.prepare("SELECT id FROM users WHERE id=?").bind(params.id).first();
