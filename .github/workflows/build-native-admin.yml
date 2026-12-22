@@ -1,5 +1,5 @@
 name: Build BAYNZO ADMIN Native Apps
-# Native app release pipeline with Windows updater preflight validation.
+# BAYNZO native release pipeline. Legacy package and install paths remain stable for updater compatibility.
 permissions:
   contents: write
 concurrency:
