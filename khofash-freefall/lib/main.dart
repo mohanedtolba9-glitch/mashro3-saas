@@ -71,12 +71,17 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
   Future<Map<String, dynamic>> latestRelease() async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
     try {
-      final request = await client.getUrl(Uri.parse('https://api.github.com/repos/mohanedtolba9-glitch/mashro3-saas/releases/latest'));
+      final request = await client.getUrl(Uri.parse('https://api.github.com/repos/mohanedtolba9-glitch/mashro3-saas/releases?per_page=100'));
       request.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
       request.headers.set(HttpHeaders.userAgentHeader, 'KHOFASH-FREEFALL');
       final response = await request.close().timeout(const Duration(seconds: 15));
-      if (response.statusCode != 200) throw Exception('GitHub release API returned ${response.statusCode}');
-      return jsonDecode(await response.transform(utf8.decoder).join()) as Map<String, dynamic>;
+      if (response.statusCode != 200) throw Exception('GitHub releases API returned ${response.statusCode}');
+      final releases = jsonDecode(await response.transform(utf8.decoder).join()) as List;
+      final matches = releases.whereType<Map>().where((item) =>
+        item['draft'] != true && item['prerelease'] != true &&
+        (item['tag_name'] ?? '').toString().startsWith('launcher-1.0.')).toList();
+      if (matches.isEmpty) throw Exception('لم يتم نشر إصدار KHOFASH FREEFALL بعد.');
+      return Map<String, dynamic>.from(matches.first);
     } finally { client.close(force: true); }
   }
 
