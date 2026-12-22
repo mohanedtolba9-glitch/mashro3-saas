@@ -57,7 +57,7 @@ class _LauncherPageState extends State<LauncherPage> {
       setState(() { checking = false; status = 'هذا الإصدار مخصص لنظام Windows 10/11.'; });
       return;
     }
-    final paths = <String>['$programFiles\\Freefall\\freefall.cmd', r'C:\Program Files (x86)\Freefall\freefall.cmd'];
+    final paths = <String>['$programFiles\\Freefall\\bin\\freefall-windows.exe', r'C:\\Program Files (x86)\\Freefall\\bin\\freefall-windows.exe'];
     String? found;
     for (final path in paths) { if (await File(path).exists()) { found = path; break; } }
     if (!mounted) return;
@@ -179,8 +179,8 @@ class _LauncherPageState extends State<LauncherPage> {
     await outSub?.cancel();
     await errSub?.cancel();
     if (!mounted) return;
-    setState(() { session = null; status = 'تم إيقاف واجهة الجلسة.'; });
-    addLog('إذا ظلت نافذة FreeFall brain مفتوحة، أغلقها من شريط المهام.');
+    setState(() { session = null; status = 'تم إيقاف طلب المعاينة.'; });
+    addLog('تم إنهاء عملية المعاينة والعمليات التابعة لها.');
   }
 
   Future<void> openRelease() async {
