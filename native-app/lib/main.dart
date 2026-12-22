@@ -695,7 +695,7 @@ class _BackdropScenePainter extends CustomPainter {
           if(lit)canvas.drawRect(Rect.fromLTWH(wx,wy,2.6,4),Paint()..color=accent.withValues(alpha:.18+.38*(.5+.5*math.sin(phase*6+wx))));
         }
       }
-      if(neon)canvas.drawLine(Offset(x,rect.top),Offset(x+w,rect.top),Paint()..color=accent.withValues(alpha:.65)..strokeWidth:1.3);
+      if(neon)canvas.drawLine(Offset(x,rect.top),Offset(x+w,rect.top),Paint()..color=accent.withValues(alpha:.65)..strokeWidth=1.3);
       x+=w+2;
     }
   }
@@ -704,7 +704,8 @@ class _BackdropScenePainter extends CustomPainter {
     final ground=size.height*.82;
     canvas.drawRect(Rect.fromLTWH(size.width*.13,ground-size.height*.25,size.width*.74,size.height*.25),paint);
     for(final fraction in [.16,.30,.67,.80]){
-      final h=size.height*(fraction==.30||fraction==.67?.48:.34),rect=Rect.fromLTWH(size.width*fraction,ground-h,size.width*.12,h);
+      final h=size.height*((fraction==.30||fraction==.67)? .48 : .34);
+      final rect=Rect.fromLTWH(size.width*fraction,ground-h,size.width*.12,h);
       canvas.drawRect(rect,paint);
       final roof=Path()..moveTo(rect.left-4,rect.top)..lineTo(rect.center.dx,rect.top-size.height*.10)..lineTo(rect.right+4,rect.top)..close();
       canvas.drawPath(roof,paint);
@@ -735,9 +736,9 @@ class _BackdropScenePainter extends CustomPainter {
       final path=Path();
       for(var i=0;i<=55;i++){
         final x=size.width*i/55,y=size.height*(.22+band*.07)+math.sin(i*.15+phase*math.pi*2+band)*size.height*.025;
-        if(i==0)path.moveTo(x,y);else path.lineTo(x,y);
+        if(i==0){path.moveTo(x,y);}else{path.lineTo(x,y);}
       }
-      canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth:5..strokeCap=StrokeCap.round..color=accent.withValues(alpha:.12));
+      canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth=5..strokeCap=StrokeCap.round..color=accent.withValues(alpha:.12));
     }
     _moon(canvas,size,.79,.18,size.width*.045);
   }
@@ -751,7 +752,7 @@ class _BackdropScenePainter extends CustomPainter {
       }
       path.lineTo(size.width,size.height);path.lineTo(0,size.height);path.close();
       canvas.drawPath(path,Paint()..color=Color.lerp(const Color(0xFF061222),accent,.035+layer*.018)!);
-      canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth:1..color=accent.withValues(alpha:.16));
+      canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth=1..color=accent.withValues(alpha:.16));
     }
   }
   void _dunes(Canvas canvas,Size size){
@@ -804,9 +805,9 @@ class _BackdropScenePainter extends CustomPainter {
           for(var i=0;i<=75;i++){
             final t=i/75*math.pi*4+phase*math.pi*2+band,rad=size.width*(.05+i/75*.34);
             final point=Offset(size.width*.5+math.cos(t)*rad,size.height*.36+math.sin(t)*rad*.42);
-            if(i==0)path.moveTo(point.dx,point.dy);else path.lineTo(point.dx,point.dy);
+            if(i==0){path.moveTo(point.dx,point.dy);}else{path.lineTo(point.dx,point.dy);}
           }
-          canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth:1.4..color=accent.withValues(alpha:.18));
+          canvas.drawPath(path,Paint()..style=PaintingStyle.stroke..strokeWidth=1.4..color=accent.withValues(alpha:.18));
         }
         break;
       case 8: _city(canvas,size);_fog(canvas,size);break;
