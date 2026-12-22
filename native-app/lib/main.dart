@@ -18,7 +18,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.51';
+const appVersion = '1.1.52';
 const storage = FlutterSecureStorage();
 
 
@@ -2981,10 +2981,81 @@ class _AdminHomeState extends State<AdminHome>{
     }));
     code.dispose();discount.dispose();limit.dispose();
   }
+  Widget _websiteSeasonalSettings()=>FutureBuilder<Map<String,dynamic>>(
+    future:Api.request('/api/admin/settings',cookie:widget.cookie),
+    builder:(context,snapshot){
+      if(snapshot.connectionState==ConnectionState.waiting)return const Card(child:Padding(padding:EdgeInsets.all(18),child:Center(child:CircularProgressIndicator())));
+      if(snapshot.hasError)return Card(child:ListTile(leading:const Icon(Icons.cloud_off_outlined),title:Text(_tx('تعذر تحميل ثيمات الموقع','Could not load website themes')),subtitle:Text(snapshot.error.toString()),trailing:IconButton(icon:const Icon(Icons.refresh),onPressed:()=>setState((){}))));
+      final settings=Map<String,dynamic>.from(snapshot.data?['settings'] as Map? ?? {});
+      bool enabled=settings['seasonal_theme_enabled']?.toString()!='0';
+      bool offerEnabled=settings['seasonal_offer_enabled']?.toString()!='0';
+      String selected=(settings['seasonal_theme']??'christmas').toString();
+      String offerTitle=(settings['seasonal_offer_title']??'عروض BAYNZO للكريسماس').toString();
+      String offerText=(settings['seasonal_offer_text']??'خمسة أيام من العروض والمفاجآت — ابدأ متجرك واستفد من الشهر المجاني.').toString();
+      const themes=<Map<String,String>>[
+        {'id':'none','ar':'بدون ثيم · الوضع الطبيعي','en':'No theme · Original site'},
+        {'id':'christmas','ar':'الكريسماس 🎄','en':'Christmas 🎄'},
+        {'id':'new_year','ar':'رأس السنة ✨','en':'New Year ✨'},
+        {'id':'valentines','ar':'عيد الحب 💗','en':"Valentine's Day 💗"},
+        {'id':'ramadan','ar':'رمضان 🌙','en':'Ramadan 🌙'},
+        {'id':'eid_fitr','ar':'عيد الفطر 🌙','en':'Eid al-Fitr 🌙'},
+        {'id':'eid_adha','ar':'عيد الأضحى ✨','en':'Eid al-Adha ✨'},
+        {'id':'mothers_day','ar':'عيد الأم 🌷','en':"Mother's Day 🌷"},
+        {'id':'summer','ar':'الصيف ☀️','en':'Summer ☀️'},
+        {'id':'back_to_school','ar':'العودة للمدارس 📚','en':'Back to school 📚'},
+        {'id':'black_friday','ar':'Black Friday ⚡','en':'Black Friday ⚡'},
+      ];
+      bool saving=false;
+      return StatefulBuilder(builder:(ctx,setCard)=>Card(
+        child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Row(children:[Icon(Icons.auto_awesome,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),const SizedBox(width:9),Expanded(child:Text(_tx('مواسم الموقع والعروض','Website seasons & offers'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)))]),
+          const SizedBox(height:5),
+          Text(_tx('الثيمات دي بتظهر على الموقع والمتاجر العامة فقط، ومش بتغيّر شكل تطبيق الإدارة. الحركة خفيفة وسلسة.','These themes affect the public website and storefronts only, never the admin app. Motion is subtle and smooth.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+          const SizedBox(height:12),
+          SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تفعيل أجواء الموسم على الموقع','Enable seasonal effects on website')),subtitle:Text(_tx('تقدر توقفها وترجع الموقع لشكله الطبيعي في أي وقت.','Turn this off to restore the original website appearance.')),value:enabled,onChanged:(v)=>setCard(()=>enabled=v)),
+          DropdownButtonFormField<String>(
+            value:themes.any((x)=>x['id']==selected)?selected:'christmas',
+            decoration:InputDecoration(labelText:_tx('اختار المناسبة','Choose an occasion')),
+            items:themes.map((x)=>DropdownMenuItem<String>(value:x['id'],child:Text(english?x['en']!:x['ar']!))).toList(),
+            onChanged:(v)=>setCard(()=>selected=v??'none'),
+          ),
+          const SizedBox(height:8),
+          SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('إظهار شريط العروض على الموقع','Show promotional banner on website')),subtitle:Text(_tx('يظهر في الصفحة الرئيسية وصفحات المتاجر، ويتلوّن تلقائيًا حسب الثيم المختار.','Appears on the landing page and storefronts, styled to match the selected theme.')),value:offerEnabled,onChanged:(v)=>setCard(()=>offerEnabled=v)),
+          TextFormField(initialValue:offerTitle,maxLength:100,decoration:InputDecoration(labelText:_tx('عنوان العرض','Offer headline')),onChanged:(v)=>offerTitle=v),
+          const SizedBox(height:8),
+          TextFormField(initialValue:offerText,maxLength:240,minLines:2,maxLines:3,decoration:InputDecoration(labelText:_tx('تفاصيل العرض','Offer details')),onChanged:(v)=>offerText=v),
+          const SizedBox(height:12),
+          SizedBox(width:double.infinity,child:FilledButton.icon(
+            onPressed:saving?null:()async{
+              setCard(()=>saving=true);
+              try{
+                await Api.request('/api/admin/settings',method:'PATCH',cookie:widget.cookie,body:{
+                  'seasonal_theme_enabled':enabled,
+                  'seasonal_theme':selected,
+                  'seasonal_offer_enabled':offerEnabled,
+                  'seasonal_offer_title':offerTitle.trim(),
+                  'seasonal_offer_text':offerText.trim(),
+                });
+                if(ctx.mounted)ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(_tx('تم تحديث ثيمات وعروض الموقع. افتح الموقع أو حدّثه لمشاهدة التغيير.','Website themes and offers saved. Refresh the website to see the changes.'))));
+              }catch(e){
+                if(ctx.mounted)ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+              }
+              if(ctx.mounted)setCard(()=>saving=false);
+            },
+            icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_outlined),
+            label:Text(_tx('حفظ إعدادات الموقع','Save website settings')),
+          )),
+        ])),
+      ));
+    },
+  );
+
   Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
     Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
     Text(_tx('خصص شكل BAYNZO ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.','Customize BAYNZO ADMIN in one place. Your choices are saved on this device.'),style:TextStyle(color:Colors.white60,fontSize:12)),
     const SizedBox(height:16),
+    _websiteSeasonalSettings(),
+    const SizedBox(height:12),
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tx('اختيار الثيم','Choose theme'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
       const SizedBox(height:5),Text(_tx('6 ثيمات مختلفة مع معاينة مباشرة.','Six themes with live preview.'),style:TextStyle(color:Colors.white60,fontSize:12)),
