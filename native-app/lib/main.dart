@@ -880,7 +880,7 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[]; Map<String,dynamic> financeSummary={},automationSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[]; Map<String,dynamic> financeSummary={},automationSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
@@ -1375,7 +1375,7 @@ class _AdminHomeState extends State<AdminHome>{
       final c=await Api.request('/api/admin/chat',cookie:widget.cookie);
       final st=await Api.request('/api/admin/support',cookie:widget.cookie);
       final controls=await Api.request('/api/admin/settings',cookie:widget.cookie);
-      final cp=await Api.request('/api/admin/call-permissions',cookie:widget.cookie);
+      final cp=await Api.request('/api/admin/call-permissions',cookie:widget.cookie);\n      final ba=await Api.request('/api/admin/ban-appeals',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final insightData=await Api.request('/api/admin/insights',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final automationData=await Api.request('/api/admin/automation-rules',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final controlSettings=Map<String,dynamic>.from(controls['settings']??{});
@@ -1390,7 +1390,7 @@ class _AdminHomeState extends State<AdminHome>{
       financeEntries=(f['entries'] as List?)??[];
       chats=(c['chats'] as List?)??[];
       supportTickets=(st['tickets'] as List?)??[];
-      callPermissions=(cp['customers'] as List?)??[];
+      callPermissions=(cp['customers'] as List?)??[];\n      banAppeals=(ba['appeals'] as List?)??[];
       automationSummary=Map<String,dynamic>.from(insightData['summary']??{});
       healthCustomers=(insightData['customers'] as List?)??[];
       slaTickets=(insightData['sla_tickets'] as List?)??[];
@@ -1631,6 +1631,21 @@ class _AdminHomeState extends State<AdminHome>{
       OutlinedButton.icon(onPressed:()=>_setChatControl('voice_calls_enabled',!voiceCallsEnabled),icon:Icon(voiceCallsEnabled?Icons.call:Icons.call_end),label:Text(_ui(voiceCallsEnabled?'الصوت متاح':'الصوت مغلق'))),
       OutlinedButton.icon(onPressed:()=>_setChatControl('video_calls_enabled',!videoCallsEnabled),icon:Icon(videoCallsEnabled?Icons.videocam:Icons.videocam_off),label:Text(_ui(videoCallsEnabled?'الفيديو متاح':'الفيديو مغلق'))),
     ]),
+    const SizedBox(height:18),
+    Text(_tx('اعتراضات حظر الحسابات','Account ban appeals'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+    if(banAppeals.where((a)=>a['status']=='pending').isEmpty)Text(_tx('لا توجد اعتراضات معلقة.','No pending appeals.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+    ...banAppeals.where((a)=>a['status']=='pending').take(30).map((a)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(a['owner_name']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.w800)),
+      Text(a['owner_email']?.toString()??'',style:const TextStyle(color:Colors.white60,fontSize:11)),
+      const SizedBox(height:6),
+      Text(a['message']?.toString()??''),
+      Text('${_tx('سبب الحظر','Ban reason')}: ${a['ban_reason']??_tx('غير مسجل','Not recorded')}',style:const TextStyle(color:Colors.white60,fontSize:11)),
+      const SizedBox(height:8),
+      Wrap(spacing:8,children:[
+        FilledButton(onPressed:()=>_reviewBanAppeal(a,'approved'),child:Text(_tx('قبول وفك الحظر','Approve & unban'))),
+        OutlinedButton(onPressed:()=>_reviewBanAppeal(a,'rejected'),child:Text(_tx('رفض الاعتراض','Reject appeal'))),
+      ]),
+    ])))),
     const SizedBox(height:18),
     Text(_tx('صلاحيات المكالمات لكل عميل','Call permissions per customer'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     Text(_tx('تقدر تسمح أو تمنع المكالمات الصوتية والفيديو لكل متجر بشكل مستقل.','Allow or deny audio and video calls for each customer separately.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
@@ -1970,7 +1985,7 @@ class _AdminHomeState extends State<AdminHome>{
           icon:const Icon(Icons.edit_calendar),
           label:Text(_tx('تعديل مدة وتاريخ الاشتراك','Edit subscription dates and term')),
         ))),
-        Expanded(child:ListView(padding:const EdgeInsets.symmetric(vertical:8),children:[
+        Padding(padding:const EdgeInsets.fromLTRB(16,4,16,8),child:SizedBox(width:double.infinity,child:OutlinedButton.icon(\n          onPressed:()=>_manageCustomerBan(s,sheetContext),\n          icon:Icon(s['is_active']==0||s['ban_reason']!=null?Icons.lock_open:Icons.block),\n          label:Text(s['is_active']==0||s['ban_reason']!=null?_tx('فك حظر الحساب','Unban account'):_tx('إيقاف / حظر الحساب','Suspend / ban account')),\n        ))),\n        Expanded(child:ListView(padding:const EdgeInsets.symmetric(vertical:8),children:[
           _storeDetailRow(_tx('اسم صاحب الحساب','Account owner'),s['owner_name'],icon:Icons.person_outline),
           _storeDetailRow(_tx('البريد الإلكتروني','Email'),s['owner_email'],icon:Icons.email_outlined),
           _storeDetailRow(_tx('رقم التواصل للمتجر','Store contact phone'),s['phone'],icon:Icons.phone_outlined),
@@ -1995,6 +2010,61 @@ class _AdminHomeState extends State<AdminHome>{
         Padding(padding:const EdgeInsets.all(14),child:SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>Navigator.pop(sheetContext),icon:const Icon(Icons.check),label:Text(_tx('تم','Done'))))),
       ]))),
     );
+  }
+  Future<void> _manageCustomerBan(Map<String,dynamic> customer,BuildContext sheetContext) async {
+    final userId=customer['owner_id']?.toString()??'';
+    if(userId.isEmpty)return;
+    final reason=TextEditingController();
+    final days=TextEditingController(text:'7');
+    var permanent=false,saving=false;
+    final isBanned=customer['is_active']==0||customer['is_active']==false||customer['ban_reason']!=null;
+    if(isBanned){
+      final confirm=await showDialog<bool>(context:sheetContext,builder:(d)=>AlertDialog(
+        title:Text(_tx('فك حظر الحساب؟','Unban this account?')),
+        content:Text(_tx('سيتمكن العميل من تسجيل الدخول مرة أخرى.','The customer will be able to sign in again.')),
+        actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(d,true),child:Text(_tx('فك الحظر','Unban')))],
+      ));
+      if(confirm!=true)return;
+      try{
+        await Api.request('/api/admin/users/${Uri.encodeComponent(userId)}',method:'PATCH',body:{'action':'unban'},cookie:widget.cookie);
+        await load();
+        if(sheetContext.mounted)ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content:Text(_tx('تم فك حظر الحساب','Account unbanned'))));
+      }catch(e){if(sheetContext.mounted)ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+      return;
+    }
+    await showDialog<void>(context:sheetContext,builder:(d)=>StatefulBuilder(builder:(dialog,setDialog)=>AlertDialog(
+      title:Text(_tx('إيقاف حساب العميل','Suspend customer account')),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:reason,minLines:2,maxLines:4,decoration:InputDecoration(labelText:_tx('سبب الإيقاف','Reason for suspension'))),
+        const SizedBox(height:12),
+        TextField(controller:days,enabled:!permanent,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_tx('مدة الإيقاف بالأيام','Duration in days'))),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,value:permanent,title:Text(_tx('إيقاف دائم','Permanent suspension')),onChanged:(v)=>setDialog(()=>permanent=v??false)),
+      ])),
+      actions:[
+        TextButton(onPressed:saving?null:()=>Navigator.pop(d),child:Text(_tx('إلغاء','Cancel'))),
+        FilledButton(onPressed:saving?null:()async{
+          final duration=int.tryParse(days.text.trim());
+          if(reason.text.trim().length<3||(!permanent&&(duration==null||duration<1||duration>3650))){ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content:Text(_tx('اكتب السبب ومدة صحيحة من 1 إلى 3650 يومًا.','Enter a reason and a duration from 1 to 3650 days.'))));return;}
+          setDialog(()=>saving=true);
+          try{
+            await Api.request('/api/admin/users/${Uri.encodeComponent(userId)}',method:'PATCH',body:{'action':'ban','reason':reason.text.trim(),'duration_days':permanent?null:duration},cookie:widget.cookie);
+            if(d.mounted)Navigator.pop(d);
+            await load();
+            if(sheetContext.mounted)ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content:Text(_tx('تم إيقاف حساب العميل','Customer account suspended'))));
+          }catch(e){if(d.mounted)setDialog(()=>saving=false);if(sheetContext.mounted)ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+        },child:Text(saving?_tx('جاري الحفظ...','Saving...'):_tx('تأكيد الإيقاف','Confirm suspension'))),
+      ],
+    )));
+    reason.dispose();days.dispose();
+  }
+  Future<void> _reviewBanAppeal(dynamic appeal,String status) async {
+    final id=appeal['id']?.toString()??'';
+    if(id.isEmpty)return;
+    try{
+      await Api.request('/api/admin/ban-appeals/${Uri.encodeComponent(id)}',method:'PATCH',body:{'status':status},cookie:widget.cookie);
+      await load();
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx(status=='approved'?'تم قبول الاعتراض وفك الحظر':'تم رفض الاعتراض','Appeal reviewed'))));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
   String _subscriptionDateLabel(dynamic value){
     final ms=int.tryParse(value?.toString()??'');
