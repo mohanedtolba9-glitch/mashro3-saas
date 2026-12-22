@@ -2805,17 +2805,54 @@ class _AdminHomeState extends State<AdminHome>{
 
   Future<void> _pickCustomSound(String key) async {
     try {
-      final result=await FilePicker.platform.pickFiles(type:FileType.any,allowMultiple:false,withData:true);
-      if(result==null||result.files.isEmpty)return;
-      final picked=result.files.single;
-      Uint8List? bytes=picked.bytes;
-      if(bytes==null&&picked.path!=null)bytes=await File(picked.path!).readAsBytes();
-      if(bytes==null||bytes.isEmpty)throw Exception(_ui('تعذر قراءة الملف المحدد'));
-      final directory=await getApplicationSupportDirectory();
-      final soundsDirectory=Directory('${directory.path}${Platform.pathSeparator}custom_sounds');
-      await soundsDirectory.create(recursive:true);
-      final rawExtension=picked.extension?.toLowerCase()??'';
-      final extension=RegExp(r'^[a-z0-9]{1,10}
+      final result = await FilePicker.platform.pickFiles(type: FileType.any, allowMultiple: false, withData: true);
+      if (result == null || result.files.isEmpty) return;
+      final picked = result.files.single;
+      Uint8List? bytes = picked.bytes;
+      if (bytes == null && picked.path != null) bytes = await File(picked.path!).readAsBytes();
+      if (bytes == null || bytes.isEmpty) throw Exception(_ui('تعذر قراءة الملف المحدد'));
+      final directory = await getApplicationSupportDirectory();
+      final soundsDirectory = Directory('${directory.path}${Platform.pathSeparator}custom_sounds');
+      await soundsDirectory.create(recursive: true);
+      final rawExtension = picked.extension?.toLowerCase() ?? '';
+      final extension = RegExp(r'^[a-z0-9]{1,10}$').hasMatch(rawExtension) ? '.$rawExtension' : '.audio';
+      final target = File('${soundsDirectory.path}${Platform.pathSeparator}$key${DateTime.now().millisecondsSinceEpoch}$extension');
+      await target.writeAsBytes(bytes, flush: true);
+      final oldPath = _customSoundPaths[key];
+      _customSoundPaths[key] = target.path;
+      await storage.write(key: 'custom_$key', value: target.path);
+      if (oldPath != null && oldPath != target.path) {
+        try { await File(oldPath).delete(); } catch (_) {}
+      }
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_ui('تم اختيار الملف. اضغط تشغيل لمعاينته.'))));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${_ui('تعذر اختيار الملف')}: $error')));
+    }
+  }
+
+  Future<void> _removeCustomSound(String key) async {
+    final path = _customSoundPaths.remove(key);
+    await storage.delete(key: 'custom_$key');
+    if (path != null) {
+      try { await File(path).delete(); } catch (_) {}
+    }
+    if (mounted) setState(() {});
+  }
+
+  Widget _customSoundControls(String key) {
+    final path = _customSoundPaths[key];
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(children: [
+        Expanded(child: Text(path == null ? _ui('الصوت الأصلي مستخدم') : _ui('يوجد ملف صوت مخصص'), style: const TextStyle(fontSize: 11, color: Colors.white60))),
+        TextButton.icon(onPressed: () => _pickCustomSound(key), icon: const Icon(Icons.folder_open, size: 16), label: Text(_ui('اختيار ملف'))),
+        if (path != null) TextButton(onPressed: () => _removeCustomSound(key), child: Text(_ui('الأصلي'))),
+      ]),
+    );
+  }
 
   Future<void> _restoreDefaultSoundLevels() async {
     for(final key in const ['sound_menu_click','sound_success','sound_error','sound_notification']){
