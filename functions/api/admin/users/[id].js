@@ -11,6 +11,36 @@ export async function onRequestPatch({request,env,params}){
  const user=await env.DB.prepare("SELECT id,is_active FROM users WHERE id=?").bind(params.id).first();
  if(!user)return fail("Customer not found",404);
  const action=clean(d.action,20);
+ if(action==="archive"){
+  const existing=await env.DB.prepare("SELECT id FROM archived_accounts WHERE original_user_id=? ORDER BY deleted_at DESC LIMIT 1").bind(user.id).first();
+  if(existing)return fail("Customer is already archived",409);
+  const owner=await env.DB.prepare("SELECT id,name,email FROM users WHERE id=?").bind(user.id).first();
+  const store=await env.DB.prepare("SELECT * FROM stores WHERE owner_id=?").bind(user.id).first();
+  const snapshot={owner,store};
+  if(store){
+   const queries=[
+    ["products","SELECT * FROM products WHERE store_id=? ORDER BY created_at"],
+    ["orders","SELECT * FROM orders WHERE store_id=? ORDER BY created_at"],
+    ["support_tickets","SELECT * FROM support_tickets WHERE store_id=? ORDER BY created_at"],
+    ["subscription_invoices","SELECT * FROM subscription_invoices WHERE store_id=? ORDER BY created_at"],
+    ["customer_notifications","SELECT * FROM customer_notifications WHERE store_id=? ORDER BY created_at"],
+    ["customer_feedback","SELECT * FROM customer_feedback WHERE store_id=? ORDER BY created_at"]
+   ];
+   for(const [key,sql] of queries){const result=await env.DB.prepare(sql).bind(store.id).all();snapshot[key]=result.results||[];}
+   const ticketIds=(snapshot.support_tickets||[]).map(x=>x.id);
+   snapshot.support_messages=[];
+   for(const ticketId of ticketIds){const result=await env.DB.prepare("SELECT * FROM support_messages WHERE ticket_id=? ORDER BY created_at").bind(ticketId).all();snapshot.support_messages.push(...(result.results||[]));}
+   snapshot.order_items=[];
+   for(const order of snapshot.orders||[]){const result=await env.DB.prepare("SELECT * FROM order_items WHERE order_id=?").bind(order.id).all();snapshot.order_items.push(...(result.results||[]));}
+  }
+  await env.DB.batch([
+   env.DB.prepare("INSERT INTO archived_accounts(id,original_user_id,original_store_id,owner_name,owner_email,snapshot_json,deleted_by) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.id,store?.id||"",owner.name,owner.email,JSON.stringify(snapshot),actor.email),
+   env.DB.prepare("UPDATE users SET archived_at=CURRENT_TIMESTAMP,is_active=0 WHERE id=?").bind(user.id),
+   env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(user.id)
+  ]);
+  await auditAdmin(env,actor,"customer_archived","customer",user.id,{store_id:store?.id||"",retained_tables:Object.keys(snapshot)});
+  return json({ok:true,archived:true});
+ }
  if(action==="ban"){
   const reason=clean(d.reason,500),days=d.duration_days===null?null:Number(d.duration_days);
   if(reason.length<3)return fail("اكتب سببًا واضحًا للإيقاف");
