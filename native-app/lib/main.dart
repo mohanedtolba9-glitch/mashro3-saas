@@ -1985,7 +1985,12 @@ class _AdminHomeState extends State<AdminHome>{
           icon:const Icon(Icons.edit_calendar),
           label:Text(_tx('تعديل مدة وتاريخ الاشتراك','Edit subscription dates and term')),
         ))),
-        Padding(padding:const EdgeInsets.fromLTRB(16,4,16,8),child:SizedBox(width:double.infinity,child:OutlinedButton.icon(\n          onPressed:()=>_manageCustomerBan(s,sheetContext),\n          icon:Icon(s['is_active']==0||s['ban_reason']!=null?Icons.lock_open:Icons.block),\n          label:Text(s['is_active']==0||s['ban_reason']!=null?_tx('فك حظر الحساب','Unban account'):_tx('إيقاف / حظر الحساب','Suspend / ban account')),\n        ))),\n        Expanded(child:ListView(padding:const EdgeInsets.symmetric(vertical:8),children:[
+        Padding(padding:const EdgeInsets.fromLTRB(16,4,16,8),child:SizedBox(width:double.infinity,child:OutlinedButton.icon(\n          onPressed:()=>_manageCustomerBan(s,sheetContext),\n          icon:Icon(s['is_active']==0||s['ban_reason']!=null?Icons.lock_open:Icons.block),\n          label:Text(s['is_active']==0||s['ban_reason']!=null?_tx('فك حظر الحساب','Unban account'):_tx('إيقاف / حظر الحساب','Suspend / ban account')),\n        ))),\n        Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:SizedBox(width:double.infinity,child:OutlinedButton.icon(
+          onPressed:()=>_archiveCustomer(s,sheetContext),
+          icon:const Icon(Icons.archive_outlined),
+          label:Text(_tx('أرشفة الحساب مع الاحتفاظ بالسجلات','Archive account and retain records')),
+        ))),
+        Expanded(child:ListView(padding:const EdgeInsets.symmetric(vertical:8),children:[
           _storeDetailRow(_tx('اسم صاحب الحساب','Account owner'),s['owner_name'],icon:Icons.person_outline),
           _storeDetailRow(_tx('البريد الإلكتروني','Email'),s['owner_email'],icon:Icons.email_outlined),
           _storeDetailRow(_tx('رقم التواصل للمتجر','Store contact phone'),s['phone'],icon:Icons.phone_outlined),
@@ -2056,6 +2061,22 @@ class _AdminHomeState extends State<AdminHome>{
       ],
     )));
     reason.dispose();days.dispose();
+  }
+  Future<void> _archiveCustomer(Map<String,dynamic> customer,BuildContext sheetContext) async {
+    final userId=customer['owner_id']?.toString()??'';
+    if(userId.isEmpty)return;
+    final confirm=await showDialog<bool>(context:sheetContext,builder:(d)=>AlertDialog(
+      title:Text(_tx('أرشفة حساب العميل؟','Archive customer account?')),
+      content:Text(_tx('سيختفي الحساب من قائمة العملاء ولن يستطيع تسجيل الدخول. ستظل المحادثات والطلبات والفواتير محفوظة في الأرشيف الإداري.','The account will leave the customer list and sign-in will be disabled. Conversations, orders, and invoices remain preserved in the admin archive.')),
+      actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(d,true),child:Text(_tx('أرشفة الحساب','Archive account')))],
+    ));
+    if(confirm!=true)return;
+    try{
+      await Api.request('/api/admin/users/${Uri.encodeComponent(userId)}',method:'PATCH',body:{'action':'archive'},cookie:widget.cookie);
+      if(sheetContext.mounted)Navigator.pop(sheetContext);
+      await load();
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تمت أرشفة الحساب والاحتفاظ بسجلاته','Account archived with records preserved'))));
+    }catch(e){if(sheetContext.mounted)ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
   Future<void> _reviewBanAppeal(dynamic appeal,String status) async {
     final id=appeal['id']?.toString()??'';
