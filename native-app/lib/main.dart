@@ -787,7 +787,12 @@ class _LightningPainter extends CustomPainter {
         canvas.drawOval(Rect.fromCenter(center:const Offset(0,1),width:4.8,height:13),body);
         // Small tail notch reinforces the recognizable bat silhouette.
         final tail=Path()..moveTo(-2,6)..lineTo(0,10)..lineTo(2,6);
-        canvas.drawPath(tail,Paint()..color=batPaint.color..style=PaintingStyle.stroke..strokeWidth:1.4..strokeCap=StrokeCap.round);
+        final tailPaint = Paint()
+          ..color = batPaint.color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..strokeCap = StrokeCap.round;
+        canvas.drawPath(tail, tailPaint);
         canvas.restore();
       }
     }
