@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
@@ -17,7 +18,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.50';
+const appVersion = '1.1.51';
 const storage = FlutterSecureStorage();
 
 
@@ -204,7 +205,7 @@ class KhofashApp extends StatelessWidget {
       final index=selectedThemeIndex.value;
       final preset=themePresets[index.clamp(0,themePresets.length-1).toInt()];
       return MaterialApp(
-        title:'KHOFASH ADMIN',debugShowCheckedModeBanner:false,
+        title:'BAYNZO ADMIN',debugShowCheckedModeBanner:false,
         theme:ThemeData(
           brightness:Brightness.dark,
           scaffoldBackgroundColor:preset.background,
@@ -480,8 +481,8 @@ class _LoginPageState extends State<LoginPage> {
     body:Stack(children:[
       const Positioned.fill(child:_LightningBackdrop()),
       SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    Center(child:Container(width:112,height:112,padding:const EdgeInsets.all(10),decoration:BoxDecoration(borderRadius:BorderRadius.circular(30),color:const Color(0xFF111B31),border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.55)),boxShadow:[BoxShadow(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.24),blurRadius:34,spreadRadius:2)]),child:Image.asset('assets/khofash-admin-icon.png',fit:BoxFit.contain))),
-    const SizedBox(height:18),Text('KHOFASH ADMIN',textAlign:TextAlign.center,style:TextStyle(fontSize:25,fontWeight:FontWeight.w900,letterSpacing:3,shadows:[Shadow(color:themePresets[selectedThemeIndex.value].accent,blurRadius:18)])),
+    Center(child:Container(width:112,height:112,padding:const EdgeInsets.all(10),decoration:BoxDecoration(borderRadius:BorderRadius.circular(30),color:const Color(0xFF111B31),border:Border.all(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.55)),boxShadow:[BoxShadow(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.24),blurRadius:34,spreadRadius:2)]),child:SvgPicture.asset('assets/baynzo-mark.svg',fit:BoxFit.contain))),
+    const SizedBox(height:18),Text('BAYNZO ADMIN',textAlign:TextAlign.center,style:TextStyle(fontSize:25,fontWeight:FontWeight.w900,letterSpacing:3,shadows:[Shadow(color:themePresets[selectedThemeIndex.value].accent,blurRadius:18)])),
     const SizedBox(height:8),Text(_tx('مركز التحكم الخاص بالمنصة','Platform control center'),textAlign:TextAlign.center,style:TextStyle(color:Colors.white60)),
     const SizedBox(height:36),TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:InputDecoration(labelText:_tx('البريد الإلكتروني','Email address'),prefixIcon:const Icon(Icons.email_outlined),border:const OutlineInputBorder())),
     const SizedBox(height:14),TextField(controller:password,obscureText:obscure,decoration:InputDecoration(labelText:_tx('كلمة المرور','Password'),prefixIcon:const Icon(Icons.lock_outline),suffixIcon:IconButton(icon:Icon(obscure?Icons.visibility:Icons.visibility_off),onPressed:()=>setState(()=>obscure=!obscure)),border:const OutlineInputBorder())),
@@ -588,7 +589,7 @@ class _PinGateState extends State<PinGate>{
         const SizedBox(height:9),
         Text(_tx('أدخل رمز التطبيق','Enter app PIN'),style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,letterSpacing:.5)),
         const SizedBox(height:9),
-        Text(_tx('بوابتك إلى مركز تحكم الخفاش','Your gateway to KHOFASH control'),style:const TextStyle(color:Colors.white54,fontSize:12)),
+        Text(_tx('بوابتك إلى مركز تحكم الخفاش','Your gateway to BAYNZO control'),style:const TextStyle(color:Colors.white54,fontSize:12)),
         const SizedBox(height:28),
         if(savedPin==null) const CircularProgressIndicator()
         else TextField(controller:ctrl,autofocus:true,obscureText:true,textAlign:TextAlign.center,keyboardType:TextInputType.number,maxLength:savedPin!.length,inputFormatters:[FilteringTextInputFormatter.digitsOnly],style:const TextStyle(fontSize:25,letterSpacing:12,fontWeight:FontWeight.bold),decoration:InputDecoration(counterText:'',filled:true,fillColor:themePresets[selectedThemeIndex.value].surface,hintText:'•  •  •  •',hintStyle:const TextStyle(color:Colors.white30,letterSpacing:8),prefixIcon:Icon(Icons.lock_outline,color:themePresets[selectedThemeIndex.value].accent),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(18),borderSide:BorderSide(color:themePresets[selectedThemeIndex.value].accent.withValues(alpha:.35))),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(18),borderSide:BorderSide(color:themePresets[selectedThemeIndex.value].accent,width:1.5))),onChanged:(_){if(error!=null)setState(()=>error=null);if(savedPin!=null&&ctrl.text.length==savedPin!.length)check();}),
@@ -1666,11 +1667,7 @@ class _AdminHomeState extends State<AdminHome>{
     fit:StackFit.expand,
     children:[
       ClipOval(
-        child:Image.asset(
-          'assets/khofash-admin-icon.png',
-          fit:BoxFit.cover,
-          errorBuilder:(context,error,stackTrace)=>Icon(Icons.bolt,color:themePresets[selectedThemeIndex.value].accent,size:29),
-        ),
+        child:SvgPicture.asset('assets/baynzo-mark.svg',fit:BoxFit.contain),
       ),
       Positioned(
         right:0,
