@@ -35,7 +35,7 @@ jobs:
         run: |
           /usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string KHOFASH ADMIN needs microphone access for support calls.' ios/Runner/Info.plist
           /usr/libexec/PlistBuddy -c 'Add :NSCameraUsageDescription string KHOFASH ADMIN needs camera access for video support calls.' ios/Runner/Info.plist
-      - name: Prepare official KHOFASH app icon
+      - name: Prepare official BAYNZO app icon
         working-directory: native-app
         shell: bash
         run: |
@@ -108,10 +108,10 @@ jobs:
         run: |
           mkdir -p assets
           node -e "const fs=require('fs');fs.writeFileSync('assets/khofash-admin-icon.png',Buffer.from(fs.readFileSync('assets/khofash-admin-icon.png.b64','utf8').trim(),'base64'))"
-      - name: Set Windows app title
+      - name: Set BAYNZO Windows app title
         working-directory: native-app
         shell: pwsh
-        run: (Get-Content windows/runner/main.cpp -Raw).Replace('khofash_admin','KHOFASH ADMIN') | Set-Content windows/runner/main.cpp
+        run: (Get-Content windows/runner/main.cpp -Raw).Replace('khofash_admin','BAYNZO ADMIN') | Set-Content windows/runner/main.cpp
       - name: Resolve packages
         working-directory: native-app
         run: flutter pub get
