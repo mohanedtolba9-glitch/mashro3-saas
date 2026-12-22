@@ -61,7 +61,7 @@ class _LauncherPageState extends State<LauncherPage> {
     String? found;
     for (final path in paths) { if (await File(path).exists()) { found = path; break; } }
     if (!mounted) return;
-    setState(() { launcherPath = found; installed = found != null; checking = false; status = installed ? 'FreeFall مثبت وجاهز.' : 'FreeFall غير مثبت.'; });
+    setState(() { launcherPath = found; installed = found != null; checking = false; status = installed ? 'FreeFall مثبت. اكتب طلبك لتشغيل معاينة.' : 'FreeFall غير مثبت.'; });
   }
 
   void addLog(String line) {
@@ -132,41 +132,42 @@ class _LauncherPageState extends State<LauncherPage> {
   }
 
   Future<void> startSession() async {
-    if (!windows || starting || session != null || launcherPath == null) return;
-    setState(() { starting = true; status = 'جاري تشغيل FreeFall...'; });
+    await sendTask();
+  }
+
+  Future<void> sendTask() async {
+    if (!windows || !installed || session != null) return;
+    final value = task.text.trim();
+    if (value.isEmpty || launcherPath == null) return;
+    setState(() { starting = true; status = 'جاري تشغيل طلب المعاينة...'; });
+    task.clear();
+    addLog('أنت: $value');
     try {
       final process = await Process.start(
-        'cmd.exe', ['/d', '/c', launcherPath!],
+        launcherPath!,
+        ['--mode', 'dry-run', '--text', value],
         workingDirectory: File(launcherPath!).parent.path,
         runInShell: false,
       );
       session = process;
       outSub = process.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen(addLog);
       errSub = process.stderr.transform(utf8.decoder).transform(const LineSplitter()).listen((line) => addLog('تنبيه: $line'));
-      process.exitCode.then((code) {
-        if (!mounted) return;
-        setState(() { session = null; status = code == 0 ? 'انتهت الجلسة.' : 'توقفت الجلسة برمز $code.'; });
-      });
+      if (mounted) setState(() { starting = false; status = 'طلب المعاينة قيد التشغيل.'; });
+      addLog('تم تشغيل عميل FreeFall الرسمي بوضع Dry Run.');
+      final code = await process.exitCode;
+      await outSub?.cancel();
+      await errSub?.cancel();
       if (!mounted) return;
-      setState(() { starting = false; status = 'الجلسة جاهزة. اكتب طلبًا للمعاينة.'; });
-      addLog('تم تشغيل FreeFall من المثبت الرسمي.');
-      addLog('الوضع الافتراضي Dry Run: معاينة دون نقر أو كتابة.');
+      setState(() {
+        session = null;
+        status = code == 0 ? 'انتهى طلب المعاينة بنجاح.' : 'انتهى الطلب برمز $code. راجع السجل.';
+      });
+      addLog('انتهى الطلب. Exit code: $code');
     } catch (error) {
-      if (mounted) setState(() { starting = false; status = 'تعذر تشغيل FreeFall.'; });
+      if (!mounted) return;
+      setState(() { session = null; starting = false; status = 'تعذر تشغيل طلب FreeFall.'; });
       addLog('خطأ تشغيل: $error');
     }
-  }
-
-  Future<void> sendTask() async {
-    final process = session;
-    final value = task.text.trim();
-    if (process == null || value.isEmpty) return;
-    try {
-      process.stdin.writeln(value);
-      await process.stdin.flush();
-      task.clear();
-      addLog('أنت: $value');
-    } catch (error) { addLog('تعذر إرسال الطلب: $error'); }
   }
 
   Future<void> stopSession() async {
@@ -227,7 +228,7 @@ class _LauncherPageState extends State<LauncherPage> {
   Widget privacyNotice() => Card(child: Padding(padding: const EdgeInsets.all(15), child: const Row(
     crossAxisAlignment: CrossAxisAlignment.start, children: [
       Icon(Icons.info_outline, color: purple), SizedBox(width: 10),
-      Expanded(child: Text('تنبيه الخصوصية: قد يرسل FreeFall لقطات من الشاشة والصوت إلى مزود نموذج الذكاء الاصطناعي الذي تختاره. اقرأ شاشة الموافقة داخل FreeFall. نسخة Windows تجريبية، والوضع الافتراضي Dry Run للمعاينة فقط.',
+      Expanded(child: Text('تنبيه الخصوصية: قد يرسل FreeFall لقطات من الشاشة، وقد يرسل الصوت عند تفعيل ميزات الصوت، إلى مزود النموذج الذي تختاره. اقرأ شاشة الموافقة داخل FreeFall. نسخة Windows تجريبية، والوضع الافتراضي Dry Run للمعاينة فقط.',
         style: TextStyle(color: Colors.white70, height: 1.5))),
     ],
   )));
@@ -250,10 +251,10 @@ class _LauncherPageState extends State<LauncherPage> {
       )),
       const SizedBox(height: 10),
       Row(children: [
-        Expanded(child: TextField(controller: task, enabled: active, onSubmitted: (_) => sendTask(),
+        Expanded(child: TextField(controller: task, enabled: installed && !active && !starting, onSubmitted: (_) => sendTask(),
           decoration: const InputDecoration(hintText: 'اكتب طلبًا للمعاينة...', prefixIcon: Icon(Icons.chat_bubble_outline)))),
         const SizedBox(width: 8),
-        FilledButton(onPressed: active ? sendTask : null,
+        FilledButton(onPressed: installed && !active && !starting ? sendTask : null,
           style: FilledButton.styleFrom(backgroundColor: purple, foregroundColor: const Color(0xFF160E22), minimumSize: const Size(52, 52)),
           child: const Icon(Icons.send_rounded)),
       ]),
@@ -272,12 +273,12 @@ class _LauncherPageState extends State<LauncherPage> {
         const SizedBox(height: 10), LinearProgressIndicator(value: progress == 0 ? null : progress), const SizedBox(height: 5),
         Text(progress > 0 ? '${(progress * 100).toStringAsFixed(0)}%' : 'جاري الاتصال...', textAlign: TextAlign.end, style: const TextStyle(color: Colors.white54, fontSize: 12)),
       ],
-      if (installed && !active) FilledButton.icon(
-        onPressed: starting ? null : startSession,
-        icon: starting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.play_arrow_rounded),
-        label: const Text('تشغيل FreeFall'),
-        style: FilledButton.styleFrom(backgroundColor: purple, foregroundColor: const Color(0xFF160E22), padding: const EdgeInsets.symmetric(vertical: 14))),
-      if (active) FilledButton.icon(onPressed: stopSession, icon: const Icon(Icons.stop_rounded), label: const Text('إيقاف الجلسة'),
+      if (installed && !active) OutlinedButton.icon(
+        onPressed: checking || starting ? null : checkInstall,
+        icon: const Icon(Icons.check_circle_outline),
+        label: const Text('إعادة فحص التثبيت'),
+        style: OutlinedButton.styleFrom(foregroundColor: purple, padding: const EdgeInsets.symmetric(vertical: 14))),
+      if (active) FilledButton.icon(onPressed: stopSession, icon: const Icon(Icons.stop_rounded), label: const Text('إيقاف المعاينة'),
         style: FilledButton.styleFrom(backgroundColor: const Color(0xFF512A39), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14))),
       const SizedBox(height: 9),
       OutlinedButton.icon(onPressed: openRelease, icon: const Icon(Icons.open_in_new), label: const Text('صفحة الإصدارات')),
