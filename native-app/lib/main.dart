@@ -354,7 +354,7 @@ class _SupportCallDialogState extends State<SupportCallDialog> {
   @override Widget build(BuildContext context){
     final incoming=widget.incomingCallId!=null&&_peer==null;
     return Dialog(child:SizedBox(width:760,height:620,child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[
-      Row(children:[const Icon(Icons.bolt,color:Color(0xFF69D8FF)),const SizedBox(width:8),Expanded(child:Text(widget.mediaType=='video'?'مكالمة فيديو':'مكالمة صوتية',style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton(onPressed:_hangup,icon:const Icon(Icons.close))]),
+      Row(children:[Icon(Icons.bolt,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),const SizedBox(width:8),Expanded(child:Text(widget.mediaType=='video'?'مكالمة فيديو':'مكالمة صوتية',style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton(onPressed:_hangup,icon:const Icon(Icons.close))]),
       Text(_status,style:TextStyle(color:_connected?Colors.lightGreenAccent:Colors.white70)),
       const SizedBox(height:12),
       Expanded(child:widget.mediaType=='video'?Stack(children:[
@@ -2740,7 +2740,7 @@ class _AdminHomeState extends State<AdminHome>{
         final healthy=checks.where((x)=>x['ok']==true).length;
         return SafeArea(child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.78,child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(children:[
-            const Icon(Icons.monitor_heart_outlined,color:Color(0xFF69D8FF)),
+            Icon(Icons.monitor_heart_outlined,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),
             const SizedBox(width:9),
             Expanded(child:Text(_tx('صحة النظام','System health'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),
             IconButton(onPressed:loading?null:()=>refresh(setSheet),icon:const Icon(Icons.refresh)),
@@ -3030,9 +3030,9 @@ class _AdminHomeState extends State<AdminHome>{
     Card(child:ListTile(leading:const Icon(Icons.confirmation_number_outlined,color:Color(0xFFD6AE6D)),title:Text(_ui('إدارة كوبونات الخصم')),subtitle:Text(_ui('إنشاء أكواد خصم وتحديد النسبة وعدد مرات الاستخدام')),trailing:const Icon(Icons.chevron_right),onTap:_showCoupons)),
     Card(child:ListTile(leading:const Icon(Icons.telegram,color:Color(0xFF55B9E8)),title:Text(_tx('ربط بوت تيليجرام','Connect Telegram bot')),subtitle:Text(_tx('إدخال التوكن والتحقق من الاتصال وإدارة Webhook','Enter token, verify connection and manage webhook')),trailing:const Icon(Icons.chevron_right),onTap:_showTelegramSettings)),
     Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD6AE6D)),title:Text(_tx('سجل نشاط الإدارة','Admin activity log')),subtitle:Text(_tx('مراجعة تغييرات الباقات والكوبونات والإعدادات والمكالمات','Review plan, coupon, settings and call-permission changes')),trailing:const Icon(Icons.chevron_right),onTap:_showAuditLog)),
-    Card(child:ListTile(leading:const Icon(Icons.auto_awesome,color:Color(0xFF69D8FF)),title:Text(_tx('الأتمتة الذكية','Automation rules')),subtitle:Text(_tx('الترحيب بالعملاء وتنبيهات الاشتراك وردود الدعم','Welcome messages, subscription reminders and support updates')),trailing:const Icon(Icons.chevron_right),onTap:_showAutomationRules)),
-    Card(child:ListTile(leading:const Icon(Icons.health_and_safety_outlined,color:Color(0xFF69D8FF)),title:Text(_tx('حالة الخدمة والصيانة','Service status & maintenance')),subtitle:Text(_tx('إظهار تنبيه حالة المنصة للعملاء','Show platform status notices to customers')),trailing:const Icon(Icons.chevron_right),onTap:_showServiceStatus)),
-    Card(child:ListTile(leading:const Icon(Icons.monitor_heart_outlined,color:Color(0xFF69D8FF)),title:Text(_tx('مراقبة صحة النظام','System health monitor')),subtitle:Text(_tx('فحص اتصال خدمات الإدارة وزمن استجابتها','Check admin service connectivity and response time')),trailing:const Icon(Icons.chevron_right),onTap:_showSystemHealth)),
+    Card(child:ListTile(leading:Icon(Icons.auto_awesome,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),title:Text(_tx('الأتمتة الذكية','Automation rules')),subtitle:Text(_tx('الترحيب بالعملاء وتنبيهات الاشتراك وردود الدعم','Welcome messages, subscription reminders and support updates')),trailing:const Icon(Icons.chevron_right),onTap:_showAutomationRules)),
+    Card(child:ListTile(leading:Icon(Icons.health_and_safety_outlined,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),title:Text(_tx('حالة الخدمة والصيانة','Service status & maintenance')),subtitle:Text(_tx('إظهار تنبيه حالة المنصة للعملاء','Show platform status notices to customers')),trailing:const Icon(Icons.chevron_right),onTap:_showServiceStatus)),
+    Card(child:ListTile(leading:Icon(Icons.monitor_heart_outlined,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),title:Text(_tx('مراقبة صحة النظام','System health monitor')),subtitle:Text(_tx('فحص اتصال خدمات الإدارة وزمن استجابتها','Check admin service connectivity and response time')),trailing:const Icon(Icons.chevron_right),onTap:_showSystemHealth)),
  
     Card(child:ListTile(leading:const Icon(Icons.translate),title:Text(_tx('لغة التطبيق','App language')),subtitle:Text(english?'English':'العربية'),trailing:const Icon(Icons.swap_horiz),onTap:_toggleLanguage)),
      Card(child:ListTile(leading:const Icon(Icons.link),title:Text(_tx('موقع العملاء الرئيسي','Main customer website')),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
