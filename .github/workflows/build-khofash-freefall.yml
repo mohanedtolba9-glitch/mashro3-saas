@@ -16,6 +16,17 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout pinned FreeFall source
+        uses: actions/checkout@v4
+        with:
+          repository: walidboulanouar/freefall
+          ref: v0.3.0
+          path: freefall-upstream
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Enable the KHOFASH consent bridge
+        run: python khofash-freefall/patches/enable_drive_with_consent.py freefall-upstream
+      - name: Build consent-gated Windows Drive client
+        run: cargo build --release --locked --manifest-path freefall-upstream/clients/Cargo.toml -p freefall-windows
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -48,6 +59,10 @@ jobs:
           $source = 'khofash-freefall/build/windows/x64/runner/Release'
           $exe = Get-ChildItem $source -Filter '*.exe' | Select-Object -First 1
           if (!$exe) { throw 'Build executable was not produced.' }
+          $driveClient = 'freefall-upstream/clients/target/release/freefall-windows.exe'
+          if (!(Test-Path $driveClient)) { throw 'Consent-gated FreeFall Windows client was not built.' }
+          Copy-Item $driveClient (Join-Path $source 'freefall-windows-khofash.exe') -Force
+          Copy-Item 'freefall-upstream/LICENSE' (Join-Path $source 'FREEFALL-LICENSE.txt') -Force
           Compress-Archive -Path "$source/*" -DestinationPath 'KHOFASH-FREEFALL-Windows-x64.zip' -Force
           if ((Get-Item 'KHOFASH-FREEFALL-Windows-x64.zip').Length -lt 1000000) { throw 'Packaged app is unexpectedly small.' }
           $hash = (Get-FileHash 'KHOFASH-FREEFALL-Windows-x64.zip' -Algorithm SHA256).Hash.ToLower()
