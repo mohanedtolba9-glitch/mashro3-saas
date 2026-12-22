@@ -64,7 +64,7 @@ jobs:
         with:
           tag_name: launcher-1.0.${{ github.run_number }}
           name: KHOFASH FREEFALL 1.0.${{ github.run_number }}
-          make_latest: true
+          make_latest: false
           generate_release_notes: true
           files: |
             KHOFASH-FREEFALL-Windows-x64.zip
