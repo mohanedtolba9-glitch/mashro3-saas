@@ -31,6 +31,9 @@ jobs:
         run: |
           npm install --no-save wrangler@4.176.1
           node scripts/ensure-theme-schema.mjs
+          for migration in 0029_account_moderation_archive.sql 0030_customer_account_archive.sql 0031_support_conversation_blocks.sql 0032_customer_device_bans.sql 0033_support_recycle_bin.sql; do
+            ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file="migrations/$migration" --config wrangler.toml
+          done
           ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0008_customer_support.sql --config wrangler.toml
           ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0009_renewal_requests.sql --config wrangler.toml
           ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0010_support_agents.sql --config wrangler.toml
@@ -92,6 +95,29 @@ jobs:
           const adminStores = await adminStoresResponse.json();
           const ownStore = adminStores.stores?.find(s=>s.owner_email===email);
           if(!adminStoresResponse.ok || !ownStore) throw new Error('Administrator could not locate the test store');
+
+          const timelineResponse = await fetch(base+'/api/admin/customers/'+encodeURIComponent(ownStore.owner_id)+'/timeline',{headers:{cookie:adminCookie}});
+          const timelineData = await timelineResponse.json();
+          if(!timelineResponse.ok || !Array.isArray(timelineData.events)) throw new Error('Unified customer timeline failed: '+JSON.stringify(timelineData));
+          for (const path of ['/api/admin/ban-appeals','/api/admin/archived-accounts','/api/admin/support-trash','/api/admin/users/'+encodeURIComponent(ownStore.owner_id)+'/devices']) {
+            const response = await fetch(base+path,{headers:{cookie:adminCookie}});
+            const data = await response.json();
+            if(!response.ok) throw new Error('Moderation/archive/recycle-bin endpoint failed '+path+': '+JSON.stringify(data));
+          }
+          const banResponse = await fetch(base+'/api/admin/users/'+encodeURIComponent(ownStore.owner_id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({action:'ban',reason:'CI-only moderation workflow verification',duration_days:1})});
+          if(!banResponse.ok) throw new Error('Temporary customer ban failed: '+await banResponse.text());
+          const appealResponse = await fetch(base+'/api/public/ban-appeal',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,message:'CI-only request to verify the account ban review workflow.'})});
+          if(appealResponse.status!==201) throw new Error('Customer ban appeal submission failed: '+await appealResponse.text());
+          const appealsResponse = await fetch(base+'/api/admin/ban-appeals',{headers:{cookie:adminCookie}});
+          const appealsData = await appealsResponse.json();
+          const pendingAppeal = appealsData.appeals?.find(a=>a.owner_email===email && a.status==='pending');
+          if(!appealsResponse.ok || !pendingAppeal) throw new Error('Admin could not see the submitted customer ban appeal');
+          const appealReview = await fetch(base+'/api/admin/ban-appeals/'+encodeURIComponent(pendingAppeal.id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({status:'approved',admin_note:'CI workflow verification'})});
+          if(!appealReview.ok) throw new Error('Admin could not approve the customer ban appeal: '+await appealReview.text());
+          const appealRelogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
+          if(!appealRelogin.ok) throw new Error('Customer remained locked out after approved ban appeal');
+          cookie = appealRelogin.headers.get('set-cookie')?.split(';')[0];
+          console.log('PASS: customer timeline, moderation tables, device listing, temporary account ban, public appeal, admin review, and unban');
           if(Number(ownStore.monthly_price_egp)!==99) throw new Error('New free-trial account must carry the EGP 99 post-trial renewal price');
           const directPlanResponse = await fetch(base+'/api/admin/'+encodeURIComponent(ownStore.store_id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({plan:'starter'})});
           if(!directPlanResponse.ok) throw new Error('Administrator direct plan change failed: '+await directPlanResponse.text());
