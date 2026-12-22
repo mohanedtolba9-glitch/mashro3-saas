@@ -7,7 +7,7 @@ on:
       - 'khofash-freefall/**'
       - '.github/workflows/build-khofash-freefall.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   windows:
     runs-on: windows-latest
@@ -38,7 +38,7 @@ jobs:
         run: flutter analyze --no-fatal-infos lib
       - name: Build Windows x64
         working-directory: khofash-freefall
-        run: flutter build windows --release
+        run: flutter build windows --release --dart-define=APP_RELEASE_TAG=launcher-1.0.${{ github.run_number }}
       - name: Package Windows app
         shell: pwsh
         run: |
@@ -47,9 +47,22 @@ jobs:
           if (!$exe) { throw 'Build executable was not produced.' }
           Compress-Archive -Path "$source/*" -DestinationPath 'KHOFASH-FREEFALL-Windows-x64.zip' -Force
           if ((Get-Item 'KHOFASH-FREEFALL-Windows-x64.zip').Length -lt 1000000) { throw 'Packaged app is unexpectedly small.' }
+          $hash = (Get-FileHash 'KHOFASH-FREEFALL-Windows-x64.zip' -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path 'KHOFASH-FREEFALL-Windows-x64.zip.sha256' -Value "$hash  KHOFASH-FREEFALL-Windows-x64.zip" -NoNewline
       - uses: actions/upload-artifact@v4
         with:
           name: KHOFASH-FREEFALL-Windows-x64
           path: KHOFASH-FREEFALL-Windows-x64.zip
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish in-app update release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: launcher-1.0.${{ github.run_number }}
+          name: KHOFASH FREEFALL 1.0.${{ github.run_number }}
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            KHOFASH-FREEFALL-Windows-x64.zip
+            KHOFASH-FREEFALL-Windows-x64.zip.sha256
