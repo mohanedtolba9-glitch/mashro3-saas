@@ -1689,7 +1689,7 @@ class _AdminHomeState extends State<AdminHome>{
       ),
     ],
   ),
-),const SizedBox(width:9),const Flexible(child:Text('KHOFASH ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:_tx('محادثات العملاء','Customer chats'),onPressed:(){_playMenuClick();setState(()=>tab=2);},icon:Badge(isLabelVisible:chats.isNotEmpty,label:Text('${chats.length}'),child:const Icon(Icons.forum_outlined))),IconButton(tooltip:_tx('تغيير اللغة','Change language'),onPressed:_toggleLanguage,icon:Text(english?'ع':'EN',style:const TextStyle(fontWeight:FontWeight.w900))),if(updateAvailable)IconButton(tooltip:_tx('تحديث التطبيق متاح','App update available'),onPressed:openAppUpdate,icon:const Icon(Icons.system_update_alt,color:Colors.lightGreenAccent)),IconButton(tooltip:_tx('فحص تحديث التطبيق','Check for app updates'),onPressed:()=>checkForAppUpdate(),icon:const Icon(Icons.update)),IconButton(tooltip:_tx('الإعدادات','Settings'),onPressed:(){_playMenuClick();setState(()=>tab=5);},icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:_tx('تحديث البيانات','Refresh data'),onPressed:load,icon:const Icon(Icons.refresh))]),
+),const SizedBox(width:9),const Flexible(child:Text('BAYNZO ADMIN',overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.1)))]),actions:[IconButton(tooltip:_tx('محادثات العملاء','Customer chats'),onPressed:(){_playMenuClick();setState(()=>tab=2);},icon:Badge(isLabelVisible:chats.isNotEmpty,label:Text('${chats.length}'),child:const Icon(Icons.forum_outlined))),IconButton(tooltip:_tx('تغيير اللغة','Change language'),onPressed:_toggleLanguage,icon:Text(english?'ع':'EN',style:const TextStyle(fontWeight:FontWeight.w900))),if(updateAvailable)IconButton(tooltip:_tx('تحديث التطبيق متاح','App update available'),onPressed:openAppUpdate,icon:const Icon(Icons.system_update_alt,color:Colors.lightGreenAccent)),IconButton(tooltip:_tx('فحص تحديث التطبيق','Check for app updates'),onPressed:()=>checkForAppUpdate(),icon:const Icon(Icons.update)),IconButton(tooltip:_tx('الإعدادات','Settings'),onPressed:(){_playMenuClick();setState(()=>tab=5);},icon:const Icon(Icons.settings_outlined)),IconButton(tooltip:_tx('تحديث البيانات','Refresh data'),onPressed:load,icon:const Icon(Icons.refresh))]),
       body:SafeArea(child:LayoutBuilder(builder:(context,constraints){
         if(busy)return const Center(child:CircularProgressIndicator());
         if(error!=null)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Text(error!,textAlign:TextAlign.center)));
@@ -3073,7 +3073,7 @@ class _AdminHomeState extends State<AdminHome>{
     )),
     const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:Text(_tx('تسجيل الخروج','Sign out'))),
     const SizedBox(height:18),
-    Center(child:Text('KHOFASH ADMIN · v$appVersion',style:TextStyle(color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent.withValues(alpha:.72),fontSize:11,fontWeight:FontWeight.w700,letterSpacing:.5)))
+    Center(child:Text('BAYNZO ADMIN · v$appVersion',style:TextStyle(color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent.withValues(alpha:.72),fontSize:11,fontWeight:FontWeight.w700,letterSpacing:.5)))
   ]);
   Future<void> _saveBackdropSpeed(ValueNotifier<double> target,String key,double value) async {
     final speed=value.clamp(.35,2.5).toDouble();
