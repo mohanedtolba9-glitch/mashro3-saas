@@ -1,11 +1,12 @@
 import {json,fail,body,clean,id,userFrom,getStore} from "../../_lib.js";
+import {replyToSupportMessage} from "../../_support-ai.js";
 async function chatAvailable(env){const r=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='chat_availability'").first();return r?.setting_value!=="unavailable";}
 async function ticketFor(request,env,ticketId){const user=await userFrom(request,env);if(!user)return {error:fail("Please sign in",401)};const store=await getStore(env,user.id);if(!store)return {error:fail("Store subscription is inactive",403)};const ticket=await env.DB.prepare("SELECT t.id,t.subject,t.category,t.status,t.priority,t.created_at,t.updated_at,(SELECT reason FROM support_ticket_blocks b WHERE b.ticket_id=t.id) conversation_block_reason FROM support_tickets t WHERE t.id=? AND t.store_id=? AND NOT EXISTS(SELECT 1 FROM support_ticket_trash x WHERE x.ticket_id=t.id)").bind(ticketId,store.id).first();if(!ticket)return {error:fail("Ticket not found",404)};return {user,store,ticket};}
 export async function onRequestGet({request,env,params}){
  const ctx=await ticketFor(request,env,params.id);if(ctx.error)return ctx.error;
  await env.DB.prepare("UPDATE support_messages SET read_at=CURRENT_TIMESTAMP WHERE ticket_id=? AND sender_type IN ('admin','support') AND read_at IS NULL").bind(ctx.ticket.id).run();
  const [rows,reactions,prefs]=await Promise.all([
-  env.DB.prepare("SELECT id,sender_type,message,reply_to_id,read_at,created_at FROM support_messages m WHERE ticket_id=? AND NOT EXISTS(SELECT 1 FROM support_message_trash x WHERE x.message_id=m.id) ORDER BY created_at ASC LIMIT 200").bind(ctx.ticket.id).all(),
+  env.DB.prepare("SELECT id,sender_type,sender_id,message,reply_to_id,read_at,created_at FROM support_messages m WHERE ticket_id=? AND NOT EXISTS(SELECT 1 FROM support_message_trash x WHERE x.message_id=m.id) ORDER BY created_at ASC LIMIT 200").bind(ctx.ticket.id).all(),
   env.DB.prepare("SELECT r.message_id,r.emoji,r.actor_id,r.actor_type FROM support_message_reactions r JOIN support_messages m ON m.id=r.message_id WHERE m.ticket_id=?").bind(ctx.ticket.id).all(),
   env.DB.prepare("SELECT is_pinned,is_muted,is_archived FROM support_ticket_preferences WHERE ticket_id=? AND actor_id=? AND actor_type='customer'").bind(ctx.ticket.id,ctx.user.id).first()
  ]);
@@ -37,9 +38,13 @@ export async function onRequestPost({request,env,params}){
  const message=clean(d.message,3000);if(message.length<2)return fail("Message is too short");
  if(ctx.ticket.status==="resolved")return fail("This ticket is resolved. Open a new ticket if you still need help.",409);
  const replyTo=clean(d.reply_to_id,80);if(replyTo){const parent=await env.DB.prepare("SELECT id FROM support_messages WHERE id=? AND ticket_id=?").bind(replyTo,ctx.ticket.id).first();if(!parent)return fail("Reply target not found",404);}
+ const customerMessageId=id();
+ const prior=await env.DB.prepare("SELECT sender_type,message FROM support_messages WHERE ticket_id=? ORDER BY created_at DESC LIMIT 7").bind(ctx.ticket.id).all();
+ const history=(prior.results||[]).reverse().map(x=>({role:x.sender_type==="customer"?"user":"assistant",content:x.message}));
  await env.DB.batch([
-  env.DB.prepare("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message,reply_to_id) VALUES(?,?,'customer',?,?,?)").bind(id(),ctx.ticket.id,ctx.user.id,message,replyTo||null),
+  env.DB.prepare("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message,reply_to_id) VALUES(?,?,'customer',?,?,?)").bind(customerMessageId,ctx.ticket.id,ctx.user.id,message,replyTo||null),
   env.DB.prepare("UPDATE support_tickets SET status='open',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(ctx.ticket.id)
  ]);
- return json({ok:true});
+ const aiReplied=await replyToSupportMessage({env,store:ctx.store,ticket:ctx.ticket,message,messageId:customerMessageId,history});
+ return json({ok:true,ai_replied:!!aiReplied});
 }
