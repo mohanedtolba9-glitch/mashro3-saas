@@ -342,11 +342,11 @@ try {
     final marker = '${Directory.systemTemp.path}\\khofash-drive-install-${pid}.txt';
     final script = File('${Directory.systemTemp.path}\\khofash-drive-install-${pid}.ps1');
     String psQuote(String value) => "'${value.replaceAll("'", "''")}'";
-    final body = '''
+    final body = r'''
 $ErrorActionPreference = 'Stop'
-$source = ${psQuote(source)}
-$target = ${psQuote(target)}
-$marker = ${psQuote(marker)}
+$source = __SOURCE__
+$target = __TARGET__
+$marker = __MARKER__
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = New-Object Security.Principal.WindowsPrincipal($identity)
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -363,7 +363,10 @@ try {
   Set-Content -LiteralPath $marker -Value $_.Exception.Message
   exit 1
 }
-''';
+'''
+        .replaceAll('__SOURCE__', psQuote(source))
+        .replaceAll('__TARGET__', psQuote(target))
+        .replaceAll('__MARKER__', psQuote(marker));
     setState(() { enablingDrive = true; status = 'بانتظار موافقتك على نافذة صلاحيات Windows...'; });
     try {
       final markerFile = File(marker);
