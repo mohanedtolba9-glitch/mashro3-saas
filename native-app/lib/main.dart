@@ -2990,8 +2990,8 @@ class _AdminHomeState extends State<AdminHome>{
       bool enabled=settings['seasonal_theme_enabled']?.toString()!='0';
       bool offerEnabled=settings['seasonal_offer_enabled']?.toString()!='0';
       String selected=(settings['seasonal_theme']??'christmas').toString();
-      String offerTitle=(settings['seasonal_offer_title']??'عروض BAYNZO للكريسماس').toString();
-      String offerText=(settings['seasonal_offer_text']??'خمسة أيام من العروض والمفاجآت — ابدأ متجرك واستفد من الشهر المجاني.').toString();
+      String offerTitle=(settings['seasonal_offer_title']??'عروض الكريسماس من BAYNZO 🎄').toString();
+      String offerText=(settings['seasonal_offer_text']??'من 25 إلى 29 ديسمبر: عروض خاصة، ومعاها أول 30 يومًا مجانًا لتجربة متجرك.').toString();
       const themes=<Map<String,String>>[
         {'id':'none','ar':'بدون ثيم · الوضع الطبيعي','en':'No theme · Original site'},
         {'id':'christmas','ar':'الكريسماس 🎄','en':'Christmas 🎄'},
