@@ -1,0 +1,55 @@
+name: Build KHOFASH FREEFALL
+on:
+  workflow_dispatch:
+  push:
+    branches: [khofash-freefall-launcher]
+    paths:
+      - 'khofash-freefall/**'
+      - '.github/workflows/build-khofash-freefall.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create Windows runner
+        working-directory: khofash-freefall
+        run: flutter create --platforms=windows .
+      - name: Set window title
+        working-directory: khofash-freefall
+        shell: pwsh
+        run: |
+          $path = 'windows/runner/main.cpp'
+          $source = Get-Content $path -Raw
+          $source = $source.Replace('khofash_freefall', 'KHOFASH FREEFALL')
+          Set-Content -Path $path -Value $source -Encoding utf8
+      - name: Resolve packages
+        working-directory: khofash-freefall
+        run: flutter pub get
+      - name: Format check
+        working-directory: khofash-freefall
+        run: dart format --output=none --set-exit-if-changed lib
+      - name: Static analysis
+        working-directory: khofash-freefall
+        run: flutter analyze
+      - name: Build Windows x64
+        working-directory: khofash-freefall
+        run: flutter build windows --release
+      - name: Package Windows app
+        shell: pwsh
+        run: |
+          $source = 'khofash-freefall/build/windows/x64/runner/Release'
+          $exe = Get-ChildItem $source -Filter '*.exe' | Select-Object -First 1
+          if (!$exe) { throw 'Build executable was not produced.' }
+          Compress-Archive -Path "$source/*" -DestinationPath 'KHOFASH-FREEFALL-Windows-x64.zip' -Force
+          if ((Get-Item 'KHOFASH-FREEFALL-Windows-x64.zip').Length -lt 1000000) { throw 'Packaged app is unexpectedly small.' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KHOFASH-FREEFALL-Windows-x64
+          path: KHOFASH-FREEFALL-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
