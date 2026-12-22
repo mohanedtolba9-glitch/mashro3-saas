@@ -1914,7 +1914,7 @@ class _AdminHomeState extends State<AdminHome>{
     const SizedBox(height:14),
     Wrap(spacing:10,runSpacing:10,children:[
       _financeStat(_tx('الإيرادات','Revenue'),financeSummary['revenue'],_trend(financeSummary['revenue_change_pct']),Icons.south_west),
-      _financeStat(_tx('المصروفات','Expenses'),financeSummary['expenses'],_trend(financeSummary['expense_change_pct']),Icons.north_east),
+      _financeStat(_tx('المصروفات','Expenses'),financeSummary['expenses'],_trend(financeSummary['expense_change_pct']),Icons.north_east,increaseIsGood:false),
       _financeStat(_tx('صافي الربح','Net profit'),financeSummary['profit'],_trend(financeSummary['profit_change_pct']),Icons.account_balance_wallet_outlined),
       _marginStat(),
     ]),
@@ -1927,9 +1927,24 @@ class _AdminHomeState extends State<AdminHome>{
       Text(_tx('صافي الربح: ','Net profit: ')+_money(profit),style:TextStyle(fontWeight:FontWeight.bold,color:profit>=0?Colors.greenAccent:Colors.redAccent)),
     ])));}),
     const SizedBox(height:12),Text(_tx('آخر الحركات','Recent transactions'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_ui('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+_ui((e['category']??e['source_type']??'').toString())),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp'])))),
+    ...financeEntries.take(35).map((e)=>ListTile(dense:true,leading:Icon(e['source_type']=='expense'?Icons.remove_circle_outline:Icons.add_circle_outline,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent),title:Text(e['description']?.toString()??_ui('حركة مالية')),subtitle:Text((e['created_at']??'').toString()+' · '+_ui((e['category']??e['source_type']??'').toString())),trailing:Text((e['source_type']=='expense'?'-':'+')+_money(e['amount_egp']),style:TextStyle(fontWeight:FontWeight.w700,color:e['source_type']=='expense'?Colors.redAccent:Colors.greenAccent)))),
   ]));
-  Widget _financeStat(String title,dynamic value,String note,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:themePresets[selectedThemeIndex.value].accent),Text(title,style:const TextStyle(color:Colors.white60)),Text(_money(value),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(note,style:const TextStyle(fontSize:11,color:Colors.white60))]))));
+  Color? _trendColor(String note,{bool increaseIsGood=true}) {
+    if(note.contains('↑'))return increaseIsGood?Colors.greenAccent:Colors.redAccent;
+    if(note.contains('↓'))return increaseIsGood?Colors.redAccent:Colors.greenAccent;
+    return null;
+  }
+  Widget _financeStat(String title,dynamic value,String note,IconData icon,{bool increaseIsGood=true}) {
+    final amount=double.tryParse(value?.toString()??'');
+    final amountColor=amount!=null&&amount<0?Colors.redAccent:null;
+    final trendColor=_trendColor(note,increaseIsGood:increaseIsGood);
+    return SizedBox(width:MediaQuery.of(context).size.width>720?290:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Icon(icon,color:themePresets[selectedThemeIndex.value].accent),
+      Text(title,style:const TextStyle(color:Colors.white60)),
+      Text(_money(value),style:TextStyle(fontSize:25,fontWeight:FontWeight.w900,color:amountColor)),
+      Text(note,style:TextStyle(fontSize:11,color:trendColor??Colors.white60)),
+    ]))));
+  }
   Widget _marginStat(){
     final value=double.tryParse(financeSummary['profit_margin_pct']?.toString()??'');
     final shown=value==null?'—':value.toStringAsFixed(1)+'%';
