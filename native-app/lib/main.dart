@@ -1090,6 +1090,10 @@ class _AdminHomeState extends State<AdminHome>{
     backdropLightningEnabled.value=await readBool('backdrop_lightning',true);
     backdropReducedMotion.value=await readBool('backdrop_reduced_motion',false);
     backdropAdaptivePerformance.value=await readBool('backdrop_adaptive',false);
+    final rainSpeed=double.tryParse((await storage.read(key:'backdrop_rain_speed'))??'1')??1;
+    final batSpeed=double.tryParse((await storage.read(key:'backdrop_bat_speed'))??'1')??1;
+    backdropRainSpeed.value=rainSpeed.clamp(.35,2.5).toDouble();
+    backdropBatSpeed.value=batSpeed.clamp(.35,2.5).toDouble();
   }
   Future<void> _saveBackdropOption(ValueNotifier<bool> notifier,String key,bool value)async{
     notifier.value=value;await storage.write(key:key,value:value?'1':'0');if(mounted)setState((){});
