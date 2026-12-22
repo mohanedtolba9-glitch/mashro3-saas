@@ -27,6 +27,7 @@ late final AudioPlayer _feedbackPlayer;
 late final AudioPlayer _menuPlayer;
 late final AudioPlayer _notificationPlayer;
 double _menuClickVolume=.18,_successFeedbackVolume=.62,_errorFeedbackVolume=.82,_notificationVolume=.24;
+final Map<String,String> _customSoundPaths={};
 Uint8List buildMenuClickWave(){const rate=22050;const count=2205;final bytes=Uint8List(44+count*2);final h=ByteData.sublistView(bytes);void t(int o,String s){for(var i=0;i<s.length;i++){bytes[o+i]=s.codeUnitAt(i);}}t(0,'RIFF');h.setUint32(4,36+count*2,Endian.little);t(8,'WAVE');t(12,'fmt ');h.setUint32(16,16,Endian.little);h.setUint16(20,1,Endian.little);h.setUint16(22,1,Endian.little);h.setUint32(24,rate,Endian.little);h.setUint32(28,rate*2,Endian.little);h.setUint16(32,2,Endian.little);h.setUint16(34,16,Endian.little);t(36,'data');h.setUint32(40,count*2,Endian.little);for(var i=0;i<count;i++){final x=i/rate;final envelope=math.exp(-42*x);final sample=math.sin(2*math.pi*(1250-2400*x)*x)*envelope*.22;h.setInt16(44+i*2,(sample.clamp(-.9,.9)*32767).round(),Endian.little);}return bytes;}
 Uint8List buildNotificationWave() {
   const rate = 22050;
@@ -69,12 +70,18 @@ Future<void> _playAudio(
   double volume,
   String label, {
   bool restart = false,
+  String? customPath,
 }) async {
   final level = volume.clamp(0.0, 1.0).toDouble();
   if (level <= 0) return;
   try {
     if (restart) await player.stop();
-    await player.play(BytesSource(wave), volume: level);
+    final path=customPath;
+    if(path!=null&&path.isNotEmpty&&await File(path).exists()){
+      await player.play(DeviceFileSource(path),volume:level);
+    }else{
+      await player.play(BytesSource(wave), volume: level);
+    }
   } catch (error, stackTrace) {
     debugPrint('KHOFASH audio playback failed [$label]: $error');
     debugPrintStack(stackTrace: stackTrace);
@@ -82,11 +89,11 @@ Future<void> _playAudio(
 }
 
 void _playMenuClick() {
-  unawaited(_playAudio(_menuPlayer, buildMenuClickWave(), _menuClickVolume, 'menu click', restart: true));
+  unawaited(_playAudio(_menuPlayer, buildMenuClickWave(), _menuClickVolume, 'menu click', restart: true, customPath:_customSoundPaths['sound_menu_click']));
 }
 
 void _playNotification() {
-  unawaited(_playAudio(_notificationPlayer, buildNotificationWave(), _notificationVolume, 'notification'));
+  unawaited(_playAudio(_notificationPlayer, buildNotificationWave(), _notificationVolume, 'notification', customPath:_customSoundPaths['sound_notification']));
 }
 
 Uint8List buildFeedbackWave(bool success) {
@@ -148,6 +155,7 @@ void _playFeedback(bool success) {
     buildFeedbackWave(success),
     success ? _successFeedbackVolume : _errorFeedbackVolume,
     success ? 'success feedback' : 'error feedback',
+    customPath:_customSoundPaths[success?'sound_success':'sound_error'],
   ));
 }
 
@@ -394,6 +402,10 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     _successFeedbackVolume=double.tryParse((await storage.read(key:'sound_success'))??'.62')??.62;
     _errorFeedbackVolume=double.tryParse((await storage.read(key:'sound_error'))??'.82')??.82;
     _notificationVolume=double.tryParse((await storage.read(key:'sound_notification'))??'.24')??.24;
+    for(final key in const ['sound_menu_click','sound_success','sound_error','sound_notification']){
+      final path=await storage.read(key:'${key}_custom_path');
+      if(path!=null&&path.isNotEmpty&&await File(path).exists())_customSoundPaths[key]=path;
+    }
     selectedThemeIndex.value=savedTheme.clamp(0,themePresets.length-1).toInt();
     selectedEmblemIndex.value=savedEmblem.clamp(0,emblemIcons.length-1).toInt();
     if (saved != null) {
@@ -2784,20 +2796,694 @@ class _AdminHomeState extends State<AdminHome>{
   }
   void _previewSound(String key) {
     switch (key) {
-      case 'sound_menu_click':
-        _playMenuClick();
-        break;
-      case 'sound_success':
-        _playFeedback(true);
-        break;
-      case 'sound_error':
-        _playFeedback(false);
-        break;
-      case 'sound_notification':
-        _playNotification();
-        break;
+      case 'sound_menu_click': _playMenuClick(); break;
+      case 'sound_success': _playFeedback(true); break;
+      case 'sound_error': _playFeedback(false); break;
+      case 'sound_notification': _playNotification(); break;
     }
   }
+
+  Future<void> _pickCustomSound(String key) async {
+    try {
+      final result=await FilePicker.platform.pickFiles(type:FileType.any,allowMultiple:false,withData:true);
+      if(result==null||result.files.isEmpty)return;
+      final picked=result.files.single;
+      Uint8List? bytes=picked.bytes;
+      if(bytes==null&&picked.path!=null)bytes=await File(picked.path!).readAsBytes();
+      if(bytes==null||bytes.isEmpty)throw Exception(_ui('تعذر قراءة الملف المحدد'));
+      final directory=await getApplicationSupportDirectory();
+      final soundsDirectory=Directory('${directory.path}${Platform.pathSeparator}custom_sounds');
+      await soundsDirectory.create(recursive:true);
+      final rawExtension=picked.extension?.toLowerCase()??'';
+      final extension=RegExp(r'^[a-z0-9]{1,10}
+
+  Future<void> _restoreDefaultSoundLevels() async {
+    for(final key in const ['sound_menu_click','sound_success','sound_error','sound_notification']){
+      await _removeCustomSound(key);
+    }
+    const defaults = <String, String>{
+      'sound_menu_click': '.18',
+      'sound_success': '.62',
+      'sound_error': '.82',
+      'sound_notification': '.24',
+    };
+    try {
+      await Future.wait(defaults.entries.map((entry) => storage.write(key: entry.key, value: entry.value)));
+      _menuClickVolume = .18;
+      _successFeedbackVolume = .62;
+      _errorFeedbackVolume = .82;
+      _notificationVolume = .24;
+      if (mounted) setState(() {});
+    } catch (error, stackTrace) {
+      debugPrint('KHOFASH audio settings reset failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_ui('تعذر استعادة مستويات الصوت'))),
+        );
+      }
+    }
+  }
+
+  Widget _soundSlider(String label,double value,String key)=>Padding(
+    padding:const EdgeInsets.only(top:10),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+        Expanded(child:Text(label)),
+        Text('${(value*100).round()}%'),
+        IconButton(
+          tooltip:_ui('تجربة الصوت'),
+          onPressed:()=>_previewSound(key),
+          icon:const Icon(Icons.play_arrow_rounded),
+        ),
+      ]),
+      Slider(value:value.clamp(0.0,1.0).toDouble(),min:0,max:1,onChanged:(v)=>_saveSoundLevel(key,v)),
+    ]),
+  );
+  Future<void> _saveSoundLevel(String key,double value) async {
+    final v=value.clamp(0.0,1.0).toDouble();
+    if(key=='sound_menu_click')_menuClickVolume=v;
+    if(key=='sound_success')_successFeedbackVolume=v;
+    if(key=='sound_error')_errorFeedbackVolume=v;
+    if(key=='sound_notification')_notificationVolume=v;
+    await storage.write(key:key,value:v.toStringAsFixed(2));
+    if(mounted)setState((){});
+  }
+  Future<void> _showSystemHealth() async {
+    var loading=true,started=false;
+    final checks=<Map<String,dynamic>>[];
+    Future<void> refresh(StateSetter setSheet) async {
+      loading=true;
+      checks.clear();
+      setSheet((){});
+      const probes=<({String label,String path})>[
+        (label:'تسجيل الإدارة',path:'/api/admin/auth/me'),
+        (label:'إعدادات المنصة',path:'/api/admin/settings'),
+        (label:'بيانات العملاء',path:'/api/admin/stores'),
+        (label:'البيانات المالية',path:'/api/admin/finance'),
+        (label:'الإشعارات',path:'/api/admin/notifications'),
+      ];
+      final results=await Future.wait(probes.map((probe) async {
+        final watch=Stopwatch()..start();
+        try {
+          await Api.request(probe.path,cookie:widget.cookie).timeout(const Duration(seconds:12));
+          watch.stop();
+          return <String,dynamic>{'label':probe.label,'ok':true,'ms':watch.elapsedMilliseconds,'error':''};
+        } catch(e) {
+          watch.stop();
+          return <String,dynamic>{'label':probe.label,'ok':false,'ms':watch.elapsedMilliseconds,'error':e.toString().replaceFirst('Exception: ','')};
+        }
+      }));
+      checks.addAll(results);
+      loading=false;
+      if(mounted)setSheet((){});
+    }
+    await showModalBottomSheet<void>(
+      context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,
+      builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet){
+        if(!started){started=true;Future.microtask(()=>refresh(setSheet));}
+        final healthy=checks.where((x)=>x['ok']==true).length;
+        return SafeArea(child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.78,child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(children:[
+            Icon(Icons.monitor_heart_outlined,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),
+            const SizedBox(width:9),
+            Expanded(child:Text(_tx('صحة النظام','System health'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),
+            IconButton(onPressed:loading?null:()=>refresh(setSheet),icon:const Icon(Icons.refresh)),
+            IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close)),
+          ]),
+          Text(loading?_tx('جاري فحص خدمات المنصة...','Checking platform services...'):'$healthy / ${checks.length} ${_tx('خدمات تعمل','services operational')}',style:TextStyle(color:!loading&&healthy==checks.length?Colors.lightGreenAccent:Colors.white70,fontWeight:FontWeight.w700)),
+          const SizedBox(height:12),
+          if(loading)const LinearProgressIndicator(minHeight:3),
+          Expanded(child:loading?const Center(child:CircularProgressIndicator()):ListView.separated(
+            itemCount:checks.length,separatorBuilder:(_,__)=>const Divider(height:1),
+            itemBuilder:(context,index){
+              final item=checks[index],ok=item['ok']==true;
+              return ListTile(
+                contentPadding:EdgeInsets.zero,
+                leading:Icon(ok?Icons.check_circle_rounded:Icons.error_outline_rounded,color:ok?Colors.lightGreenAccent:Colors.redAccent),
+                title:Text(item['label'].toString(),style:const TextStyle(fontWeight:FontWeight.w800)),
+                subtitle:Text(ok?'${item['ms']} ms':item['error'].toString(),maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,color:ok?Colors.white54:Colors.orangeAccent)),
+                trailing:Text(ok?_tx('يعمل','Online'):_tx('تعطل','Issue'),style:TextStyle(fontSize:11,fontWeight:FontWeight.w800,color:ok?Colors.lightGreenAccent:Colors.redAccent)),
+              );
+            },
+          )),
+          Text(_tx('الفحص يقيس استجابة واجهات API الأساسية باستخدام جلسة الإدارة الحالية.','Checks core API response using the current admin session.'),style:const TextStyle(color:Colors.white38,fontSize:10)),
+        ]))));
+      }),
+    );
+  }
+
+  Future<void> _showServiceStatus() async {
+    Map<String,dynamic> settings={};
+    try{
+      final result=await Api.request('/api/admin/settings',cookie:widget.cookie);
+      settings=Map<String,dynamic>.from(result['settings']??{});
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));return;}
+    var status=(settings['service_status']??'operational').toString();
+    final message=TextEditingController(text:settings['service_message']?.toString()??'');
+    var saving=false;
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet)=>SafeArea(child:Padding(
+      padding:EdgeInsets.fromLTRB(16,18,16,MediaQuery.viewInsetsOf(ctx).bottom+14),
+      child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Row(children:[const Icon(Icons.health_and_safety_outlined,color:Color(0xFFD6AE6D)),const SizedBox(width:9),Expanded(child:Text(_tx('حالة الخدمة والصيانة','Service status & maintenance'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+        DropdownButtonFormField<String>(initialValue:status,decoration:InputDecoration(labelText:_tx('حالة المنصة','Platform status')),items:[
+          DropdownMenuItem(value:'operational',child:Text(_tx('تعمل بشكل طبيعي','Operational'))),
+          DropdownMenuItem(value:'degraded',child:Text(_tx('أداء أبطأ من المعتاد','Degraded performance'))),
+          DropdownMenuItem(value:'maintenance',child:Text(_tx('صيانة','Maintenance'))),
+        ],onChanged:(v)=>setSheet(()=>status=v??'operational')),
+        const SizedBox(height:12),
+        TextField(controller:message,maxLength:240,maxLines:3,decoration:InputDecoration(labelText:_tx('رسالة تظهر للعملاء','Customer-facing message'),hintText:_tx('اكتب تفاصيل الحالة أو موعد الصيانة','Describe the service status or maintenance window'))),
+        const SizedBox(height:10),
+        FilledButton.icon(onPressed:saving?null:()async{
+          setSheet(()=>saving=true);
+          try{
+            await Api.request('/api/admin/settings',method:'PATCH',body:{'service_status':status,'service_message':message.text.trim()},cookie:widget.cookie);
+            if(ctx.mounted)Navigator.pop(ctx);
+            if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تم تحديث حالة الخدمة','Service status updated'))));
+          }catch(e){
+            if(ctx.mounted)setSheet(()=>saving=false);
+            if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+          }
+        },icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save),label:Text(_tx('حفظ حالة الخدمة','Save service status'))),
+      ]),
+    ))));
+    message.dispose();
+  }
+
+  Future<void> _showAutomationRules() async {
+    var loading=true,saving=false,started=false;
+    List<Map<String,dynamic>> rules=[];
+    String? error;
+    Future<void> refresh(StateSetter setSheet) async {
+      try{
+        final result=await Api.request('/api/admin/automation-rules',cookie:widget.cookie);
+        rules=(result['rules'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+        error=null;
+      }catch(e){error=e.toString().replaceFirst('Exception: ','');}
+      loading=false;
+      if(mounted)setSheet((){});
+    }
+    await showModalBottomSheet<void>(
+      context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,
+      builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet){
+        if(loading&&!started){started=true;unawaited(refresh(setSheet));}
+        return SafeArea(child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.72,child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(children:[const Icon(Icons.auto_awesome,color:Color(0xFFD6AE6D)),const SizedBox(width:9),Expanded(child:Text(_tx('الأتمتة الذكية','Automation rules'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+          Text(_tx('تحكم في الرسائل والتنبيهات التي ينفذها النظام تلقائيًا للعملاء.','Control the messages and reminders the platform sends automatically.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+          const Divider(height:22),
+          Expanded(child:loading?const Center(child:CircularProgressIndicator()):error!=null?Center(child:Text(error!)):ListView(children:[
+            for(final rule in rules)SwitchListTile(
+              contentPadding:EdgeInsets.zero,
+              title:Text(rule['label']?.toString()??''),
+              subtitle:Text(rule['key']?.toString()??'',style:const TextStyle(fontSize:10,color:Colors.white38)),
+              value:rule['enabled']==true,
+              onChanged:saving?null:(value)async{
+                final previous=rule['enabled']==true;
+                setSheet(()=>rule['enabled']=value);
+                saving=true;
+                try{
+                  await Api.request('/api/admin/automation-rules',method:'PATCH',body:{'rules':[{'key':rule['key'],'enabled':value}]},cookie:widget.cookie);
+                  if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تم حفظ قاعدة الأتمتة','Automation rule saved'))));
+                }catch(e){
+                  setSheet(()=>rule['enabled']=previous);
+                  if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+                }
+                saving=false;
+                if(ctx.mounted)setSheet((){});
+              },
+            ),
+          ])),
+          OutlinedButton.icon(onPressed:loading?null:()=>refresh(setSheet),icon:const Icon(Icons.refresh),label:Text(_tx('تحديث القواعد','Refresh rules'))),
+        ]))));
+      }),
+    );
+  }
+
+  Future<void> _showAuditLog() async {
+    var loading=true;
+    List<dynamic> logs=[];
+    String error='';
+    Future<void> refresh(StateSetter setSheet) async {
+      try{final result=await Api.request('/api/admin/audit?limit=150',cookie:widget.cookie);logs=(result['logs'] as List?)??[];error='';}
+      catch(e){error=e.toString().replaceFirst('Exception: ','');}
+      loading=false;
+      setSheet((){});
+    }
+    var started=false;
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet){
+      if(!started){started=true;Future.microtask(()=>refresh(setSheet));}
+      return SafeArea(child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.82,child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
+        Row(children:[const Icon(Icons.history,color:Color(0xFFD6AE6D)),const SizedBox(width:9),Expanded(child:Text(_tx('سجل نشاط الإدارة','Admin activity log'),style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>refresh(setSheet),icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+        const Divider(),
+        Expanded(child:loading?const Center(child:CircularProgressIndicator()):error.isNotEmpty?Center(child:Text(error)):logs.isEmpty?Center(child:Text(_tx('لا توجد أنشطة مسجلة بعد.','No activity recorded yet.'))):ListView.separated(itemCount:logs.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,index){
+          final item=Map<String,dynamic>.from(logs[index] as Map),details=Map<String,dynamic>.from(item['details']??{});
+          final detailText=details.entries.map((e)=>'${e.key}: ${e.value}').join(' · ');
+          return ListTile(dense:true,leading:const Icon(Icons.shield_outlined,color:Color(0xFFD6AE6D)),title:Text(item['action']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text([item['actor_email']?.toString()??'',item['entity_type']?.toString()??'',detailText,item['created_at']?.toString()??''].where((x)=>x.isNotEmpty).join('\n'),style:const TextStyle(fontSize:11)),isThreeLine:true);
+        })),
+      ]))));
+    }));
+  }
+
+  Future<void> _showTelegramSettings() async {
+    final token=TextEditingController();
+    var connected=false,managed=false,saving=false,username='';
+    String? status;
+    try{
+      final r=await Api.request('/api/admin/telegram/config',cookie:widget.cookie);
+      connected=r['connected']==true;
+      managed=r['managed_by_environment']==true;
+      username=r['username']?.toString()??'';
+      status=connected?_tx('البوت متصل','Bot connected'):_tx('غير متصل','Not connected');
+    }catch(e){status=e.toString().replaceFirst('Exception: ','');}
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet)=>SafeArea(child:Padding(
+      padding:EdgeInsets.fromLTRB(16,18,16,MediaQuery.viewInsetsOf(ctx).bottom+14),
+      child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Row(children:[const Icon(Icons.telegram,color:Color(0xFF55B8E8),size:28),const SizedBox(width:10),Expanded(child:Text(_tx('ربط بوت تيليجرام','Connect Telegram bot'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+        const SizedBox(height:8),
+        Text(status??'',style:TextStyle(color:connected?Colors.lightGreenAccent:Colors.white70,fontWeight:FontWeight.w700)),
+        if(username.isNotEmpty)Text('@$username',style:const TextStyle(color:Colors.white60)),
+        if(managed)Padding(padding:const EdgeInsets.only(top:8),child:Text(_tx('التوكن مُدار من أسرار Cloudflare ولا يمكن تغييره من التطبيق.','This token is managed by Cloudflare secrets and cannot be changed here.'),style:const TextStyle(color:Colors.white60,fontSize:12))),
+        if(!managed) ...[
+          const SizedBox(height:12),
+          TextField(controller:token,obscureText:true,autocorrect:false,enableSuggestions:false,decoration:InputDecoration(labelText:_tx('Bot Token','Bot Token'),hintText:'123456:ABC...',prefixIcon:const Icon(Icons.key_outlined))),
+          const SizedBox(height:10),
+          FilledButton.icon(onPressed:saving?null:()async{
+            if(token.text.trim().isEmpty)return;
+            setSheet(()=>saving=true);
+            try{
+              final result=await Api.request('/api/admin/telegram/config',method:'POST',body:{'token':token.text.trim()},cookie:widget.cookie);
+              connected=true;username=result['username']?.toString()??'';token.clear();
+              status=_tx('تم التحقق من البوت وحفظ التوكن بشكل مشفر','Bot verified and token stored encrypted');
+            }catch(e){status=e.toString().replaceFirst('Exception: ','');}
+            if(ctx.mounted)setSheet((){saving=false;});
+          },icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.verified_user_outlined),label:Text(_tx('تحقق واحفظ بأمان','Verify and save securely'))),
+        ],
+        const SizedBox(height:8),
+        OutlinedButton.icon(onPressed:!connected||saving?null:()async{
+          setSheet(()=>saving=true);
+          try{await Api.request('/api/admin/telegram/setup',method:'POST',body:{},cookie:widget.cookie);status=_tx('تم ربط Webhook بنجاح','Webhook connected successfully');}
+          catch(e){status=e.toString().replaceFirst('Exception: ','');}
+          if(ctx.mounted)setSheet((){saving=false;});
+        },icon:const Icon(Icons.link),label:Text(_tx('اختبار الربط وتفعيل Webhook','Test connection and enable webhook'))),
+        if(connected&&!managed)TextButton.icon(onPressed:saving?null:()async{
+          setSheet(()=>saving=true);
+          try{await Api.request('/api/admin/telegram/config',method:'DELETE',cookie:widget.cookie);connected=false;username='';status=_tx('تم فصل البوت','Bot disconnected');}
+          catch(e){status=e.toString().replaceFirst('Exception: ','');}
+          if(ctx.mounted)setSheet((){saving=false;});
+        },icon:const Icon(Icons.link_off,color:Colors.redAccent),label:Text(_tx('فصل البوت','Disconnect bot'))),
+        if(status!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text(status!,style:const TextStyle(color:Colors.white70,fontSize:12))),
+      ]),
+    ))));
+    token.dispose();
+  }
+  Future<void> _showCoupons() async {
+    final code=TextEditingController(),discount=TextEditingController(text:'10'),limit=TextEditingController(text:'100');
+    var loading=true,creating=false;List<dynamic> coupons=[];
+    Future<void> refresh(StateSetter setSheet) async {try{final r=await Api.request('/api/admin/coupons',cookie:widget.cookie);coupons=(r['coupons'] as List?)??[];}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}loading=false;setSheet((){});}
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:themePresets[selectedThemeIndex.value].background,builder:(sheet)=>StatefulBuilder(builder:(ctx,setSheet){
+      if(loading)unawaited(refresh(setSheet));
+      return SafeArea(child:Padding(padding:EdgeInsets.fromLTRB(16,16,16,MediaQuery.viewInsetsOf(ctx).bottom+12),child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.88,child:Column(children:[
+        Row(children:[const Icon(Icons.confirmation_number_outlined,color:Color(0xFFD6AE6D)),const SizedBox(width:9),Expanded(child:Text(_ui('إدارة كوبونات الاشتراك'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+        const SizedBox(height:10),
+        TextField(controller:code,decoration:InputDecoration(labelText:_ui('كود الخصم'),hintText:'KHOFASH10',suffixIcon:IconButton(tooltip:_ui('توليد كود'),onPressed:()=>setSheet(()=>code.text='KH'+DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()),icon:const Icon(Icons.auto_awesome)))),
+        Row(children:[Expanded(child:TextField(controller:discount,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('نسبة الخصم %')))),const SizedBox(width:10),Expanded(child:TextField(controller:limit,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_ui('الحد الأقصى للاستخدام'))))]),
+        const SizedBox(height:10),
+        SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:creating?null:()async{
+          final pct=int.tryParse(discount.text.trim()),max=int.tryParse(limit.text.trim());
+          if(code.text.trim().length<4||pct==null||max==null){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('راجع الكود ونسبة الخصم وحد الاستخدام'))));return;}
+          setSheet(()=>creating=true);
+          try{await Api.request('/api/admin/coupons',method:'POST',body:{'code':code.text.trim(),'discount_percent':pct,'max_uses':max},cookie:widget.cookie);code.clear();await refresh(setSheet);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم إنشاء الكوبون'))));}
+          catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+          if(ctx.mounted)setSheet(()=>creating=false);
+        },icon:creating?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.add),label:Text(_ui('إنشاء كوبون')))),
+        const Divider(height:24),
+        Expanded(child:loading?const Center(child:CircularProgressIndicator()):coupons.isEmpty?Center(child:Text(_ui('لا توجد كوبونات حتى الآن'))):ListView(children:coupons.map((raw){final c=Map<String,dynamic>.from(raw as Map);final used=int.tryParse('${c['used_count']??0}')??0,reserved=int.tryParse('${c['reserved_count']??0}')??0;return Card(child:ListTile(leading:const Icon(Icons.local_offer_outlined,color:Color(0xFFD6AE6D)),title:Text('${c['code']} · ${c['discount_percent']}%'),subtitle:Text('${_ui('استخدام')} $used / ${c['max_uses']} · ${_ui('محجوز')} $reserved'),trailing:Switch(value:c['is_active']==1||c['is_active']==true,onChanged:(v)async{try{await Api.request('/api/admin/coupons',method:'PATCH',body:{'id':c['id'],'is_active':v},cookie:widget.cookie);await refresh(setSheet);}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}})));}).toList())),
+      ]))));
+    }));
+    code.dispose();discount.dispose();limit.dispose();
+  }
+  Widget _websiteSeasonalSettings()=>FutureBuilder<Map<String,dynamic>>(
+    future:Api.request('/api/admin/settings',cookie:widget.cookie),
+    builder:(context,snapshot){
+      if(snapshot.connectionState==ConnectionState.waiting)return const Card(child:Padding(padding:EdgeInsets.all(18),child:Center(child:CircularProgressIndicator())));
+      if(snapshot.hasError)return Card(child:ListTile(leading:const Icon(Icons.cloud_off_outlined),title:Text(_tx('تعذر تحميل ثيمات الموقع','Could not load website themes')),subtitle:Text(snapshot.error.toString()),trailing:IconButton(icon:const Icon(Icons.refresh),onPressed:()=>setState((){}))));
+      final settings=Map<String,dynamic>.from(snapshot.data?['settings'] as Map? ?? {});
+      bool enabled=settings['seasonal_theme_enabled']?.toString()!='0';
+      bool offerEnabled=settings['seasonal_offer_enabled']?.toString()!='0';
+      String selected=(settings['seasonal_theme']??'christmas').toString();
+      String offerTitle=(settings['seasonal_offer_title']??'عروض الكريسماس من BAYNZO 🎄').toString();
+      String offerText=(settings['seasonal_offer_text']??'من 25 إلى 29 ديسمبر: عروض خاصة، ومعاها أول 30 يومًا مجانًا لتجربة متجرك.').toString();
+      const themes=<Map<String,String>>[
+        {'id':'none','ar':'بدون ثيم · الوضع الطبيعي','en':'No theme · Original site'},
+        {'id':'christmas','ar':'الكريسماس 🎄','en':'Christmas 🎄'},
+        {'id':'new_year','ar':'رأس السنة ✨','en':'New Year ✨'},
+        {'id':'valentines','ar':'عيد الحب 💗','en':"Valentine's Day 💗"},
+        {'id':'ramadan','ar':'رمضان 🌙','en':'Ramadan 🌙'},
+        {'id':'eid_fitr','ar':'عيد الفطر 🌙','en':'Eid al-Fitr 🌙'},
+        {'id':'eid_adha','ar':'عيد الأضحى ✨','en':'Eid al-Adha ✨'},
+        {'id':'mothers_day','ar':'عيد الأم 🌷','en':"Mother's Day 🌷"},
+        {'id':'summer','ar':'الصيف ☀️','en':'Summer ☀️'},
+        {'id':'back_to_school','ar':'العودة للمدارس 📚','en':'Back to school 📚'},
+        {'id':'black_friday','ar':'Black Friday ⚡','en':'Black Friday ⚡'},
+      ];
+      bool saving=false;
+      return StatefulBuilder(builder:(ctx,setCard)=>Card(
+        child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Row(children:[Icon(Icons.auto_awesome,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),const SizedBox(width:9),Expanded(child:Text(_tx('مواسم الموقع والعروض','Website seasons & offers'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)))]),
+          const SizedBox(height:5),
+          Text(_tx('الثيمات دي بتظهر على الموقع والمتاجر العامة فقط، ومش بتغيّر شكل تطبيق الإدارة. الحركة خفيفة وسلسة.','These themes affect the public website and storefronts only, never the admin app. Motion is subtle and smooth.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+          const SizedBox(height:12),
+          SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تفعيل أجواء الموسم على الموقع','Enable seasonal effects on website')),subtitle:Text(_tx('تقدر توقفها وترجع الموقع لشكله الطبيعي في أي وقت.','Turn this off to restore the original website appearance.')),value:enabled,onChanged:(v)=>setCard(()=>enabled=v)),
+          DropdownButtonFormField<String>(
+            initialValue:themes.any((x)=>x['id']==selected)?selected:'christmas',
+            decoration:InputDecoration(labelText:_tx('اختار المناسبة','Choose an occasion')),
+            items:themes.map((x)=>DropdownMenuItem<String>(value:x['id'],child:Text(english?x['en']!:x['ar']!))).toList(),
+            onChanged:(v)=>setCard(()=>selected=v??'none'),
+          ),
+          const SizedBox(height:8),
+          SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('إظهار شريط العروض على الموقع','Show promotional banner on website')),subtitle:Text(_tx('يظهر في الصفحة الرئيسية وصفحات المتاجر، ويتلوّن تلقائيًا حسب الثيم المختار.','Appears on the landing page and storefronts, styled to match the selected theme.')),value:offerEnabled,onChanged:(v)=>setCard(()=>offerEnabled=v)),
+          TextFormField(initialValue:offerTitle,maxLength:100,decoration:InputDecoration(labelText:_tx('عنوان العرض','Offer headline')),onChanged:(v)=>offerTitle=v),
+          const SizedBox(height:8),
+          TextFormField(initialValue:offerText,maxLength:240,minLines:2,maxLines:3,decoration:InputDecoration(labelText:_tx('تفاصيل العرض','Offer details')),onChanged:(v)=>offerText=v),
+          const SizedBox(height:12),
+          SizedBox(width:double.infinity,child:FilledButton.icon(
+            onPressed:saving?null:()async{
+              setCard(()=>saving=true);
+              try{
+                await Api.request('/api/admin/settings',method:'PATCH',cookie:widget.cookie,body:{
+                  'seasonal_theme_enabled':enabled,
+                  'seasonal_theme':selected,
+                  'seasonal_offer_enabled':offerEnabled,
+                  'seasonal_offer_title':offerTitle.trim(),
+                  'seasonal_offer_text':offerText.trim(),
+                });
+                if(ctx.mounted)ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(_tx('تم تحديث ثيمات وعروض الموقع. افتح الموقع أو حدّثه لمشاهدة التغيير.','Website themes and offers saved. Refresh the website to see the changes.'))));
+              }catch(e){
+                if(ctx.mounted)ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+              }
+              if(ctx.mounted)setCard(()=>saving=false);
+            },
+            icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_outlined),
+            label:Text(_tx('حفظ إعدادات الموقع','Save website settings')),
+          )),
+        ])),
+      ));
+    },
+  );
+
+  Widget _settings()=>ListView(padding:const EdgeInsets.all(16),children:[
+    Text(_tx('إعدادات التطبيق','App settings'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:6),
+    Text(_tx('خصص شكل BAYNZO ADMIN من مكان واحد. الاختيارات محفوظة على هذا الجهاز.','Customize BAYNZO ADMIN in one place. Your choices are saved on this device.'),style:TextStyle(color:Colors.white60,fontSize:12)),
+    const SizedBox(height:16),
+    _websiteSeasonalSettings(),
+    const SizedBox(height:12),
+    Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[Icon(Icons.palette_outlined),SizedBox(width:9),Text(_tx('اختيار الثيم','Choose theme'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tx('6 ثيمات مختلفة مع معاينة مباشرة.','Six themes with live preview.'),style:TextStyle(color:Colors.white60,fontSize:12)),
+      const SizedBox(height:13),
+      Wrap(spacing:8,runSpacing:8,children:[for(var i=0;i<themePresets.length;i++)ChoiceChip(label:Text(_themeLabel(themePresets[i])),selected:selectedThemeIndex.value==i,avatar:CircleAvatar(radius:7,backgroundColor:themePresets[i].accent),onSelected:(_)=>_saveTheme(i))]),
+    ]))),
+    Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[Icon(Icons.nights_stay_outlined,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),const SizedBox(width:9),Text(_tx('أجواء الخلفية السينمائية','Cinematic background effects'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tx('تحكم مستقل في المطر والخفافيش والبرق، مع خيارات للحركة والأداء.','Control rain, bats and lightning independently, with motion and performance options.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+      const SizedBox(height:12),
+      Text(_tx('اختيار خلفية متحركة','Choose an animated background'),style:const TextStyle(fontWeight:FontWeight.w800)),
+      const SizedBox(height:7),
+      ValueListenableBuilder<int>(valueListenable:selectedBackdropScene,builder:(context,value,_){
+        const arabic=['المدينة الأصلية','القصر القوطي','الغابة المسكونة','المدينة السيبرانية','الشفق فوق الجبال','بحر منتصف الليل','كثبان القمر','المجرة','أسطح ممطرة','الآثار المتوهجة','مدينة الضباب'];
+        const english=['Original city','Gothic castle','Haunted forest','Cyber city','Mountain aurora','Midnight ocean','Moonlit dunes','Galaxy','Rainy rooftops','Ember ruins','Fog city'];
+        return Wrap(spacing:7,runSpacing:7,children:[for(var i=0;i<arabic.length;i++)ChoiceChip(label:Text(_tx(arabic[i],english[i])),selected:value==i,onSelected:(_)=>_saveBackdropScene(i))]);
+      }),
+
+      const SizedBox(height:10),
+      OutlinedButton.icon(onPressed:_pickCustomBackdrop,icon:const Icon(Icons.wallpaper_outlined),label:Text(_tx('اختيار خلفية من الجهاز','Choose a background from this device'))),
+      ValueListenableBuilder<String?>(valueListenable:customBackdropPath,builder:(context,path,_)=>
+        path==null?Text(_tx('الخلفية الافتراضية قيد الاستخدام.','Using the built-in background.'),style:const TextStyle(color:Colors.white54,fontSize:11)):
+        Row(children:[Expanded(child:Text(_tx('خلفية مخصصة نشطة (تدعم GIF المتحرك)','Custom background active (animated GIF supported)'),style:const TextStyle(color:Colors.white70,fontSize:11))),TextButton(onPressed:_clearCustomBackdrop,child:Text(_tx('إزالة','Clear')))])),
+
+      ValueListenableBuilder<bool>(valueListenable:backdropRainEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('المطر المائل','Slanted rain')),value:v,onChanged:(x)=>_saveBackdropOption(backdropRainEnabled,'backdrop_rain',x))),
+      ValueListenableBuilder<bool>(valueListenable:backdropBatsEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('الخفافيش المتحركة','Animated bats')),value:v,onChanged:(x)=>_saveBackdropOption(backdropBatsEnabled,'backdrop_bats',x))),
+      ValueListenableBuilder<bool>(valueListenable:backdropLightningEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('ضربات البرق','Lightning flashes')),value:v,onChanged:(x)=>_saveBackdropOption(backdropLightningEnabled,'backdrop_lightning',x))),
+      const SizedBox(height:8),
+      ValueListenableBuilder<double>(valueListenable:backdropBatSpeed,builder:(c,v,_)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[Expanded(child:Text(_tx('سرعة الخفافيش','Bat speed'))),Text('${v.toStringAsFixed(1)}×')]),
+        Slider(value:v,min:.35,max:2.5,divisions:43,onChanged:(x)=>_saveBackdropSpeed(backdropBatSpeed,'backdrop_bat_speed',x)),
+      ])),
+      ValueListenableBuilder<double>(valueListenable:backdropRainSpeed,builder:(c,v,_)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[Expanded(child:Text(_tx('سرعة المطر','Rain speed'))),Text('${v.toStringAsFixed(1)}×')]),
+        Slider(value:v,min:.35,max:2.5,divisions:43,onChanged:(x)=>_saveBackdropSpeed(backdropRainSpeed,'backdrop_rain_speed',x)),
+      ])),
+      const Divider(height:12),
+      ValueListenableBuilder<bool>(valueListenable:backdropReducedMotion,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تقليل الحركة والوميض','Reduce motion and flashes')),subtitle:Text(_tx('إيقاف حركة المطر والخفافيش والبرق.','Stop animated rain, bats and lightning.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropReducedMotion,'backdrop_reduced_motion',x))),
+      ValueListenableBuilder<bool>(valueListenable:backdropAdaptivePerformance,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('توفير الأداء','Performance saver')),subtitle:Text(_tx('شغّل الخيار عند الحاجة لتقليل كثافة المؤثرات وتخفيف الحمل، وأوقفه للعودة للجودة الكاملة.','Turn this on when you want fewer effects and lower device load; turn it off for full effects.')),value:v,onChanged:(x)=>_saveBackdropOption(backdropAdaptivePerformance,'backdrop_adaptive',x))),
+    ]))),
+    Card(child:Padding(padding:const EdgeInsets.all(16),child:ValueListenableBuilder<double>(valueListenable:selectedSurfaceOpacity,builder:(ctx,opacity,_){
+      final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
+      return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[const Icon(Icons.opacity),const SizedBox(width:9),Expanded(child:Text(_tx('شفافية الواجهة','Interface transparency'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold))),Text('${(opacity*100).round()}%',style:TextStyle(color:preset.accent,fontWeight:FontWeight.w900))]),
+        const SizedBox(height:5),Text(_tx('اسحب المؤشر وشاهد المعاينة تتغير لحظيًا قبل حفظ الدرجة.','Drag the slider and preview the transparency live.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+        Slider(value:opacity,min:.35,max:.96,divisions:61,label:'${(opacity*100).round()}%',onChanged:_saveSurfaceOpacity),
+        const SizedBox(height:6),
+        Container(height:104,width:double.infinity,decoration:BoxDecoration(borderRadius:BorderRadius.circular(17),gradient:LinearGradient(colors:[preset.background,Color.lerp(preset.background,preset.accent,.24)!,preset.background],begin:Alignment.topLeft,end:Alignment.bottomRight),border:Border.all(color:preset.accent.withValues(alpha:.35))),child:Center(child:Container(width:230,padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:preset.surface.withValues(alpha:opacity),borderRadius:BorderRadius.circular(14),border:Border.all(color:preset.accent.withValues(alpha:.7)),boxShadow:[BoxShadow(color:preset.accent.withValues(alpha:.13),blurRadius:18)]),child:Text(_tx('معاينة شفافية المربعات','Panel transparency preview'),textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w800))))),
+      ]);
+    }))),
+    Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[Icon(Icons.interests_outlined),SizedBox(width:9),Text(_tx('اختيار أيقونة الواجهة','Choose app icon'),style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
+      const SizedBox(height:5),Text(_tx('اختار الرمز اللي يظهر داخل التطبيق بجوار اسمه.','Choose the emblem shown beside the app name.'),style:TextStyle(color:Colors.white60,fontSize:12)),
+      const SizedBox(height:13),
+      Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
+    ]))),
+
+        Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[const Icon(Icons.volume_up_outlined),const SizedBox(width:9),Expanded(child:Text(_ui('التحكم في الأصوات'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold))),IconButton(tooltip:_ui('استعادة الافتراضي'),onPressed:_restoreDefaultSoundLevels,icon:const Icon(Icons.restart_alt))]),
+      Text(_ui('تحكم مستقل في مستوى كل مؤثر صوتي، والتغييرات محفوظة على الجهاز.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+      _soundSlider(_ui('صوت الضغط على أيقونات القائمة'),_menuClickVolume,'sound_menu_click'),
+      _customSoundControls('sound_menu_click'),
+      _soundSlider(_ui('صوت النجاح والتأكيد'),_successFeedbackVolume,'sound_success'),
+      _customSoundControls('sound_success'),
+      _soundSlider(_ui('صوت الخطأ والتنبيه'),_errorFeedbackVolume,'sound_error'),
+      _customSoundControls('sound_error'),
+      _soundSlider(_ui('صوت الإشعارات'),_notificationVolume,'sound_notification'),
+      _customSoundControls('sound_notification'),
+    ]))),
+    Card(child:ListTile(leading:const Icon(Icons.tune,color:Color(0xFFD6AE6D)),title:Text(_ui('إدارة الباقات ووسائل الدفع')),subtitle:Text(_ui('الأسعار والخصومات ومميزات كل باقة وطرق الدفع وتفعيلها')),trailing:const Icon(Icons.chevron_right),onTap:_showPlatformControls)),
+    Card(child:ListTile(leading:const Icon(Icons.confirmation_number_outlined,color:Color(0xFFD6AE6D)),title:Text(_ui('إدارة كوبونات الخصم')),subtitle:Text(_ui('إنشاء أكواد خصم وتحديد النسبة وعدد مرات الاستخدام')),trailing:const Icon(Icons.chevron_right),onTap:_showCoupons)),
+    Card(child:ListTile(leading:const Icon(Icons.telegram,color:Color(0xFF55B9E8)),title:Text(_tx('ربط بوت تيليجرام','Connect Telegram bot')),subtitle:Text(_tx('إدخال التوكن والتحقق من الاتصال وإدارة Webhook','Enter token, verify connection and manage webhook')),trailing:const Icon(Icons.chevron_right),onTap:_showTelegramSettings)),
+    Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD6AE6D)),title:Text(_tx('سجل نشاط الإدارة','Admin activity log')),subtitle:Text(_tx('مراجعة تغييرات الباقات والكوبونات والإعدادات والمكالمات','Review plan, coupon, settings and call-permission changes')),trailing:const Icon(Icons.chevron_right),onTap:_showAuditLog)),
+    Card(child:ListTile(leading:Icon(Icons.auto_awesome,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),title:Text(_tx('الأتمتة الذكية','Automation rules')),subtitle:Text(_tx('الترحيب بالعملاء وتنبيهات الاشتراك وردود الدعم','Welcome messages, subscription reminders and support updates')),trailing:const Icon(Icons.chevron_right),onTap:_showAutomationRules)),
+    Card(child:ListTile(leading:Icon(Icons.health_and_safety_outlined,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),title:Text(_tx('حالة الخدمة والصيانة','Service status & maintenance')),subtitle:Text(_tx('إظهار تنبيه حالة المنصة للعملاء','Show platform status notices to customers')),trailing:const Icon(Icons.chevron_right),onTap:_showServiceStatus)),
+    Card(child:ListTile(leading:Icon(Icons.monitor_heart_outlined,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),title:Text(_tx('مراقبة صحة النظام','System health monitor')),subtitle:Text(_tx('فحص اتصال خدمات الإدارة وزمن استجابتها','Check admin service connectivity and response time')),trailing:const Icon(Icons.chevron_right),onTap:_showSystemHealth)),
+ 
+    Card(child:ListTile(leading:const Icon(Icons.translate),title:Text(_tx('لغة التطبيق','App language')),subtitle:Text(english?'English':'العربية'),trailing:const Icon(Icons.swap_horiz),onTap:_toggleLanguage)),
+     Card(child:ListTile(leading:const Icon(Icons.link),title:Text(_tx('موقع العملاء الرئيسي','Main customer website')),subtitle:const Text(apiBase),trailing:const Icon(Icons.open_in_new),onTap:()=>launchUrl(Uri.parse(apiBase)))),
+    Card(child:ListTile(leading:const Icon(Icons.phonelink_lock),title:Text(_tx('قفل التطبيق برقم PIN','Lock app with PIN')),subtitle:Text(_tx('اختيار 4 أو 6 أو 8 أرقام','Choose 4, 6, or 8 digits')),onTap:_setPin)),
+    Card(child:ListTile(leading:const Icon(Icons.devices),title:Text(_tx('الأجهزة المسجل منها الدخول','Signed-in devices')),subtitle:Text('${devices.length} جهاز مسجل'),trailing:const Icon(Icons.chevron_right),onTap:_showDevices)),
+    Card(child:ListTile(leading:const Icon(Icons.history),title:Text(_tx('سجل تسجيلات الدخول','Login history')),subtitle:Text(_tx('عرض آخر نشاط دخول للإدارة','View recent admin sign-in activity')),onTap:_showLoginEvents)),
+    Card(child:ListTile(leading:const Icon(Icons.notifications_active_outlined),title:Text(_tx('الإشعارات','Notifications')),subtitle:Text(_ui('الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.')))),
+    Card(child:ListTile(
+      leading:Icon(updateAvailable?Icons.system_update_alt:Icons.verified_outlined,color:updateAvailable?Colors.lightGreenAccent:Colors.white70),
+      title:Text(updateAvailable?_ui('يتوفر تحديث جديد'):_ui('فحص تحديثات التطبيق')),
+      subtitle:Text(updateChecking?_ui('جاري فحص الإصدار...'):updateAvailable?'${_ui('يتوفر الإصدار ')}${updateVersion??''} · ${_ui('اضغط لعرض طريقة التحديث')}':_ui('التطبيق محدث إلى آخر إصدار.')),
+      trailing:FilledButton.tonal(onPressed:updateChecking?null:()=>updateAvailable?openAppUpdate():checkForAppUpdate(),child:Text(updateAvailable?_ui('تحديث'):_ui('فحص'))),
+      onTap:updateAvailable?openAppUpdate:()=>checkForAppUpdate(),
+    )),
+    const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:Text(_tx('تسجيل الخروج','Sign out'))),
+    const SizedBox(height:18),
+    Center(child:Text('BAYNZO ADMIN · v$appVersion',style:TextStyle(color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent.withValues(alpha:.72),fontSize:11,fontWeight:FontWeight.w700,letterSpacing:.5)))
+  ]);
+  Future<void> _saveBackdropSpeed(ValueNotifier<double> target,String key,double value) async {
+    final speed=value.clamp(.35,2.5).toDouble();
+    target.value=speed;
+    await storage.write(key:key,value:speed.toStringAsFixed(2));
+  }
+  Future<void> _saveTheme(int index) async {selectedThemeIndex.value=index;await storage.write(key:'app_theme_index',value:index.toString());if(mounted)setState((){});}
+  Future<void> _saveEmblem(int index) async {selectedEmblemIndex.value=index;await storage.write(key:'app_emblem_index',value:index.toString());if(mounted)setState((){});}
+  Future<void> _showDevices() async {
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(sheet)=>StatefulBuilder(builder:(context,setSheet)=>SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:Column(mainAxisSize:MainAxisSize.min,children:[
+      Text(_ui('الأجهزة المسجل منها الدخول'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+      if(devices.isEmpty)Text(_tx('لا توجد أجهزة مسجلة','No registered devices')),
+      ...devices.map((d)=>ListTile(leading:const Icon(Icons.devices),title:Text(d['device_name']?.toString()??_ui('جهاز')),subtitle:Text('${d['platform']??''} · ${_ui('آخر نشاط:')} ${d['last_seen_at']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.redAccent),onPressed:()async{try{await Api.request('/api/admin/devices/${Uri.encodeComponent(d['device_id'].toString())}',method:'DELETE',cookie:widget.cookie);devices.remove(d);setSheet((){});}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}))),
+      const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(sheet),child:Text(_ui('إغلاق')))
+    ])))));
+  }
+  Future<void> _showLoginEvents() async {
+    try {
+      final result=await Api.request('/api/admin/login-events',cookie:widget.cookie);
+      final events=(result['events'] as List?)??[];
+      if(!mounted)return;
+      await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(c)=>SafeArea(child:ListView(padding:const EdgeInsets.all(16),shrinkWrap:true,children:[
+        Text(_ui('سجل تسجيلات الدخول'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        if(events.isEmpty)Text(_tx('لا توجد تسجيلات دخول مسجلة','No login records')),
+        ...events.map((e)=>ListTile(leading:const Icon(Icons.login),title:Text(e['email']?.toString()??''),subtitle:Text('${e['device_name']??''} · ${e['platform']??''} · ${e['created_at']??''}')))
+      ])));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+  }
+  Future<void> _setPin() async {
+    final length=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[for(final n in [4,6,8])ListTile(title:Text('$n ${_ui('أرقام')}'),onTap:()=>Navigator.pop(c,n)),ListTile(title:Text(_ui('إلغاء القفل')),onTap:()=>Navigator.pop(c,0))])));
+    if(!mounted)return;
+    if(length==null)return;
+    if(length==0){await storage.delete(key:'app_pin');if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم إيقاف PIN'))));return;}
+    final ctrl=TextEditingController();
+    final pin=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:Text('${_ui('إنشاء PIN من ')}$length ${_ui('أرقام')}'),content:TextField(controller:ctrl,keyboardType:TextInputType.number,maxLength:length,obscureText:true,decoration:const InputDecoration(hintText:'PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(_ui('إلغاء'))),FilledButton(onPressed:()=>Navigator.pop(c,ctrl.text),child:Text(_ui('حفظ')))]));
+    if(pin!=null&&RegExp(r'^[0-9]{' + length.toString() + r'}$').hasMatch(pin)){await storage.write(key:'app_pin',value:pin);if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم حفظ PIN بأمان على الجهاز'))));}
+  }
+}
+
+class SubscriptionEditorPage extends StatefulWidget {
+  final Map<String,dynamic> store;
+  final String cookie;
+  final bool english;
+  const SubscriptionEditorPage({super.key,required this.store,required this.cookie,required this.english});
+  @override State<SubscriptionEditorPage> createState()=>_SubscriptionEditorPageState();
+}
+class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
+  late DateTime start,end;
+  late TextEditingController durationController;
+  late String cycle;
+  bool saving=false;
+  @override void initState(){
+    super.initState();
+    final now=DateTime.now();
+    final rawStart=_readDateTime(widget.store['subscription_started_at']);
+    final rawEnd=_readDateTime(widget.store['subscription_ends_at']);
+    start=rawStart==null?DateTime(now.year,now.month,now.day):DateTime(rawStart.year,rawStart.month,rawStart.day);
+    end=rawEnd==null?start.add(const Duration(days:30)):DateTime(rawEnd.year,rawEnd.month,rawEnd.day);
+    if(!end.isAfter(start))end=start.add(const Duration(days:30));
+    cycle=widget.store['subscription_cycle']=='yearly'?'yearly':'monthly';
+    final elapsedDays=rawStart!=null&&rawEnd!=null&&rawEnd.isAfter(rawStart)?(rawEnd.difference(rawStart).inMilliseconds/Duration.millisecondsPerDay).ceil():end.difference(start).inDays;
+    durationController=TextEditingController(text:'${elapsedDays.clamp(1,1825)}');
+  }
+  DateTime? _readDateTime(dynamic value){
+    final ms=int.tryParse(value?.toString()??'');
+    if(ms==null||ms<=0)return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+  String _fmt(DateTime d)=>'${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year}';
+  void _syncEndFromDuration(){
+    final days=int.tryParse(durationController.text);
+    if(days==null||days<1||days>1825)return;
+    setState(()=>end=DateTime(start.year,start.month,start.day).add(Duration(days:days-1,hours:23,minutes:59,seconds:59)));
+  }
+  Future<void> _pickStart() async {
+    final picked=await showDatePicker(context:context,initialDate:start,firstDate:DateTime(2000),lastDate:DateTime(2100));
+    if(picked==null)return;
+    setState(()=>start=picked);
+    _syncEndFromDuration();
+  }
+  Future<void> _pickEnd() async {
+    final picked=await showDatePicker(context:context,initialDate:end.isBefore(start)?start:end,firstDate:start,lastDate:DateTime(2100));
+    if(picked==null)return;
+    setState((){
+      end=DateTime(picked.year,picked.month,picked.day,23,59,59);
+      durationController.text='${end.difference(DateTime(start.year,start.month,start.day)).inDays+1}';
+    });
+  }
+  void _setCycle(String value){
+    final months=value=='yearly'?12:1;
+    final targetMonth=DateTime(start.year,start.month+months,1);
+    final lastDay=DateTime(targetMonth.year,targetMonth.month+1,0).day;
+    final anniversary=DateTime(targetMonth.year,targetMonth.month,start.day>lastDay?lastDay:start.day);
+    final nextEnd=anniversary.subtract(const Duration(seconds:1));
+    setState((){
+      cycle=value;
+      end=nextEnd;
+      durationController.text='${nextEnd.difference(DateTime(start.year,start.month,start.day)).inDays+1}';
+    });
+  }
+  Future<void> _save() async {
+    if(saving)return;
+    final days=int.tryParse(durationController.text);
+    if(days==null||days<1||days>1825||!end.isAfter(start)){
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('راجع مدة الاشتراك والتواريخ','Check the subscription duration and dates'))));
+      return;
+    }
+    setState(()=>saving=true);
+    try{
+      await Api.request('/api/admin/${Uri.encodeComponent(widget.store['store_id'].toString())}',method:'PATCH',cookie:widget.cookie,body:{
+        'subscription_started_at':DateTime(start.year,start.month,start.day).millisecondsSinceEpoch,
+        'subscription_ends_at':DateTime(end.year,end.month,end.day,23,59,59).millisecondsSinceEpoch,
+        'subscription_cycle':cycle,
+        'reactivate':true,
+      });
+      if(mounted)Navigator.of(context).pop(true);
+    }catch(e){
+      if(mounted){
+        setState(()=>saving=false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      }
+    }
+  }
+  String _tx(String ar,String en)=>widget.english?en:ar;
+  @override void dispose(){durationController.dispose();super.dispose();}
+  @override Widget build(BuildContext context){
+    final accent=themePresets[selectedThemeIndex.value].accent;
+    return Directionality(textDirection:widget.english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
+      appBar:AppBar(title:Text(_tx('إدارة مدة الاشتراك','Subscription term management'))),
+      body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
+        Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(widget.store['store_name']?.toString()??_tx('المتجر','Store'),style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+          Text(widget.store['owner_email']?.toString()??'',style:const TextStyle(color:Colors.white60)),
+          const SizedBox(height:16),
+          Text(_tx('نوع الاشتراك','Billing cycle'),style:const TextStyle(color:Colors.white70)),
+          const SizedBox(height:8),
+          SegmentedButton<String>(segments:[
+            ButtonSegment(value:'monthly',label:Text(_tx('شهري','Monthly')),icon:const Icon(Icons.calendar_view_month)),
+            ButtonSegment(value:'yearly',label:Text(_tx('سنوي','Yearly')),icon:const Icon(Icons.calendar_month)),
+          ],selected:{cycle},onSelectionChanged:(v)=>_setCycle(v.first)),
+          const SizedBox(height:18),
+          ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.event_available,color:accent),title:Text(_tx('بداية الاشتراك','Subscription start')),subtitle:Text(_fmt(start)),trailing:const Icon(Icons.edit_calendar),onTap:_pickStart),
+          const Divider(),
+          ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.event_busy,color:accent),title:Text(_tx('نهاية الاشتراك','Subscription end')),subtitle:Text(_fmt(end)),trailing:const Icon(Icons.edit_calendar),onTap:_pickEnd),
+          const SizedBox(height:8),
+          TextField(controller:durationController,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:_tx('مدة الاشتراك بالأيام','Duration in days'),helperText:_tx('تعديل المدة يحدّث تاريخ الانتهاء تلقائيًا','Changing the duration recalculates the end date'),prefixIcon:const Icon(Icons.timelapse)),onChanged:(_)=>_syncEndFromDuration()),
+          const SizedBox(height:12),
+          Builder(builder:(context){
+            final monthly=double.tryParse(widget.store['monthly_price_egp']?.toString()??'')??0;
+            final billed=cycle=='yearly'?(monthly*12*0.7).round():monthly.round();
+            return Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:accent.withValues(alpha:.10),borderRadius:BorderRadius.circular(12),border:Border.all(color:accent.withValues(alpha:.35))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(_tx('قيمة الاشتراك حسب النوع المختار','Subscription amount for selected cycle'),style:const TextStyle(fontWeight:FontWeight.w700)),
+              const SizedBox(height:5),
+              Text(cycle=='yearly'?_tx('خصم 30% مطبق على إجمالي 12 شهرًا','30% discount applied to the 12-month total'):_tx('السعر الشهري دون خصم سنوي','Monthly price, no annual discount'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+              const SizedBox(height:5),
+              Text('${billed.toString()} ${_tx('جنيه','EGP')}',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:accent)),
+            ]));
+          }),
+        ]))),
+        const SizedBox(height:12),
+        FilledButton.icon(onPressed:saving?null:_save,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_outlined),label:Text(saving?_tx('جاري الحفظ...','Saving...'):_tx('حفظ التعديلات','Save changes'))),
+      ])),
+    ));
+  }
+}
+// Annual subscription editor: calendar-aware term selection and discounted price preview.
+).hasMatch(rawExtension)?rawExtension:'audio';
+      final target='${soundsDirectory.path}${Platform.pathSeparator}${key}_${DateTime.now().microsecondsSinceEpoch}.$extension';
+      await File(target).writeAsBytes(bytes,flush:true);
+      final previous=_customSoundPaths[key];
+      _customSoundPaths[key]=target;
+      await storage.write(key:'${key}_custom_path',value:target);
+      if(previous!=null&&previous!=target){try{await File(previous).delete();}catch(_){}}
+      if(mounted){setState((){});ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_ui('تم اختيار الملف. اضغط تشغيل لمعاينته.'))));}
+    }catch(error){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${_ui('تعذر استيراد الصوت')}: ${error.toString().replaceFirst('Exception: ','')}')));
+    }
+  }
+
+  Future<void> _removeCustomSound(String key) async {
+    final previous=_customSoundPaths.remove(key);
+    await storage.delete(key:'${key}_custom_path');
+    if(previous!=null){try{await File(previous).delete();}catch(_){}}
+    if(mounted)setState((){});
+  }
+
+  Widget _customSoundControls(String key)=>Padding(
+    padding:const EdgeInsets.only(top:2,bottom:4),
+    child:Wrap(spacing:8,runSpacing:6, crossAxisAlignment:WrapCrossAlignment.center,children:[
+      OutlinedButton.icon(onPressed:()=>_pickCustomSound(key),icon:const Icon(Icons.audio_file_outlined,size:18),label:Text(_ui('اختيار ملف من الجهاز'))),
+      if(_customSoundPaths.containsKey(key))OutlinedButton.icon(onPressed:()=>_removeCustomSound(key),icon:const Icon(Icons.restart_alt,size:18),label:Text(_ui('الصوت الأصلي'))),
+      if(_customSoundPaths.containsKey(key))Text(_ui('تم تخصيص صوت'),style:const TextStyle(color:Colors.greenAccent,fontSize:11)),
+    ]),
+  );
 
   Future<void> _restoreDefaultSoundLevels() async {
     const defaults = <String, String>{
