@@ -2754,13 +2754,7 @@ class _AdminHomeState extends State<AdminHome>{
       const SizedBox(height:13),
       Wrap(spacing:10,runSpacing:10,children:[for(var i=0;i<emblemIcons.length;i++)ChoiceChip(label:Icon(emblemIcons[i]),selected:selectedEmblemIndex.value==i,onSelected:(_)=>_saveEmblem(i))]),
     ]))),
-    Card(child:ListTile(
-      leading:Icon(updateAvailable?Icons.system_update_alt:Icons.verified_outlined,color:updateAvailable?Colors.lightGreenAccent:Colors.white70),
-      title:Text(updateAvailable?_ui('يتوفر تحديث جديد'):_ui('فحص تحديثات التطبيق')),
-      subtitle:Text(updateChecking?_ui('جاري فحص الإصدار...'):updateAvailable?'${_ui('الإصدار ')}${updateVersion??''} · ${_ui('اضغط لعرض طريقة التحديث')}':'${_ui('الإصدار الحالي ')}$appVersion'),
-      trailing:FilledButton.tonal(onPressed:updateChecking?null:()=>updateAvailable?openAppUpdate():checkForAppUpdate(),child:Text(updateAvailable?_ui('تحديث'):_ui('فحص'))),
-      onTap:updateAvailable?openAppUpdate:()=>checkForAppUpdate(),
-    )),
+
         Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[const Icon(Icons.volume_up_outlined),const SizedBox(width:9),Expanded(child:Text(_ui('التحكم في الأصوات'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold))),IconButton(tooltip:_ui('استعادة الافتراضي'),onPressed:_restoreDefaultSoundLevels,icon:const Icon(Icons.restart_alt))]),
       Text(_ui('تحكم مستقل في مستوى كل مؤثر صوتي، والتغييرات محفوظة على الجهاز.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
@@ -2783,6 +2777,13 @@ class _AdminHomeState extends State<AdminHome>{
     Card(child:ListTile(leading:const Icon(Icons.devices),title:Text(_tx('الأجهزة المسجل منها الدخول','Signed-in devices')),subtitle:Text('${devices.length} جهاز مسجل'),trailing:const Icon(Icons.chevron_right),onTap:_showDevices)),
     Card(child:ListTile(leading:const Icon(Icons.history),title:Text(_tx('سجل تسجيلات الدخول','Login history')),subtitle:Text(_tx('عرض آخر نشاط دخول للإدارة','View recent admin sign-in activity')),onTap:_showLoginEvents)),
     Card(child:ListTile(leading:const Icon(Icons.notifications_active_outlined),title:Text(_tx('الإشعارات','Notifications')),subtitle:Text(_ui('الإشعارات داخل التطبيق تعمل أثناء فتحه؛ إشعارات الخلفية تحتاج إعداد APNs.')))),
+    Card(child:ListTile(
+      leading:Icon(updateAvailable?Icons.system_update_alt:Icons.verified_outlined,color:updateAvailable?Colors.lightGreenAccent:Colors.white70),
+      title:Text(updateAvailable?_ui('يتوفر تحديث جديد'):_ui('فحص تحديثات التطبيق')),
+      subtitle:Text(updateChecking?_ui('جاري فحص الإصدار...'):updateAvailable?'${_ui('الإصدار ')}${updateVersion??''} · ${_ui('اضغط لعرض طريقة التحديث')}':'${_ui('الإصدار الحالي ')}$appVersion'),
+      trailing:FilledButton.tonal(onPressed:updateChecking?null:()=>updateAvailable?openAppUpdate():checkForAppUpdate(),child:Text(updateAvailable?_ui('تحديث'):_ui('فحص'))),
+      onTap:updateAvailable?openAppUpdate:()=>checkForAppUpdate(),
+    )),
     const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:Text(_tx('تسجيل الخروج','Sign out')))
   ]);
   Future<void> _saveBackdropSpeed(ValueNotifier<double> target,String key,double value) async {
