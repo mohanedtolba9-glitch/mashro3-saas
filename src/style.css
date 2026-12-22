@@ -883,3 +883,15 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
   .admin-console>.admin-atmosphere:after{display:none!important}
   .admin-console .night-bat{display:none!important}
 }
+
+/* KHOFASH AI admin conversation */
+.khofash-ai-shell{padding:0;overflow:hidden}
+.khofash-ai-messages{display:flex;flex-direction:column;gap:12px;min-height:300px;max-height:58vh;overflow:auto;padding:18px}
+.khofash-ai-message{max-width:min(92%,760px);padding:12px 15px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#17131e);align-self:flex-start}
+.khofash-ai-message.user{align-self:flex-end;background:linear-gradient(135deg,#2b2034,#1c1724);border-color:#765b83}
+.khofash-ai-message small{display:block;color:var(--gold);font-weight:800;margin-bottom:5px}
+.khofash-ai-message p{margin:0;white-space:pre-wrap;line-height:1.8;overflow-wrap:anywhere}
+.khofash-ai-form{padding:14px 18px;border-top:1px solid var(--line)}
+.khofash-ai-form textarea{width:100%;resize:vertical;min-height:74px}
+.khofash-ai-form .content-head{align-items:center;margin-top:10px}
+@media(max-width:600px){.khofash-ai-messages{min-height:240px;max-height:55vh;padding:12px}.khofash-ai-message{max-width:100%}}
