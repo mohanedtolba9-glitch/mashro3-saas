@@ -1671,7 +1671,7 @@ class _AdminHomeState extends State<AdminHome>{
     Text(_tx('محادثات بدأتها الإدارة','Admin-initiated conversations'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     const SizedBox(height:8),TextField(decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:_tx('ابحث في محادثات العملاء','Search customer conversations')),onChanged:(v)=>setState(()=>supportSearch=v.trim().toLowerCase())),
     if(supportTickets.isEmpty)Text(_tx('لم تبدأ أي محادثات مع العملاء بعد.','No admin-initiated conversations yet.')),
-    ...supportTickets.where((t)=>supportSearch.isEmpty||('${t['subject']??''} ${t['store_name']??''} ${t['owner_email']??''} ${t['last_message']??''}').toLowerCase().contains(supportSearch)).map((t)=>Card(child:ListTile(leading:CircleAvatar(backgroundColor:const Color(0xFF69D8FF).withValues(alpha:.14),child:Icon(t['is_pinned']==1?Icons.push_pin:t['is_muted']==1?Icons.notifications_off_outlined:Icons.person_outline,color:const Color(0xFF69D8FF))),title:Text(t['store_name']?.toString()??_ui('عميل'),style:const TextStyle(fontWeight:FontWeight.w900)),subtitle:Text('${t['subject']??_ui('محادثة')} · ${t['owner_email']??''}\n${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(_statusLabel(t['status'])),Text('${t['message_count']??0} ${_tx('رسالة','messages')}',style:const TextStyle(fontSize:9,color:Colors.white54))]),onTap:()=>_openSupportConversation(t)))),
+    ...supportTickets.where((t)=>supportSearch.isEmpty||('${t['subject']??''} ${t['store_name']??''} ${t['owner_email']??''} ${t['last_message']??''}').toLowerCase().contains(supportSearch)).map((t)=>Card(child:ListTile(leading:CircleAvatar(backgroundColor:const Color(0xFF69D8FF).withValues(alpha:.14),child:Icon(t['is_pinned']==1?Icons.push_pin:t['is_muted']==1?Icons.notifications_off_outlined:Icons.person_outline,color:const Color(0xFF69D8FF))),title:Text(t['store_name']?.toString()??_ui('عميل'),style:const TextStyle(fontWeight:FontWeight.w900)),subtitle:Text('${t['subject']??_ui('محادثة')} · ${t['owner_email']??''}\n${t['last_message']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(_statusLabel(t['status'])),Text('${t['message_count']??0} ${_tx('رسالة','messages')}',style:const TextStyle(fontSize:9,color:Colors.white54))]),PopupMenuButton<String>(tooltip:_tx('إدارة المحادثة','Manage conversation'),onSelected:(v)=>_toggleSupportConversationBlock(t,v=='unblock'),itemBuilder:(c)=>[PopupMenuItem(value:t['is_blocked']==1||t['is_blocked']==true?'unblock':'block',child:Text(t['is_blocked']==1||t['is_blocked']==true?_tx('إعادة فتح المحادثة','Unblock conversation'):_tx('إيقاف المحادثة فقط','Block conversation')))])]),onTap:()=>_openSupportConversation(t)))),
   ]));
   Future<void> _startCustomerConversation() async {
     final activeStores=stores.where((s)=>s['status']?.toString()=='active').toList();
@@ -2061,6 +2061,30 @@ class _AdminHomeState extends State<AdminHome>{
       ],
     )));
     reason.dispose();days.dispose();
+  }
+  Future<void> _toggleSupportConversationBlock(dynamic ticket,bool currentlyBlocked) async {
+    final reason=TextEditingController(text:_tx('إيقاف المحادثة بقرار من الإدارة','Conversation paused by platform administration'));
+    if(!currentlyBlocked){
+      final accepted=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(
+        title:Text(_tx('إيقاف هذه المحادثة فقط؟','Block this conversation only?')),
+        content:TextField(controller:reason,minLines:2,maxLines:3,decoration:InputDecoration(labelText:_tx('سبب الإيقاف','Block reason'))),
+        actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(d,true),child:Text(_tx('إيقاف المحادثة','Block conversation')))],
+      ));
+      if(accepted!=true){reason.dispose();return;}
+    }else{
+      final accepted=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(
+        title:Text(_tx('إعادة فتح المحادثة؟','Unblock conversation?')),
+        content:Text(_tx('سيتمكن العميل من إرسال رسائل جديدة في هذه المحادثة.','The customer will be able to send messages in this conversation again.')),
+        actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(d,true),child:Text(_tx('إعادة الفتح','Unblock')))],
+      ));
+      if(accepted!=true){reason.dispose();return;}
+    }
+    try{
+      await Api.request('/api/admin/support/${Uri.encodeComponent(ticket['id'].toString())}',method:'PATCH',body:{'action':currentlyBlocked?'unblock':'block','reason':reason.text.trim()},cookie:widget.cookie);
+      await load();
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx(currentlyBlocked?'تمت إعادة فتح المحادثة':'تم إيقاف المحادثة فقط','Conversation setting updated'))));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+    reason.dispose();
   }
   Future<void> _archiveCustomer(Map<String,dynamic> customer,BuildContext sheetContext) async {
     final userId=customer['owner_id']?.toString()??'';
