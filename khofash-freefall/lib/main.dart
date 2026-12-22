@@ -509,7 +509,7 @@ try {
     ]),
   );
 
-  Widget controls(bool active) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  Widget controls(bool active) => SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('التحكم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), const SizedBox(height: 14),
       providerSettings(),
@@ -565,7 +565,7 @@ try {
     ]))),
     const Spacer(),
     const Text('KHOFASH • AUTO UPDATE', textAlign: TextAlign.center, style: TextStyle(color: Colors.white30, letterSpacing: 1.1, fontSize: 11)),
-  ]);
+  ]));
 }
 
 class Hint extends StatelessWidget {
