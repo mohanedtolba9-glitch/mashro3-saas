@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 
 const purple = Color(0xFFB78CFF);
+const appReleaseTag = String.fromEnvironment('APP_RELEASE_TAG', defaultValue: 'launcher-1.0.0');
 const msiName = 'Freefall-windows-x64.msi';
 const manifestUrl = 'https://github.com/walidboulanouar/freefall/releases/latest/download/SHA256SUMS';
 const msiUrl = 'https://github.com/walidboulanouar/freefall/releases/latest/download/Freefall-windows-x64.msi';
@@ -93,7 +94,7 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
       }
       final tag = (release['tag_name'] ?? '').toString();
       if (zip == null || hash == null || tag.isEmpty) throw Exception('آخر إصدار لا يحتوي على ملفات التحديث المطلوبة.');
-      final current = 'launcher-1.0.0';
+      final current = appReleaseTag;
       if (!mounted) return;
       setState(() {
         latestReleaseTag = tag;
@@ -131,10 +132,7 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
         final req = await client.getUrl(Uri.parse(latestZipUrl!));
         final res = await req.close().timeout(const Duration(minutes: 5));
         if (res.statusCode != 200) throw Exception('فشل تنزيل حزمة التحديث.');
-        final sink = zip.openWrite();
-        await res.pipe(sink);
-        await sink.flush();
-        await sink.close();
+        await res.pipe(zip.openWrite());
       } finally { client.close(force: true); }
       final manifest = await downloadText(latestHashUrl!);
       final match = RegExp(r'([a-fA-F0-9]{64})').firstMatch(manifest);
