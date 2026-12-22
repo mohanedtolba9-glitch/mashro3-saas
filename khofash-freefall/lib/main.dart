@@ -56,6 +56,9 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
   double progress = 0;
   String status = 'جاري فحص تثبيت FreeFall...';
   String? launcherPath;
+  String? driveLauncherPath;
+  String executionMode = 'dry-run';
+  bool enablingDrive = false;
   bool get windows => Platform.isWindows;
   String get programFiles => Platform.environment['ProgramFiles'] ?? r'C:\Program Files';
 
@@ -198,8 +201,20 @@ try {
     final paths = <String>['$programFiles\\Freefall\\bin\\freefall-windows.exe', r'C:\Program Files (x86)\Freefall\bin\freefall-windows.exe'];
     String? found;
     for (final path in paths) { if (await File(path).exists()) { found = path; break; } }
+    String? drive;
+    if (found != null) {
+      final candidate = '${File(found).parent.path}\\\\freefall-windows-khofash.exe';
+      if (await File(candidate).exists()) drive = candidate;
+    }
     if (!mounted) return;
-    setState(() { launcherPath = found; installed = found != null; checking = false; status = installed ? 'FreeFall مثبت. اكتب طلبك لتشغيل معاينة.' : 'FreeFall غير مثبت.'; });
+    setState(() {
+      launcherPath = found;
+      driveLauncherPath = drive;
+      installed = found != null;
+      if (drive == null && executionMode == 'drive') executionMode = 'dry-run';
+      checking = false;
+      status = installed ? 'FreeFall مثبت. اختر وضع التشغيل.' : 'FreeFall غير مثبت.';
+    });
   }
 
   Future<void> refreshLocalModels() async {
@@ -316,11 +331,103 @@ try {
     await sendTask();
   }
 
+  Future<void> installDriveClient() async {
+    if (!windows || !installed || enablingDrive || launcherPath == null) return;
+    final source = File(Platform.resolvedExecutable).parent.path + r'\\freefall-windows-khofash.exe';
+    if (!await File(source).exists()) {
+      addLog('ملف محرك التحكم غير موجود في حزمة التطبيق الحالية. حدّث KHOFASH FREEFALL أولًا.');
+      return;
+    }
+    final target = File(launcherPath!).parent.path + r'\\freefall-windows-khofash.exe';
+    final marker = '${Directory.systemTemp.path}\\khofash-drive-install-${pid}.txt';
+    final script = File('${Directory.systemTemp.path}\\khofash-drive-install-${pid}.ps1');
+    String psQuote(String value) => "'${value.replaceAll("'", "''")}'";
+    final body = '''
+$ErrorActionPreference = 'Stop'
+$source = ${psQuote(source)}
+$target = ${psQuote(target)}
+$marker = ${psQuote(marker)}
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = New-Object Security.Principal.WindowsPrincipal($identity)
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+  Start-Process -FilePath powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+  exit
+}
+try {
+  Copy-Item -LiteralPath $source -Destination $target -Force
+  $sourceHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+  $targetHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+  if ($sourceHash -ne $targetHash) { throw 'SHA-256 verification failed after installation.' }
+  Set-Content -LiteralPath $marker -Value 'OK' -NoNewline
+} catch {
+  Set-Content -LiteralPath $marker -Value $_.Exception.Message
+  exit 1
+}
+''';
+    setState(() { enablingDrive = true; status = 'بانتظار موافقتك على نافذة صلاحيات Windows...'; });
+    try {
+      final markerFile = File(marker);
+      if (await markerFile.exists()) await markerFile.delete();
+      await script.writeAsString(body, flush: true);
+      await Process.start('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script.path], runInShell: false);
+      String? result;
+      for (var i = 0; i < 120; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        if (await markerFile.exists()) { result = await markerFile.readAsString(); break; }
+      }
+      if (result != 'OK') throw Exception(result ?? 'لم تكتمل موافقة Windows على التفعيل.');
+      if (!mounted) return;
+      setState(() {
+        driveLauncherPath = target;
+        executionMode = 'drive';
+        status = 'تم تفعيل محرك التحكم الكامل. سيظل الإيقاف الفوري متاحًا.';
+      });
+      addLog('تم تثبيت محرك Windows المعدّل والتحقق من بصمته.');
+    } catch (error) {
+      if (mounted) setState(() => status = 'تعذر تفعيل محرك التحكم: $error');
+    } finally {
+      try { await script.delete(); } catch (_) {}
+      try { await File(marker).delete(); } catch (_) {}
+      if (mounted) setState(() => enablingDrive = false);
+    }
+  }
+
+  Future<bool> confirmTaskConsent() async {
+    final provider = providerMode == 'local'
+        ? 'Ollama المحلي على هذا الجهاز (${selectedLocalModel ?? 'بدون موديل محدد'})'
+        : 'OpenRouter ومزود النموذج السحابي المحدد في إعداداتك';
+    final drive = executionMode == 'drive';
+    final accepted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(drive ? 'السماح بالتحكم في Windows' : 'موافقة قبل تشغيل المعاينة'),
+        content: Text(
+          'سيتم التقاط الشاشة وإرسال الصور والنص الذي تكتبه إلى: $provider. '
+          '${drive ? 'في وضع التحكم، يمكن للوكيل تحريك الماوس والكتابة وفتح التطبيقات والتصفح. إدخال المستخدم يوقف تنفيذ الوكيل، واضغط Esc مرتين لإيقاف الجلسة.' : 'وضع المعاينة لا ينفذ نقرات أو كتابة.'} '
+          'لا تدخل كلمات مرور أو بيانات حساسة. الأوامر التي تتطلب تأكيدًا أمنيًا ستظل مرفوضة تلقائيًا.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('أوافق وأبدأ')),
+        ],
+      ),
+    );
+    return accepted == true;
+  }
+
+
   Future<void> sendTask() async {
     if (!windows || !installed || session != null) return;
     final value = task.text.trim();
     if (value.isEmpty || launcherPath == null) return;
-    setState(() { starting = true; status = 'جاري تشغيل طلب المعاينة...'; });
+    if (executionMode == 'drive' && driveLauncherPath == null) {
+      addLog('فعّل محرك التحكم أولًا من لوحة التحكم.');
+      return;
+    }
+    final consent = await confirmTaskConsent();
+    if (!consent || !mounted) return;
+    setState(() { starting = true; status = executionMode == 'drive' ? 'جاري بدء التحكم في سطح المكتب...' : 'جاري تشغيل المعاينة...'; });
     task.clear();
     addLog('أنت: $value');
     try {
@@ -340,10 +447,16 @@ try {
         environment.remove('FREEFALL_DECIDER');
         environment.remove('FREEFALL_OLLAMA_BASE_URL');
       }
+      final executable = executionMode == 'drive' ? driveLauncherPath! : launcherPath!;
+      if (executionMode == 'drive') {
+        environment['KHOFASH_DRIVE_CONSENT'] = '1';
+      } else {
+        environment.remove('KHOFASH_DRIVE_CONSENT');
+      }
       final process = await Process.start(
-        launcherPath!,
-        ['--mode', 'dry-run', '--text', value],
-        workingDirectory: File(launcherPath!).parent.path,
+        executable,
+        ['--mode', executionMode, '--yes', '--text', value],
+        workingDirectory: File(executable).parent.path,
         environment: environment,
         runInShell: false,
       );
@@ -351,7 +464,7 @@ try {
       outSub = process.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen(addLog);
       errSub = process.stderr.transform(utf8.decoder).transform(const LineSplitter()).listen((line) => addLog('تنبيه: $line'));
       if (mounted) setState(() { starting = false; status = 'طلب المعاينة قيد التشغيل.'; });
-      addLog('تم تشغيل عميل FreeFall الرسمي بوضع Dry Run.');
+      addLog(executionMode == 'drive' ? 'تم تشغيل محرك KHOFASH للتحكم بسطح المكتب.' : 'تم تشغيل FreeFall بوضع Dry Run.');
       final code = await process.exitCode;
       await outSub?.cancel();
       await errSub?.cancel();
@@ -554,6 +667,28 @@ try {
     Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('التحكم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), const SizedBox(height: 14),
       providerSettings(),
+      const SizedBox(height: 12),
+      const Text('وضع التشغيل', style: TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 7),
+      DropdownButtonFormField<String>(
+        value: executionMode,
+        decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10)),
+        items: [
+          const DropdownMenuItem(value: 'dry-run', child: Text('معاينة فقط — بدون نقر أو كتابة')),
+          if (driveLauncherPath != null) const DropdownMenuItem(value: 'drive', child: Text('تحكم كامل بسطح المكتب')),
+        ],
+        onChanged: starting || active ? null : (value) => setState(() => executionMode = value ?? 'dry-run'),
+      ),
+      if (installed && driveLauncherPath == null) ...[
+        const SizedBox(height: 7),
+        OutlinedButton.icon(
+          onPressed: enablingDrive ? null : installDriveClient,
+          icon: enablingDrive ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.desktop_windows_outlined),
+          label: Text(enablingDrive ? 'جاري التفعيل...' : 'تفعيل التحكم الكامل'),
+          style: OutlinedButton.styleFrom(foregroundColor: purple),
+        ),
+        const Text('يتطلب موافقة Windows على نسخ محرك التحكم إلى مجلد FreeFall.', style: TextStyle(color: Colors.white54, fontSize: 10)),
+      ],
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(11),
