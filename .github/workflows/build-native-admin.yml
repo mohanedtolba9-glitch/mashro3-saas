@@ -1,4 +1,4 @@
-name: Build KHOFASH ADMIN Native Apps
+name: Build BAYNZO ADMIN Native Apps
 # Native app release pipeline with Windows updater preflight validation.
 permissions:
   contents: write
@@ -278,7 +278,7 @@ jobs:
         with:
           tag_name: v${{ steps.app_version.outputs.version }}
           target_commitish: main
-          name: KHOFASH ADMIN v${{ steps.app_version.outputs.version }}
+          name: BAYNZO ADMIN v${{ steps.app_version.outputs.version }}
           files: |
             khofash-admin-windows-x64.zip
             khofash-admin-windows-x64-setup.exe
