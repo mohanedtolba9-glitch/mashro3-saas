@@ -1,7 +1,8 @@
-import {json,fail,body,clean,verifyPassword,createSession,isAdminEmail} from "../_lib.js";
+import {json,fail,body,clean,verifyPassword,createSession,isAdminEmail,activeDeviceBan} from "../_lib.js";
 export async function onRequestPost({request,env}) {
  const d=await body(request);if(!d)return fail("Invalid data");
  const email=clean(d.email,190).toLowerCase(),password=String(d.password||"");
+ const blockedDevice=await activeDeviceBan(request,env);if(blockedDevice)return fail("هذا الجهاز محظور من الوصول. السبب: "+blockedDevice.reason,403);
  if(await isAdminEmail(email,env))return fail("Use the platform admin sign-in page",403);
  const user=await env.DB.prepare("SELECT u.id,u.password_hash,u.is_active,b.reason ban_reason,b.expires_at ban_expires_at FROM users u LEFT JOIN account_bans b ON b.user_id=u.id WHERE u.email=?").bind(email).first();
  if(!user||!(await verifyPassword(password,user.password_hash)))return fail("Incorrect email or password",401);
