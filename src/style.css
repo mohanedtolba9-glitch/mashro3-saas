@@ -1017,3 +1017,6 @@ body.seasonal-black_friday .discount-tag{background:linear-gradient(100deg,#6d48
 
 body.seasonal-christmas .discount-tag::before{content:"🎄 ";}
 body.seasonal-christmas .plan-billing-summary em::before{content:"🎄 ";}
+
+body.seasonal-christmas #couponAppliedLabel .pill.green{background:linear-gradient(110deg,#9d2639,#1d714d);color:#fff4dc;border:1px solid #e0b66a55}
+body.seasonal-christmas #couponAppliedLabel .pill.green::before{content:"🎄 ";}
