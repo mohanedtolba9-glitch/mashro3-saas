@@ -282,5 +282,5 @@ jobs:
           files: |\n            khofash-admin-windows-x64.zip\n            khofash-admin-windows-x64-setup.exe
           overwrite_files: true
           generate_release_notes: true
-          prerelease: true
-          make_latest: false
+          prerelease: false
+          make_latest: true
