@@ -8,6 +8,9 @@ on:
       - '.github/workflows/build-khofash-freefall.yml'
 permissions:
   contents: write
+concurrency:
+  group: khofash-freefall-windows
+  cancel-in-progress: true
 jobs:
   windows:
     runs-on: windows-latest
