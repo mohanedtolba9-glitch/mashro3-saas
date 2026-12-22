@@ -209,6 +209,8 @@ class KhofashApp extends StatelessWidget {
           brightness:Brightness.dark,
           scaffoldBackgroundColor:preset.background,
           colorScheme:ColorScheme.fromSeed(seedColor:preset.accent,brightness:Brightness.dark,surface:preset.surface),
+          iconTheme:IconThemeData(color:preset.accent),
+          listTileTheme:ListTileThemeData(iconColor:preset.accent),
           useMaterial3:true,
           cardTheme:CardThemeData(color:preset.surface.withValues(alpha:selectedSurfaceOpacity.value),elevation:12,shadowColor:preset.accent.withValues(alpha:.20),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22))),
           appBarTheme:AppBarTheme(backgroundColor:preset.background,foregroundColor:Colors.white,surfaceTintColor:Colors.transparent),
@@ -1909,7 +1911,7 @@ class _AdminHomeState extends State<AdminHome>{
           margin:EdgeInsets.only(left:mine?48:0,right:mine?0:48,top:5,bottom:5),padding:const EdgeInsets.fromLTRB(13,9,13,7),
           decoration:BoxDecoration(color:mine?Color.lerp(preset.surface,preset.accent,.19):preset.surface,border:Border.all(color:mine?preset.accent.withValues(alpha:.5):Colors.white12),borderRadius:BorderRadius.only(topLeft:const Radius.circular(17),topRight:const Radius.circular(17),bottomLeft:Radius.circular(mine?17:4),bottomRight:Radius.circular(mine?4:17))),
           child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(mine?_tx('أنت · الإدارة','You · Admin'):assistant?_tx('مساعد KHOFASH','KHOFASH assistant'):_tx('الزائر','Visitor'),style:TextStyle(color:mine?preset.accent:assistant?Colors.lightBlueAccent:Colors.white70,fontSize:10,fontWeight:FontWeight.w800)),
+            Text(mine?_tx('أنت · الإدارة','You · Admin'):assistant?_tx('مساعد KHOFASH','KHOFASH assistant'):_tx('الزائر','Visitor'),style:TextStyle(color:mine?preset.accent:assistant?preset.accent:Colors.white70,fontSize:10,fontWeight:FontWeight.w800)),
             const SizedBox(height:4),SelectableText(message['message']?.toString()??'',style:const TextStyle(fontSize:14,height:1.4)),
             if(time.isNotEmpty)Align(alignment:Alignment.centerRight,child:Padding(padding:const EdgeInsets.only(top:4),child:Text(time,style:const TextStyle(fontSize:9,color:Colors.white54)))),
           ]),
