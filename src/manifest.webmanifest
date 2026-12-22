@@ -8,15 +8,15 @@
   "theme_color": "#08131e",
   "icons": [
     {
+      "src": "/baynzo-mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
       "src": "/baynzo-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "/khofash-admin-icon.png",
-      "sizes": "128x128",
-      "type": "image/png",
       "purpose": "any"
     }
   ]
