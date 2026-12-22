@@ -24,3 +24,4 @@ jobs:
           npx wrangler d1 execute mashro3-db --remote --config wrangler.toml --file migrations/0030_customer_account_archive.sql
           npx wrangler d1 execute mashro3-db --remote --config wrangler.toml --file migrations/0031_support_conversation_blocks.sql
           npx wrangler d1 execute mashro3-db --remote --config wrangler.toml --file migrations/0032_customer_device_bans.sql
+          npx wrangler d1 execute mashro3-db --remote --config wrangler.toml --file migrations/0033_support_recycle_bin.sql
