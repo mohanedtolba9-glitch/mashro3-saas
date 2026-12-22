@@ -43,16 +43,16 @@ export async function replyToSupportMessage({env,store,ticket,message,messageId,
   ].join("\n");
   const msgs=normalizeMessages([...history,{role:"user",content:clean(message,1200)}],8,1200);
   const result=await runKhofashAI({env,messages:msgs,system});
-  if(result.quota||!result.response.ok)return false;
+  if(result.quota||!result.response.ok)return await saveReply(env,store,ticket,messageId,escalate());
   const payload=await result.response.json().catch(()=>({}));
-  if(!payload.answer)return false;
+  if(!payload.answer)return await saveReply(env,store,ticket,messageId,escalate());
   let answer=clean(payload.answer,3000);
   if(answer.startsWith("[[HUMAN_SUPPORT]]"))return await saveReply(env,store,ticket,messageId,escalate());
   if(!answer||answer.length<3)return false;
   return await saveReply(env,store,ticket,messageId,{message:answer,escalated:false});
  }catch(error){
   console.error("KHOFASH support auto-reply failed",error?.message||error);
-  return false;
+  return await saveReply(env,store,ticket,messageId,escalate()).catch(()=>false);
  }
 }
 
