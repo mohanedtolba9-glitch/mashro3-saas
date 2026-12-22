@@ -1,11 +1,10 @@
-import { mkdir, cp, rm, writeFile } from "node:fs/promises";
-import sharp from "sharp";
+import { mkdir, cp, rm, writeFile, readFile } from "node:fs/promises";
 await rm("public", { recursive: true, force: true });
 await mkdir("public", { recursive: true });
 for (const file of ["index.html", "app.js", "style.css", "_routes.json", "admin-app-update.json"]) await cp(`src/${file}`, `public/${file}`);
 await cp("assets/khofash-admin-icon.png", "public/khofash-admin-icon.png");
 await cp("src/baynzo-mark.svg", "public/baynzo-mark.svg");
-await sharp("src/baynzo-mark.svg").resize(512, 512).png().toFile("public/baynzo-mark.png");
+await writeFile("public/baynzo-mark.png", Buffer.from((await readFile("src/baynzo-mark.png.b64", "utf8")).trim(), "base64"));
 await cp("public/baynzo-mark.png", "public/favicon.png");
 await cp("public/baynzo-mark.png", "public/apple-touch-icon.png");
 await cp("src/manifest.webmanifest", "public/manifest.webmanifest");
