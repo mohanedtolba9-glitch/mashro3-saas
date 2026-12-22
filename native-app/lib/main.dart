@@ -3014,7 +3014,7 @@ class _AdminHomeState extends State<AdminHome>{
           const SizedBox(height:12),
           SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تفعيل أجواء الموسم على الموقع','Enable seasonal effects on website')),subtitle:Text(_tx('تقدر توقفها وترجع الموقع لشكله الطبيعي في أي وقت.','Turn this off to restore the original website appearance.')),value:enabled,onChanged:(v)=>setCard(()=>enabled=v)),
           DropdownButtonFormField<String>(
-            value:themes.any((x)=>x['id']==selected)?selected:'christmas',
+            initialValue:themes.any((x)=>x['id']==selected)?selected:'christmas',
             decoration:InputDecoration(labelText:_tx('اختار المناسبة','Choose an occasion')),
             items:themes.map((x)=>DropdownMenuItem<String>(value:x['id'],child:Text(english?x['en']!:x['ar']!))).toList(),
             onChanged:(v)=>setCard(()=>selected=v??'none'),
