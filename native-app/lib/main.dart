@@ -1375,7 +1375,9 @@ class _AdminHomeState extends State<AdminHome>{
       final c=await Api.request('/api/admin/chat',cookie:widget.cookie);
       final st=await Api.request('/api/admin/support',cookie:widget.cookie);
       final controls=await Api.request('/api/admin/settings',cookie:widget.cookie);
-      final cp=await Api.request('/api/admin/call-permissions',cookie:widget.cookie);\n      final ba=await Api.request('/api/admin/ban-appeals',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});\n      final ar=await Api.request('/api/admin/archived-accounts',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
+      final cp=await Api.request('/api/admin/call-permissions',cookie:widget.cookie);
+      final ba=await Api.request('/api/admin/ban-appeals',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
+      final ar=await Api.request('/api/admin/archived-accounts',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final insightData=await Api.request('/api/admin/insights',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final automationData=await Api.request('/api/admin/automation-rules',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final controlSettings=Map<String,dynamic>.from(controls['settings']??{});
