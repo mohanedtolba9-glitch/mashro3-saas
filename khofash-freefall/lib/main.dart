@@ -390,29 +390,64 @@ try {
   Widget build(BuildContext context) {
     final active = session != null;
     return Scaffold(
-      body: Stack(children: [
-      Positioned.fill(child: AnimatedBuilder(animation: cyberPulse, builder: (context, _) => DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(cyberPulse.value * .55 - .3, -.8), radius: 1.35, colors: [purple.withValues(alpha: .075 + cyberPulse.value * .035), const Color(0xFF090711), const Color(0xFF06050B)])))),
-      SafeArea(child: Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1120),
-        child: Padding(padding: const EdgeInsets.all(22), child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            header(), const SizedBox(height: 18), privacyNotice(), const SizedBox(height: 16),
-            Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Expanded(flex: 7, child: console(active)),
-              const SizedBox(width: 14),
-              SizedBox(width: 290, child: controls(active)),
-            ])),
-          ],
-        )),
-      ))),
-    ]));
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: cyberPulse,
+              builder: (context, _) => DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(cyberPulse.value * .55 - .3, -.8),
+                    radius: 1.35,
+                    colors: [
+                      purple.withValues(alpha: .075 + cyberPulse.value * .035),
+                      const Color(0xFF090711),
+                      const Color(0xFF06050B),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: Padding(
+                  padding: const EdgeInsets.all(22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      header(),
+                      const SizedBox(height: 18),
+                      privacyNotice(),
+                      const SizedBox(height: 16),
+                      Expanded(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(flex: 7, child: console(active)),
+                            const SizedBox(width: 14),
+                            SizedBox(width: 290, child: controls(active)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget header() => AnimatedBuilder(animation: cyberPulse, builder: (context, _) => Row(children: [
     Container(width: 58, height: 58, decoration: BoxDecoration(
       color: purple.withValues(alpha: .12), borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: purple.withValues(alpha: .45))),
+      border: Border.all(color: purple.withValues(alpha: .3 + cyberPulse.value * .4))),
       child: const Icon(Icons.nightlight_round, size: 32, color: purple)),
     const SizedBox(width: 14),
     const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
