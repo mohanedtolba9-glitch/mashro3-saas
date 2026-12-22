@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const [app,css,adminSettings,publicSettings,flutter]=await Promise.all([
+ readFile("src/app.js","utf8"),
+ readFile("src/style.css","utf8"),
+ readFile("functions/api/admin/settings.js","utf8"),
+ readFile("functions/api/public/seasonal-theme.js","utf8"),
+ readFile("native-app/lib/main.dart","utf8")
+]);
+const themes=["christmas","new_year","valentines","ramadan","eid_fitr","eid_adha","mothers_day","summer","back_to_school","black_friday"];
+for(const id of themes){
+ assert(app.includes('"'+id+'"'),"Missing public theme id: "+id);
+ assert(flutter.includes("'"+id+"'"),"Missing admin theme choice: "+id);
+ assert(css.includes("seasonal-"+id),"Missing CSS theme treatment: "+id);
+}
+for(const animation of ["seasonalDriftA","seasonalDriftB","seasonalFall","seasonalGlow","seasonalSweep","seasonalSway"])
+ assert(css.includes("@keyframes "+animation),"Missing smooth animation: "+animation);
+assert(css.includes("prefers-reduced-motion:reduce"),"Reduced-motion support missing");
+assert(app.includes('path==="/admin"||path==="/support-agent"'),"Seasonal effects must stay off admin/support portal");
+assert(app.includes("seasonalOfferMarkup()"),"Public offer banner renderer missing");
+assert(app.includes("seasonal-offer-banner"),"Offer banner styling hook missing");
+assert(adminSettings.includes("SEASONAL_KEYS")&&adminSettings.includes("SEASONAL_THEMES"),"Admin settings validation missing");
+assert(publicSettings.includes("seasonal_theme_enabled")&&publicSettings.includes("seasonal_offer_text"),"Public theme settings endpoint missing");
+assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save website settings"),"Admin app controls missing");
+assert(css.includes("body.seasonal-christmas .discount-tag::before"),"Christmas offer badge styling missing");
+console.log("Seasonal theme checks passed:",themes.length,"themes; smooth animations; reduced motion; admin-only controls; website-only rendering; offer styling.");
