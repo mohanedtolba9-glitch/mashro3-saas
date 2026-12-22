@@ -7,6 +7,8 @@ import 'dart:typed_data';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -191,6 +193,7 @@ final backdropReducedMotion=ValueNotifier<bool>(false);
 final backdropAdaptivePerformance=ValueNotifier<bool>(false);
 final backdropRainSpeed=ValueNotifier<double>(1.0);
 final backdropBatSpeed=ValueNotifier<double>(1.0);
+final customBackdropPath=ValueNotifier<String?>(null);
 
 class KhofashApp extends StatelessWidget {
   const KhofashApp({super.key});
@@ -629,14 +632,17 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
     _controller.dispose();super.dispose();
   }
   @override Widget build(BuildContext context)=>AnimatedBuilder(
-    animation:Listenable.merge([_controller,selectedThemeIndex,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance,backdropRainSpeed,backdropBatSpeed]),
+    animation:Listenable.merge([_controller,selectedThemeIndex,customBackdropPath,backdropRainEnabled,backdropBatsEnabled,backdropLightningEnabled,backdropReducedMotion,backdropAdaptivePerformance,backdropRainSpeed,backdropBatSpeed]),
     builder:(context,_){
       final preset=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()];
       final reduced=backdropReducedMotion.value;
       final phase=reduced?0.0:_controller.value;
       final density=backdropAdaptivePerformance.value ? .58 : 1.0;
       return Stack(fit:StackFit.expand,children:[
-        SvgPicture.asset('assets/khofash-city-bg.svg',fit:BoxFit.cover,alignment:Alignment.center),
+        if(customBackdropPath.value!=null)
+          Image.file(File(customBackdropPath.value!),fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true,errorBuilder:(context,error,stack)=>SvgPicture.asset('assets/khofash-city-bg.svg',fit:BoxFit.cover,alignment:Alignment.center))
+        else
+          SvgPicture.asset('assets/khofash-city-bg.svg',fit:BoxFit.cover,alignment:Alignment.center),
         CustomPaint(painter:_LightningPainter(phase,preset.accent,preset.background,_seed,
           rainEnabled:backdropRainEnabled.value&&!reduced,
           batsEnabled:backdropBatsEnabled.value&&!reduced,
@@ -1094,6 +1100,35 @@ class _AdminHomeState extends State<AdminHome>{
     final batSpeed=double.tryParse((await storage.read(key:'backdrop_bat_speed'))??'1')??1;
     backdropRainSpeed.value=rainSpeed.clamp(.35,2.5).toDouble();
     backdropBatSpeed.value=batSpeed.clamp(.35,2.5).toDouble();
+    final customPath=await storage.read(key:'custom_backdrop_path');
+    if(customPath!=null&&await File(customPath).exists())customBackdropPath.value=customPath;
+  }
+  Future<void> _pickCustomBackdrop() async {
+    try{
+      final picked=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['png','jpg','jpeg','webp','gif'],withData:false);
+      if(picked==null||picked.files.isEmpty)return;
+      final selected=picked.files.single;
+      final source=selected.path;
+      if(source==null)throw Exception(_tx('تعذر قراءة مسار الصورة المختارة.','Could not read the selected image path.'));
+      final ext=selected.name.split('.').last.toLowerCase();
+      if(!['png','jpg','jpeg','webp','gif'].contains(ext))throw Exception(_tx('نوع الملف غير مدعوم.','Unsupported image format.'));
+      final file=File(source),length=await file.length();
+      if(length>25*1024*1024)throw Exception(_tx('حجم الخلفية يجب ألا يتجاوز 25 ميجابايت.','Background file must be 25 MB or smaller.'));
+      final directory=await getApplicationSupportDirectory();
+      final destination=File('${directory.path}${Platform.pathSeparator}khofash_custom_background.$ext');
+      if(await destination.exists())await destination.delete();
+      await file.copy(destination.path);
+      customBackdropPath.value=destination.path;
+      await storage.write(key:'custom_backdrop_path',value:destination.path);
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tx('تم تطبيق الخلفية وحفظها على الجهاز.','Background applied and saved on this device.'))));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
+  Future<void> _clearCustomBackdrop() async {
+    final path=customBackdropPath.value;
+    if(path!=null){try{final file=File(path);if(await file.exists())await file.delete();}catch(_){}}
+    customBackdropPath.value=null;
+    await storage.delete(key:'custom_backdrop_path');
+    if(mounted)setState((){});
   }
   Future<void> _saveBackdropOption(ValueNotifier<bool> notifier,String key,bool value)async{
     notifier.value=value;await storage.write(key:key,value:value?'1':'0');if(mounted)setState((){});
@@ -2681,6 +2716,12 @@ class _AdminHomeState extends State<AdminHome>{
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Icon(Icons.nights_stay_outlined,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),const SizedBox(width:9),Text(_tx('أجواء الخلفية السينمائية','Cinematic background effects'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold))]),
       const SizedBox(height:5),Text(_tx('تحكم مستقل في المطر والخفافيش والبرق، مع خيارات للحركة والأداء.','Control rain, bats and lightning independently, with motion and performance options.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+      const SizedBox(height:10),
+      OutlinedButton.icon(onPressed:_pickCustomBackdrop,icon:const Icon(Icons.wallpaper_outlined),label:Text(_tx('اختيار خلفية من الجهاز','Choose a background from this device'))),
+      ValueListenableBuilder<String?>(valueListenable:customBackdropPath,builder:(context,path,_)=>
+        path==null?Text(_tx('الخلفية الافتراضية قيد الاستخدام.','Using the built-in background.'),style:const TextStyle(color:Colors.white54,fontSize:11)):
+        Row(children:[Expanded(child:Text(_tx('خلفية مخصصة نشطة (تدعم GIF المتحرك)','Custom background active (animated GIF supported)'),style:const TextStyle(color:Colors.white70,fontSize:11))),TextButton(onPressed:_clearCustomBackdrop,child:Text(_tx('إزالة','Clear')))])),
+
       ValueListenableBuilder<bool>(valueListenable:backdropRainEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('المطر المائل','Slanted rain')),value:v,onChanged:(x)=>_saveBackdropOption(backdropRainEnabled,'backdrop_rain',x))),
       ValueListenableBuilder<bool>(valueListenable:backdropBatsEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('الخفافيش المتحركة','Animated bats')),value:v,onChanged:(x)=>_saveBackdropOption(backdropBatsEnabled,'backdrop_bats',x))),
       ValueListenableBuilder<bool>(valueListenable:backdropLightningEnabled,builder:(c,v,_)=>SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('ضربات البرق','Lightning flashes')),value:v,onChanged:(x)=>_saveBackdropOption(backdropLightningEnabled,'backdrop_lightning',x))),
