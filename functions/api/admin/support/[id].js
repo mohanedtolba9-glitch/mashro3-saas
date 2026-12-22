@@ -5,7 +5,7 @@ export async function onRequestGet({request,env,params}){
  const ticket=await env.DB.prepare("SELECT t.*,(SELECT reason FROM support_ticket_blocks b WHERE b.ticket_id=t.id) conversation_block_reason,s.name store_name,s.slug,s.plan store_plan,s.status store_status,s.subscription_ends_at,s.monthly_price_egp,u.name owner_name,u.email owner_email,(SELECT COUNT(*) FROM products p WHERE p.store_id=s.id AND p.active=1) products_count,(SELECT COUNT(*) FROM orders o WHERE o.store_id=s.id) orders_count,(SELECT COALESCE(SUM(o.total),0) FROM orders o WHERE o.store_id=s.id AND o.created_at>=datetime('now','-30 days') AND COALESCE(o.payment_status,'unpaid')='paid') revenue_30d,(SELECT MAX(o.created_at) FROM orders o WHERE o.store_id=s.id) last_order_at,(SELECT COUNT(*) FROM support_tickets st WHERE st.store_id=s.id) support_tickets_count,(SELECT COUNT(*) FROM support_tickets st WHERE st.store_id=s.id AND st.status!='resolved') open_support_tickets_count FROM support_tickets t JOIN stores s ON s.id=t.store_id JOIN users u ON u.id=t.owner_id WHERE t.id=?").bind(params.id).first();if(!ticket)return fail("Ticket not found",404);
  await env.DB.prepare("UPDATE support_messages SET read_at=CURRENT_TIMESTAMP WHERE ticket_id=? AND sender_type='customer' AND read_at IS NULL").bind(ticket.id).run();
  const [messages,reactions,prefs]=await Promise.all([
-  env.DB.prepare("SELECT id,sender_type,sender_id,message,reply_to_id,read_at,created_at FROM support_messages WHERE ticket_id=? ORDER BY created_at ASC LIMIT 300").bind(ticket.id).all(),
+  env.DB.prepare("SELECT m.id,m.sender_type,m.sender_id,m.message,m.reply_to_id,m.read_at,m.created_at,EXISTS(SELECT 1 FROM support_message_trash x WHERE x.message_id=m.id) is_deleted FROM support_messages m WHERE m.ticket_id=? ORDER BY m.created_at ASC LIMIT 300").bind(ticket.id).all(),
   env.DB.prepare("SELECT r.message_id,r.emoji,r.actor_id,r.actor_type FROM support_message_reactions r JOIN support_messages m ON m.id=r.message_id WHERE m.ticket_id=?").bind(ticket.id).all(),
   env.DB.prepare("SELECT is_pinned,is_muted,is_archived FROM support_ticket_preferences WHERE ticket_id=? AND actor_id=? AND actor_type='admin'").bind(ticket.id,(actor.id||'primary')).first()
  ]);
@@ -16,6 +16,19 @@ export async function onRequestPatch({request,env,params}){
  const d=await body(request);if(!d)return fail("Invalid request");
  const ticket=await env.DB.prepare("SELECT id,store_id,owner_id,subject FROM support_tickets WHERE id=?").bind(params.id).first();if(!ticket)return fail("Ticket not found",404);
  const action=clean(d.action,20);
+ if(action==="delete_conversation"||action==="restore_conversation"){
+  if(action==="delete_conversation")await env.DB.prepare("INSERT INTO support_ticket_trash(ticket_id,deleted_by,reason) VALUES(?,?,?) ON CONFLICT(ticket_id) DO UPDATE SET deleted_by=excluded.deleted_by,reason=excluded.reason,deleted_at=CURRENT_TIMESTAMP").bind(ticket.id,actor.email||actor.id||"platform-admin",clean(d.reason,500)).run();
+  else await env.DB.prepare("DELETE FROM support_ticket_trash WHERE ticket_id=?").bind(ticket.id).run();
+  return json({ok:true,trashed:action==="delete_conversation"});
+ }
+ if(action==="delete_message"||action==="restore_message"){
+  const messageId=clean(d.message_id,80);
+  const messageRow=await env.DB.prepare("SELECT id FROM support_messages WHERE id=? AND ticket_id=?").bind(messageId,ticket.id).first();
+  if(!messageRow)return fail("Message not found",404);
+  if(action==="delete_message")await env.DB.prepare("INSERT INTO support_message_trash(message_id,ticket_id,deleted_by,reason) VALUES(?,?,?,?) ON CONFLICT(message_id) DO UPDATE SET deleted_by=excluded.deleted_by,reason=excluded.reason,deleted_at=CURRENT_TIMESTAMP").bind(messageId,ticket.id,actor.email||actor.id||"platform-admin",clean(d.reason,500)).run();
+  else await env.DB.prepare("DELETE FROM support_message_trash WHERE message_id=?").bind(messageId).run();
+  return json({ok:true,trashed:action==="delete_message"});
+ }
  if(action==="block"||action==="unblock"){
   if(action==="block"){
    const reason=clean(d.reason,500);
