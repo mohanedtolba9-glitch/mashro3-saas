@@ -1085,7 +1085,7 @@ class AdminHome extends StatefulWidget {
 }
 class _AdminHomeState extends State<AdminHome>{
   int tab=0; bool busy=true, english=false; final TextEditingController _adminAiInput=TextEditingController(); final ScrollController _adminAiScroll=ScrollController(); final List<Map<String,String>> _adminAiMessages=[]; bool _adminAiBusy=false,_adminAiUsageLoading=false; int _adminAiRemaining=0,_adminAiUsed=0,_adminAiLimit=150; String? _adminAiError; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, windowsUpdateSha256, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[], archivedAccounts=[], supportTrashTickets=[], supportTrashMessages=[]; Map<String,dynamic> financeSummary={},automationSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
-  @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
+  @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());unawaited(_loadAdminAiUsage());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;_adminAiInput.dispose();_adminAiScroll.dispose();super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
   String get _updateStatusPath {
@@ -1797,7 +1797,6 @@ class _AdminHomeState extends State<AdminHome>{
   }
   Widget _adminAi(){
     final accent=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent;
-    if(!_adminAiUsageLoading&&_adminAiUsed==0&&_adminAiRemaining==0&&_adminAiMessages.isEmpty)unawaited(_loadAdminAiUsage());
     return Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Row(children:[
         Icon(Icons.smart_toy_outlined,color:accent,size:28),const SizedBox(width:10),
