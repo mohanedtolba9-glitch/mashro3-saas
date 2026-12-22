@@ -19,6 +19,40 @@ async function api(url,opts={}){
 }
 
 
+const seasonalThemeIds=["christmas","new_year","valentines","ramadan","eid_fitr","eid_adha","mothers_day","summer","back_to_school","black_friday"];
+let seasonalSettingsCache=null;
+async function getSeasonalSettings(){
+ if(seasonalSettingsCache)return seasonalSettingsCache;
+ try{
+  const response=await fetch("/api/public/seasonal-theme?check="+Date.now(),{credentials:"same-origin",cache:"no-store"});
+  const data=response.ok?await response.json():{};
+  seasonalSettingsCache=data.settings||{};
+ }catch{seasonalSettingsCache={seasonal_theme_enabled:"0",seasonal_theme:"none",seasonal_offer_enabled:"0"};}
+ return seasonalSettingsCache;
+}
+async function applySeasonalTheme(){
+ const path=location.pathname;
+ if(path==="/admin"||path==="/support-agent")return;
+ const settings=await getSeasonalSettings();
+ const theme=settings.seasonal_theme_enabled==="1"&&seasonalThemeIds.includes(settings.seasonal_theme)?settings.seasonal_theme:"none";
+ document.body.classList.remove(...seasonalThemeIds.map(x=>"seasonal-"+x));
+ document.querySelector(".seasonal-atmosphere")?.remove();
+ if(theme==="none")return;
+ document.body.classList.add("seasonal-"+theme);
+ const layer=document.createElement("div");
+ layer.className="seasonal-atmosphere seasonal-atmosphere-"+theme;
+ layer.setAttribute("aria-hidden","true");
+ layer.innerHTML="<span></span><span></span><span></span>";
+ document.body.append(layer);
+}
+function seasonalOfferMarkup(){
+ const settings=seasonalSettingsCache||{};
+ if(settings.seasonal_offer_enabled!=="1")return "";
+ const title=esc(settings.seasonal_offer_title||"عروض BAYNZO");
+ const message=esc(settings.seasonal_offer_text||"اكتشف عروض BAYNZO وابدأ شهرك المجاني.");
+ return '<aside class="baynzo-announcement seasonal-offer-banner" role="note"><span class="baynzo-announcement-icon" aria-hidden="true">✦</span><b>'+title+'</b><span>'+message+'</span><a href="/register">ابدأ الآن ←</a></aside>';
+}
+
 const themeCatalog=[
 {id:"classic-white",name:"Classic White",tier:"free",label:"Free"},
 {id:"minimal-sand",name:"Minimal Sand",tier:"free",label:"Free"},
@@ -335,13 +369,11 @@ function mountPublicChat(){
 function shell(content){app.innerHTML=content;addLanguageControl();if(!location.pathname.startsWith('/admin'))mountPublicChat()}
 function header(){const ar=getLanguage()==="ar";return `<header class="top wrap"><a class="brand baynzo-brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO"><span class="brand-word">BAYNZO</span></a><nav class="nav"><a href="#features">${ar?"المميزات":"Features"}</a><a href="#pricing">${ar?"الأسعار":"Pricing"}</a><a href="/login">${ar?"تسجيل الدخول":"Sign in"}</a><a class="btn" href="/register">${ar?"ابدأ مجانًا":"Start your free month"}</a></nav></header>`}
 async function landing(){
+ await applySeasonalTheme();
  let pricing=[],discounts={discount_monthly_percent:0,discount_yearly_percent:30};
  try{const data=await api("/api/plans");pricing=data.plans||[];discounts=data.discounts||discounts}catch{}
  const ar=getLanguage()==="ar";
- const today=new Date(),christmasStart=new Date(2026,11,25),christmasEnd=new Date(2026,11,30);
- const christmasPhase=today<christmasStart?"before":today<christmasEnd?"active":"after";
- const promoTitle=christmasPhase==="before"?(ar?"عروض BAYNZO للكريسماس تبدأ 25 ديسمبر":"BAYNZO Christmas offers start Dec 25"):christmasPhase==="active"?(ar?"عروض BAYNZO للكريسماس مستمرة حتى 29 ديسمبر":"BAYNZO Christmas offers run through Dec 29"):(ar?"هدية البداية من BAYNZO":"A little head start from BAYNZO");
- const promoText=christmasPhase==="before"?(ar?"خمسة أيام من المفاجآت والعروض الخاصة من 25 إلى 29 ديسمبر.":"Five days of special offers and surprises, Dec 25–29."):christmasPhase==="active"?(ar?"استفيد من عروض الأيام الخمسة قبل نهايتها.":"Explore the five-day offers before they end."):(ar?"جرّب متجرك لمدة 30 يومًا مجانًا.":"Try your store free for 30 days.");
+
  const copy=ar?{
   eyebrow:"متجرك الإلكتروني يبدأ من هنا",
   title:"مشروعك يستاهل يظهر",accent:"بشكل أكبر.",
@@ -409,7 +441,7 @@ async function landing(){
  const faqHtml=faq.map(x=>`<details class="baynzo-faq-item"><summary>${x[0]}</summary><p>${x[1]}</p></details>`).join("");
  const pricingHtml=pricing.map(p=>{const m=Number(discounts.discount_monthly_percent||0),y=Number(discounts.discount_yearly_percent??30),base=Number(p.monthly_price||0),monthly=Math.round(base*(100-m)/100),annualBase=base*12,annual=Math.round(annualBase*(100-y)/100),trial=p.code==="free",price=trial?0:monthly;return `<article class="card plan-public-card plan-public-${esc(p.code)}"><div class="plan-card-head">${planMark(p.code)}<div><div class="eyebrow">${esc(p.name)}</div><span class="plan-public-kicker">${trial?(ar?"تجربة 30 يومًا":"30-day trial"):(ar?"اشتراك مرن":"Flexible subscription")}</span></div></div><div class="plan-public-price">${trial?'<strong>'+(ar?"مجانًا":"Free")+'</strong><small>'+(ar?"أول 30 يومًا":"for the first 30 days")+'</small>':`<div class="price-main"><strong>${money(price)}</strong><span>/ ${ar?"شهريًا":"month"}</span></div>${m>0?`<div class="price-old">${ar?"بدلًا من":"Was"} ${money(base)} / ${ar?"شهر":"month"}</div><span class="discount-tag">${m}% ${ar?"خصم شهري":"monthly saving"}</span>`:""}`}</div><p class="plan-public-description">${esc(p.description)}</p><div class="plan-limits"><div><span>${ar?"المنتجات":"Products"}</span><b>${p.products_limit<0?(ar?"غير محدود":"Unlimited"):p.products_limit}</b></div><div><span>${ar?"الطلبات شهريًا":"Orders / month"}</span><b>${p.monthly_orders_limit<0?(ar?"غير محدود":"Unlimited"):p.monthly_orders_limit}</b></div></div>${trial?`<div class="plan-billing-summary trial-summary"><b>${ar?"أول 30 يومًا مجانًا بالكامل":"Your first 30 days are completely free"}</b><span>${ar?"فترة تجربة وليست باقة مجانية دائمة.":"This is a trial, not a permanent free plan."}</span></div>`:`<div class="plan-billing-summary"><div class="billing-line"><span>${ar?"شهري":"Monthly"}</span><b>${money(monthly)} <small>/ ${ar?"شهر":"month"}</small></b></div><div class="billing-line annual-line"><span>${ar?"الإجمالي السنوي":"Annual total"}</span><div><b>${money(annual)}</b>${y>0?`<del>${money(annualBase)}</del><em>${y}% ${ar?"خصم":"off"}</em>`:""}<small>${money(Math.round(annual/12))} / ${ar?"شهريًا في المتوسط":"month equivalent"}</small></div></div></div>`}<div class="plan-includes"><span class="includes-title">${ar?"تشمل الباقة":"Included in this plan"}</span><div><i>✓</i> ${ar?"إدارة المخزون":"Inventory"}: ${esc(p.inventory_level)}</div><div><i>✓</i> ${ar?"التحليلات":"Analytics"}: ${esc(p.analytics_level)}</div><div><i>✓</i> ${Number(p.theme_count||({free:3,starter:5,pro:7,business:10}[p.code]))} ${ar?"تصميمات للمتجر":"storefront themes"}</div><div><i>✓</i> ${ar?"التخصيص":"Customization"}: ${esc(p.customization_level)}</div></div><a class="btn secondary plan-public-cta" href="/register">${trial?(ar?"ابدأ شهرك المجاني":"Start free trial"):(ar?"اختار "+esc(p.name):"Choose "+esc(p.name))}</a><p class="plan-grace-note">${ar?"تُطبق مهلة سماح 5 أيام على الاشتراكات المدفوعة.":"A 5-day grace period applies to paid subscriptions."}</p></article>`}).join("");
  shell(`${header()}<main class="wrap baynzo-landing">
- <div class="baynzo-announcement"><span class="baynzo-announcement-icon">🎄</span><b>${promoTitle}</b><span>${promoText}</span><a href="/register">${ar?"ابدأ الآن ←":"Start now →"}</a></div>
+ ${seasonalOfferMarkup()}
  <section class="hero baynzo-hero"><div class="baynzo-hero-copy"><div class="eyebrow">${copy.eyebrow}</div><h1>${copy.title} <span class="gold">${copy.accent}</span></h1><p>${copy.intro}</p><div class="hero-actions"><a class="btn" href="/register">${copy.cta} →</a><a class="btn ghost" href="#features">${copy.secondary}</a></div><div class="baynzo-hero-note"><span>✓</span>${copy.note}</div></div><div class="mock baynzo-preview"><div class="mock-head"><span>BAYNZO STORE</span><span class="preview-live">● ${ar?"معاينة":"PREVIEW"}</span></div><div class="baynzo-preview-store"><div class="baynzo-preview-heading"><div><small>${ar?"متجرك":"YOUR STORE"}</small><b>${ar?"اختار اللي بتحبه":"Find your favourites"}</b></div><span class="baynzo-preview-bag">▢</span></div><div class="baynzo-preview-categories"><span>${ar?"الكل":"All"}</span><span>${ar?"ملابس":"Fashion"}</span><span>${ar?"إكسسوارات":"Accessories"}</span><span>${ar?"هدايا":"Gifts"}</span></div><div class="baynzo-preview-products"><div><i>✦</i><b>${ar?"منتجك الأول":"Your product"}</b><small>${ar?"صورة وسعر ووصف":"Photo, price and details"}</small></div><div><i>◇</i><b>${ar?"منتجك الثاني":"Another product"}</b><small>${ar?"جاهز للعرض":"Ready to showcase"}</small></div></div><div class="baynzo-preview-checkout"><span>${ar?"تجربة شراء سهلة":"A smoother way to order"}</span><b>${ar?"أضف للسلة":"Add to cart"} ↗</b></div></div><p class="muted small">${copy.previewSub}</p></div></section>
  <section class="baynzo-benefit-strip"><span>✓ ${ar?"من غير برمجة":"No coding"}</span><span>✓ ${ar?"رابط خاص بمتجرك":"Your own store link"}</span><span>✓ ${ar?"تجربة 30 يومًا مجانًا":"30 days free"}</span></section>
  <section class="section" id="features"><div class="eyebrow">${copy.featuresEyebrow}</div><h2>${copy.featuresTitle}</h2><div class="features baynzo-features">${featureHtml}</div></section>
@@ -620,7 +652,7 @@ function cartTotal(){return Object.values(cart).reduce((n,x)=>n+x.price*x.quanti
 function renderStore(){
  const campaignRef=new URLSearchParams(location.search).get("ref");if(campaignRef&&/^[A-F0-9]{12}$/i.test(campaignRef)){fetch("/api/public/marketing-visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:campaignRef,session_key:crypto.randomUUID()})}).catch(()=>{})}
  const cards=products.map(x=>`<article class="store-product"><div class="store-product-image">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.name)}">`:'<div class="product-placeholder"><span>M</span></div>'}<span class="product-stock">متاح · ${x.stock}</span></div><div class="store-product-info"><h3>${esc(x.name)}</h3><p>${esc(x.description||"")}</p><div class="product-buy"><strong>${money(x.price)}</strong><button class="btn" data-add="${esc(x.id)}">أضف للسلة +</button></div></div></article>`).join("");
- shell(`<div class="store-shell theme-${esc(store.theme_id||"classic-white")}"><header class="store-nav"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO crowned bat">BAYNZO<span>.</span></a><span class="store-nav-label">تجربة تسوق سهلة وآمنة</span><a class="btn secondary" href="/track">تتبع طلب</a><button class="btn secondary" id="cartOpen">السلة · <b id="cartCount">0</b></button></header><main class="store-wrap"><section class="store-hero"><div><div class="eyebrow">المتجر الرسمي</div><h1>${esc(store.name)}</h1><p>${esc(store.description||"اكتشف المنتجات واطلب بسهولة لحد باب البيت.")}</p><div class="store-trust"><span>✓ طلب مباشر</span><span>✓ دفع عند الاستلام</span><span>✓ متابعة عبر واتساب</span></div></div><div class="store-hero-art"><span>SHOP</span><b>01</b><i>CURATED FOR YOU</i></div></section><section class="store-section"><div class="section-heading"><div><div class="eyebrow">تشكيلة المتجر</div><h2>اختار اللي محتاجه</h2></div><span class="muted">${products.length} منتج متاح</span></div><div class="store-products">${cards||'<div class="empty">لا توجد منتجات متاحة حاليًا.</div>'}</div></section></main><footer class="store-footer"><span>${esc(store.name)}</span><span>Powered by BAYNZO</span></footer><div class="cart-dock" id="cartDock" hidden><div><b id="dockCount">0 منتجات</b><span id="dockTotal"></span></div><button class="btn" id="checkoutOpen">إتمام الطلب</button></div></div>`);
+ shell(`<div class="store-shell theme-${esc(store.theme_id||"classic-white")}"><header class="store-nav"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO crowned bat">BAYNZO<span>.</span></a><span class="store-nav-label">تجربة تسوق سهلة وآمنة</span><a class="btn secondary" href="/track">تتبع طلب</a><button class="btn secondary" id="cartOpen">السلة · <b id="cartCount">0</b></button></header>${seasonalOfferMarkup()}<main class="store-wrap"><section class="store-hero"><div><div class="eyebrow">المتجر الرسمي</div><h1>${esc(store.name)}</h1><p>${esc(store.description||"اكتشف المنتجات واطلب بسهولة لحد باب البيت.")}</p><div class="store-trust"><span>✓ طلب مباشر</span><span>✓ دفع عند الاستلام</span><span>✓ متابعة عبر واتساب</span></div></div><div class="store-hero-art"><span>SHOP</span><b>01</b><i>CURATED FOR YOU</i></div></section><section class="store-section"><div class="section-heading"><div><div class="eyebrow">تشكيلة المتجر</div><h2>اختار اللي محتاجه</h2></div><span class="muted">${products.length} منتج متاح</span></div><div class="store-products">${cards||'<div class="empty">لا توجد منتجات متاحة حاليًا.</div>'}</div></section></main><footer class="store-footer"><span>${esc(store.name)}</span><span>Powered by BAYNZO</span></footer><div class="cart-dock" id="cartDock" hidden><div><b id="dockCount">0 منتجات</b><span id="dockTotal"></span></div><button class="btn" id="checkoutOpen">إتمام الطلب</button></div></div>`);
  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const p=products.find(x=>x.id===b.dataset.add);if(!p)return;const row=cart[p.id]||{id:p.id,name:p.name,price:p.price,stock:p.stock,quantity:0};if(row.quantity>=p.stock){alert("وصلت للكمية المتاحة من المنتج");return}row.quantity++;cart[p.id]=row;updateCart()});
  document.querySelector("#cartOpen").onclick=showCart;
  document.querySelector("#checkoutOpen").onclick=checkout;
@@ -1044,6 +1076,7 @@ async function trackStorefrontCampaign(slug,eventType){
  try{await api("/api/public/marketing-event",{method:"POST",body:JSON.stringify({store_slug:slug,code,event_type:eventType,session_key:sessionKey})})}catch{}
 }
 async function storefront(slug){
+ await applySeasonalTheme();
  try{
   const data=await api("/api/public/store/"+encodeURIComponent(slug));
   store=data.store;products=data.products||[];cart={};
@@ -1102,6 +1135,7 @@ async function storefront(slug){
 })();
 
 const path=location.pathname;
+applySeasonalTheme();
 if(path==="/")landing();
 else if(path==="/login")authPage("login");
 else if(path==="/register")authPage("register");
