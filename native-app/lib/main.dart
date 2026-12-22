@@ -1084,9 +1084,9 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true, english=false; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, windowsUpdateSha256, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[], archivedAccounts=[], supportTrashTickets=[], supportTrashMessages=[]; Map<String,dynamic> financeSummary={},automationSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  int tab=0; bool busy=true, english=false; final TextEditingController _adminAiInput=TextEditingController(); final ScrollController _adminAiScroll=ScrollController(); final List<Map<String,String>> _adminAiMessages=[]; bool _adminAiBusy=false,_adminAiUsageLoading=false; int _adminAiRemaining=0,_adminAiUsed=0,_adminAiLimit=150; String? _adminAiError; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, windowsUpdateSha256, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[], archivedAccounts=[], supportTrashTickets=[], supportTrashMessages=[]; Map<String,dynamic> financeSummary={},automationSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());}
-  @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;super.dispose();}
+  @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;_adminAiInput.dispose();_adminAiScroll.dispose();super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
   String get _updateStatusPath {
     final base=Platform.environment['LOCALAPPDATA']??Platform.environment['APPDATA']??Directory.systemTemp.path;
@@ -1668,7 +1668,7 @@ class _AdminHomeState extends State<AdminHome>{
     ));
   }
   @override Widget build(BuildContext context){
-    final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings(),_automationHub()];
+    final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings(),_automationHub(),_adminAi()];
     return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
       appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(
   width:38,
@@ -1732,6 +1732,7 @@ class _AdminHomeState extends State<AdminHome>{
               NavigationRailDestination(icon:Icon(Icons.notifications_outlined),label:Text(_tx('الإشعارات','Alerts'))),
               NavigationRailDestination(icon:Icon(Icons.settings_outlined),label:Text(_tx('الإعدادات','Settings'))),
               NavigationRailDestination(icon:Icon(Icons.auto_awesome_outlined),label:Text(_tx('الذكاء والأتمتة','Automation'))),
+              NavigationRailDestination(icon:Icon(Icons.smart_toy_outlined),label:Text(_tx('مساعد AI','AI assistant'))),
             ],
           ),
           const VerticalDivider(width:1),
@@ -1746,10 +1747,94 @@ class _AdminHomeState extends State<AdminHome>{
         NavigationDestination(icon:Icon(Icons.notifications_outlined),label:_tx('الإشعارات','Alerts')),
         NavigationDestination(icon:Icon(Icons.settings_outlined),label:_tx('الإعدادات','Settings')),
         NavigationDestination(icon:Icon(Icons.auto_awesome_outlined),label:_tx('الذكاء','Automation')),
+        NavigationDestination(icon:Icon(Icons.smart_toy_outlined),label:_tx('مساعد AI','AI assistant')),
       ]):null,
     ));
   }
 
+  Future<void> _loadAdminAiUsage() async {
+    if(_adminAiUsageLoading)return;
+    setState(()=>_adminAiUsageLoading=true);
+    try{
+      final result=await Api.request('/api/admin/ai',cookie:widget.cookie);
+      final usage=Map<String,dynamic>.from(result['usage']??{});
+      if(!mounted)return;
+      setState((){
+        _adminAiRemaining=NumberValue(usage['remaining'],0);
+        _adminAiUsed=NumberValue(usage['used'],0);
+        _adminAiLimit=NumberValue(usage['limit'],150);
+        _adminAiError=null;
+      });
+    }catch(e){if(mounted)setState(()=>_adminAiError=e.toString().replaceFirst('Exception: ',''));}
+    finally{if(mounted)setState(()=>_adminAiUsageLoading=false);}
+  }
+  int NumberValue(dynamic value,int fallback)=>int.tryParse(value?.toString()??'')??fallback;
+  Future<void> _sendAdminAi() async {
+    final question=_adminAiInput.text.trim();
+    if(question.isEmpty||_adminAiBusy)return;
+    _adminAiInput.clear();
+    setState((){
+      _adminAiMessages.add({'role':'user','content':question});
+      _adminAiBusy=true;
+      _adminAiError=null;
+    });
+    try{
+      final result=await Api.request('/api/admin/ai',method:'POST',cookie:widget.cookie,body:{
+        'messages':_adminAiMessages.map((m)=>{'role':m['role'],'content':m['content']}).toList()
+      });
+      if(!mounted)return;
+      setState(()=>_adminAiMessages.add({'role':'assistant','content':result['answer']?.toString()??_tx('لم تصل إجابة.','No answer received.')}));
+      await _loadAdminAiUsage();
+      if(_adminAiScroll.hasClients)await _adminAiScroll.animateTo(_adminAiScroll.position.maxScrollExtent,duration:const Duration(milliseconds:240),curve:Curves.easeOut);
+    }catch(e){
+      if(!mounted)return;
+      setState((){
+        _adminAiMessages.add({'role':'assistant','content':e.toString().contains('429')?_tx('الخدمة متوقفة مؤقتًا. حاول مرة أخرى لاحقًا.','The service is temporarily unavailable. Try again later.'):_tx('تعذر الاتصال بالمساعد حاليًا. حاول بعد قليل.','Could not connect to the assistant. Try again shortly.')});
+        _adminAiError=e.toString().replaceFirst('Exception: ','');
+      });
+      await _loadAdminAiUsage();
+    }finally{if(mounted)setState(()=>_adminAiBusy=false);}
+  }
+  Widget _adminAi(){
+    final accent=themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent;
+    if(!_adminAiUsageLoading&&_adminAiUsed==0&&_adminAiRemaining==0&&_adminAiMessages.isEmpty)unawaited(_loadAdminAiUsage());
+    return Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Row(children:[
+        Icon(Icons.smart_toy_outlined,color:accent,size:28),const SizedBox(width:10),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(_tx('KHOFASH AI','KHOFASH AI'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),
+          Text(_tx('مساعد الإدارة — إجابات من قاعدة المعرفة المنشورة','Admin assistant — answers grounded in published knowledge'),style:const TextStyle(color:Colors.white60,fontSize:11)),
+        ])),
+        IconButton(tooltip:_tx('محادثة جديدة','New chat'),onPressed:_adminAiBusy?null:()=>setState(()=>_adminAiMessages.clear()),icon:const Icon(Icons.refresh)),
+      ]),
+      const SizedBox(height:8),
+      Card(child:Padding(padding:const EdgeInsets.symmetric(horizontal:13,vertical:10),child:Row(children:[
+        const Icon(Icons.bolt_outlined,size:18),const SizedBox(width:8),
+        Expanded(child:Text(_tx('المتبقي اليوم: $_adminAiRemaining من $_adminAiLimit','Remaining today: $_adminAiRemaining of $_adminAiLimit'),style:const TextStyle(fontSize:12))),
+        Text('$_adminAiUsed / $_adminAiLimit',style:TextStyle(color:accent,fontWeight:FontWeight.w800)),
+        IconButton(onPressed:_loadAdminAiUsage,icon:const Icon(Icons.sync,size:18)),
+      ]))),
+      if(_adminAiError!=null)Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Text(_adminAiError!,style:const TextStyle(color:Colors.orangeAccent,fontSize:11))),
+      Expanded(child:Card(child:_adminAiMessages.isEmpty?Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Icon(Icons.auto_awesome,color:accent,size:42),const SizedBox(height:12),
+        Text(_tx('اسأل KHOFASH AI عن العملاء والاشتراكات والتقارير وتشغيل المنصة.','Ask KHOFASH AI about customers, subscriptions, reports, and platform operations.'),textAlign:TextAlign.center,style:const TextStyle(color:Colors.white70)),
+      ]))):ListView.builder(controller:_adminAiScroll,padding:const EdgeInsets.all(12),itemCount:_adminAiMessages.length+( _adminAiBusy?1:0),itemBuilder:(context,index){
+        if(index>=_adminAiMessages.length)return const Align(alignment:Alignment.centerRight,child:Padding(padding:EdgeInsets.all(12),child:SizedBox(width:22,height:22,child:CircularProgressIndicator(strokeWidth:2))));
+        final item=_adminAiMessages[index],mine=item['role']=='user';
+        return Align(alignment:mine?AlignmentDirectional.centerStart:AlignmentDirectional.centerEnd,child:Container(constraints:const BoxConstraints(maxWidth:760),margin:const EdgeInsets.symmetric(vertical:6),padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:mine?accent.withValues(alpha:.16):themePresets[selectedThemeIndex.value].surface,borderRadius:BorderRadius.circular(16),border:Border.all(color:mine?accent.withValues(alpha:.35):Colors.white12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(mine?_tx('أنت','You'):'KHOFASH AI',style:TextStyle(color:accent,fontSize:10,fontWeight:FontWeight.w900)),
+          const SizedBox(height:5),SelectableText(item['content']??'',style:const TextStyle(height:1.45)),
+        ])));
+      })),
+      const SizedBox(height:9),
+      Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+        Expanded(child:TextField(controller:_adminAiInput,minLines:1,maxLines:4,maxLength:1200,decoration:InputDecoration(hintText:_tx('اكتب سؤالك للإدارة...','Ask the admin assistant...'),counterText:'',border:OutlineInputBorder(borderRadius:BorderRadius.circular(16))),onSubmitted:(_)=>_sendAdminAi())),
+        const SizedBox(width:8),
+        IconButton.filled(onPressed:_adminAiBusy?null:_sendAdminAi,icon:_adminAiBusy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send_rounded)),
+      ]),
+      Text(_tx('المساعد استشاري للقراءة فقط ولا ينفذ تغييرات على الحسابات.','Read-only assistant; it does not modify account data.'),style:const TextStyle(color:Colors.white38,fontSize:10)),
+    ]));
+  }
   String _money(dynamic value)=>(english?'EGP ':'ج.م ')+(double.tryParse(value?.toString()??'0')??0).toStringAsFixed(0);
   String _trend(dynamic value){final n=double.tryParse(value?.toString()??'');if(n==null)return _ui('لا توجد مقارنة');return (n>=0?'↑ ':'↓ ')+n.abs().toStringAsFixed(1)+'%';}
   Future<void> _saveAutomationRule(String key,bool enabled) async {
