@@ -1,0 +1,12 @@
+name: khofash_freefall
+description: KHOFASH FREEFALL Windows launcher for the official FreeFall preview.
+publish_to: "none"
+version: 1.0.0+1
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  crypto: ^3.0.6
+flutter:
+  uses-material-design: true
