@@ -692,10 +692,10 @@ class _BackdropScenePainter extends CustomPainter {
       for(var wx=x+5;wx<x+w-3;wx+=10){
         for(var wy=rect.top+9;wy<size.height-5;wy+=14){
           final lit=math.sin(wx*wy*.002+phase*7)>-.1;
-          if(lit)canvas.drawRect(Rect.fromLTWH(wx,wy,2.6,4),Paint()..color=accent.withValues(alpha:.18+.38*(.5+.5*math.sin(phase*6+wx))));
+          if(lit){canvas.drawRect(Rect.fromLTWH(wx,wy,2.6,4),Paint()..color=accent.withValues(alpha:.18+.38*(.5+.5*math.sin(phase*6+wx))));}
         }
       }
-      if(neon)canvas.drawLine(Offset(x,rect.top),Offset(x+w,rect.top),Paint()..color=accent.withValues(alpha:.65)..strokeWidth=1.3);
+      if(neon){canvas.drawLine(Offset(x,rect.top),Offset(x+w,rect.top),Paint()..color=accent.withValues(alpha:.65)..strokeWidth=1.3);}
       x+=w+2;
     }
   }
@@ -814,7 +814,7 @@ class _BackdropScenePainter extends CustomPainter {
       case 9: _castle(canvas,size);_embers(canvas,size);break;
       case 10: _moon(canvas,size,.5,.18,size.width*.05);_city(canvas,size);_fog(canvas,size);_embers(canvas,size);break;
     }
-    if(scene!=3&&scene!=7)_embers(canvas,size);
+    if(scene!=3&&scene!=7){_embers(canvas,size);}
     canvas.drawRect(rect,Paint()..shader=RadialGradient(center:Alignment.center,radius:1.15,colors:[Colors.transparent,Colors.black.withValues(alpha:.38)]).createShader(rect));
   }
   @override bool shouldRepaint(covariant _BackdropScenePainter oldDelegate)=>oldDelegate.phase!=phase||oldDelegate.scene!=scene||oldDelegate.accent!=accent;
