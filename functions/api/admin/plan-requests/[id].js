@@ -5,10 +5,10 @@ export async function onRequestPatch({request,env,params}){
  const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
  const d=await body(request);
  if(!d||!["approved","rejected"].includes(d.decision))return fail("Choose approve or reject");
- const row=await env.DB.prepare("SELECT id,store_id,owner_id,requested_plan,billing_cycle,duration_months,status FROM plan_change_requests WHERE id=?").bind(params.id).first();
+ const row=await env.DB.prepare("SELECT id,store_id,owner_id,requested_plan,billing_cycle,duration_months,status,customer_note FROM plan_change_requests WHERE id=?").bind(params.id).first();
  if(!row)return fail("Plan change request not found",404);
  if(row.status!=="pending")return fail("This request has already been reviewed",409);
- const now=Date.now(),note=clean(d.admin_note,500);let paidAmount=null;
+ const now=Date.now(),note=clean(d.admin_note,500),isTest=String(row.customer_note||"").startsWith("BAYNZO_TEST:");let paidAmount=null;
  if(d.decision==="approved"){
   if(!validPlans.includes(row.requested_plan))return fail("Invalid requested plan");
   const plan=await env.DB.prepare("SELECT is_active,monthly_price FROM plans WHERE code=?").bind(row.requested_plan).first();
@@ -23,12 +23,12 @@ export async function onRequestPatch({request,env,params}){
   if(!updated.meta.changes)return fail("Store not found",404);
  }
  await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(d.decision,note,now,row.id).run();
- if(d.decision==="approved"&&(paidAmount!==null||row.requested_plan!=="free")){
+ if(!isTest&&d.decision==="approved"&&(paidAmount!==null||row.requested_plan!=="free")){
   const approvedStore=await env.DB.prepare("SELECT subscription_amount_egp FROM stores WHERE id=?").bind(row.store_id).first();
   await env.DB.prepare("INSERT OR IGNORE INTO subscription_invoices(id,store_id,owner_id,amount_egp,description,status,reference_id) VALUES(?,?,?,?,?,'paid',?)").bind(crypto.randomUUID(),row.store_id,row.owner_id,Number(paidAmount??approvedStore?.subscription_amount_egp??0),`تغيير الباقة إلى ${row.requested_plan} · ${row.billing_cycle||"monthly"}`,"plan:"+row.id).run();
  }
  if(d.decision==="rejected")await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='plan' AND reference_id=? AND status IN ('reserved','redeemed')").bind(row.id).run();
- await notifyCustomer(env,row.owner_id,row.store_id,"plan_change",d.decision==="approved"?"تم تحديث باقتك":"طلب تغيير الباقة مرفوض",d.decision==="approved"?"تم تفعيل الباقة الجديدة: "+row.requested_plan:"لم نتمكن من قبول طلب تغيير الباقة. راجع الإدارة لمعرفة التفاصيل.",row.id);
+ if(!isTest)await notifyCustomer(env,row.owner_id,row.store_id,"plan_change",d.decision==="approved"?"تم تحديث باقتك":"طلب تغيير الباقة مرفوض",d.decision==="approved"?"تم تفعيل الباقة الجديدة: "+row.requested_plan:"لم نتمكن من قبول طلب تغيير الباقة. راجع الإدارة لمعرفة التفاصيل.",row.id);
  await auditAdmin(env,actor,"plan_change_"+d.decision,"plan_request",row.id,{store_id:row.store_id,requested_plan:row.requested_plan});
  return json({ok:true,status:d.decision,billing_cycle:row.billing_cycle||"monthly",duration_months:Number(row.duration_months||1)});
 }
