@@ -971,3 +971,46 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
 @media(max-width:700px){.baynzo-hero{padding:38px 0 30px;gap:25px}.baynzo-hero-copy>p{font-size:15px}.baynzo-preview{max-width:560px;width:100%;margin:auto}.baynzo-features{grid-template-columns:1fr 1fr}.baynzo-how{padding:24px!important}.baynzo-final-cta{align-items:flex-start;flex-direction:column;padding:24px}}
 @media(max-width:520px){.brand{font-size:20px}.brand-icon{width:32px;height:32px}.baynzo-announcement{justify-content:flex-start;font-size:10px;gap:7px}.baynzo-announcement span:nth-of-type(2){width:100%;padding-inline-start:25px}.baynzo-hero h1{font-size:42px}.baynzo-preview-store{padding:14px}.baynzo-preview-products{grid-template-columns:1fr 1fr}.baynzo-benefit-strip{justify-content:flex-start;gap:10px 18px;font-size:10px}.baynzo-features,.baynzo-faq-list,.baynzo-steps{grid-template-columns:1fr}.baynzo-step{display:grid;grid-template-columns:38px 1fr;column-gap:10px;align-items:center}.baynzo-step>span{grid-row:span 2}.baynzo-step h3{margin:0}.baynzo-step p{margin-top:4px}.baynzo-final-cta h2{font-size:25px}.baynzo-final-cta .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){.baynzo-feature,.brand-icon{animation:none!important;transition:none!important}}
+
+
+/* BAYNZO seasonal website-only atmosphere */
+.baynzo-announcement.seasonal-offer-banner{position:relative;isolation:isolate;overflow:hidden;margin:18px auto 0;width:min(1180px,calc(100% - 32px));min-height:48px;box-shadow:0 8px 28px #0002}
+.seasonal-atmosphere{position:fixed;inset:0;z-index:3;overflow:hidden;pointer-events:none;opacity:.34;contain:strict}
+.seasonal-atmosphere:before,.seasonal-atmosphere:after{content:"";position:absolute;inset:-18%;pointer-events:none}
+.seasonal-atmosphere span{position:absolute;display:block;pointer-events:none;will-change:transform,opacity}
+.seasonal-atmosphere span:nth-child(1){left:12%;top:18%;animation:seasonalDriftA 17s ease-in-out infinite alternate}
+.seasonal-atmosphere span:nth-child(2){left:68%;top:34%;animation:seasonalDriftB 21s ease-in-out infinite alternate}
+.seasonal-atmosphere span:nth-child(3){left:42%;top:72%;animation:seasonalDriftA 24s ease-in-out infinite alternate-reverse}
+@keyframes seasonalDriftA{0%{transform:translate3d(-8px,7px,0) rotate(-5deg);opacity:.22}100%{transform:translate3d(13px,-12px,0) rotate(7deg);opacity:.68}}
+@keyframes seasonalDriftB{0%{transform:translate3d(8px,-8px,0) scale(.92);opacity:.2}100%{transform:translate3d(-11px,13px,0) scale(1.08);opacity:.62}}
+@keyframes seasonalFall{0%{transform:translate3d(0,-4%,0)}100%{transform:translate3d(-2%,9%,0)}}
+@keyframes seasonalGlow{0%,100%{opacity:.2;filter:blur(0)}50%{opacity:.58;filter:blur(2px)}}
+@keyframes seasonalSweep{0%{transform:translateX(-12%) rotate(8deg);opacity:.08}50%{opacity:.32}100%{transform:translateX(12%) rotate(8deg);opacity:.08}}
+@keyframes seasonalSway{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(8px)}}
+.seasonal-atmosphere-christmas:before{background-image:radial-gradient(2px 2px at 8% 12%,#fff 98%,transparent),radial-gradient(2px 2px at 22% 72%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 38% 32%,#fff 98%,transparent),radial-gradient(2px 2px at 61% 84%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 78% 24%,#fff 98%,transparent),radial-gradient(2px 2px at 91% 62%,#fff 98%,transparent);background-size:230px 260px;animation:seasonalFall 18s linear infinite;opacity:.8}
+.seasonal-atmosphere-christmas:after{inset:0;background:linear-gradient(90deg,transparent,#b92e3b12 22%,#2f9c7118 48%,#e3c16b14 76%,transparent);animation:seasonalGlow 7s ease-in-out infinite}
+body.seasonal-christmas .baynzo-announcement,body.seasonal-christmas .seasonal-offer-banner{border-color:#c54c5b88;background:linear-gradient(105deg,#142b24,#18382d 48%,#40202a);color:#fff1df}
+body.seasonal-christmas .baynzo-announcement-icon{color:#f4d27e}
+body.seasonal-christmas .baynzo-announcement a{color:#ffe4a2}
+body.seasonal-christmas .discount-tag,body.seasonal-christmas .plan-billing-summary em{background:linear-gradient(110deg,#9d2639,#1d714d);color:#fff4dc;border:1px solid #e0b66a55}
+body.seasonal-new_year .seasonal-atmosphere:before{background-image:radial-gradient(3px 3px at 12% 22%,#f7d879 98%,transparent),radial-gradient(2px 2px at 42% 66%,#e6a4ff 98%,transparent),radial-gradient(3px 3px at 72% 34%,#83e7ff 98%,transparent),radial-gradient(2px 2px at 90% 80%,#fff 98%,transparent);background-size:190px 210px;animation:seasonalFall 13s linear infinite}
+body.seasonal-new_year .baynzo-announcement{background:linear-gradient(100deg,#191b39,#30234a,#172f40);border-color:#9c83dc88;color:#f4edff}
+body.seasonal-new_year .discount-tag{background:#42316c;color:#f5eaff}
+.seasonal-atmosphere-valentines:before{content:"♥     ·       ♥       ·       ♥";white-space:pre;font-size:clamp(22px,4vw,46px);letter-spacing:7vw;color:#f08aa51c;line-height:2.6;animation:seasonalFall 22s linear infinite}
+body.seasonal-valentines .baynzo-announcement{background:linear-gradient(100deg,#3b1c32,#55243b,#2c1d38);border-color:#ed8cab66;color:#ffe8f0}
+body.seasonal-valentines .discount-tag{background:#8d315b;color:#fff0f6}
+.seasonal-atmosphere-ramadan:before,.seasonal-atmosphere-eid_fitr:before,.seasonal-atmosphere-eid_adha:before{background-image:radial-gradient(2px 2px at 12% 20%,#f4d88b 98%,transparent),radial-gradient(1.5px 1.5px at 34% 58%,#fff1bd 98%,transparent),radial-gradient(2px 2px at 72% 24%,#e8cf83 98%,transparent),radial-gradient(1.5px 1.5px at 86% 78%,#fff 98%,transparent);background-size:220px 220px;animation:seasonalGlow 8s ease-in-out infinite}
+.seasonal-atmosphere-ramadan span,.seasonal-atmosphere-eid_fitr span,.seasonal-atmosphere-eid_adha span{width:24px;height:34px;border:1px solid #e8cb8266;border-radius:50% 50% 42% 42%;background:linear-gradient(180deg,#f0d68b22,#b58a3a08);box-shadow:0 0 18px #d9b65b18;transform-origin:top center;animation:seasonalSway 5s ease-in-out infinite}
+.seasonal-atmosphere-ramadan span:nth-child(2),.seasonal-atmosphere-eid_fitr span:nth-child(2),.seasonal-atmosphere-eid_adha span:nth-child(2){animation-delay:-1.7s}
+body.seasonal-ramadan .baynzo-announcement,body.seasonal-eid_fitr .baynzo-announcement,body.seasonal-eid_adha .baynzo-announcement{background:linear-gradient(105deg,#142d2b,#1c4338,#263020);border-color:#d7bd7066;color:#fff4d8}
+body.seasonal-ramadan .discount-tag,body.seasonal-eid_fitr .discount-tag,body.seasonal-eid_adha .discount-tag{background:#245b4a;color:#fff1ca}
+.seasonal-atmosphere-mothers_day:before{background-image:radial-gradient(5px 5px at 12% 22%,#e9a6bd77 45%,transparent 55%),radial-gradient(5px 5px at 52% 58%,#e9d09b77 45%,transparent 55%),radial-gradient(5px 5px at 82% 32%,#c8a5e977 45%,transparent 55%);background-size:180px 210px;animation:seasonalFall 20s linear infinite}
+body.seasonal-mothers_day .baynzo-announcement{background:linear-gradient(100deg,#38283b,#4c3045,#2e3042);border-color:#e7a7c766;color:#fff0f5}
+.seasonal-atmosphere-summer:before{background:radial-gradient(ellipse at 18% 14%,#ffd46c25,transparent 30%),radial-gradient(ellipse at 84% 32%,#72d9ee20,transparent 34%);animation:seasonalSweep 15s ease-in-out infinite}
+body.seasonal-summer .baynzo-announcement{background:linear-gradient(100deg,#123b4b,#176070,#4c5330);border-color:#7ed7e277;color:#effcff}
+.seasonal-atmosphere-back_to_school:before{background-image:radial-gradient(3px 8px at 12% 12%,#f3d276aa 98%,transparent),radial-gradient(3px 8px at 43% 44%,#79c9e6aa 98%,transparent),radial-gradient(3px 8px at 78% 22%,#e89bb0aa 98%,transparent);background-size:210px 230px;animation:seasonalFall 16s linear infinite}
+body.seasonal-back_to_school .baynzo-announcement{background:linear-gradient(100deg,#20334a,#35425b,#4b3826);border-color:#c7a66a77;color:#f5f3ff}
+.seasonal-atmosphere-black_friday:before{inset:-40% -20%;background:linear-gradient(110deg,transparent 35%,#b58aff18 46%,#6ee8ff24 50%,transparent 62%);animation:seasonalSweep 8s ease-in-out infinite}
+body.seasonal-black_friday .baynzo-announcement{background:linear-gradient(100deg,#151522,#29233e,#141c2a);border-color:#9d82d877;color:#f4efff}
+body.seasonal-black_friday .discount-tag{background:linear-gradient(100deg,#6d48a6,#246d83);color:#fff}
+@media(prefers-reduced-motion:reduce){.seasonal-atmosphere,.seasonal-atmosphere:before,.seasonal-atmosphere:after,.seasonal-atmosphere span{animation:none!important;transition:none!important}.seasonal-atmosphere{display:none!important}}
