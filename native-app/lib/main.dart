@@ -2210,6 +2210,27 @@ class _AdminHomeState extends State<AdminHome>{
     final text=(value==null||value.toString().trim().isEmpty)?_tx('غير مسجل','Not recorded'):value.toString();
     return ListTile(dense:true,onTap:onTap,leading:Icon(icon,color:themePresets[selectedThemeIndex.value].accent),title:Text(label,style:const TextStyle(color:Colors.white60,fontSize:12)),subtitle:Text(text,style:const TextStyle(fontWeight:FontWeight.w600)),trailing:onTap==null?null:const Icon(Icons.chevron_right,color:Colors.white54));
   }
+  Future<void> _showCustomerTimeline(Map<String,dynamic> customer,BuildContext sheetContext) async {
+    final userId=customer['owner_id']?.toString()??'';
+    if(userId.isEmpty)return;
+    try{
+      final result=await Api.request('/api/admin/customers/${Uri.encodeComponent(userId)}/timeline',cookie:widget.cookie);
+      final events=(result['events'] as List?)??[];
+      if(!sheetContext.mounted)return;
+      await showDialog<void>(context:sheetContext,builder:(d)=>AlertDialog(
+        title:Text(_tx('السجل الزمني الموحد للعميل','Unified customer timeline')),
+        content:SizedBox(width:560,height:500,child:events.isEmpty
+          ?Center(child:Text(_tx('لا يوجد نشاط مسجل بعد.','No activity recorded yet.')))
+          :ListView.separated(itemCount:events.length,separatorBuilder:(_,__)=>const Divider(height:12),itemBuilder:(context,index){
+            final e=Map<String,dynamic>.from(events[index] as Map);
+            final type=e['type']?.toString()??'';
+            final icon=switch(type){'order'=>Icons.shopping_bag_outlined,'support'=>Icons.forum_outlined,'invoice'=>Icons.receipt_long_outlined,'feedback'=>Icons.star_outline,'notification'=>Icons.notifications_none,_=>Icons.person_outline};
+            return ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:Icon(icon,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),title:Text(e['title']?.toString()??''),subtitle:Text('${e['detail']??''}\n${e['created_at']??''}',maxLines:3,overflow:TextOverflow.ellipsis));
+          })),
+        actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(_tx('إغلاق','Close')))],
+      ));
+    }catch(e){if(sheetContext.mounted)ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
   Future<void> _showStoreDetails(dynamic store) async {
     final s=Map<String,dynamic>.from(store as Map);
     await showModalBottomSheet<void>(
@@ -2244,6 +2265,11 @@ class _AdminHomeState extends State<AdminHome>{
           onPressed:()=>_manageCustomerDevices(s,sheetContext),
           icon:const Icon(Icons.devices_other),
           label:Text(_tx('إدارة الأجهزة وحظر جهاز محدد','Manage devices and block a device')),
+        ))),
+        Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:SizedBox(width:double.infinity,child:OutlinedButton.icon(
+          onPressed:()=>_showCustomerTimeline(s,sheetContext),
+          icon:const Icon(Icons.timeline),
+          label:Text(_tx('السجل الزمني الموحد للعميل','Unified customer timeline')),
         ))),
         Expanded(child:ListView(padding:const EdgeInsets.symmetric(vertical:8),children:[
           _storeDetailRow(_tx('اسم صاحب الحساب','Account owner'),s['owner_name'],icon:Icons.person_outline),
