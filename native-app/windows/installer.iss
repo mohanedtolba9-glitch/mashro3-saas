@@ -1,5 +1,5 @@
-#define MyAppName "KHOFASH ADMIN"
-#define MyAppVersion "1.1.50"
+#define MyAppName "BAYNZO ADMIN"
+#define MyAppVersion "1.1.51"
 #define MyAppPublisher "KHOFASH"
 #define MyAppExeName "khofash_admin.exe"
 
