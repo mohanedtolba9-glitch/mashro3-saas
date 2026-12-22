@@ -1,4 +1,4 @@
-const RELEASE_ASSET = "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.55/khofash-admin-windows-x64.zip";
+const RELEASE_ASSET = "https://github.com/mohanedtolba9-glitch/mashro3-saas/releases/download/v1.1.59/khofash-admin-windows-x64.zip";
 
 export async function onRequest({ request }) {
   const method = request.method.toUpperCase();
