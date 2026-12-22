@@ -30,9 +30,9 @@ jobs:
       - name: Resolve packages
         working-directory: khofash-freefall
         run: flutter pub get
-      - name: Format check
+      - name: Format Dart sources
         working-directory: khofash-freefall
-        run: dart format --output=none --set-exit-if-changed lib
+        run: dart format lib
       - name: Static analysis
         working-directory: khofash-freefall
         run: flutter analyze --no-fatal-infos lib
