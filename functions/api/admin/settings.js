@@ -2,10 +2,12 @@ import {json,fail,body,requireAdmin,auditAdmin} from "../_lib.js";
 const PAYMENT_KEYS=["payment_wallet_number","payment_instapay_username","payment_telda_username","support_whatsapp_number","payment_wallet_enabled","payment_instapay_enabled","payment_telda_enabled"];
 const CALL_KEYS=["call_mode","chat_availability","voice_calls_enabled","video_calls_enabled"];
 const SERVICE_KEYS=["service_status","service_message"];
+const SEASONAL_KEYS=["seasonal_theme_enabled","seasonal_theme","seasonal_offer_enabled","seasonal_offer_title","seasonal_offer_text"];
+const SEASONAL_THEMES=["none","christmas","new_year","valentines","ramadan","eid_fitr","eid_adha","mothers_day","summer","back_to_school","black_friday"];
 export async function onRequestGet({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
- let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619",support_whatsapp_number:"",payment_wallet_enabled:"1",payment_instapay_enabled:"1",payment_telda_enabled:"1",call_mode:"off",chat_availability:"available",voice_calls_enabled:"0",video_calls_enabled:"0",service_status:"operational",service_message:""};
- try{const keys=[...PAYMENT_KEYS,...CALL_KEYS,...SERVICE_KEYS],marks=keys.map(()=>"?").join(",");const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ("+marks+")").bind(...keys).all();settings={...settings,...Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]))};}catch{}
+ let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619",support_whatsapp_number:"",payment_wallet_enabled:"1",payment_instapay_enabled:"1",payment_telda_enabled:"1",call_mode:"off",chat_availability:"available",voice_calls_enabled:"0",video_calls_enabled:"0",service_status:"operational",service_message:"",seasonal_theme_enabled:"1",seasonal_theme:"christmas",seasonal_offer_enabled:"1",seasonal_offer_title:"عروض BAYNZO للكريسماس",seasonal_offer_text:"خمسة أيام من العروض والمفاجآت — ابدأ متجرك واستفد من الشهر المجاني."};
+ try{const keys=[...PAYMENT_KEYS,...CALL_KEYS,...SERVICE_KEYS,...SEASONAL_KEYS],marks=keys.map(()=>"?").join(",");const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ("+marks+")").bind(...keys).all();settings={...settings,...Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]))};}catch{}
  return json({settings});
 }
 export async function onRequestPatch({request,env}){
@@ -42,6 +44,21 @@ export async function onRequestPatch({request,env}){
  if(Object.prototype.hasOwnProperty.call(d,"service_message")){
   const message=String(d.service_message||"").trim().slice(0,240);
   statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('service_message',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(message));
+ }
+ if(SEASONAL_KEYS.some(k=>Object.prototype.hasOwnProperty.call(d,k))){
+  if(Object.prototype.hasOwnProperty.call(d,"seasonal_theme")){
+   const theme=String(d.seasonal_theme||"none");if(!SEASONAL_THEMES.includes(theme))return fail("Invalid seasonal theme");
+   statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('seasonal_theme',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(theme));
+  }
+  for(const key of ["seasonal_theme_enabled","seasonal_offer_enabled"]){
+   if(Object.prototype.hasOwnProperty.call(d,key))statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(key,d[key]===true||d[key]===1||d[key]==="1"?"1":"0"));
+  }
+  for(const [key,max] of [["seasonal_offer_title",100],["seasonal_offer_text",240]]){
+   if(Object.prototype.hasOwnProperty.call(d,key)){
+    const value=String(d[key]||"").trim().slice(0,max);
+    statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(key,value));
+   }
+  }
  }
  if(!statements.length)return fail("No supported settings provided");
  await env.DB.batch(statements);
