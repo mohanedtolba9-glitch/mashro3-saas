@@ -211,6 +211,7 @@ class KhofashApp extends StatelessWidget {
           scaffoldBackgroundColor:preset.background,
           colorScheme:ColorScheme.fromSeed(seedColor:preset.accent,brightness:Brightness.dark,surface:preset.surface),
           iconTheme:IconThemeData(color:preset.accent),
+          iconButtonTheme:IconButtonThemeData(style:ButtonStyle(iconColor:WidgetStatePropertyAll(preset.accent))),
           listTileTheme:ListTileThemeData(iconColor:preset.accent),
           useMaterial3:true,
           cardTheme:CardThemeData(color:preset.surface.withValues(alpha:selectedSurfaceOpacity.value),elevation:12,shadowColor:preset.accent.withValues(alpha:.20),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22))),
@@ -643,9 +644,9 @@ class _LightningBackdropState extends State<_LightningBackdrop> with SingleTicke
       final density=backdropAdaptivePerformance.value ? .58 : 1.0;
       return Stack(fit:StackFit.expand,children:[
         if(customBackdropPath.value!=null)
-          Image.file(File(customBackdropPath.value!),fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true,errorBuilder:(context,error,stack)=>SvgPicture.asset('assets/khofash-city-bg.svg',fit:BoxFit.cover,alignment:Alignment.center))
+          Image.file(File(customBackdropPath.value!),fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true,errorBuilder:(context,error,stack)=>Image.asset('assets/khofash-city-bg-hq.webp',fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true))
         else if(selectedBackdropScene.value==0)
-          SvgPicture.asset('assets/khofash-city-bg.svg',fit:BoxFit.cover,alignment:Alignment.center)
+          Image.asset('assets/khofash-city-bg-hq.webp',fit:BoxFit.cover,filterQuality:FilterQuality.high,gaplessPlayback:true)
         else
           CustomPaint(painter:_BackdropScenePainter(phase,selectedBackdropScene.value,themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),child:const SizedBox.expand()),
         CustomPaint(painter:_LightningPainter(phase,preset.accent,preset.background,_seed,
@@ -1300,7 +1301,7 @@ class _AdminHomeState extends State<AdminHome>{
     await storage.delete(key:'custom_backdrop_path');
     if(mounted)setState((){});
   }
-  Future<void> _saveBackdropScene(int value) async {selectedBackdropScene.value=value.clamp(0,10).toInt();await storage.write(key:'backdrop_scene',value:selectedBackdropScene.value.toString());}
+  Future<void> _saveBackdropScene(int value) async {customBackdropPath.value=null;await storage.delete(key:'custom_backdrop_path');selectedBackdropScene.value=value.clamp(0,10).toInt();await storage.write(key:'backdrop_scene',value:selectedBackdropScene.value.toString());if(mounted)setState((){});}
   Future<void> _saveBackdropOption(ValueNotifier<bool> notifier,String key,bool value)async{
     notifier.value=value;await storage.write(key:key,value:value?'1':'0');if(mounted)setState((){});
   }
@@ -3016,11 +3017,13 @@ class _AdminHomeState extends State<AdminHome>{
     Card(child:ListTile(
       leading:Icon(updateAvailable?Icons.system_update_alt:Icons.verified_outlined,color:updateAvailable?Colors.lightGreenAccent:Colors.white70),
       title:Text(updateAvailable?_ui('يتوفر تحديث جديد'):_ui('فحص تحديثات التطبيق')),
-      subtitle:Text(updateChecking?_ui('جاري فحص الإصدار...'):updateAvailable?'${_ui('الإصدار ')}${updateVersion??''} · ${_ui('اضغط لعرض طريقة التحديث')}':'${_ui('الإصدار الحالي ')}$appVersion'),
+      subtitle:Text(updateChecking?_ui('جاري فحص الإصدار...'):updateAvailable?'${_ui('يتوفر الإصدار ')}${updateVersion??''} · ${_ui('اضغط لعرض طريقة التحديث')}':_ui('التطبيق محدث إلى آخر إصدار.')),
       trailing:FilledButton.tonal(onPressed:updateChecking?null:()=>updateAvailable?openAppUpdate():checkForAppUpdate(),child:Text(updateAvailable?_ui('تحديث'):_ui('فحص'))),
       onTap:updateAvailable?openAppUpdate:()=>checkForAppUpdate(),
     )),
-    const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:Text(_tx('تسجيل الخروج','Sign out')))
+    const SizedBox(height:12),OutlinedButton.icon(onPressed:widget.onLogout,icon:const Icon(Icons.logout),label:Text(_tx('تسجيل الخروج','Sign out'))),
+    const SizedBox(height:18),
+    Center(child:Text('KHOFASH ADMIN · v$appVersion',style:TextStyle(color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent.withValues(alpha:.72),fontSize:11,fontWeight:FontWeight.w700,letterSpacing:.5)))
   ]);
   Future<void> _saveBackdropSpeed(ValueNotifier<double> target,String key,double value) async {
     final speed=value.clamp(.35,2.5).toDouble();
