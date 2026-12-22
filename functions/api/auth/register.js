@@ -1,9 +1,10 @@
-import {json,fail,body,clean,id,slugify,passwordRecord,createSession,isAdminEmail,notifyCustomer} from "../_lib.js";
+import {json,fail,body,clean,id,slugify,passwordRecord,createSession,isAdminEmail,notifyCustomer,activeDeviceBan} from "../_lib.js";
 export async function onRequestPost({request,env}) {
   const data=await body(request);if(!data)return fail("Invalid data");
   const name=clean(data.name,80),email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
   if(name.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8)return fail("Enter a valid name, email address and password of at least 8 characters");
   if(await isAdminEmail(email,env))return fail("This email is reserved for platform administration",403);
+  const blockedDevice=await activeDeviceBan(request,env);if(blockedDevice)return fail("هذا الجهاز محظور من إنشاء حسابات أو الوصول للمنصة. السبب: "+blockedDevice.reason,403);
   const referralCode=clean(data.referral_code,32).toUpperCase().replace(/\s+/g,"");
   const userId=id(),storeId=id(),now=Date.now();let base=slugify(name)||"my-store";let slug=base;
   try{
