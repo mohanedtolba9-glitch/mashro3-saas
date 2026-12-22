@@ -3,8 +3,8 @@ const DEFAULTS={
  seasonal_theme_enabled:"1",
  seasonal_theme:"christmas",
  seasonal_offer_enabled:"1",
- seasonal_offer_title:"عروض BAYNZO للكريسماس",
- seasonal_offer_text:"خمسة أيام من العروض والمفاجآت — ابدأ متجرك واستفد من الشهر المجاني."
+ seasonal_offer_title:"عروض الكريسماس من BAYNZO 🎄",
+ seasonal_offer_text:"من 25 إلى 29 ديسمبر: عروض خاصة، ومعاها أول 30 يومًا مجانًا لتجربة متجرك."
 };
 export async function onRequestGet({env}){
  try{
