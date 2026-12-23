@@ -43,3 +43,24 @@ flutter build windows --release
 ```
 
 GitHub Actions builds and packages the Windows x64 release artifact automatically on pushes to the `khofash-freefall-launcher` branch.
+
+
+## KHOFASH Brain Bridge (local foundation)
+
+The launcher starts an authenticated HTTP bridge on `127.0.0.1:8765` on Windows. It binds to the loopback interface only; it is not exposed to the LAN or public internet. A fresh 256-bit random bearer token is generated for each app run and shown in the launcher UI. Treat it as a password.
+
+Endpoints:
+
+- `GET /status` — returns installation/session/provider/mode status.
+- `POST /task` — JSON body `{"task":"..."}`; accepts a task of 1–4000 characters only while the app is installed and idle. The launcher immediately displays its normal consent dialog; the task is not executed unless the user approves it.
+- Every request must include `Authorization: Bearer <temporary-token>`.
+
+Example PowerShell request (run locally on the same PC):
+
+```powershell
+$token = 'PASTE_THE_TEMPORARY_TOKEN_FROM_THE_APP'
+Invoke-RestMethod -Uri 'http://127.0.0.1:8765/status' -Headers @{ Authorization = "Bearer $token" }
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8765/task' -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body (@{ task = 'Open the project website and inspect the home page in preview mode' } | ConvertTo-Json)
+```
+
+This is a local integration interface, **not yet a direct connection to the current ChatGPT conversation**. ChatGPT cannot call a service bound only to the user's loopback address. A future remote relay or a separately configured API integration is required for that, and must be designed with explicit authentication, user consent, and safe result forwarding. Do not expose this local port directly to the internet or disable the loopback restriction.
