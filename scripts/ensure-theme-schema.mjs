@@ -45,4 +45,5 @@ if(!run(["--command","SELECT loyalty_consent FROM orders LIMIT 1"],true)){
 if(!run(["--command","SELECT subscription_pause_until FROM stores LIMIT 1"],true)){
  run(["--file","migrations/0027_subscription_pause.sql"]);
 run(["--file","migrations/0028_marketing_event_deduplication.sql"]);
+run(["--file","migrations/0035_platform_acquisition_analytics.sql"]);
 }
