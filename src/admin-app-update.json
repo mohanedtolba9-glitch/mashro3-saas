@@ -1,6 +1,6 @@
 {
-  "latest_version": "1.1.61",
-  "windows_sha256": "123718916d34f2297a5fc10ce868e6bcf9537175d1a97105d45ff7b484bfe883",
+  "latest_version": "1.1.62",
+  "windows_sha256": "0a01c7b93c5700a144ad5ca07036ba388cbc61620ff9bc0b9a46cf383a7bd19a",
   "release_notes": "إضافة تحليلات اكتساب العملاء إلى تطبيق الإدارة، مع تتبع مصادر الزيارات ومراحل التسجيل؛ وتحسينات واستقرار عام.",
   "windows_url": "https://mashro3-saas.pages.dev/api/admin-app-update/download",
   "ios_url": ""
