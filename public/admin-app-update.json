@@ -1,7 +1,7 @@
 {
-  "latest_version": "1.1.59",
-  "windows_sha256": "6ed57293f1a0b06e91d5b745055cb2fb623051b90ca9689be3c22965d7212be9",
-  "release_notes": "إصلاح بناء تطبيق Windows، وإضافة اختيار ملفات صوت مخصصة، وتحسين ألوان المؤشرات المالية؛ مع تحديث مكونات الإدارة والذكاء الاصطناعي.",
+  "latest_version": "1.1.60",
+  "windows_sha256": "332eca2eeef78f08e0ef122fd45fa4c9d878a9cabe563a1e7a5a0a469f8825d9",
+  "release_notes": "إضافة تحليلات اكتساب العملاء إلى تطبيق الإدارة، مع تتبع مصادر الزيارات ومراحل التسجيل؛ وتحسينات واستقرار عام.",
   "windows_url": "https://mashro3-saas.pages.dev/api/admin-app-update/download",
   "ios_url": ""
 }
