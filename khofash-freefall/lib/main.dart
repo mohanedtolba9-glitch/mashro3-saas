@@ -256,26 +256,61 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
       final scriptText = r'''
 param([int]$ProcessId, [string]$ZipPath, [string]$AppDir, [string]$ExeName, [string]$WorkDir)
 $ErrorActionPreference = 'Stop'
+$log = Join-Path $WorkDir 'update.log'
+$backup = Join-Path $WorkDir 'backup'
+$exePath = Join-Path $AppDir $ExeName
+function Write-UpdateLog([string]$Message) {
+  Add-Content -LiteralPath $log -Value ("{0} {1}" -f (Get-Date -Format o), $Message)
+}
 try {
-  Wait-Process -Id $ProcessId
+  Write-UpdateLog 'Updater started; waiting for launcher to exit.'
+  # The launcher may exit before this script starts. Polling avoids Wait-Process
+  # failing when the PID has already disappeared.
+  $deadline = (Get-Date).AddSeconds(90)
+  while ((Get-Process -Id $ProcessId -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) {
+    Start-Sleep -Milliseconds 400
+  }
+  if (Get-Process -Id $ProcessId -ErrorAction SilentlyContinue) {
+    throw 'Launcher did not exit within 90 seconds; update cancelled.'
+  }
+  if (!(Test-Path -LiteralPath $ZipPath)) { throw 'Update ZIP was not found.' }
   $stage = Join-Path $WorkDir 'stage'
-  $backup = Join-Path $WorkDir 'backup'
+  if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
   Expand-Archive -LiteralPath $ZipPath -DestinationPath $stage -Force
-  if (!(Test-Path (Join-Path $stage $ExeName))) { throw 'Updated executable missing from package.' }
+  $stagedExe = Join-Path $stage $ExeName
+  if (!(Test-Path -LiteralPath $stagedExe)) { throw "Updated executable missing: $ExeName" }
   if (Test-Path $backup) { Remove-Item $backup -Recurse -Force }
   New-Item -ItemType Directory -Path $backup | Out-Null
   Copy-Item -Path (Join-Path $AppDir '*') -Destination $backup -Recurse -Force
   try {
     Copy-Item -Path (Join-Path $stage '*') -Destination $AppDir -Recurse -Force
   } catch {
+    Write-UpdateLog ("Copy failed; restoring backup: " + $_.Exception.Message)
     Copy-Item -Path (Join-Path $backup '*') -Destination $AppDir -Recurse -Force
     throw
   }
-  Start-Process -FilePath (Join-Path $AppDir $ExeName) -WorkingDirectory $AppDir
-  Start-Sleep -Seconds 3
+  Write-UpdateLog 'Files copied. Starting updated launcher.'
+  Start-Process -FilePath $exePath -WorkingDirectory $AppDir
+  Start-Sleep -Seconds 6
+  $processName = [IO.Path]::GetFileNameWithoutExtension($ExeName)
+  if (!(Get-Process -Name $processName -ErrorAction SilentlyContinue)) {
+    throw 'Updated launcher did not stay running; restoring previous version.'
+  }
+  Write-UpdateLog 'Update applied and launcher process verified.'
   Remove-Item $backup -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
-  Add-Content -LiteralPath (Join-Path $WorkDir 'update-error.log') -Value $_
+  Write-UpdateLog ("UPDATE FAILED: " + $_.Exception.Message)
+  if (Test-Path $backup) {
+    try {
+      Copy-Item -Path (Join-Path $backup '*') -Destination $AppDir -Recurse -Force
+      Write-UpdateLog 'Previous version restored.'
+      if (Test-Path $exePath) { Start-Process -FilePath $exePath -WorkingDirectory $AppDir }
+    } catch {
+      Write-UpdateLog ("ROLLBACK FAILED: " + $_.Exception.Message)
+    }
+  } elseif (Test-Path $exePath) {
+    try { Start-Process -FilePath $exePath -WorkingDirectory $AppDir } catch {}
+  }
 }
 ''';
       await script.writeAsString(scriptText, flush: true);
@@ -285,7 +320,7 @@ try {
         '-ProcessId', '${pid}', '-ZipPath', zip.path, '-AppDir', appDir,
         '-ExeName', exeName, '-WorkDir', work.path,
       ], mode: ProcessStartMode.detached, runInShell: false);
-      if (mounted) setState(() => updateStatus = 'تم التحقق. سيُغلق التطبيق ويُعاد تشغيله لتطبيق التحديث.');
+      if (mounted) setState(() => updateStatus = 'تم التحقق من التحديث. سيُغلق التطبيق ويُعاد تشغيله؛ لو لم يفتح تلقائيًا راجع ملف update.log داخل مجلد KHOFASH-FREEFALL-update.');
       await Future<void>.delayed(const Duration(milliseconds: 700));
       exit(0);
     } catch (error) {
