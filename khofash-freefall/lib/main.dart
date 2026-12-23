@@ -124,6 +124,20 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
       await request.response.close();
       return;
     }
+    if (request.method == 'POST' && request.uri.path == '/stop') {
+      if (session == null) {
+        request.response.statusCode = HttpStatus.conflict;
+        request.response.write(jsonEncode({'ok': false, 'error': 'no_active_session'}));
+        await request.response.close();
+        return;
+      }
+      request.response.statusCode = HttpStatus.accepted;
+      request.response.write(jsonEncode({'ok': true, 'state': 'stopping'}));
+      await request.response.close();
+      addLog('وصل طلب إيقاف عبر الجسر المحلي.');
+      unawaited(stopSession());
+      return;
+    }
     if (request.method == 'POST' && request.uri.path == '/task') {
       if (!installed || session != null || starting || bridgeTaskPending) {
         request.response.statusCode = HttpStatus.conflict;
