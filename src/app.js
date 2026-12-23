@@ -1,6 +1,18 @@
 const app=document.querySelector("#app");
 let customerCallPollTimer=null;
 const $=s=>document.querySelector(s);
+function analyticsSessionId(){
+ try{let value=localStorage.getItem("baynzo_analytics_session");if(!value){value=globalThis.crypto?.randomUUID?.().replace(/-/g,"")||("bz"+Math.random().toString(36).slice(2)+Date.now().toString(36));localStorage.setItem("baynzo_analytics_session",value);}return value.slice(0,64)}catch{return "bz"+Math.random().toString(36).slice(2)+Date.now().toString(36)}
+}
+function analyticsAttribution(){
+ const params=new URLSearchParams(location.search),ref=document.referrer||"",host=(()=>{try{return new URL(ref).hostname.replace(/^www\./,"").slice(0,120)}catch{return ""}})();
+ const source=(params.get("utm_source")||(params.has("fbclid")?"facebook":host||"direct")).slice(0,80).toLowerCase();
+ return {source,medium:(params.get("utm_medium")||(params.has("fbclid")?"paid_social":"")).slice(0,80).toLowerCase(),campaign:(params.get("utm_campaign")||"").slice(0,120),referrer_host:host};
+}
+function trackAcquisitionEvent(event){
+ try{const a=analyticsAttribution();const headers={"Content-Type":"application/json","X-BAYNZO-ANALYTICS-SESSION":analyticsSessionId()};fetch("/api/analytics/event",{method:"POST",credentials:"same-origin",keepalive:true,headers,body:JSON.stringify({event,path:location.pathname,source:a.source,medium:a.medium,campaign:a.campaign,referrer_host:a.referrer_host})}).catch(()=>{})}catch{}
+}
+
 const money=n=>new Intl.NumberFormat(getLanguage()==="ar"?"ar-EG":"en-GB",{style:"currency",currency:"EGP",maximumFractionDigits:0}).format(n||0);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function customerDeviceId(){
@@ -11,7 +23,7 @@ function customerDeviceId(){
  }catch{return "browser-"+(navigator.userAgent||"unknown").slice(0,80);}
 }
 async function api(url,opts={}){
- const headers={"Content-Type":"application/json","X-KHOFASH-DEVICE":customerDeviceId(),...(opts.headers||{})};
+ const headers={"Content-Type":"application/json","X-KHOFASH-DEVICE":customerDeviceId(),"X-BAYNZO-ANALYTICS-SESSION":analyticsSessionId(),"X-BAYNZO-ANALYTICS-SOURCE":analyticsAttribution().source,"X-BAYNZO-ANALYTICS-MEDIUM":analyticsAttribution().medium,"X-BAYNZO-ANALYTICS-CAMPAIGN":analyticsAttribution().campaign,"X-BAYNZO-ANALYTICS-REFERRER":analyticsAttribution().referrer_host,...(opts.headers||{})};
  const r=await fetch(url,{...opts,credentials:"same-origin",headers});
  let d={};try{d=await r.json()}catch{}
  if(!r.ok){const error=Error(d.error||"Something went wrong");error.status=r.status;throw error}
@@ -456,6 +468,7 @@ function authPage(mode){
  const reg=mode==="register";
  shell(`<div class="auth"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO crowned bat">BAYNZO<span>.</span></a><div class="card" style="margin-top:18px"><h2>${reg?"Create your account":"Welcome back"}</h2><p class="muted small">${reg?"Set up your store in a few steps.":"Sign in to manage your store."}</p>${reg?`<div class="trial-note"><b>30-day free trial</b><br>Your first 30 days are completely free. This is a trial, not a permanent free plan. After the trial, the default price is EGP 99/month (your assigned price may vary). A five-day grace period applies.</div>`:""}<form id="authForm">${reg?`<div class="field"><label>Full name</label><input name="name" required maxlength="80" autocomplete="name"></div>`:""}<div class="field"><label>Email address</label><input name="email" type="email" required maxlength="190" autocomplete="email"></div>${reg?`<div class="field"><label>Referral code (optional)</label><input name="referral_code" maxlength="32" autocomplete="off" placeholder="Enter a referral code"></div>`:""}<div class="field"><label>Password</label><input name="password" type="password" required minlength="8" autocomplete="${reg?"new-password":"current-password"}"></div><button class="btn full">${reg?"Create account":"Sign in"}</button><div id="msg"></div></form>${!reg?'<button class="text-button" id="ownerForgot">نسيت كلمة المرور؟ عندك كود استعادة من إدارة المنصة؟</button><div id="ownerRecovery" hidden></div><button class="text-button" id="banAppealToggle">حسابك موقوف؟ اطلب مراجعة قرار الإيقاف</button><div id="banAppealArea" hidden></div>':""}<p class="muted small">${reg?'Already registered? <a class="gold" href="/login">Sign in</a>':'Already registered? <a class="gold" href="/register">Create an account</a>'}</p></div><a class="muted small" href="/">← Back to home</a></div>`);
  const referralInput=document.querySelector('input[name="referral_code"]');if(reg&&referralInput)referralInput.value=new URLSearchParams(location.search).get("ref")||"";
+ if(reg){const submitButton=document.querySelector('#authForm button[type="submit"]');submitButton?.addEventListener("click",()=>trackAcquisitionEvent("signup_click"),{once:true});}
  document.querySelector("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),msg=document.querySelector("#msg");msg.textContent="Please wait...";try{await api(`/api/auth/${mode}`,{method:"POST",body:JSON.stringify(Object.fromEntries(f))});location.href="/dashboard"}catch(err){msg.className="error";msg.textContent=err.message}};
  if(!reg)$("#banAppealToggle").onclick=()=>{
   const area=$("#banAppealArea");area.hidden=false;
@@ -877,9 +890,23 @@ async function showAdminSegments(){
 }
 async function showAdminGrowth(){
  const panel=document.querySelector(".admin-console .content");if(!panel)return;
- panel.innerHTML='<div class="content-head"><div><div class="eyebrow">GROWTH CENTER</div><h2>مركز النمو والتسويق</h2><p class="muted small">لوحة متابعة مصادر الزيارات والتحويلات والسلات المتروكة وبرنامج الولاء. لا تعرض أرقامًا تقديرية على أنها نتائج فعلية.</p></div><button class="btn secondary" id="growthRefresh">تحديث المؤشرات</button></div><div id="growthStats" class="grid2"><div class="card">جاري تحميل المؤشرات...</div></div><section class="card" style="margin-top:18px"><h3>روابط الحملات التسويقية</h3><p class="muted small">هنا تظهر روابط الحملات وأحداث الزيارة وبدء إتمام الشراء والطلبات المنسوبة إلى الرابط. تسجيل التسجيلات من الحملات لم يتم تفعيله بعد.</p><div id="growthLinks" class="table-wrap">جاري التحميل...</div></section><section class="card" style="margin-top:18px"><h3>مؤشرات تحتاج إلى تفعيل</h3><div id="growthNotes" class="support-ticket-list"></div></section>';
- const load=async()=>{const stats=document.querySelector("#growthStats"),links=document.querySelector("#growthLinks"),notes=document.querySelector("#growthNotes");try{const d=await api("/api/admin/growth"),s=d.stats||{},cards=[["روابط تسويقية",s.links?.total],["زيارات مسجلة",s.visits?.total],["تسجيلات من الحملات",s.signups?.total],["بدء إتمام الشراء",s.checkouts?.total],["طلبات من الحملات",s.orders?.total],["سلات مفتوحة",s.carts?.open],["سلات مستعادة",s.carts?.recovered],["حسابات ولاء",s.loyalty?.accounts]];stats.innerHTML=cards.map(([label,value])=>'<div class="stat"><small>'+label+'</small><b>'+Number(value||0).toLocaleString("en-US")+'</b></div>').join("");const rows=d.links||[];links.innerHTML='<table class="table"><thead><tr><th>اسم الرابط</th><th>المصدر</th><th>الزيارات</th><th>التسجيلات</th><th>الطلبات</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.title)+'</td><td>'+esc(x.source||"—")+'</td><td>'+Number(x.visits||0)+'</td><td>'+Number(x.signups||0)+'</td><td>'+Number(x.orders||0)+'</td></tr>').join("")+'</tbody></table>';if(!rows.length)links.innerHTML='<div class="empty">لا توجد روابط حملات مرتبطة بأحداث حتى الآن.</div>';notes.innerHTML='<article class="card"><b>التتبع الدقيق</b><p class="muted small">تتبع الزيارة وبدء إتمام الشراء والطلب يعمل عند دخول العميل من رابط يحتوي على ref صالح. تتبع إنشاء الحسابات من الحملات ما زال غير مفعّل.</p></article><article class="card"><b>الاستعادة والولاء</b><p class="muted small">تم تجهيز جداول البيانات، لكن لا يتم إرسال رسائل استعادة أو منح نقاط قبل استكمال موافقة العميل وربطها بحدث طلب موثوق.</p></article>'}catch(e){stats.innerHTML='<p class="error">'+esc(e.message)+'</p>';links.textContent="تعذر تحميل الروابط.";notes.textContent="حاول التحديث بعد اكتمال ترحيل قاعدة البيانات."}};
- document.querySelector("#growthRefresh").onclick=load;await load();
+ panel.innerHTML='<div class="content-head"><div><div class="eyebrow">GROWTH CENTER</div><h2>تحليلات الزيارات والتحويل</h2><p class="muted small">تابع رحلة الزائر من أول دخول للموقع حتى إنشاء الحساب، واعرف مصدر الزيارات ونقطة التسرب.</p></div><div class="actions"><select id="acquisitionRange" aria-label="الفترة"><option value="7">آخر 7 أيام</option><option value="30" selected>آخر 30 يومًا</option><option value="90">آخر 90 يومًا</option></select><button class="btn secondary" id="growthRefresh">تحديث المؤشرات</button></div></div><div id="acquisitionStats" class="grid2"><div class="card">جاري تحميل بيانات التحويل...</div></div><section class="card" style="margin-top:18px"><h3>مسار التحويل</h3><div id="acquisitionFunnel" class="support-ticket-list">جاري التحميل...</div></section><section class="card" style="margin-top:18px"><h3>مصادر الزيارات</h3><div id="acquisitionSources" class="table-wrap">جاري التحميل...</div></section><section class="card" style="margin-top:18px"><h3>الصفحات الأكثر زيارة</h3><div id="acquisitionPages" class="table-wrap">جاري التحميل...</div></section><section class="card" style="margin-top:18px"><h3>روابط الحملات التسويقية</h3><p class="muted small">هذه إحصاءات الروابط التسويقية الخاصة بالمتاجر، منفصلة عن مسار اكتساب عملاء BAYNZO نفسه.</p><div id="growthLinks" class="table-wrap">جاري التحميل...</div></section><p id="acquisitionPrivacy" class="muted small">التتبع يعتمد على معرّف جلسة عشوائي للطرف الأول، ولا يخزن أسماء أو بريدًا إلكترونيًا أو كلمات مرور أو عناوين IP.</p>';
+ const load=async()=>{
+  const stats=panel.querySelector("#acquisitionStats"),funnel=panel.querySelector("#acquisitionFunnel"),sources=panel.querySelector("#acquisitionSources"),pages=panel.querySelector("#acquisitionPages"),links=panel.querySelector("#growthLinks");
+  try{
+   const days=panel.querySelector("#acquisitionRange").value;
+   const [a,g]=await Promise.all([api("/api/admin/acquisition?days="+days),api("/api/admin/growth")]);
+   const f=a.funnel||{},cards=[["زوار الموقع",f.visitors],["فتحوا صفحة التسجيل",f.signup_page_views],["ضغطوا إنشاء حساب",f.signup_clicks],["حسابات مكتملة",f.signups]];
+   stats.innerHTML=cards.map(([label,value])=>'<div class="stat"><small>'+label+'</small><b>'+Number(value||0).toLocaleString("en-US")+'</b></div>').join("");
+   const stages=[["زيارة الموقع",f.visitors],["فتح صفحة التسجيل",f.signup_page_views],["الضغط على إنشاء حساب",f.signup_clicks],["إكمال إنشاء الحساب",f.signups]];
+   const max=Math.max(1,Number(f.visitors||0));
+   funnel.innerHTML=stages.map(([label,value],i)=>'<article class="plan-request-row"><div style="flex:1"><b>'+label+'</b><div class="muted small">'+Number(value||0).toLocaleString("en-US")+' زائر</div><div style="height:8px;background:rgba(255,255,255,.08);border-radius:9px;overflow:hidden;margin-top:8px"><i style="display:block;height:100%;width:'+Math.max(0,Math.min(100,Number(value||0)/max*100))+'%;background:linear-gradient(90deg,#98754b,#e5c58b);border-radius:9px"></i></div></div><strong>'+ (i===0?"100%":(i===1?f.visit_to_signup_view+"%":i===2?f.view_to_click+"%":f.visitor_to_signup+"%"))+'</strong></article>').join("");
+   const sourceRows=a.sources||[];sources.innerHTML=sourceRows.length?'<table class="table"><thead><tr><th>المصدر</th><th>الوسيط</th><th>الزيارات</th><th>التسجيلات</th></tr></thead><tbody>'+sourceRows.map(x=>'<tr><td>'+esc(x.source||"غير معروف")+'</td><td>'+esc(x.medium||"—")+'</td><td>'+Number(x.visitors||0)+'</td><td>'+Number(x.signups||0)+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">لا توجد بيانات مصادر بعد.</div>';
+   const pageRows=a.pages||[];pages.innerHTML=pageRows.length?'<table class="table"><thead><tr><th>الصفحة</th><th>الزوار</th></tr></thead><tbody>'+pageRows.map(x=>'<tr><td dir="ltr">'+esc(x.page_path)+'</td><td>'+Number(x.visitors||0)+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">لا توجد صفحات مسجلة بعد.</div>';
+   const old=g.links||[];links.innerHTML=old.length?'<table class="table"><thead><tr><th>اسم الرابط</th><th>المصدر</th><th>الزيارات</th><th>التسجيلات</th><th>الطلبات</th></tr></thead><tbody>'+old.map(x=>'<tr><td>'+esc(x.title)+'</td><td>'+esc(x.source||"—")+'</td><td>'+Number(x.visits||0)+'</td><td>'+Number(x.signups||0)+'</td><td>'+Number(x.orders||0)+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">لا توجد روابط حملات مرتبطة بأحداث حتى الآن.</div>';
+  }catch(e){stats.innerHTML='<p class="error">'+esc(e.message)+'</p>';funnel.textContent="تعذر تحميل مسار التحويل.";sources.textContent="تعذر تحميل المصادر.";pages.textContent="تعذر تحميل الصفحات."}
+ };
+ panel.querySelector("#growthRefresh").onclick=load;panel.querySelector("#acquisitionRange").onchange=load;await load();
 }
 async function showAdminIncidents(){
  const panel=document.querySelector(".admin-console .content");if(!panel)return;
@@ -1137,6 +1164,8 @@ async function storefront(slug){
 })();
 
 const path=location.pathname;
+if(path!=="/admin"&&path!=="/support-agent"&&!path.startsWith("/s/"))trackAcquisitionEvent("page_view");
+if(path==="/register")trackAcquisitionEvent("signup_page_view");
 applySeasonalTheme();
 if(path==="/")landing();
 else if(path==="/login")authPage("login");
