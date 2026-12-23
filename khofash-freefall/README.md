@@ -54,6 +54,7 @@ Endpoints:
 - `GET /status` — returns installation/session/provider/mode status, task state, and a UTC check timestamp.
 - `GET /logs` — returns the latest 50 console lines and the current task state; output may contain screen/task context, so keep the bearer token private.
 - `POST /task` — JSON body `{"task":"..."}`; accepts a task of 1–4000 characters only while the app is installed and idle. The launcher immediately displays its normal consent dialog; the task is not executed unless the user approves it.
+- `POST /stop` — requests termination of the active FreeFall process tree; returns `409` with `no_active_session` when no session is running. This does not bypass the launcher's local Stop control or user consent for starting tasks.
 - Every request must include `Authorization: Bearer <temporary-token>`.
 
 Example PowerShell request (run locally on the same PC):
@@ -62,6 +63,7 @@ Example PowerShell request (run locally on the same PC):
 $token = 'PASTE_THE_TEMPORARY_TOKEN_FROM_THE_APP'
 Invoke-RestMethod -Uri 'http://127.0.0.1:8765/status' -Headers @{ Authorization = "Bearer $token" }
 Invoke-RestMethod -Uri 'http://127.0.0.1:8765/logs' -Headers @{ Authorization = "Bearer $token" }
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8765/stop' -Headers @{ Authorization = "Bearer $token" }
 Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8765/task' -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body (@{ task = 'Open the project website and inspect the home page in preview mode' } | ConvertTo-Json)
 ```
 
