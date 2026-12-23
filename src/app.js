@@ -1,8 +1,15 @@
 const app=document.querySelector("#app");
 let customerCallPollTimer=null;
 const $=s=>document.querySelector(s);
+let volatileAnalyticsSession="";
 function analyticsSessionId(){
- try{let value=localStorage.getItem("baynzo_analytics_session");if(!value){value=globalThis.crypto?.randomUUID?.().replace(/-/g,"")||("bz"+Math.random().toString(36).slice(2)+Date.now().toString(36));localStorage.setItem("baynzo_analytics_session",value);}return value.slice(0,64)}catch{return "bz"+Math.random().toString(36).slice(2)+Date.now().toString(36)}
+ const now=Date.now(),create=()=>globalThis.crypto?.randomUUID?.().replace(/-/g,"")||("bz"+Math.random().toString(36).slice(2)+now.toString(36));
+ try{
+  let value=localStorage.getItem("baynzo_analytics_session");
+  const last=Number(localStorage.getItem("baynzo_analytics_last_seen")||0);
+  if(!value||!last||now-last>30*60*1000){value=create();localStorage.setItem("baynzo_analytics_session",value);}
+  localStorage.setItem("baynzo_analytics_last_seen",String(now));return value.slice(0,64);
+ }catch{if(!volatileAnalyticsSession)volatileAnalyticsSession=create();return volatileAnalyticsSession.slice(0,64)}
 }
 function analyticsAttribution(){
  const params=new URLSearchParams(location.search),ref=document.referrer||"",host=(()=>{try{return new URL(ref).hostname.replace("www.","").slice(0,120)}catch{return ""}})();
@@ -1169,7 +1176,7 @@ async function storefront(slug){
 })();
 
 const path=location.pathname;
-if(path!=="/admin"&&path!=="/support-agent"&&!path.startsWith("/s/"))trackAcquisitionEvent("page_view");
+if(path!=="/admin"&&path!=="/support-agent"&&path!=="/dashboard"&&path!=="/login"&&!path.startsWith("/s/"))trackAcquisitionEvent("page_view");
 if(path==="/register")trackAcquisitionEvent("signup_page_view");
 applySeasonalTheme();
 if(path==="/")landing();
