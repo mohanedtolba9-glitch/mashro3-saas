@@ -307,7 +307,7 @@ jobs:
           generate_release_notes: true
           prerelease: false
           make_latest: true
-      - name: Publish update package checksum to both manifests
+      - name: Publish verified update checksum through GitHub API
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
@@ -315,14 +315,36 @@ jobs:
         run: |
           $zip = (Resolve-Path 'khofash-admin-windows-x64.zip').Path
           $digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          foreach ($path in @('public/admin-app-update.json', 'src/admin-app-update.json')) {
-            $manifest = Get-Content $path -Raw | ConvertFrom-Json
-            $manifest.windows_sha256 = $digest
-            $json = $manifest | ConvertTo-Json -Depth 10
-            [System.IO.File]::WriteAllText((Join-Path $PWD $path), ($json + [Environment]::NewLine), [System.Text.UTF8Encoding]::new($false))
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = 'application/vnd.github+json'
+            'X-GitHub-Api-Version' = '2022-11-28'
           }
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/admin-app-update.json src/admin-app-update.json
-          git commit -m "Publish verified Windows update checksum for v${{ steps.app_version.outputs.version }}"
-          git push origin HEAD:main
+          $repo = "${{ github.repository }}"
+          $branch = "${{ github.ref_name }}"
+          foreach ($path in @('public/admin-app-update.json', 'src/admin-app-update.json')) {
+            $uri = "https://api.github.com/repos/$repo/contents/$path"
+            $published = $false
+            for ($attempt = 1; $attempt -le 4 -and -not $published; $attempt++) {
+              $remote = Invoke-RestMethod -Method Get -Uri "$uri`?ref=$branch" -Headers $headers
+              $raw = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($remote.content -replace '\s','')))
+              $manifest = $raw | ConvertFrom-Json
+              $manifest.latest_version = "${{ steps.app_version.outputs.version }}"
+              $manifest.windows_sha256 = $digest
+              $json = $manifest | ConvertTo-Json -Depth 10
+              $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json + [Environment]::NewLine))
+              $body = @{
+                message = "Publish verified Windows update checksum for v${{ steps.app_version.outputs.version }}"
+                content = $encoded
+                sha = $remote.sha
+                branch = $branch
+              } | ConvertTo-Json -Depth 5
+              try {
+                Invoke-RestMethod -Method Put -Uri $uri -Headers $headers -ContentType 'application/json' -Body $body | Out-Null
+                $published = $true
+              } catch {
+                if ($attempt -eq 4) { throw }
+                Start-Sleep -Seconds 2
+              }
+            }
+          }
