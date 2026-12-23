@@ -5,9 +5,14 @@ function analyticsSessionId(){
  try{let value=localStorage.getItem("baynzo_analytics_session");if(!value){value=globalThis.crypto?.randomUUID?.().replace(/-/g,"")||("bz"+Math.random().toString(36).slice(2)+Date.now().toString(36));localStorage.setItem("baynzo_analytics_session",value);}return value.slice(0,64)}catch{return "bz"+Math.random().toString(36).slice(2)+Date.now().toString(36)}
 }
 function analyticsAttribution(){
- const params=new URLSearchParams(location.search),ref=document.referrer||"",host=(()=>{try{return new URL(ref).hostname.replace(/^www\./,"").slice(0,120)}catch{return ""}})();
- const source=(params.get("utm_source")||(params.has("fbclid")?"facebook":host||"direct")).slice(0,80).toLowerCase();
- return {source,medium:(params.get("utm_medium")||(params.has("fbclid")?"paid_social":"")).slice(0,80).toLowerCase(),campaign:(params.get("utm_campaign")||"").slice(0,120),referrer_host:host};
+ const params=new URLSearchParams(location.search),ref=document.referrer||"",host=(()=>{try{return new URL(ref).hostname.replace(/^www\\./,"").slice(0,120)}catch{return ""}})();
+ const hasCampaign=params.has("utm_source")||params.has("fbclid");
+ try{
+  const saved=JSON.parse(localStorage.getItem("baynzo_analytics_attribution")||"null");
+  if(saved&&!hasCampaign)return saved;
+  const value={source:(params.get("utm_source")||(params.has("fbclid")?"facebook":host||"direct")).slice(0,80).toLowerCase(),medium:(params.get("utm_medium")||(params.has("fbclid")?"paid_social":"")).slice(0,80).toLowerCase(),campaign:(params.get("utm_campaign")||"").slice(0,120),referrer_host:host};
+  localStorage.setItem("baynzo_analytics_attribution",JSON.stringify(value));return value;
+ }catch{return {source:(params.get("utm_source")||(params.has("fbclid")?"facebook":host||"direct")).slice(0,80).toLowerCase(),medium:(params.get("utm_medium")||(params.has("fbclid")?"paid_social":"")).slice(0,80).toLowerCase(),campaign:(params.get("utm_campaign")||"").slice(0,120),referrer_host:host}}
 }
 function trackAcquisitionEvent(event){
  try{const a=analyticsAttribution();const headers={"Content-Type":"application/json","X-BAYNZO-ANALYTICS-SESSION":analyticsSessionId()};fetch("/api/analytics/event",{method:"POST",credentials:"same-origin",keepalive:true,headers,body:JSON.stringify({event,path:location.pathname,source:a.source,medium:a.medium,campaign:a.campaign,referrer_host:a.referrer_host})}).catch(()=>{})}catch{}
