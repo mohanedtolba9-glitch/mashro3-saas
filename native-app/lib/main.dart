@@ -2335,7 +2335,7 @@ class _AdminHomeState extends State<AdminHome>{
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(_tx('مصادر الزيارات','Traffic sources'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
         if(sources.isEmpty)Text(_tx('لا توجد بيانات بعد. ستظهر الزيارات الجديدة هنا.','No data yet. New visits will appear here.'),style:const TextStyle(color:Colors.white60))
-        else ...sources.map((raw){final s=Map<String,dynamic>.from(raw as Map);return ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.campaign_outlined,color:accent),title:Text(s['source']?.toString()??'direct'),subtitle:Text(s['medium']?.toString()??''),trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[Text('${s['visitors']??0} ${_tx('زيارة','visits')}'),Text('${s['signups']??0} ${_tx('تسجيل','signups')}',style:const TextStyle(color:Colors.white60,fontSize:11))]))}),
+        else ...sources.map((raw){final s=Map<String,dynamic>.from(raw as Map);return ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.campaign_outlined,color:accent),title:Text(s['source']?.toString()??'direct'),subtitle:Text(s['medium']?.toString()??''),trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[Text('${s['visitors']??0} ${_tx('زيارة','visits')}'),Text('${s['signups']??0} ${_tx('تسجيل','signups')}',style:const TextStyle(color:Colors.white60,fontSize:11))]));}),
       ]))),
       const SizedBox(height:12),
       Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
