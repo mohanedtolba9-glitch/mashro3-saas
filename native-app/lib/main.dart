@@ -19,7 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:crypto/crypto.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.59';
+const appVersion = '1.1.60';
 const storage = FlutterSecureStorage();
 
 
@@ -1096,7 +1096,7 @@ class AdminHome extends StatefulWidget {
   @override State<AdminHome> createState()=>_AdminHomeState();
 }
 class _AdminHomeState extends State<AdminHome>{
-  int tab=0; bool busy=true, english=false; final TextEditingController _adminAiInput=TextEditingController(); final ScrollController _adminAiScroll=ScrollController(); final List<Map<String,String>> _adminAiMessages=[]; bool _adminAiBusy=false,_adminAiUsageLoading=false; int _adminAiRemaining=0,_adminAiUsed=0,_adminAiLimit=150; String? _adminAiError; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, windowsUpdateSha256, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[], archivedAccounts=[], supportTrashTickets=[], supportTrashMessages=[]; Map<String,dynamic> financeSummary={},automationSummary={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  int tab=0; bool busy=true, english=false; final TextEditingController _adminAiInput=TextEditingController(); final ScrollController _adminAiScroll=ScrollController(); final List<Map<String,String>> _adminAiMessages=[]; bool _adminAiBusy=false,_adminAiUsageLoading=false; int _adminAiRemaining=0,_adminAiUsed=0,_adminAiLimit=150; String? _adminAiError; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, windowsUpdateSha256, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[], archivedAccounts=[], supportTrashTickets=[], supportTrashMessages=[]; Map<String,dynamic> financeSummary={},automationSummary={},acquisitionData={}; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
   @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());unawaited(_loadAdminAiUsage());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;_adminAiInput.dispose();_adminAiScroll.dispose();super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
@@ -1643,6 +1643,7 @@ class _AdminHomeState extends State<AdminHome>{
       final tr=await Api.request('/api/admin/support-trash',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final insightData=await Api.request('/api/admin/insights',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final automationData=await Api.request('/api/admin/automation-rules',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
+      final acquisition=await Api.request('/api/admin/acquisition?days=30',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final controlSettings=Map<String,dynamic>.from(controls['settings']??{});
       stores=(s['stores'] as List?)??[];
       requests=(p['payment_intents'] as List?)??[];
@@ -1665,6 +1666,7 @@ class _AdminHomeState extends State<AdminHome>{
       slaTickets=(insightData['sla_tickets'] as List?)??[];
       automationRules=(automationData['rules'] as List?)??[];
       automationEvents=(automationData['events'] as List?)??[];
+      acquisitionData=Map<String,dynamic>.from(acquisition);
       chatAvailable=controlSettings['chat_availability']!='unavailable';
       voiceCallsEnabled=controlSettings['voice_calls_enabled']=='1'||controlSettings['voice_calls_enabled']==1||controlSettings['voice_calls_enabled']==true;
       videoCallsEnabled=controlSettings['video_calls_enabled']=='1'||controlSettings['video_calls_enabled']==1||controlSettings['video_calls_enabled']==true;
@@ -1680,7 +1682,7 @@ class _AdminHomeState extends State<AdminHome>{
     ));
   }
   @override Widget build(BuildContext context){
-    final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings(),_automationHub(),_adminAi()];
+    final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings(),_automationHub(),_adminAi(),_acquisition()];
     return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
       appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(
   width:38,
@@ -1745,6 +1747,7 @@ class _AdminHomeState extends State<AdminHome>{
               NavigationRailDestination(icon:Icon(Icons.settings_outlined),label:Text(_tx('الإعدادات','Settings'))),
               NavigationRailDestination(icon:Icon(Icons.auto_awesome_outlined),label:Text(_tx('الذكاء والأتمتة','Automation'))),
               NavigationRailDestination(icon:Icon(Icons.smart_toy_outlined),label:Text(_tx('مساعد AI','AI assistant'))),
+              NavigationRailDestination(icon:Icon(Icons.troubleshoot_outlined),label:Text(_tx('تحويل الزوار','Acquisition'))),
             ],
           ),
           const VerticalDivider(width:1),
@@ -1760,6 +1763,7 @@ class _AdminHomeState extends State<AdminHome>{
         NavigationDestination(icon:Icon(Icons.settings_outlined),label:_tx('الإعدادات','Settings')),
         NavigationDestination(icon:Icon(Icons.auto_awesome_outlined),label:_tx('الذكاء','Automation')),
         NavigationDestination(icon:Icon(Icons.smart_toy_outlined),label:_tx('مساعد AI','AI assistant')),
+         NavigationDestination(icon:Icon(Icons.troubleshoot_outlined),label:_tx('التحويل','Funnel')),
       ]):null,
     ));
   }
@@ -2288,6 +2292,67 @@ class _AdminHomeState extends State<AdminHome>{
     chatTimer?.cancel();input.dispose();scroll.dispose();
   }
 
+  Widget _acquisition(){
+    final accent=themePresets[selectedThemeIndex.value].accent;
+    final funnel=Map<String,dynamic>.from(acquisitionData['funnel']??{});
+    final sources=(acquisitionData['sources'] as List?)??[];
+    final pages=(acquisitionData['pages'] as List?)??[];
+    final daily=(acquisitionData['daily'] as List?)??[];
+    final visitors=numberValue(funnel['visitors'],0).round();
+    final views=numberValue(funnel['signup_page_views'],0).round();
+    final clicks=numberValue(funnel['signup_clicks'],0).round();
+    final signups=numberValue(funnel['signups'],0).round();
+    Widget metric(String label,int value,IconData icon)=>SizedBox(width:MediaQuery.of(context).size.width>760?225:MediaQuery.of(context).size.width-52,child:Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:accent,size:22),const SizedBox(height:8),Text(label,style:const TextStyle(color:Colors.white60,fontSize:12)),Text(value.toString(),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900))]))));
+    Widget rate(String label,dynamic value)=>Chip(avatar:Icon(Icons.percent,color:accent,size:16),label:Text('$label: ${numberValue(value,0).toStringAsFixed(1)}%'));
+    return RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
+      Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(_tx('تحليلات اكتساب العملاء','Customer acquisition analytics'),style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900)),Text(_tx('رحلة الزائر من أول زيارة حتى إنشاء الحساب. آخر 30 يومًا.','Visitor journey from first visit to completed signup. Last 30 days.'),style:const TextStyle(color:Colors.white60,fontSize:12))])),IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),
+      const SizedBox(height:14),
+      Wrap(spacing:10,runSpacing:10,children:[
+        metric(_tx('زوار الموقع','Website visitors'),visitors,Icons.language),
+        metric(_tx('فتحوا صفحة التسجيل','Signup page views'),views,Icons.app_registration),
+        metric(_tx('ضغطوا إنشاء حساب','Signup clicks'),clicks,Icons.touch_app),
+        metric(_tx('حسابات مكتملة','Completed signups'),signups,Icons.verified_outlined),
+      ]),
+      const SizedBox(height:12),
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(_tx('نسب التحويل بين المراحل','Stage conversion rates'),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:17)),
+        const SizedBox(height:8),
+        Wrap(spacing:8,runSpacing:4,children:[
+          rate(_tx('زيارة ← تسجيل','Visit → signup page'),funnel['visit_to_signup_view']),
+          rate(_tx('صفحة التسجيل ← ضغط','Signup page → click'),funnel['view_to_click']),
+          rate(_tx('ضغط ← حساب مكتمل','Click → signup'),funnel['click_to_signup']),
+          rate(_tx('التحويل الكلي','Overall conversion'),funnel['visitor_to_signup']),
+        ]),
+        const SizedBox(height:8),
+        for(final stage in [
+          (_tx('زيارة الموقع','Website visit'),visitors),
+          (_tx('فتح صفحة التسجيل','Signup page opened'),views),
+          (_tx('الضغط على إنشاء حساب','Create-account clicked'),clicks),
+          (_tx('إكمال إنشاء الحساب','Signup completed'),signups),
+        ]) Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[Expanded(child:Text(stage.$1)),Text(stage.$2.toString(),style:const TextStyle(fontWeight:FontWeight.w900))])),
+      ]))),
+      const SizedBox(height:12),
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(_tx('مصادر الزيارات','Traffic sources'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
+        if(sources.isEmpty)Text(_tx('لا توجد بيانات بعد. ستظهر الزيارات الجديدة هنا.','No data yet. New visits will appear here.'),style:const TextStyle(color:Colors.white60))
+        else ...sources.map((raw){final s=Map<String,dynamic>.from(raw as Map);return ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.campaign_outlined,color:accent),title:Text(s['source']?.toString()??'direct'),subtitle:Text(s['medium']?.toString()??''),trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[Text('${s['visitors']??0} ${_tx('زيارة','visits')}'),Text('${s['signups']??0} ${_tx('تسجيل','signups')}',style:const TextStyle(color:Colors.white60,fontSize:11))]))}),
+      ]))),
+      const SizedBox(height:12),
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(_tx('الصفحات الأكثر زيارة','Top pages'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
+        if(pages.isEmpty)Text(_tx('لا توجد صفحات مسجلة بعد.','No page data yet.'),style:const TextStyle(color:Colors.white60))
+        else ...pages.map((raw){final p=Map<String,dynamic>.from(raw as Map);return ListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(p['page_path']?.toString()??'/'),trailing:Text('${p['visitors']??0}'));}),
+      ]))),
+      const SizedBox(height:12),
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(_tx('ملخص يومي','Daily summary'),style:const TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
+        if(daily.isEmpty)Text(_tx('ستظهر البيانات اليومية بعد بدء التتبع.','Daily data will appear as tracking begins.'),style:const TextStyle(color:Colors.white60))
+        else ...daily.reversed.take(14).map((raw){final d=Map<String,dynamic>.from(raw as Map);return ListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(d['day']?.toString()??''),subtitle:Text('${d['visitors']??0} ${_tx('زائر','visitors')} · ${d['signup_views']??0} ${_tx('صفحة تسجيل','signup views')}'),trailing:Text('${d['signups']??0} ${_tx('حساب','signups')}'));}),
+      ]))),
+      const Padding(padding:EdgeInsets.all(8),child:Text('BAYNZO analytics uses anonymous first-party session IDs only. No visitor names, emails, passwords or IP addresses are stored.',style:TextStyle(color:Colors.white38,fontSize:10))),
+    ]));
+  }
+
   Widget _overview(){
     final activeStores=stores.where((s)=>s['status']=='active').length;
     final suspendedStores=stores.where((s)=>s['status']=='suspended').length;
@@ -2326,6 +2391,7 @@ class _AdminHomeState extends State<AdminHome>{
           OutlinedButton.icon(onPressed:()=>setState(()=>tab=2),icon:const Icon(Icons.forum_outlined),label:Text(_tx('محادثات العملاء','Customer chats'))),
           OutlinedButton.icon(onPressed:()=>setState(()=>tab=3),icon:const Icon(Icons.receipt_long_outlined),label:Text(_tx('الطلبات','Requests'))),
           OutlinedButton.icon(onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.notifications_outlined),label:Text(_tx('سجل النشاط','Activity log'))),
+           OutlinedButton.icon(onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.troubleshoot_outlined),label:Text(_tx('تحليلات اكتساب العملاء','Acquisition analytics'))),
         ]),
       ]))),
       const SizedBox(height:16),
