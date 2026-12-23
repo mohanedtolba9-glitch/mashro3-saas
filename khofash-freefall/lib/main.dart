@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 
@@ -59,6 +60,10 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
   String? driveLauncherPath;
   String executionMode = 'dry-run';
   bool enablingDrive = false;
+  HttpServer? bridgeServer;
+  String bridgeToken = '';
+  String bridgeStatus = 'جاري تشغيل الجسر المحلي...';
+  bool bridgeTaskPending = false;
   bool get windows => Platform.isWindows;
   String get programFiles => Platform.environment['ProgramFiles'] ?? r'C:\Program Files';
 
@@ -66,10 +71,85 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
     super.initState();
     cyberPulse = AnimationController(vsync: this, duration: const Duration(seconds: 5))..repeat(reverse: true);
     checkInstall();
+    startLocalBridge();
     refreshLocalModels();
     checkForUpdates();
   }
-  @override void dispose() { cyberPulse.dispose(); task.dispose(); scroll.dispose(); outSub?.cancel(); errSub?.cancel(); super.dispose(); }
+  @override void dispose() { bridgeServer?.close(force: true); cyberPulse.dispose(); task.dispose(); scroll.dispose(); outSub?.cancel(); errSub?.cancel(); super.dispose(); }
+
+  String _newBridgeToken() {
+    final random = math.Random.secure();
+    return List.generate(32, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  Future<void> startLocalBridge() async {
+    if (!windows || bridgeServer != null) return;
+    bridgeToken = _newBridgeToken();
+    try {
+      bridgeServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 8765, shared: false);
+      if (!mounted) return;
+      setState(() => bridgeStatus = 'متصل محليًا على 127.0.0.1:8765');
+      bridgeServer!.listen(_handleBridgeRequest, onError: (Object error) {
+        if (mounted) setState(() => bridgeStatus = 'خطأ في الجسر المحلي: $error');
+      });
+      addLog('تم تشغيل الجسر المحلي. لا يقبل اتصالات من خارج هذا الجهاز.');
+    } catch (error) {
+      if (mounted) setState(() => bridgeStatus = 'تعذر تشغيل الجسر المحلي: $error');
+    }
+  }
+
+  Future<void> _handleBridgeRequest(HttpRequest request) async {
+    request.response.headers.contentType = ContentType.json;
+    request.response.headers.set('Cache-Control', 'no-store');
+    if (request.method == 'OPTIONS') {
+      request.response.statusCode = HttpStatus.methodNotAllowed;
+      await request.response.close();
+      return;
+    }
+    final auth = request.headers.value(HttpHeaders.authorizationHeader) ?? '';
+    if (auth != 'Bearer $bridgeToken') {
+      request.response.statusCode = HttpStatus.unauthorized;
+      request.response.write(jsonEncode({'ok': false, 'error': 'unauthorized'}));
+      await request.response.close();
+      return;
+    }
+    if (request.method == 'GET' && request.uri.path == '/status') {
+      request.response.write(jsonEncode({'ok': true, 'app': 'KHOFASH FREEFALL', 'installed': installed, 'sessionActive': session != null, 'mode': executionMode, 'provider': providerMode, 'bridge': 'loopback-only'}));
+      await request.response.close();
+      return;
+    }
+    if (request.method == 'POST' && request.uri.path == '/task') {
+      if (!installed || session != null || starting || bridgeTaskPending) {
+        request.response.statusCode = HttpStatus.conflict;
+        request.response.write(jsonEncode({'ok': false, 'error': 'app_not_ready_or_busy'}));
+        await request.response.close();
+        return;
+      }
+      try {
+        final body = await utf8.decoder.bind(request).join();
+        if (body.length > 16000) throw const FormatException('request_too_large');
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        final value = (data['task'] ?? '').toString().trim();
+        if (value.isEmpty || value.length > 4000) throw const FormatException('task_must_be_1_to_4000_chars');
+        bridgeTaskPending = true;
+        task.text = value;
+        request.response.statusCode = HttpStatus.accepted;
+        request.response.write(jsonEncode({'ok': true, 'state': 'awaiting_user_consent'}));
+        await request.response.close();
+        addLog('طلب وارد عبر الجسر المحلي؛ ينتظر موافقتك على الشاشة.');
+        unawaited(sendTask().whenComplete(() => bridgeTaskPending = false));
+        return;
+      } catch (error) {
+        request.response.statusCode = HttpStatus.badRequest;
+        request.response.write(jsonEncode({'ok': false, 'error': error.toString()}));
+        await request.response.close();
+        return;
+      }
+    }
+    request.response.statusCode = HttpStatus.notFound;
+    request.response.write(jsonEncode({'ok': false, 'error': 'not_found'}));
+    await request.response.close();
+  }
 
   Future<Map<String, dynamic>> latestRelease() async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
@@ -713,6 +793,23 @@ try {
               style: FilledButton.styleFrom(backgroundColor: purple, foregroundColor: const Color(0xFF160E22)),
             ),
           ],
+        ]),
+      ),
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.all(11),
+        decoration: BoxDecoration(color: Colors.black.withValues(alpha: .2), borderRadius: BorderRadius.circular(12), border: Border.all(color: purple.withValues(alpha: .25))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('KHOFASH BRAIN BRIDGE', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Text(bridgeStatus, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+          const SizedBox(height: 5),
+          const SelectableText('http://127.0.0.1:8765', style: TextStyle(fontFamily: 'Consolas', fontSize: 11)),
+          const SizedBox(height: 5),
+          const Text('مفتاح محلي مؤقت — لا تشاركه مع أي شخص:', style: TextStyle(color: Colors.white54, fontSize: 10)),
+          SelectableText(bridgeToken.isEmpty ? 'غير متاح' : bridgeToken, style: const TextStyle(fontFamily: 'Consolas', fontSize: 10, color: purple)),
+          const SizedBox(height: 5),
+          const Text('الجسر محصور على هذا الجهاز فقط. أي مهمة واردة ستتطلب موافقتك من نافذة التطبيق.', style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.4)),
         ]),
       ),
       const SizedBox(height: 12),
