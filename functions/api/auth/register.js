@@ -20,6 +20,11 @@ export async function onRequestPost({request,env}) {
       env.DB.prepare("INSERT INTO referral_codes(id,store_id,code,reward_points) VALUES(?,?,?,100)").bind(id(),storeId,ownReferralCode),
       ...(referral?[env.DB.prepare("INSERT INTO referral_events(id,referral_code_id,referred_email,referred_store_id,status) VALUES(?,?,?,?,'pending')").bind(id(),referral.id,email,storeId)]:[])
     ]);
+    const analyticsSession=String(request.headers.get("X-BAYNZO-ANALYTICS-SESSION")||"").slice(0,64);
+    if(/^[a-zA-Z0-9_-]{16,64}$/.test(analyticsSession)){
+      await env.DB.prepare("INSERT OR IGNORE INTO platform_analytics_events(id,session_id,event_type,page_path,source,medium,campaign,referrer_host) SELECT ?,session_id,'signup_completed','/register',source,medium,campaign,referrer_host FROM platform_analytics_events WHERE session_id=? ORDER BY created_at ASC LIMIT 1")
+        .bind(id(),analyticsSession).run().catch(e=>console.warn("Analytics signup event skipped:",e?.message||e));
+    }
     const welcome=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_welcome_notification'").first().catch(()=>null);
     if(welcome?.setting_value!=="0")await notifyCustomer(env,userId,storeId,"welcome","أهلًا بيك في MASHRO3","حسابك جاهز! ابدأ بإضافة منتجاتك وتجهيز واجهة متجرك.","onboarding");
     return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":await createSession(userId,env,request)}});
