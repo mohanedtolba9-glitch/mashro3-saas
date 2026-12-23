@@ -64,6 +64,9 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
   String bridgeToken = '';
   String bridgeStatus = 'جاري تشغيل الجسر المحلي...';
   bool bridgeTaskPending = false;
+  String bridgeTaskId = '';
+  String bridgeTaskState = 'idle';
+  String bridgeTaskMessage = 'لا توجد مهمة واردة.';
   bool get windows => Platform.isWindows;
   String get programFiles => Platform.environment['ProgramFiles'] ?? r'C:\Program Files';
 
@@ -124,6 +127,20 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
       await request.response.close();
       return;
     }
+
+    if (request.method == 'GET' && request.uri.path == '/result') {
+      request.response.write(jsonEncode({
+        'ok': true,
+        'taskId': bridgeTaskId,
+        'taskState': bridgeTaskState,
+        'message': bridgeTaskMessage,
+        'statusText': status,
+        'lines': logs.length <= 100 ? logs : logs.sublist(logs.length - 100),
+        'checkedAt': DateTime.now().toUtc().toIso8601String(),
+      }));
+      await request.response.close();
+      return;
+    }
     if (request.method == 'POST' && request.uri.path == '/stop') {
       if (session == null) {
         request.response.statusCode = HttpStatus.conflict;
@@ -152,12 +169,21 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
         final value = (data['task'] ?? '').toString().trim();
         if (value.isEmpty || value.length > 4000) throw const FormatException('task_must_be_1_to_4000_chars');
         bridgeTaskPending = true;
+        bridgeTaskId = 'task-${DateTime.now().toUtc().microsecondsSinceEpoch}';
+        bridgeTaskState = 'awaiting_user_consent';
+        bridgeTaskMessage = 'المهمة معروضة على الشاشة وتنتظر موافقتك.';
         task.text = value;
         request.response.statusCode = HttpStatus.accepted;
-        request.response.write(jsonEncode({'ok': true, 'state': 'awaiting_user_consent'}));
+        request.response.write(jsonEncode({'ok': true, 'taskId': bridgeTaskId, 'state': bridgeTaskState}));
         await request.response.close();
         addLog('طلب وارد عبر الجسر المحلي؛ ينتظر موافقتك على الشاشة.');
-        unawaited(sendTask().whenComplete(() => bridgeTaskPending = false));
+        unawaited(sendTask().whenComplete(() {
+          bridgeTaskPending = false;
+          if (bridgeTaskState == 'awaiting_user_consent') {
+            bridgeTaskState = 'cancelled';
+            bridgeTaskMessage = 'تم إلغاء المهمة أو رفض الموافقة.';
+          }
+        }));
         return;
       } catch (error) {
         request.response.statusCode = HttpStatus.badRequest;
@@ -564,7 +590,17 @@ try {
       return;
     }
     final consent = await confirmTaskConsent();
-    if (!consent || !mounted) return;
+    if (!consent || !mounted) {
+      if (bridgeTaskPending) {
+        bridgeTaskState = 'cancelled';
+        bridgeTaskMessage = 'تم رفض موافقة التشغيل.';
+      }
+      return;
+    }
+    if (bridgeTaskPending) {
+      bridgeTaskState = 'running';
+      bridgeTaskMessage = 'تمت الموافقة وبدأ FreeFall تنفيذ المهمة.';
+    }
     setState(() { starting = true; status = executionMode == 'drive' ? 'جاري بدء التحكم في سطح المكتب...' : 'جاري تشغيل المعاينة...'; });
     task.clear();
     addLog('أنت: $value');
@@ -612,10 +648,18 @@ try {
         status = code == 0 ? 'انتهى طلب المعاينة بنجاح.' : 'انتهى الطلب برمز $code. راجع السجل.';
       });
       addLog('انتهى الطلب. Exit code: $code');
+      if (bridgeTaskPending) {
+        bridgeTaskState = code == 0 ? 'completed' : 'failed';
+        bridgeTaskMessage = code == 0 ? 'انتهت المهمة بنجاح.' : 'انتهت المهمة بخطأ. راجع السجل.';
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() { session = null; starting = false; status = 'تعذر تشغيل طلب FreeFall.'; });
       addLog('خطأ تشغيل: $error');
+      if (bridgeTaskPending) {
+        bridgeTaskState = 'failed';
+        bridgeTaskMessage = 'تعذر تشغيل المهمة: $error';
+      }
     }
   }
 
