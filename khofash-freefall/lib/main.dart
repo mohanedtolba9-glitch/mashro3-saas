@@ -114,7 +114,13 @@ class _LauncherPageState extends State<LauncherPage> with SingleTickerProviderSt
       return;
     }
     if (request.method == 'GET' && request.uri.path == '/status') {
-      request.response.write(jsonEncode({'ok': true, 'app': 'KHOFASH FREEFALL', 'installed': installed, 'sessionActive': session != null, 'mode': executionMode, 'provider': providerMode, 'bridge': 'loopback-only'}));
+      final state = bridgeTaskPending ? 'awaiting_or_running' : session != null ? 'running' : starting ? 'starting' : 'idle';
+      request.response.write(jsonEncode({'ok': true, 'app': 'KHOFASH FREEFALL', 'installed': installed, 'sessionActive': session != null, 'taskPending': bridgeTaskPending, 'starting': starting, 'state': state, 'statusText': status, 'mode': executionMode, 'provider': providerMode, 'bridge': 'loopback-only', 'checkedAt': DateTime.now().toUtc().toIso8601String()}));
+      await request.response.close();
+      return;
+    }
+    if (request.method == 'GET' && request.uri.path == '/logs') {
+      request.response.write(jsonEncode({'ok': true, 'count': math.min(logs.length, 50), 'lines': logs.length <= 50 ? logs : logs.sublist(logs.length - 50), 'state': bridgeTaskPending ? 'awaiting_or_running' : session != null ? 'running' : starting ? 'starting' : 'idle'}));
       await request.response.close();
       return;
     }
