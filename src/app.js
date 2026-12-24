@@ -392,7 +392,7 @@ function mountPublicChat(){
 }
 
 function shell(content){app.innerHTML=content;addLanguageControl();if(!location.pathname.startsWith('/admin'))mountPublicChat()}
-function header(){const ar=getLanguage()==="ar";return `<header class="top wrap"><a class="brand baynzo-brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO"><span class="brand-word">BAYNZO</span></a><nav class="nav"><a href="#features">${ar?"المميزات":"Features"}</a><a href="#pricing">${ar?"الأسعار":"Pricing"}</a><a href="/login">${ar?"تسجيل الدخول":"Sign in"}</a><a class="btn" href="/register">${ar?"ابدأ مجانًا":"Start your free month"}</a></nav></header>`}
+function header(){const ar=getLanguage()==="ar";return `<header class="top wrap"><a class="brand baynzo-brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO"><span class="brand-word">BAYNZO</span></a><nav class="nav"><a href="#features">${ar?"المميزات":"Features"}</a><a href="#order-flow">${ar?"طريقة الطلب":"How it works"}</a><a href="#pricing">${ar?"الأسعار":"Pricing"}</a><a href="/login">${ar?"تسجيل الدخول":"Sign in"}</a><a class="btn" href="/register">${ar?"ابدأ شهرك المجاني":"Start your free month"}</a></nav></header>`}
 async function landing(){
  await applySeasonalTheme();
  let pricing=[],discounts={discount_monthly_percent:0,discount_yearly_percent:30};
@@ -402,9 +402,9 @@ async function landing(){
  const copy=ar?{
   eyebrow:"متجرك الإلكتروني يبدأ من هنا",
   title:"مشروعك يستاهل يظهر",accent:"بشكل أكبر.",
-  intro:"اعرض منتجاتك بشكل احترافي، خلّي عملاءك يتصفحوا ويطلبوا بسهولة، وتابع كل طلباتك من مكان واحد — من غير خبرة برمجية.",
+  intro:"اعمل لمشروعك متجر إلكتروني خاص برابط مستقل: اعرض منتجاتك وأسعارك، استقبل طلبات العملاء من السلة مباشرة، وتابع المخزون والتوصيل وحالة كل طلب من لوحة تحكم واحدة — من غير برمجة.",
   cta:"ابدأ شهرك المجاني",secondary:"اكتشف المميزات",
-  note:"أول 30 يومًا مجانًا بالكامل · بدون تكلفة إنشاء متجر من الصفر",
+  note:"أول 30 يومًا مجانًا بالكامل · العميل يطلب مباشرة من متجرك · بدون برمجة",
   preview:"معاينة متجرك",previewSub:"واجهة بسيطة وواضحة لعملائك",
   featuresEyebrow:"كل اللي مشروعك محتاجه",
   featuresTitle:"بيع أسهل. تنظيم أفضل. حضور أقوى.",
@@ -415,9 +415,9 @@ async function landing(){
  }:{
   eyebrow:"Your online store starts here",
   title:"Give your business",accent:"room to grow.",
-  intro:"Show your products beautifully, let customers browse and order with ease, and keep every order organized in one place — no coding experience needed.",
+  intro:"Give your business its own online store and shareable link. Showcase products, accept cart orders, manage stock and delivery details, and follow every order from one dashboard — no coding required.",
   cta:"Start your free month",secondary:"Explore the benefits",
-  note:"Your first 30 days are free · No need to build a store from scratch",
+  note:"First 30 days free · Customers order directly · No coding required",
   preview:"Your store preview",previewSub:"A clean shopping experience for your customers",
   featuresEyebrow:"Everything your business needs",
   featuresTitle:"Easier selling. Better organization. A stronger presence.",
@@ -427,19 +427,25 @@ async function landing(){
   foot:"Your online store, your way."
  };
  const features=ar?[
-  ["واجهة تليق بمنتجاتك","اعرض صورك وأسعارك وتفاصيل منتجاتك في شكل منظم يدي مشروعك حضور احترافي."],
-  ["طلبات من غير دوشة الرسايل","خلي العميل يختار المنتجات ويبعت طلبه من المتجر مباشرة."],
-  ["كل الطلبات في مكان واحد","راجع الطلبات وبيانات التوصيل وحدّث حالة كل طلب بسهولة."],
-  ["منتجات ومخزون أوضح","أضف المنتجات وعدّل الأسعار والكميات وتابع المتاح عندك."],
-  ["رابط واحد تشاركه في كل مكان","حط رابط متجرك في البايو وابعته على واتساب وفيسبوك وإنستجرام."],
-  ["شكل يناسب هوية مشروعك","اختار من تصميمات المتاجر المتاحة حسب باقتك وخصص بيانات متجرك."]
+  ["متجر إلكتروني برابط خاص","اعرض منتجاتك وصورها وأسعارها ووصفها في واجهة مرتبة باسم مشروعك، وشارك الرابط على فيسبوك وواتساب وإنستجرام."],
+  ["سلة وطلب مباشر من العميل","العميل يختار المنتجات والكميات ويؤكد طلبه من متجرك مباشرة، من غير ما يحتاج يعمل حساب."],
+  ["إدارة الطلبات من لوحة واحدة","شوف كل طلب وبيانات العميل والمنتجات المطلوبة، وحدّث حالة الطلب وتابع تنفيذه بسهولة."],
+  ["إدارة المنتجات والمخزون","أضف المنتجات والصور والأسعار والوصف، وعدّل الكميات المتاحة عشان تقلل طلب منتجات خلصت."],
+  ["تفاصيل توصيل أوضح","استقبل رقم العميل والمحافظة والمنطقة والعنوان، مع إمكانية إرسال موقعه تلقائيًا على الخريطة."],
+  ["الدفع عند الاستلام أو واتساب","وفّر الدفع عند الاستلام، أو خلي العميل يتواصل مع متجرك عبر واتساب لتأكيد التحويل."],
+  ["تتبع حالة الطلب","العميل يقدر يرجع لصفحة تتبع الطلب ويعرف آخر تحديث بدل ما يفضل يسأل عن حالته."],
+  ["تصميم يناسب هوية مشروعك","اختار من تصميمات المتجر المتاحة في باقتك، وعدّل اسم المتجر ووصفه وبيانات التواصل."],
+  ["لوحة تحكم لصاحب المتجر","تابع المنتجات والطلبات وإعدادات المتجر واشتراكك من مكان واحد، من غير التعامل مع أكواد أو برمجة."]
  ]:[
-  ["A storefront that looks the part","Present product photos, prices and details in a clean, organized space that reflects your business."],
-  ["Orders without the message chaos","Let customers choose products and send their orders directly through your store."],
-  ["Every order in one place","Review delivery details and update each order's status without losing track."],
-  ["Clearer products and stock","Add products, update prices and quantities, and keep availability in view."],
-  ["One link to share everywhere","Add your store link to your bio and share it on WhatsApp, Facebook and Instagram."],
-  ["A look that fits your brand","Choose from storefront designs available with your plan and customize your store details."]
+  ["Your own online storefront","Showcase product photos, prices and descriptions in a branded store, then share its link on Facebook, WhatsApp and Instagram."],
+  ["A cart customers can order from","Customers choose products and quantities and place orders directly — no customer account required."],
+  ["One dashboard for every order","Review customer and product details, update order status and keep fulfilment organized."],
+  ["Product and stock management","Add products, photos, prices and descriptions, then update available quantities as stock changes."],
+  ["Clear delivery information","Collect customer phone, governorate, district and address, with optional location sharing."],
+  ["Cash on delivery or WhatsApp transfer","Offer cash on delivery or let customers contact your store on WhatsApp to confirm a transfer."],
+  ["Order status tracking","Customers can revisit the order-tracking page to check the latest status without repeatedly asking."],
+  ["Store designs that fit your brand","Choose a storefront theme available on your plan and customize your store name, description and contact details."],
+  ["A dashboard built for store owners","Manage products, orders, storefront settings and your subscription in one place — without coding."]
  ];
  const steps=ar?[
   ["١","جهّز متجرك","اختار اسم المتجر وشكله واكتب بيانات مشروعك."],
@@ -451,15 +457,19 @@ async function landing(){
   ["03","Share your link","Invite customers to browse and place orders with ease."]
  ];
  const faq=ar?[
-  ["هل محتاج خبرة في البرمجة؟","لا. تقدر تجهز متجرك وتدير منتجاتك وطلباتك من خلال أدوات واضحة."],
-  ["هل فيه فترة تجربة مجانية؟","أيوه، أول 30 يومًا مجانًا. دي فترة تجربة، وبعدها تقدر تختار الباقة المناسبة."],
-  ["إزاي العملاء يوصلوا لمتجري؟","من خلال رابط متجرك الخاص، تقدر تشاركه على صفحاتك وحساباتك."],
-  ["هل أقدر أتابع الطلبات؟","أيوه، الطلبات اللي العملاء بيبعتوها من المتجر بتظهر في لوحة متجرك."]
+  ["هل محتاج خبرة في البرمجة؟","لا. تقدر تنشئ متجرك وتضيف المنتجات وتدير الطلبات من لوحة تحكم واضحة."],
+  ["هل العميل محتاج يعمل حساب عشان يطلب؟","لا. العميل يقدر يتصفح المنتجات ويضيف للسلة ويكمل بيانات التوصيل ويأكد الطلب مباشرة."],
+  ["إيه طرق الدفع المتاحة للعميل؟","الدفع عند الاستلام، أو التحويل بعد التواصل مع المتجر عبر واتساب. الدفع الإلكتروني بالبطاقة غير متاح حاليًا."],
+  ["هل أقدر أتابع الطلبات؟","أيوه. كل طلب بيظهر في لوحة متجرك، والعميل يقدر يتابع حالته من صفحة تتبع الطلب."],
+  ["هل فيه تجربة مجانية؟","أيوه، أول 30 يومًا مجانًا. دي فترة تجربة، وبعدها تقدر تختار الباقة المناسبة."],
+  ["إزاي العملاء يوصلوا لمتجري؟","كل متجر له رابط خاص تقدر تحطه في البايو وتشاركه على واتساب وفيسبوك وإنستجرام."]
  ]:[
-  ["Do I need coding experience?","No. Set up your store and manage products and orders using straightforward tools."],
+  ["Do I need coding experience?","No. Create your store, add products and manage orders from a straightforward dashboard."],
+  ["Do customers need an account to order?","No. Customers can browse, add products to the cart, enter delivery details and place an order directly."],
+  ["Which payment methods can customers use?","Cash on delivery, or a transfer confirmed with the store over WhatsApp. Card checkout is not currently available."],
+  ["Can customers track their orders?","Yes. Orders appear in your dashboard, and customers can check their status on the order-tracking page."],
   ["Is there a free trial?","Yes. Your first 30 days are free. After that, choose the plan that fits your business."],
-  ["How will customers find my store?","Share your dedicated store link on your social pages and messaging apps."],
-  ["Can I track customer orders?","Yes. Orders submitted through your storefront appear in your store dashboard."]
+  ["How do customers find my store?","Every store has its own link to share in your bio, on WhatsApp, Facebook and Instagram."]
  ];
  const featureHtml=features.map((x,i)=>`<article class="card feature baynzo-feature"><div class="ico">${["✧","↗","▤","◇","⌁","◈"][i]}</div><h3>${x[0]}</h3><p>${x[1]}</p></article>`).join("");
  const stepHtml=steps.map(x=>`<article class="card baynzo-step"><span>${x[0]}</span><h3>${x[1]}</h3><p>${x[2]}</p></article>`).join("");
@@ -470,6 +480,7 @@ async function landing(){
  <section class="hero baynzo-hero"><div class="baynzo-hero-copy"><div class="eyebrow">${copy.eyebrow}</div><h1>${copy.title} <span class="gold">${copy.accent}</span></h1><p>${copy.intro}</p><div class="hero-actions"><a class="btn" href="/register">${copy.cta} →</a><a class="btn ghost" href="#features">${copy.secondary}</a></div><div class="baynzo-hero-note"><span>✓</span>${copy.note}</div></div><div class="mock baynzo-preview"><div class="mock-head"><span>BAYNZO STORE</span><span class="preview-live">● ${ar?"معاينة":"PREVIEW"}</span></div><div class="baynzo-preview-store"><div class="baynzo-preview-heading"><div><small>${ar?"متجرك":"YOUR STORE"}</small><b>${ar?"اختار اللي بتحبه":"Find your favourites"}</b></div><span class="baynzo-preview-bag">▢</span></div><div class="baynzo-preview-categories"><span>${ar?"الكل":"All"}</span><span>${ar?"ملابس":"Fashion"}</span><span>${ar?"إكسسوارات":"Accessories"}</span><span>${ar?"هدايا":"Gifts"}</span></div><div class="baynzo-preview-products"><div><i>✦</i><b>${ar?"منتجك الأول":"Your product"}</b><small>${ar?"صورة وسعر ووصف":"Photo, price and details"}</small></div><div><i>◇</i><b>${ar?"منتجك الثاني":"Another product"}</b><small>${ar?"جاهز للعرض":"Ready to showcase"}</small></div></div><div class="baynzo-preview-checkout"><span>${ar?"تجربة شراء سهلة":"A smoother way to order"}</span><b>${ar?"أضف للسلة":"Add to cart"} ↗</b></div></div><p class="muted small">${copy.previewSub}</p></div></section>
  <section class="baynzo-benefit-strip"><span>✓ ${ar?"من غير برمجة":"No coding"}</span><span>✓ ${ar?"رابط خاص بمتجرك":"Your own store link"}</span><span>✓ ${ar?"تجربة 30 يومًا مجانًا":"30 days free"}</span></section>
  <section class="section" id="features"><div class="eyebrow">${copy.featuresEyebrow}</div><h2>${copy.featuresTitle}</h2><div class="features baynzo-features">${featureHtml}</div></section>
+ <section class="section baynzo-order-flow" id="order-flow"><div class="eyebrow">${ar?"من أول تصفح لحد تأكيد الطلب":"FROM BROWSING TO CONFIRMED ORDER"}</div><h2>${ar?"عميلك يطلب بسهولة. وإنت تتابع كل خطوة.":"Customers order simply. You stay on top of every step."}</h2><p class="baynzo-order-flow-intro">${ar?"مش محتاج تبعت كتالوج في كل محادثة أو تجمع تفاصيل الطلب يدويًا. العميل يطلب من متجرك، والطلب يوصل مرتب للوحة التحكم.":"No need to resend a catalogue in every chat or collect order details manually. Customers order through your storefront, and the details arrive organized in your dashboard."}</p><div class="baynzo-order-flow-grid"><article><span>01</span><b>${ar?"يتصفح المنتجات":"Browse products"}</b><p>${ar?"يشوف الصور والأسعار والتفاصيل ويختار الكمية.":"Customers view photos, prices and details, then choose quantities."}</p></article><article><span>02</span><b>${ar?"يضيف للسلة":"Add to cart"}</b><p>${ar?"يراجع المنتجات والإجمالي قبل تأكيد الطلب.":"They review items and the total before checkout."}</p></article><article><span>03</span><b>${ar?"يبعت بيانات التوصيل":"Enter delivery details"}</b><p>${ar?"يسجل رقم الهاتف والعنوان، ويقدر يشارك موقعه.":"They enter a phone number and address, and can share their location."}</p></article><article><span>04</span><b>${ar?"تستقبل وتتابع الطلب":"You receive and track it"}</b><p>${ar?"تراجع الطلب من لوحة التحكم وتحدّث حالته، والعميل يقدر يتابعه.":"You manage it in your dashboard, update its status, and the customer can track it."}</p></article></div><div class="baynzo-payment-note"><b>${ar?"طرق الدفع المتاحة":"Available payment options"}</b><span>${ar?"الدفع عند الاستلام أو التحويل بعد التواصل مع المتجر عبر واتساب.":"Cash on delivery, or a transfer confirmed with the store over WhatsApp."}</span></div></section>
  <section class="section baynzo-how"><div><div class="eyebrow">${copy.stepsEyebrow}</div><h2>${copy.stepsTitle}</h2><p class="muted">${ar?"مش محتاج تبدأ كبير. جهّز الأساسيات وابدأ تعرض منتجاتك.":"You don't need a big setup. Add the essentials and start showcasing your products."}</p></div><div class="baynzo-steps">${stepHtml}</div></section>
  <section class="section" id="pricing"><div class="eyebrow">${copy.pricingEyebrow}</div><h2>${copy.pricingTitle}</h2><div class="pricing-grid">${pricingHtml}</div><p class="muted small">${ar?"بعد انتهاء التجربة، يبدأ السعر الافتراضي من 99 جنيهًا شهريًا وقد يختلف السعر المخصص لحسابك.":"After the trial, the default price starts at EGP 99/month; your assigned account price may vary."}</p></section>
  <section class="section baynzo-faq"><div class="eyebrow">${ar?"محتاج تعرف إيه كمان؟":"GOOD TO KNOW"}</div><h2>${copy.faqTitle}</h2><div class="baynzo-faq-list">${faqHtml}</div></section>
