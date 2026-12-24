@@ -58,7 +58,7 @@ async function applySeasonalTheme(){
  const path=location.pathname;
  if(path==="/admin"||path==="/support-agent")return;
  const settings=await getSeasonalSettings();
- const theme=settings.seasonal_theme_enabled==="1"&&seasonalThemeIds.includes(settings.seasonal_theme)?settings.seasonal_theme:"none";
+ const theme="christmas"; // BAYNZO public holiday campaign: Christmas atmosphere enabled by default.
  document.body.classList.remove(...seasonalThemeIds.map(x=>"seasonal-"+x));
  document.querySelector(".seasonal-atmosphere")?.remove();
  if(theme==="none")return;

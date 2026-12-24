@@ -1035,3 +1035,37 @@ body.seasonal-christmas #couponAppliedLabel .pill.green::before{content:"🎄 ";
 .baynzo-payment-note b{color:#8de8cf}
 @media(max-width:800px){.baynzo-order-flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.baynzo-order-flow{padding:23px!important}.baynzo-order-flow-grid{grid-template-columns:1fr}.baynzo-order-flow-grid article{padding:15px}}
+
+
+/* BAYNZO baby-blue Christmas campaign theme */
+body.seasonal-christmas:not(:has(.store-shell)){
+ --bg:#eaf6ff;--panel:#ffffff;--line:#c9e5f6;--gold:#69bdf2;--muted:#58768c;--text:#16364d;
+ background:radial-gradient(ellipse at 85% -12%,#c6eaff 0,transparent 42%),linear-gradient(180deg,#f4fbff 0%,#e8f5ff 100%);
+ color:var(--text);
+}
+body.seasonal-christmas:not(:has(.store-shell)) .top{border-bottom-color:#b9dcef;background:#ffffffb8;backdrop-filter:blur(12px)}
+body.seasonal-christmas:not(:has(.store-shell)) .brand span,
+body.seasonal-christmas:not(:has(.store-shell)) .gold,
+body.seasonal-christmas:not(:has(.store-shell)) .eyebrow{color:#268dc8}
+body.seasonal-christmas:not(:has(.store-shell)) .nav{color:#52748b}
+body.seasonal-christmas:not(:has(.store-shell)) .mock,
+body.seasonal-christmas:not(:has(.store-shell)) .card,
+body.seasonal-christmas:not(:has(.store-shell)) .stat,
+body.seasonal-christmas:not(:has(.store-shell)) .side{background:linear-gradient(145deg,#ffffff,#eaf6ff);border-color:#c6e2f3;box-shadow:0 12px 32px #5a9cc21a;color:#16364d}
+body.seasonal-christmas:not(:has(.store-shell)) .hero p,
+body.seasonal-christmas:not(:has(.store-shell)) .muted,
+body.seasonal-christmas:not(:has(.store-shell)) .feature p{color:#58768c}
+body.seasonal-christmas:not(:has(.store-shell)) .btn{background:linear-gradient(135deg,#bce7ff,#72c5f4);border-color:#65b8e8;color:#103b58;box-shadow:0 7px 20px #54a9dc35}
+body.seasonal-christmas:not(:has(.store-shell)) .btn.secondary{background:#f4fbff;color:#267eae;border-color:#9ccfe9}
+body.seasonal-christmas:not(:has(.store-shell)) .btn.ghost{background:#ffffff80;color:#28536e;border-color:#b9dcef}
+body.seasonal-christmas:not(:has(.store-shell)) .field label{color:#456b83}
+body.seasonal-christmas:not(:has(.store-shell)) .field input,
+body.seasonal-christmas:not(:has(.store-shell)) .field textarea,
+body.seasonal-christmas:not(:has(.store-shell)) .field select{background:#f8fcff;border-color:#b9dcef;color:#16364d}
+body.seasonal-christmas:not(:has(.store-shell)) .footer{border-top-color:#c6e2f3;color:#58768c}
+body.seasonal-christmas:not(:has(.store-shell)) .side a.active,
+body.seasonal-christmas:not(:has(.store-shell)) .side a:hover{background:#d9f0ff;color:#176e9f}
+body.seasonal-christmas:not(:has(.store-shell)) .modal{background:#f5fbff;border-color:#a9d8f1;color:#16364d}
+body.seasonal-christmas:not(:has(.store-shell)) .baynzo-announcement{border-color:#b7d9ed;background:linear-gradient(100deg,#e5f5ff,#e9f8ef 52%,#fff0f1);color:#244b62}
+body.seasonal-christmas:not(:has(.store-shell)) .baynzo-announcement a{color:#167caf}
+body.seasonal-christmas:not(:has(.store-shell)) .seasonal-atmosphere{pointer-events:none}
