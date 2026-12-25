@@ -44,6 +44,7 @@ jobs:
           for migration in 0029_account_moderation_archive.sql 0030_customer_account_archive.sql 0031_support_conversation_blocks.sql 0032_customer_device_bans.sql 0033_support_recycle_bin.sql; do
             ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file="migrations/$migration" --config wrangler.toml
           done
+          ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0036_email_auth_and_customer_quick_login.sql --config wrangler.toml
       - name: Deploy production Pages project
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
