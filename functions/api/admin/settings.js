@@ -72,7 +72,7 @@ export async function onRequestPatch({request,env}){
     statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(key,value));
    }
   }
-  if(Object.prototype.hasOwnProperty.call(d,"seasonal_offer_enabled"))statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.value,updated_at=CURRENT_TIMESTAMP").bind("seasonal_offer_enabled",d.seasonal_offer_enabled===true||d.seasonal_offer_enabled===1||d.seasonal_offer_enabled==="1"?"1":"0"));
+  if(Object.prototype.hasOwnProperty.call(d,"seasonal_offer_enabled"))statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind("seasonal_offer_enabled",d.seasonal_offer_enabled===true||d.seasonal_offer_enabled===1||d.seasonal_offer_enabled==="1"?"1":"0"));
   for(const [key,max] of [["seasonal_offer_title",100],["seasonal_offer_text",240]]){
    if(Object.prototype.hasOwnProperty.call(d,key)){
     const value=String(d[key]||"").trim().slice(0,max);
