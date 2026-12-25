@@ -31,6 +31,14 @@ assert(publicSettings.includes("active_theme")&&publicSettings.includes("Cache-C
 assert(app.includes("path!==\"/\""),"Seasonal themes must be isolated to the public landing page");
 assert(!app.includes('const theme="christmas"'),"Hard-coded Christmas theme must not override admin settings");
 assert(css.includes(".pricing-grid{display:grid;grid-template-columns:1fr;overflow:visible"),"Mobile pricing cards must stack without horizontal scrolling");
+assert(app.includes('id="landingNav"')&&app.includes('aria-controls="landingNav"')&&app.includes("mountLandingNavigation()"),"Accessible mobile landing navigation missing");
+assert(app.includes("const featureIcons=[")&&app.includes('aria-hidden="true"'),"Nine stable decorative feature icons missing");
+assert(app.includes("اعمل متجر لمشروعك")&&app.includes("استقبل طلباتك أونلاين"),"Landing headline must explain the product");
+assert(app.includes("مثال توضيحي")&&app.includes("Sample tote bag"),"Store preview must be explicitly identified as illustrative sample data");
+assert(app.includes("data-password-toggle")&&app.includes("referral-disclosure"),"Signup password and referral controls missing");
+assert(!css.includes(":not(:has(.store-shell))"),"Seasonal isolation must not depend on :has(.store-shell)");
+assert(css.includes("--site-accent")&&css.includes("--site-surface")&&css.includes("background:var(--site-surface)!important"),"Pricing contrast must use a solid themed surface and accent");
+
 assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save website settings"),"Admin app controls missing");
 assert(css.includes("body.seasonal-christmas .discount-tag::before"),"Christmas offer badge styling missing");
 console.log("Seasonal theme checks passed:",themes.length,"themes; smooth animations; reduced motion; admin-only controls; website-only rendering; offer styling.");
