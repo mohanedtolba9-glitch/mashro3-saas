@@ -1,0 +1,2 @@
+import {json,fail,userFrom,deviceHashForRequest} from "../../_lib.js";
+export async function onRequestPost({request,env}){const user=await userFrom(request,env);if(!user)return fail("Sign in again.",401);await env.DB.prepare("DELETE FROM customer_login_pins WHERE user_id=? AND device_hash=?").bind(user.id,await deviceHashForRequest(request)).run();return json({ok:true,message:"Quick login removed from this device."});}
