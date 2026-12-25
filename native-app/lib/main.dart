@@ -3293,7 +3293,7 @@ class _AdminHomeState extends State<AdminHome>{
               final confirmed=await showDialog<bool>(context:ctx,builder:(dialogContext)=>AlertDialog(title:Text(_tx('إيقاف الموسم؟','Stop the seasonal campaign?')),content:Text(_tx('سيتم مسح موعد الجدولة والعودة للهوية الأساسية بعد الحفظ.','The schedule will be cleared and the original theme restored after saving.')),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(_tx('تأكيد','Confirm')))]));
               if(confirmed!=true)return;
             }
-            setCard(()=>{selected='none';enabled=false;startsAt='';endsAt='';});
+            setCard((){selected='none';enabled=false;startsAt='';endsAt='';});
           },icon:const Icon(Icons.restart_alt),label:Text(_tx('العودة للهوية الأساسية','Restore original theme')))),
           const SizedBox(height:8),
           Text(_tx('موعد النشر (اختياري)','Publish schedule (optional)'),style:const TextStyle(fontWeight:FontWeight.w800)),
