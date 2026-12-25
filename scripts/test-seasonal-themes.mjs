@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyticsHelper,acquisitionApi,registerApi,verifyApi,productsApi,analyticsApi]=await Promise.all([
+const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyticsHelper,acquisitionApi,registerApi,verifyApi,productsApi,analyticsApi,build]=await Promise.all([
  readFile("src/app.js","utf8"),
  readFile("src/style.css","utf8"),
  readFile("functions/api/admin/settings.js","utf8"),
@@ -13,11 +13,17 @@ const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyt
  readFile("functions/api/auth/register.js","utf8"),
  readFile("functions/api/auth/verify-email.js","utf8"),
  readFile("functions/api/products.js","utf8"),
- readFile("functions/api/analytics/event.js","utf8")
+ readFile("functions/api/analytics/event.js","utf8"),
+ readFile("scripts/build.js","utf8")
 ]);
 const parsedCatalog=JSON.parse(catalog),builtCatalog=JSON.parse(publicCatalog);
 assert(parsedCatalog.themes.length===14&&builtCatalog.themes.length===14,"Source and built seasonal catalog must contain 14 complete themes");
 assert(parsedCatalog.default==="none","The default public theme must be original black and gold");
+const serverCatalog=(await import("../functions/api/_seasonal-catalog.js")).seasonalThemeCatalog;
+assert.deepEqual(serverCatalog,parsedCatalog,"Server catalog must be generated from the shared JSON source");
+assert(adminSettings.includes("seasonalThemeCatalog")&&publicSettings.includes("seasonalThemeCatalog")&&flutter.includes("seasonal_theme_catalog"),"Admin API, public API and native app must share the theme catalog");
+assert(build.includes("_seasonal-catalog.js"),"Build must regenerate the server catalog from the source JSON");
+
 const themes=["christmas","new_year","valentines","ramadan","eid_fitr","eid_adha","mawlid","mothers_day","sham_el_nessim","national_holidays","summer","back_to_school","black_friday"];
 for(const id of themes){
  assert(app.includes('"'+id+'"'),"Missing public theme id: "+id);
