@@ -10,7 +10,7 @@ await cp("public/baynzo-mark.png", "public/apple-touch-icon.png");
 await cp("src/manifest.webmanifest", "public/manifest.webmanifest");
 await cp("src/seasonal-themes.json", "public/seasonal-themes.json");
 const seasonalCatalog = JSON.parse(await readFile("src/seasonal-themes.json", "utf8"));
-await writeFile("functions/api/_seasonal-catalog.js", "export const seasonalThemeCatalog = " + JSON.stringify(seasonalCatalog, null, 2) + ";\\n");
+await writeFile("functions/api/_seasonal-catalog.js", "export const seasonalThemeCatalog = " + JSON.stringify(seasonalCatalog, null, 2) + ";\n");
 const release = {
   version: (process.env.GITHUB_SHA || "local-" + Date.now()).slice(0, 12),
   build: process.env.GITHUB_RUN_NUMBER || "local",
