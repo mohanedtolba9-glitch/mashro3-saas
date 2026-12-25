@@ -59,6 +59,15 @@ assert(productsApi.includes('"first_product_created"')&&app.includes('"dashboard
 assert(acquisitionApi.includes("created_to_verified")&&acquisitionApi.includes("dashboard_to_first_product")&&acquisitionApi.includes("d?+(n/d*100).toFixed(1):null"),"Acquisition funnel must include activation and return null for zero denominators");
 assert(analyticsApi.includes('"dashboard_first_view"')&&analyticsApi.includes('"first_product_created"'),"Dashboard and first-product milestones must be accepted by analytics endpoint");
 assert(app.includes("maskedEmail")&&app.includes("15 دقيقة"),"Email verification must mask the address and show code expiry");
+assert(app.includes("store-onboarding")&&app.includes("baynzo_onboarding_link_shared_"),"New-store onboarding checklist and completion state missing");
+assert(app.includes("productSearch")&&app.includes("productStockFilter")&&app.includes("productImagePreview"),"Product search, stock filters and image preview missing");
+assert(app.includes("showProductDetails")&&app.includes("data-details")&&app.includes("productDetailQty"),"Customer product details dialog missing");
+assert(app.includes("orderStatusFilter")&&app.includes("order-details-toggle")&&app.includes("data-order-status"),"Order status filtering and collapsible details missing");
+assert(app.includes("success-order-summary")&&app.includes("copyOrderId"),"Order confirmation cost breakdown and copy action missing");
+const storeRender=app.slice(app.indexOf("function renderStore(){"),app.indexOf("function updateCart()"));
+assert(!storeRender.includes("seasonalOfferMarkup()"),"Public website seasonal offers must not appear on customer storefronts");
+assert(app.includes("storeLinkPreview"),"Store settings must preview the generated storefront link");
+
 
 
 assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save schedule")&&flutter.includes("seasonal_theme_catalog"),"Admin app controls must use the shared catalog and scheduling actions");
