@@ -1,5 +1,5 @@
 import {id} from "./_lib.js";
-const safe=(value,max=120)=>String(value??"").trim().replace(/[\\u0000-\\u001f\\u007f]/g,"").slice(0,max);
+const safe=(value,max=120)=>String(value??"").trim().replace(/[\x00-\x1f\x7f]/g,"").slice(0,max);
 export async function recordAcquisitionEvent(request,env,eventType,pagePath){
  const session=safe(request.headers.get("X-BAYNZO-ANALYTICS-SESSION")||"",64);
  if(!/^[a-zA-Z0-9_-]{16,64}$/.test(session))return false;
