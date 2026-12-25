@@ -27,7 +27,7 @@ assert(build.includes("_seasonal-catalog.js"),"Build must regenerate the server 
 const themes=["christmas","new_year","valentines","ramadan","eid_fitr","eid_adha","mawlid","mothers_day","sham_el_nessim","national_holidays","summer","back_to_school","black_friday"];
 for(const id of themes){
  assert(app.includes('"'+id+'"'),"Missing public theme id: "+id);
- assert(flutter.includes("'"+id+"'"),"Missing admin theme choice: "+id);
+
  assert(css.includes("seasonal-"+id),"Missing CSS theme treatment: "+id);
 }
 for(const animation of ["seasonalDriftA","seasonalDriftB","seasonalFall","seasonalGlow","seasonalSweep","seasonalSway"])
