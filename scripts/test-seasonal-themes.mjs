@@ -16,7 +16,7 @@ for(const id of themes){
 for(const animation of ["seasonalDriftA","seasonalDriftB","seasonalFall","seasonalGlow","seasonalSweep","seasonalSway"])
  assert(css.includes("@keyframes "+animation),"Missing smooth animation: "+animation);
 assert(css.includes("prefers-reduced-motion:reduce"),"Reduced-motion support missing");
-assert(app.includes('path==="/admin"||path==="/support-agent"'),"Seasonal effects must stay off admin/support portal");
+assert(app.includes('if(path!=="/")return'),"Seasonal themes must be limited to the public landing page");
 assert(app.includes("seasonalOfferMarkup()"),"Public offer banner renderer missing");
 assert(app.includes("seasonal-offer-banner"),"Offer banner styling hook missing");
 assert(adminSettings.includes("SEASONAL_KEYS")&&adminSettings.includes("SEASONAL_THEMES"),"Admin settings validation missing");
