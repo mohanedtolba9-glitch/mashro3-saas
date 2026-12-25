@@ -48,10 +48,11 @@ assert(!app.includes('await api("/api/plans")')&&app.includes("pricingPromise.th
 assert(app.includes("baynzo_analytics_consent")&&app.includes("mountAnalyticsConsent()")&&app.includes("if(!analyticsConsent())return"),"Acquisition tracking must be opt-in");
 assert((app.match(/trackAcquisitionEvent\("signup_click"\)/g)||[]).length===1,"Signup click must not be double-counted");
 assert(analyticsHelper.includes("X-BAYNZO-ANALYTICS-SESSION")&&analyticsHelper.includes("INSERT OR IGNORE"),"Server-side acquisition helper missing");
-assert(registerApi.includes('"account_created"')&&verifyApi.includes('"email_verified"'),"Account creation and email verification must be separate milestones");
+assert(registerApi.includes('"account_created"')&&!registerApi.includes("signup_completed")&&verifyApi.includes('"email_verified"'),"Account creation and email verification must be separate milestones");
 assert(productsApi.includes('"first_product_created"')&&app.includes('"dashboard_first_view"'),"Dashboard and first-product activation milestones missing");
 assert(acquisitionApi.includes("created_to_verified")&&acquisitionApi.includes("dashboard_to_first_product")&&acquisitionApi.includes("d?+(n/d*100).toFixed(1):null"),"Acquisition funnel must include activation and return null for zero denominators");
-assert(analyticsApi.includes('"dashboard_first_view"'),"Dashboard milestone event must be accepted by analytics endpoint");
+assert(analyticsApi.includes('"dashboard_first_view"')&&analyticsApi.includes('"first_product_created"'),"Dashboard and first-product milestones must be accepted by analytics endpoint");
+assert(app.includes("maskedEmail")&&app.includes("15 دقيقة"),"Email verification must mask the address and show code expiry");
 
 
 assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save website settings"),"Admin app controls missing");
