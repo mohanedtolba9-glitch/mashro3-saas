@@ -395,7 +395,7 @@ function mountPublicChat(){
 function shell(content){app.innerHTML=content;addLanguageControl();if(!location.pathname.startsWith('/admin'))mountPublicChat()}
 function header(){const ar=getLanguage()==="ar";return `<header class="top wrap"><a class="brand baynzo-brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO"><span class="brand-word">BAYNZO</span></a><nav class="nav"><a href="#features">${ar?"المميزات":"Features"}</a><a href="#order-flow">${ar?"طريقة الطلب":"How it works"}</a><a href="#pricing">${ar?"الأسعار":"Pricing"}</a><a href="/login">${ar?"تسجيل الدخول":"Sign in"}</a><a class="btn" href="/register">${ar?"ابدأ شهرك المجاني":"Start your free month"}</a></nav></header>`}
 async function landing(){
- await applySeasonalTheme();
+ applySeasonalTheme();
  let pricing=[],discounts={discount_monthly_percent:0,discount_yearly_percent:30};
  try{const data=await api("/api/plans");pricing=data.plans||[];discounts=data.discounts||discounts}catch{}
  const ar=getLanguage()==="ar";
@@ -1192,7 +1192,6 @@ async function storefront(slug){
 const path=location.pathname;
 if(path!=="/admin"&&path!=="/support-agent"&&path!=="/dashboard"&&path!=="/login"&&!path.startsWith("/s/"))trackAcquisitionEvent("page_view");
 if(path==="/register")trackAcquisitionEvent("signup_page_view");
-applySeasonalTheme();
 if(path==="/")landing();
 else if(path==="/login")authPage("login");
 else if(path==="/register")authPage("register");
