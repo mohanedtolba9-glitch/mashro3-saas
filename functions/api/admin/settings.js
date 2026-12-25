@@ -1,14 +1,15 @@
 import {json,fail,body,requireAdmin,auditAdmin} from "../_lib.js";
+import {seasonalThemeCatalog} from "../_seasonal-catalog.js";
 const PAYMENT_KEYS=["payment_wallet_number","payment_instapay_username","payment_telda_username","support_whatsapp_number","payment_wallet_enabled","payment_instapay_enabled","payment_telda_enabled"];
 const CALL_KEYS=["call_mode","chat_availability","voice_calls_enabled","video_calls_enabled"];
 const SERVICE_KEYS=["service_status","service_message"];
 const SEASONAL_KEYS=["seasonal_theme_enabled","seasonal_theme","seasonal_theme_starts_at","seasonal_theme_ends_at","seasonal_offer_enabled","seasonal_offer_title","seasonal_offer_text"];
-const SEASONAL_THEMES=["none","christmas","new_year","valentines","ramadan","eid_fitr","eid_adha","mawlid","mothers_day","sham_el_nessim","national_holidays","summer","back_to_school","black_friday"];
+const SEASONAL_THEMES=new Set(seasonalThemeCatalog.themes.map(theme=>theme.id));
 export async function onRequestGet({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
  let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619",support_whatsapp_number:"",payment_wallet_enabled:"1",payment_instapay_enabled:"1",payment_telda_enabled:"1",call_mode:"off",chat_availability:"available",voice_calls_enabled:"0",video_calls_enabled:"0",service_status:"operational",service_message:"",seasonal_theme_enabled:"0",seasonal_theme:"none",seasonal_theme_starts_at:"",seasonal_theme_ends_at:"",seasonal_offer_enabled:"0",seasonal_offer_title:"",seasonal_offer_text:""};
  try{const keys=[...PAYMENT_KEYS,...CALL_KEYS,...SERVICE_KEYS,...SEASONAL_KEYS],marks=keys.map(()=>"?").join(",");const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ("+marks+")").bind(...keys).all();settings={...settings,...Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]))};}catch{}
- return json({settings});
+ return json({settings,seasonal_theme_catalog:seasonalThemeCatalog});
 }
 export async function onRequestPatch({request,env}){
  const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
@@ -54,7 +55,7 @@ export async function onRequestPatch({request,env}){
    const merged={...current,...d};
    const theme=String(merged.seasonal_theme||"none");
    const enabled=merged.seasonal_theme_enabled===true||merged.seasonal_theme_enabled===1||merged.seasonal_theme_enabled==="1";
-   if(!SEASONAL_THEMES.includes(theme))return fail("Invalid seasonal theme");
+   if(!SEASONAL_THEMES.has(theme))return fail("Invalid seasonal theme");
    const parseSchedule=(key)=>{
     const value=String(merged[key]??"").trim();
     if(!value)return {value:"",time:null};
