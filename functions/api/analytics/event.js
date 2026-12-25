@@ -1,6 +1,6 @@
 import {json,fail,id} from "../_lib.js";
 
-const allowed=new Set(["page_view","signup_page_view","signup_click"]);
+const allowed=new Set(["page_view","signup_page_view","signup_click","dashboard_first_view"]);
 const safe=(value,max=120)=>String(value??"").trim().replace(/[\u0000-\u001f\u007f]/g,"").slice(0,max);
 export async function onRequestPost({request,env}){
  const origin=request.headers.get("Origin");
