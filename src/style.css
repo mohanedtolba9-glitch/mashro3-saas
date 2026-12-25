@@ -1037,35 +1037,29 @@ body.seasonal-christmas #couponAppliedLabel .pill.green::before{content:"🎄 ";
 @media(max-width:520px){.baynzo-order-flow{padding:23px!important}.baynzo-order-flow-grid{grid-template-columns:1fr}.baynzo-order-flow-grid article{padding:15px}}
 
 
-/* BAYNZO baby-blue Christmas campaign theme */
-body.seasonal-christmas:not(:has(.store-shell)){
- --bg:#eaf6ff;--panel:#ffffff;--line:#c9e5f6;--gold:#69bdf2;--muted:#58768c;--text:#16364d;
- background:radial-gradient(ellipse at 85% -12%,#c6eaff 0,transparent 42%),linear-gradient(180deg,#f4fbff 0%,#e8f5ff 100%);
- color:var(--text);
-}
-body.seasonal-christmas:not(:has(.store-shell)) .top{border-bottom-color:#b9dcef;background:#ffffffb8;backdrop-filter:blur(12px)}
-body.seasonal-christmas:not(:has(.store-shell)) .brand span,
-body.seasonal-christmas:not(:has(.store-shell)) .gold,
-body.seasonal-christmas:not(:has(.store-shell)) .eyebrow{color:#268dc8}
-body.seasonal-christmas:not(:has(.store-shell)) .nav{color:#52748b}
-body.seasonal-christmas:not(:has(.store-shell)) .mock,
-body.seasonal-christmas:not(:has(.store-shell)) .card,
-body.seasonal-christmas:not(:has(.store-shell)) .stat,
-body.seasonal-christmas:not(:has(.store-shell)) .side{background:linear-gradient(145deg,#ffffff,#eaf6ff);border-color:#c6e2f3;box-shadow:0 12px 32px #5a9cc21a;color:#16364d}
-body.seasonal-christmas:not(:has(.store-shell)) .hero p,
-body.seasonal-christmas:not(:has(.store-shell)) .muted,
-body.seasonal-christmas:not(:has(.store-shell)) .feature p{color:#58768c}
-body.seasonal-christmas:not(:has(.store-shell)) .btn{background:linear-gradient(135deg,#bce7ff,#72c5f4);border-color:#65b8e8;color:#103b58;box-shadow:0 7px 20px #54a9dc35}
-body.seasonal-christmas:not(:has(.store-shell)) .btn.secondary{background:#f4fbff;color:#267eae;border-color:#9ccfe9}
-body.seasonal-christmas:not(:has(.store-shell)) .btn.ghost{background:#ffffff80;color:#28536e;border-color:#b9dcef}
-body.seasonal-christmas:not(:has(.store-shell)) .field label{color:#456b83}
-body.seasonal-christmas:not(:has(.store-shell)) .field input,
-body.seasonal-christmas:not(:has(.store-shell)) .field textarea,
-body.seasonal-christmas:not(:has(.store-shell)) .field select{background:#f8fcff;border-color:#b9dcef;color:#16364d}
-body.seasonal-christmas:not(:has(.store-shell)) .footer{border-top-color:#c6e2f3;color:#58768c}
-body.seasonal-christmas:not(:has(.store-shell)) .side a.active,
-body.seasonal-christmas:not(:has(.store-shell)) .side a:hover{background:#d9f0ff;color:#176e9f}
-body.seasonal-christmas:not(:has(.store-shell)) .modal{background:#f5fbff;border-color:#a9d8f1;color:#16364d}
-body.seasonal-christmas:not(:has(.store-shell)) .baynzo-announcement{border-color:#b7d9ed;background:linear-gradient(100deg,#e5f5ff,#e9f8ef 52%,#fff0f1);color:#244b62}
-body.seasonal-christmas:not(:has(.store-shell)) .baynzo-announcement a{color:#167caf}
-body.seasonal-christmas:not(:has(.store-shell)) .seasonal-atmosphere{pointer-events:none}
+
+/* Public seasonal theme palette overrides. Storefronts and all account/admin routes stay isolated. */
+body.seasonal-mawlid:not(:has(.store-shell)){--bg:#21172d;--panel:#31213d;--line:#543259;--gold:#f1d4f2;--muted:#d1bfd4;--text:#f8f5ef;background:radial-gradient(ellipse at 80% 15%,#543259 0%,#21172d 65%);color:var(--text)}
+body.seasonal-sham_el_nessim:not(:has(.store-shell)){--bg:#14231a;--panel:#1f3427;--line:#3c5532;--gold:#e4f2ad;--muted:#c7d2b8;--text:#f8f5ef;background:radial-gradient(ellipse at 80% 15%,#3c5532 0%,#14231a 65%);color:var(--text)}
+body.seasonal-national_holidays:not(:has(.store-shell)){--bg:#18181b;--panel:#292529;--line:#4a292e;--gold:#f6d08b;--muted:#d0c7c1;--text:#f8f5ef;background:radial-gradient(ellipse at 80% 15%,#4a292e 0%,#18181b 65%);color:var(--text)}
+body[class*="seasonal-"]:not(:has(.store-shell)) .top{background:var(--bg);border-bottom-color:var(--line)}
+body[class*="seasonal-"]:not(:has(.store-shell)) .card,
+body[class*="seasonal-"]:not(:has(.store-shell)) .stat,
+body[class*="seasonal-"]:not(:has(.store-shell)) .mock{background:var(--panel);border-color:var(--line);color:var(--text)}
+body[class*="seasonal-"]:not(:has(.store-shell)) .muted,
+body[class*="seasonal-"]:not(:has(.store-shell)) .hero p,
+body[class*="seasonal-"]:not(:has(.store-shell)) .feature p{color:var(--muted)}
+body[class*="seasonal-"]:not(:has(.store-shell)) .gold,
+body[class*="seasonal-"]:not(:has(.store-shell)) .brand span,
+body[class*="seasonal-"]:not(:has(.store-shell)) .eyebrow{color:var(--gold)}
+body[class*="seasonal-"]:not(:has(.store-shell)) .btn{background:var(--gold);border-color:var(--gold);color:#161311}
+body[class*="seasonal-"]:not(:has(.store-shell)) .btn.secondary,
+body[class*="seasonal-"]:not(:has(.store-shell)) .btn.ghost{background:var(--panel);color:var(--text);border-color:var(--line)}
+body[class*="seasonal-"]:not(:has(.store-shell)) .field input,
+body[class*="seasonal-"]:not(:has(.store-shell)) .field textarea,
+body[class*="seasonal-"]:not(:has(.store-shell)) .field select{background:var(--bg);border-color:var(--line);color:var(--text)}
+body[class*="seasonal-"]:not(:has(.store-shell)) :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+body.seasonal-national_holidays .seasonal-atmosphere:before{background:linear-gradient(180deg,#ea979b22 0 28%,transparent 28% 36%,#f8f5ef18 36% 64%,transparent 64% 72%,#68636d22 72%);background-size:100% 110px;animation:none}
+body.seasonal-sham_el_nessim .seasonal-atmosphere:before{background-image:radial-gradient(ellipse at 18% 28%,#e4f2ad28 0 2px,transparent 3px),radial-gradient(ellipse at 78% 64%,#ffc3b128 0 2px,transparent 3px);background-size:160px 150px;animation:none}
+body.seasonal-mawlid .seasonal-atmosphere:before{background:radial-gradient(circle at 50% 50%,#dbb87820 0 2px,transparent 3px);background-size:90px 90px;animation:none}
+@media(max-width:640px){.pricing-grid{display:grid;grid-template-columns:1fr;overflow:visible;gap:12px;margin:0;padding:0}.pricing-grid>.plan-public-card{width:100%;min-width:0;flex:none;scroll-snap-align:none}.pricing-grid::-webkit-scrollbar{display:none}}
