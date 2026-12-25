@@ -43,24 +43,25 @@ async function api(url,opts={}){
 }
 
 
-const seasonalThemeIds=["christmas","new_year","valentines","ramadan","eid_fitr","eid_adha","mothers_day","summer","back_to_school","black_friday"];
+const seasonalThemeIds=["christmas","new_year","valentines","ramadan","eid_fitr","eid_adha","mawlid","mothers_day","sham_el_nessim","national_holidays","summer","back_to_school","black_friday"];
 let seasonalSettingsCache=null;
 async function getSeasonalSettings(){
  if(seasonalSettingsCache)return seasonalSettingsCache;
  try{
   const response=await fetch("/api/public/seasonal-theme?check="+Date.now(),{credentials:"same-origin",cache:"no-store"});
   const data=response.ok?await response.json():{};
-  seasonalSettingsCache=data.settings||{};
+  seasonalSettingsCache={...(data.settings||{}),active_theme:data.active_theme||"none",next_change_at:data.next_change_at||null};
  }catch{seasonalSettingsCache={seasonal_theme_enabled:"0",seasonal_theme:"none",seasonal_offer_enabled:"0"};}
  return seasonalSettingsCache;
 }
 async function applySeasonalTheme(){
  const path=location.pathname;
- if(path==="/admin"||path==="/support-agent")return;
- const settings=await getSeasonalSettings();
- const theme="christmas"; // BAYNZO public holiday campaign: Christmas atmosphere enabled by default.
  document.body.classList.remove(...seasonalThemeIds.map(x=>"seasonal-"+x));
  document.querySelector(".seasonal-atmosphere")?.remove();
+ // Seasonal website themes are deliberately isolated to the public landing page.
+ if(path!=="/")return;
+ const settings=await getSeasonalSettings();
+ const theme=seasonalThemeIds.includes(settings.active_theme)?settings.active_theme:"none";
  if(theme==="none")return;
  document.body.classList.add("seasonal-"+theme);
  const layer=document.createElement("div");
