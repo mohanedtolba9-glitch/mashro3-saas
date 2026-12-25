@@ -47,7 +47,7 @@ assert(css.includes("--site-accent")&&css.includes("--site-surface")&&css.includ
 assert(!app.includes('await api("/api/plans")')&&app.includes("pricingPromise.then"),"Landing hero must render before live pricing resolves");
 assert(app.includes("baynzo_analytics_consent")&&app.includes("mountAnalyticsConsent()")&&app.includes("if(!analyticsConsent())return"),"Acquisition tracking must be opt-in");
 assert((app.match(/trackAcquisitionEvent\("signup_click"\)/g)||[]).length===1,"Signup click must not be double-counted");
-assert(analyticsHelper.includes("X-BAYNZO-ANALYTICS-SESSION")&&analyticsHelper.includes("account_created"),"Server-side acquisition helper missing");
+assert(analyticsHelper.includes("X-BAYNZO-ANALYTICS-SESSION")&&analyticsHelper.includes("INSERT OR IGNORE"),"Server-side acquisition helper missing");
 assert(registerApi.includes('"account_created"')&&verifyApi.includes('"email_verified"'),"Account creation and email verification must be separate milestones");
 assert(productsApi.includes('"first_product_created"')&&app.includes('"dashboard_first_view"'),"Dashboard and first-product activation milestones missing");
 assert(acquisitionApi.includes("created_to_verified")&&acquisitionApi.includes("dashboard_to_first_product")&&acquisitionApi.includes("d?+(n/d*100).toFixed(1):null"),"Acquisition funnel must include activation and return null for zero denominators");
