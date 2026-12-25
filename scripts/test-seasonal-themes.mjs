@@ -61,6 +61,6 @@ assert(analyticsApi.includes('"dashboard_first_view"')&&analyticsApi.includes('"
 assert(app.includes("maskedEmail")&&app.includes("15 دقيقة"),"Email verification must mask the address and show code expiry");
 
 
-assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save website settings"),"Admin app controls missing");
+assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save schedule")&&flutter.includes("seasonal_theme_catalog"),"Admin app controls must use the shared catalog and scheduling actions");
 assert(css.includes("body.seasonal-christmas .discount-tag::before"),"Christmas offer badge styling missing");
 console.log("Seasonal theme checks passed:",themes.length,"themes; smooth animations; reduced motion; admin-only controls; website-only rendering; offer styling.");
