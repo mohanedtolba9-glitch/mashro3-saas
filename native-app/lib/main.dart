@@ -3253,22 +3253,19 @@ class _AdminHomeState extends State<AdminHome>{
       String offerText=(settings['seasonal_offer_text']??'').toString();
       String startsAt=(settings['seasonal_theme_starts_at']??'').toString();
       String endsAt=(settings['seasonal_theme_ends_at']??'').toString();
-      const themes=<Map<String,String>>[
-        {'id':'none','ar':'بدون ثيم · الوضع الطبيعي','en':'No theme · Original site'},
-        {'id':'christmas','ar':'الكريسماس 🎄','en':'Christmas 🎄'},
-        {'id':'new_year','ar':'رأس السنة ✨','en':'New Year ✨'},
-        {'id':'valentines','ar':'عيد الحب 💗','en':"Valentine's Day 💗"},
-        {'id':'ramadan','ar':'رمضان 🌙','en':'Ramadan 🌙'},
-        {'id':'eid_fitr','ar':'عيد الفطر 🌙','en':'Eid al-Fitr 🌙'},
-        {'id':'eid_adha','ar':'عيد الأضحى ✨','en':'Eid al-Adha ✨'},
-        {'id':'mawlid','ar':'المولد النبوي 🌸','en':'Mawlid 🌸'},
-        {'id':'mothers_day','ar':'عيد الأم 🌷','en':"Mother's Day 🌷"},
-        {'id':'sham_el_nessim','ar':'شم النسيم 🌿','en':'Sham el-Nessim 🌿'},
-        {'id':'national_holidays','ar':'المناسبات الوطنية المصرية 🇪🇬','en':'Egyptian national occasions 🇪🇬'},
-        {'id':'summer','ar':'الصيف ☀️','en':'Summer ☀️'},
-        {'id':'back_to_school','ar':'العودة للمدارس 📚','en':'Back to school 📚'},
-        {'id':'black_friday','ar':'Black Friday ⚡','en':'Black Friday ⚡'},
-      ];
+      final catalog=Map<String,dynamic>.from(snapshot.data?['seasonal_theme_catalog'] as Map? ?? {});
+      final rawThemes=catalog['themes'] is List?catalog['themes'] as List:[];
+      final themes=rawThemes.whereType<Map>().map((raw){
+        final item=Map<String,dynamic>.from(raw);
+        return <String,String>{'id':'${item['id']??'none'}','ar':'${item['name_ar']??item['id']??'none'}','en':'${item['name_en']??item['id']??'none'}'};
+      }).toList();
+      Map<String,dynamic> selectedThemeData={};
+      for(final raw in rawThemes){if(raw is Map&&raw['id']==selected){selectedThemeData=Map<String,dynamic>.from(raw);break;}}
+      final colorData=Map<String,dynamic>.from(selectedThemeData['colors'] as Map? ?? {});
+      Color themeColor(String key,Color fallback){final hex=(colorData[key]??'').toString().replaceFirst('#','');try{return Color(int.parse('FF$hex',radix:16));}catch(_){return fallback;}}
+      final nowUtc=DateTime.now().toUtc(),startDate=DateTime.tryParse(startsAt),endDate=DateTime.tryParse(endsAt);
+      final statusAr=!enabled||selected=='none'?'متوقف':startDate!=null&&nowUtc.isBefore(startDate)?'مجدول':endDate!=null&&!nowUtc.isBefore(endDate)?'منتهٍ':'نشط الآن';
+      final statusEn=!enabled||selected=='none'?'Paused':startDate!=null&&nowUtc.isBefore(startDate)?'Scheduled':endDate!=null&&!nowUtc.isBefore(endDate)?'Ended':'Active now';
       bool saving=false;
       return StatefulBuilder(builder:(ctx,setCard)=>Card(
         child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -3283,6 +3280,21 @@ class _AdminHomeState extends State<AdminHome>{
             items:themes.map((x)=>DropdownMenuItem<String>(value:x['id'],child:Text(english?x['en']!:x['ar']!))).toList(),
             onChanged:(v)=>setCard(()=>selected=v??'none'),
           ),
+          const SizedBox(height:10),
+          Container(width:double.infinity,padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:themeColor('S',const Color(0xFF1B1814)),borderRadius:BorderRadius.circular(12),border:Border.all(color:themeColor('A',const Color(0xFFD7AD55)).withValues(alpha:.7))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Row(children:[Expanded(child:Text(english?'${selectedThemeData['name_en']??'Original black and gold'}':'${selectedThemeData['name_ar']??'الهوية الأساسية'}',style:const TextStyle(fontWeight:FontWeight.w900))),Text(_tx('حالة النشر: $statusAr','Publish status: $statusEn'),style:const TextStyle(fontSize:11,color:Colors.white70))]),
+            const SizedBox(height:10),
+            Wrap(spacing:8,runSpacing:8,children:[for(final key in ['B','S','G','A','D'])Container(width:44,height:34,alignment:Alignment.center,decoration:BoxDecoration(color:themeColor(key,Colors.grey),borderRadius:BorderRadius.circular(7),border:Border.all(color:Colors.white24)),child:Text(key,style:TextStyle(color:key=='A'?const Color(0xFF161311):Colors.white,fontWeight:FontWeight.w900,fontSize:11)))]),
+            const SizedBox(height:6),
+            Text(_tx('معاينة محلية للألوان فقط؛ لا تغيّر الموقع قبل الحفظ.','Local color preview only; the public site does not change until you save.'),style:const TextStyle(color:Colors.white60,fontSize:10)),
+          ])),
+          Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()async{
+            if(startsAt.trim().isNotEmpty||endsAt.trim().isNotEmpty){
+              final confirmed=await showDialog<bool>(context:ctx,builder:(dialogContext)=>AlertDialog(title:Text(_tx('إيقاف الموسم؟','Stop the seasonal campaign?')),content:Text(_tx('سيتم مسح موعد الجدولة والعودة للهوية الأساسية بعد الحفظ.','The schedule will be cleared and the original theme restored after saving.')),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(_tx('تأكيد','Confirm')))]));
+              if(confirmed!=true)return;
+            }
+            setCard(()=>{selected='none';enabled=false;startsAt='';endsAt='';});
+          },icon:const Icon(Icons.restart_alt),label:Text(_tx('العودة للهوية الأساسية','Restore original theme')))),
           const SizedBox(height:8),
           Text(_tx('موعد النشر (اختياري)','Publish schedule (optional)'),style:const TextStyle(fontWeight:FontWeight.w800)),
           Text(_tx('اترك البداية فارغة للنشر فورًا. استخدم وقت القاهرة مع إزاحة واضحة، مثل 2027-01-07T00:00:00+02:00. النهاية اختيارية.','Leave start empty to publish now. Use an explicit timezone offset, e.g. 2027-01-07T00:00:00+02:00. End is optional.'),style:const TextStyle(color:Colors.white60,fontSize:11)),
@@ -3316,7 +3328,7 @@ class _AdminHomeState extends State<AdminHome>{
               if(ctx.mounted)setCard(()=>saving=false);
             },
             icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_outlined),
-            label:Text(_tx('حفظ إعدادات الموقع','Save website settings')),
+            label:Text(_tx(startsAt.trim().isEmpty?'حفظ ونشر الآن':'حفظ الجدولة',startsAt.trim().isEmpty?'Save and publish now':'Save schedule')),
           )),
         ])),
       ));
