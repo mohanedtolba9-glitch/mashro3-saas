@@ -1094,3 +1094,12 @@ body.seasonal-national_holidays{--site-accent:#F6D08B;--site-surface:#292529}
  .baynzo-hero .hero-actions .btn{min-height:44px}
  .baynzo-hero-price-note{font-size:11px}
 }
+
+.analytics-consent{position:fixed;left:16px;right:16px;bottom:82px;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(780px,calc(100% - 32px));margin-inline:auto;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#121212f5;color:var(--text);box-shadow:0 14px 42px #000b;backdrop-filter:blur(12px)}
+.analytics-consent>div:first-child{min-width:0}
+.analytics-consent b{display:block;font-size:13px;color:var(--gold)}
+.analytics-consent p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+.analytics-consent .actions{flex:none;align-items:center}
+.analytics-consent .btn{min-height:40px;padding:8px 13px}
+@media(max-width:600px){.analytics-consent{left:10px;right:10px;bottom:76px;width:auto;align-items:stretch;flex-direction:column;gap:9px;padding:12px}.analytics-consent .actions{justify-content:flex-end}.analytics-consent .btn{min-width:88px}}
+@media(min-width:521px) and (max-width:800px){.landing-nav{gap:9px;font-size:11px}.landing-nav .btn{padding:8px 10px}}
