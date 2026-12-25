@@ -7,7 +7,7 @@ const [app,css,adminSettings,publicSettings,flutter]=await Promise.all([
  readFile("functions/api/public/seasonal-theme.js","utf8"),
  readFile("native-app/lib/main.dart","utf8")
 ]);
-const themes=["christmas","new_year","valentines","ramadan","eid_fitr","eid_adha","mothers_day","summer","back_to_school","black_friday"];
+const themes=["christmas","new_year","valentines","ramadan","eid_fitr","eid_adha","mawlid","mothers_day","sham_el_nessim","national_holidays","summer","back_to_school","black_friday"];
 for(const id of themes){
  assert(app.includes('"'+id+'"'),"Missing public theme id: "+id);
  assert(flutter.includes("'"+id+"'"),"Missing admin theme choice: "+id);
@@ -21,6 +21,11 @@ assert(app.includes("seasonalOfferMarkup()"),"Public offer banner renderer missi
 assert(app.includes("seasonal-offer-banner"),"Offer banner styling hook missing");
 assert(adminSettings.includes("SEASONAL_KEYS")&&adminSettings.includes("SEASONAL_THEMES"),"Admin settings validation missing");
 assert(publicSettings.includes("seasonal_theme_enabled")&&publicSettings.includes("seasonal_offer_text"),"Public theme settings endpoint missing");
+assert(adminSettings.includes("seasonal_theme_starts_at")&&adminSettings.includes("seasonal_theme_ends_at"),"Seasonal schedule settings missing");
+assert(publicSettings.includes("active_theme")&&publicSettings.includes("Cache-Control"),"Server-side active theme resolution and no-store response missing");
+assert(app.includes("path!==\"/\""),"Seasonal themes must be isolated to the public landing page");
+assert(!app.includes('const theme="christmas"'),"Hard-coded Christmas theme must not override admin settings");
+assert(css.includes(".pricing-grid{display:grid;grid-template-columns:1fr;overflow:visible"),"Mobile pricing cards must stack without horizontal scrolling");
 assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save website settings"),"Admin app controls missing");
 assert(css.includes("body.seasonal-christmas .discount-tag::before"),"Christmas offer badge styling missing");
 console.log("Seasonal theme checks passed:",themes.length,"themes; smooth animations; reduced motion; admin-only controls; website-only rendering; offer styling.");
