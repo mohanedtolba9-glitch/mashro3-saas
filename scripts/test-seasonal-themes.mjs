@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog]=await Promise.all([
+const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyticsHelper,acquisitionApi,registerApi,verifyApi,productsApi,analyticsApi]=await Promise.all([
  readFile("src/app.js","utf8"),
  readFile("src/style.css","utf8"),
  readFile("functions/api/admin/settings.js","utf8"),
  readFile("functions/api/public/seasonal-theme.js","utf8"),
  readFile("native-app/lib/main.dart","utf8"),
  readFile("src/seasonal-themes.json","utf8"),
- readFile("public/seasonal-themes.json","utf8")
+ readFile("public/seasonal-themes.json","utf8"),
+ readFile("functions/api/_analytics.js","utf8"),
+ readFile("functions/api/admin/acquisition.js","utf8"),
+ readFile("functions/api/auth/register.js","utf8"),
+ readFile("functions/api/auth/verify-email.js","utf8"),
+ readFile("functions/api/products.js","utf8"),
+ readFile("functions/api/analytics/event.js","utf8")
 ]);
 const parsedCatalog=JSON.parse(catalog),builtCatalog=JSON.parse(publicCatalog);
 assert(parsedCatalog.themes.length===14&&builtCatalog.themes.length===14,"Source and built seasonal catalog must contain 14 complete themes");
@@ -38,6 +44,15 @@ assert(app.includes("مثال توضيحي")&&app.includes("Sample tote bag"),"S
 assert(app.includes("data-password-toggle")&&app.includes("referral-disclosure"),"Signup password and referral controls missing");
 assert(!css.includes(":not(:has(.store-shell))"),"Seasonal isolation must not depend on :has(.store-shell)");
 assert(css.includes("--site-accent")&&css.includes("--site-surface")&&css.includes("background:var(--site-surface)!important"),"Pricing contrast must use a solid themed surface and accent");
+assert(!app.includes('await api("/api/plans")')&&app.includes("pricingPromise.then"),"Landing hero must render before live pricing resolves");
+assert(app.includes("baynzo_analytics_consent")&&app.includes("mountAnalyticsConsent()")&&app.includes("if(!analyticsConsent())return"),"Acquisition tracking must be opt-in");
+assert((app.match(/trackAcquisitionEvent\("signup_click"\)/g)||[]).length===1,"Signup click must not be double-counted");
+assert(analyticsHelper.includes("X-BAYNZO-ANALYTICS-SESSION")&&analyticsHelper.includes("account_created"),"Server-side acquisition helper missing");
+assert(registerApi.includes('"account_created"')&&verifyApi.includes('"email_verified"'),"Account creation and email verification must be separate milestones");
+assert(productsApi.includes('"first_product_created"')&&app.includes('"dashboard_first_view"'),"Dashboard and first-product activation milestones missing");
+assert(acquisitionApi.includes("created_to_verified")&&acquisitionApi.includes("dashboard_to_first_product")&&acquisitionApi.includes("d?+(n/d*100).toFixed(1):null"),"Acquisition funnel must include activation and return null for zero denominators");
+assert(analyticsApi.includes('"dashboard_first_view"'),"Dashboard milestone event must be accepted by analytics endpoint");
+
 
 assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save website settings"),"Admin app controls missing");
 assert(css.includes("body.seasonal-christmas .discount-tag::before"),"Christmas offer badge styling missing");
