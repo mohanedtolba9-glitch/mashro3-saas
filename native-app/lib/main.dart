@@ -3248,9 +3248,11 @@ class _AdminHomeState extends State<AdminHome>{
       final settings=Map<String,dynamic>.from(snapshot.data?['settings'] as Map? ?? {});
       bool enabled=settings['seasonal_theme_enabled']?.toString()!='0';
       bool offerEnabled=settings['seasonal_offer_enabled']?.toString()!='0';
-      String selected=(settings['seasonal_theme']??'christmas').toString();
-      String offerTitle=(settings['seasonal_offer_title']??'عروض الكريسماس من BAYNZO 🎄').toString();
-      String offerText=(settings['seasonal_offer_text']??'من 25 إلى 29 ديسمبر: عروض خاصة، ومعاها أول 30 يومًا مجانًا لتجربة متجرك.').toString();
+      String selected=(settings['seasonal_theme']??'none').toString();
+      String offerTitle=(settings['seasonal_offer_title']??'').toString();
+      String offerText=(settings['seasonal_offer_text']??'').toString();
+      String startsAt=(settings['seasonal_theme_starts_at']??'').toString();
+      String endsAt=(settings['seasonal_theme_ends_at']??'').toString();
       const themes=<Map<String,String>>[
         {'id':'none','ar':'بدون ثيم · الوضع الطبيعي','en':'No theme · Original site'},
         {'id':'christmas','ar':'الكريسماس 🎄','en':'Christmas 🎄'},
@@ -3259,7 +3261,10 @@ class _AdminHomeState extends State<AdminHome>{
         {'id':'ramadan','ar':'رمضان 🌙','en':'Ramadan 🌙'},
         {'id':'eid_fitr','ar':'عيد الفطر 🌙','en':'Eid al-Fitr 🌙'},
         {'id':'eid_adha','ar':'عيد الأضحى ✨','en':'Eid al-Adha ✨'},
+        {'id':'mawlid','ar':'المولد النبوي 🌸','en':'Mawlid 🌸'},
         {'id':'mothers_day','ar':'عيد الأم 🌷','en':"Mother's Day 🌷"},
+        {'id':'sham_el_nessim','ar':'شم النسيم 🌿','en':'Sham el-Nessim 🌿'},
+        {'id':'national_holidays','ar':'المناسبات الوطنية المصرية 🇪🇬','en':'Egyptian national occasions 🇪🇬'},
         {'id':'summer','ar':'الصيف ☀️','en':'Summer ☀️'},
         {'id':'back_to_school','ar':'العودة للمدارس 📚','en':'Back to school 📚'},
         {'id':'black_friday','ar':'Black Friday ⚡','en':'Black Friday ⚡'},
@@ -3273,13 +3278,20 @@ class _AdminHomeState extends State<AdminHome>{
           const SizedBox(height:12),
           SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تفعيل أجواء الموسم على الموقع','Enable seasonal effects on website')),subtitle:Text(_tx('تقدر توقفها وترجع الموقع لشكله الطبيعي في أي وقت.','Turn this off to restore the original website appearance.')),value:enabled,onChanged:(v)=>setCard(()=>enabled=v)),
           DropdownButtonFormField<String>(
-            initialValue:themes.any((x)=>x['id']==selected)?selected:'christmas',
+            initialValue:themes.any((x)=>x['id']==selected)?selected:'none',
             decoration:InputDecoration(labelText:_tx('اختار المناسبة','Choose an occasion')),
             items:themes.map((x)=>DropdownMenuItem<String>(value:x['id'],child:Text(english?x['en']!:x['ar']!))).toList(),
             onChanged:(v)=>setCard(()=>selected=v??'none'),
           ),
           const SizedBox(height:8),
-          SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('إظهار شريط العروض على الموقع','Show promotional banner on website')),subtitle:Text(_tx('يظهر في الصفحة الرئيسية وصفحات المتاجر، ويتلوّن تلقائيًا حسب الثيم المختار.','Appears on the landing page and storefronts, styled to match the selected theme.')),value:offerEnabled,onChanged:(v)=>setCard(()=>offerEnabled=v)),
+          Text(_tx('موعد النشر (اختياري)','Publish schedule (optional)'),style:const TextStyle(fontWeight:FontWeight.w800)),
+          Text(_tx('اترك البداية فارغة للنشر فورًا. استخدم وقت القاهرة مع إزاحة واضحة، مثل 2027-01-07T00:00:00+02:00. النهاية اختيارية.','Leave start empty to publish now. Use an explicit timezone offset, e.g. 2027-01-07T00:00:00+02:00. End is optional.'),style:const TextStyle(color:Colors.white60,fontSize:11)),
+          const SizedBox(height:7),
+          TextFormField(initialValue:startsAt,decoration:InputDecoration(labelText:_tx('بداية النشر RFC3339','Start date RFC3339'),hintText:'2027-01-07T00:00:00+02:00'),onChanged:(v)=>startsAt=v),
+          const SizedBox(height:7),
+          TextFormField(initialValue:endsAt,decoration:InputDecoration(labelText:_tx('نهاية النشر RFC3339','End date RFC3339'),hintText:'2027-01-08T00:00:00+02:00'),onChanged:(v)=>endsAt=v),
+          const SizedBox(height:12),
+          SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('إظهار شريط العروض على الموقع','Show promotional banner on website')),subtitle:Text(_tx('العرض منفصل عن ثيم الموقع ولا يغيّر عروض المتاجر.','The offer is independent from the website theme and does not alter store offers.')),value:offerEnabled,onChanged:(v)=>setCard(()=>offerEnabled=v)),
           TextFormField(initialValue:offerTitle,maxLength:100,decoration:InputDecoration(labelText:_tx('عنوان العرض','Offer headline')),onChanged:(v)=>offerTitle=v),
           const SizedBox(height:8),
           TextFormField(initialValue:offerText,maxLength:240,minLines:2,maxLines:3,decoration:InputDecoration(labelText:_tx('تفاصيل العرض','Offer details')),onChanged:(v)=>offerText=v),
@@ -3291,6 +3303,8 @@ class _AdminHomeState extends State<AdminHome>{
                 await Api.request('/api/admin/settings',method:'PATCH',cookie:widget.cookie,body:{
                   'seasonal_theme_enabled':enabled,
                   'seasonal_theme':selected,
+                  'seasonal_theme_starts_at':startsAt.trim(),
+                  'seasonal_theme_ends_at':endsAt.trim(),
                   'seasonal_offer_enabled':offerEnabled,
                   'seasonal_offer_title':offerTitle.trim(),
                   'seasonal_offer_text':offerText.trim(),
