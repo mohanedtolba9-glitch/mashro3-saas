@@ -2,6 +2,15 @@ const app=document.querySelector("#app");
 let customerCallPollTimer=null;
 const $=s=>document.querySelector(s);
 let volatileAnalyticsSession="";
+function analyticsConsent(){try{return localStorage.getItem("baynzo_analytics_consent")==="1"}catch{return false}}
+function mountAnalyticsConsent(){
+ let saved=null;try{saved=localStorage.getItem("baynzo_analytics_consent")}catch{}
+ if(saved!==null||document.querySelector("#baynzoAnalyticsConsent"))return;
+ const ar=getLanguage()==="ar",banner=document.createElement("aside");banner.id="baynzoAnalyticsConsent";banner.className="analytics-consent";banner.setAttribute("role","region");banner.setAttribute("aria-label",ar?"إعدادات الخصوصية":"Privacy choices");
+ banner.innerHTML=ar?'<div><b>تحسين BAYNZO بموافقتك</b><p>نستخدم معرّف جلسة عشوائيًا لقياس الزيارات ومراحل التسجيل فقط. لا نجمع الاسم أو البريد أو كلمات المرور.</p></div><div class="actions"><button type="button" class="btn secondary" data-consent="no">رفض</button><button type="button" class="btn" data-consent="yes">موافق</button></div>':'<div><b>Help improve BAYNZO</b><p>With your permission, we use a random first-party session ID to measure visits and signup steps. We do not collect names, emails or passwords.</p></div><div class="actions"><button type="button" class="btn secondary" data-consent="no">Decline</button><button type="button" class="btn" data-consent="yes">Allow</button></div>';
+ document.body.append(banner);
+ banner.querySelectorAll("[data-consent]").forEach(button=>button.onclick=()=>{const allowed=button.dataset.consent==="yes";try{localStorage.setItem("baynzo_analytics_consent",allowed?"1":"0")}catch{}banner.remove();if(allowed){trackAcquisitionEvent("page_view");if(location.pathname==="/register")trackAcquisitionEvent("signup_page_view")}});
+}
 function analyticsSessionId(){
  const now=Date.now(),create=()=>globalThis.crypto?.randomUUID?.().replace(/-/g,"")||("bz"+Math.random().toString(36).slice(2)+now.toString(36));
  try{
@@ -22,6 +31,7 @@ function analyticsAttribution(){
  }catch{return {source:(params.get("utm_source")||(params.has("fbclid")?"facebook":host||"direct")).slice(0,80).toLowerCase(),medium:(params.get("utm_medium")||(params.has("fbclid")?"paid_social":"")).slice(0,80).toLowerCase(),campaign:(params.get("utm_campaign")||"").slice(0,120),referrer_host:host}}
 }
 function trackAcquisitionEvent(event){
+ if(!analyticsConsent())return;
  try{const a=analyticsAttribution();const headers={"Content-Type":"application/json","X-BAYNZO-ANALYTICS-SESSION":analyticsSessionId()};fetch("/api/analytics/event",{method:"POST",credentials:"same-origin",keepalive:true,headers,body:JSON.stringify({event,path:location.pathname,source:a.source,medium:a.medium,campaign:a.campaign,referrer_host:a.referrer_host})}).catch(()=>{})}catch{}
 }
 
@@ -35,7 +45,8 @@ function customerDeviceId(){
  }catch{return "browser-"+(navigator.userAgent||"unknown").slice(0,80);}
 }
 async function api(url,opts={}){
- const headers={"Content-Type":"application/json","X-KHOFASH-DEVICE":customerDeviceId(),"X-BAYNZO-ANALYTICS-SESSION":analyticsSessionId(),"X-BAYNZO-ANALYTICS-SOURCE":analyticsAttribution().source,"X-BAYNZO-ANALYTICS-MEDIUM":analyticsAttribution().medium,"X-BAYNZO-ANALYTICS-CAMPAIGN":analyticsAttribution().campaign,"X-BAYNZO-ANALYTICS-REFERRER":analyticsAttribution().referrer_host,...(opts.headers||{})};
+ const analyticsAllowed=analyticsConsent(),attribution=analyticsAllowed?analyticsAttribution():{source:"",medium:"",campaign:"",referrer_host:""};
+ const headers={"Content-Type":"application/json","X-KHOFASH-DEVICE":customerDeviceId(),"X-BAYNZO-ANALYTICS-SESSION":analyticsAllowed?analyticsSessionId():"","X-BAYNZO-ANALYTICS-SOURCE":attribution.source,"X-BAYNZO-ANALYTICS-MEDIUM":attribution.medium,"X-BAYNZO-ANALYTICS-CAMPAIGN":attribution.campaign,"X-BAYNZO-ANALYTICS-REFERRER":attribution.referrer_host,...(opts.headers||{})};
  const r=await fetch(url,{...opts,credentials:"same-origin",headers});
  let d={};try{d=await r.json()}catch{}
  if(!r.ok){const error=Error(d.error||"Something went wrong");error.status=r.status;throw error}
@@ -392,7 +403,7 @@ function mountPublicChat(){
  refreshAvailability();
 }
 
-function shell(content){app.innerHTML=content;addLanguageControl();if(!location.pathname.startsWith('/admin'))mountPublicChat()}
+function shell(content){app.innerHTML=content;addLanguageControl();mountAnalyticsConsent();if(!location.pathname.startsWith('/admin'))mountPublicChat()}
 function header(){const ar=getLanguage()==="ar";return `<header class="top wrap landing-top"><a class="brand baynzo-brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO"><span class="brand-word">BAYNZO</span></a><button class="landing-menu-toggle" id="landingMenuToggle" type="button" aria-controls="landingNav" aria-expanded="false">${ar?"القائمة":"Menu"}</button><nav class="nav landing-nav" id="landingNav"><a href="#features">${ar?"المميزات":"Features"}</a><a href="#order-flow">${ar?"طريقة الطلب":"How it works"}</a><a href="#pricing">${ar?"الأسعار":"Pricing"}</a><a href="/login">${ar?"تسجيل الدخول":"Sign in"}</a><a class="btn" href="/register">${ar?"ابدأ التجربة المجانية":"Start free trial"}</a></nav></header>`}
 function mountLandingNavigation(){
  const button=$("#landingMenuToggle"),nav=$("#landingNav");if(!button||!nav)return;
@@ -523,7 +534,7 @@ function authPage(mode){
  };
 }
 let current=null,store=null,products=[],orders=[],currentPlan=null,subscription=null,analytics={daily:[],top_products:[]},lowStock=[],stockForecast=[];let customerNotifications=[],customerUnread=0;let serviceStatus={status:"operational",message:""};
-async function dashboard(){try{current=(await api("/api/me")).user;if(!current){location.href="/login";return}const d=await api("/api/dashboard");store=d.store;products=d.products;orders=d.orders;currentPlan=d.plan;subscription=d.subscription;analytics=d.analytics||{daily:[],top_products:[]};lowStock=d.low_stock||[];stockForecast=d.stock_forecast||[];try{const n=await api("/api/notifications");customerNotifications=n.notifications||[];customerUnread=Number(n.unread_count||0)}catch{customerNotifications=[];customerUnread=0}try{serviceStatus=await api("/api/service-status")}catch{serviceStatus={status:"operational",message:""}}if(d.renewal_required){renderRenewalRequired();return}renderDashboard()}catch(e){location.href="/login"}}
+async function dashboard(){try{current=(await api("/api/me")).user;if(!current){location.href="/login";return}const d=await api("/api/dashboard");try{if(analyticsConsent()&&!localStorage.getItem("baynzo_dashboard_first_view")){localStorage.setItem("baynzo_dashboard_first_view","1");trackAcquisitionEvent("dashboard_first_view")}}catch{}store=d.store;products=d.products;orders=d.orders;currentPlan=d.plan;subscription=d.subscription;analytics=d.analytics||{daily:[],top_products:[]};lowStock=d.low_stock||[];stockForecast=d.stock_forecast||[];try{const n=await api("/api/notifications");customerNotifications=n.notifications||[];customerUnread=Number(n.unread_count||0)}catch{customerNotifications=[];customerUnread=0}try{serviceStatus=await api("/api/service-status")}catch{serviceStatus={status:"operational",message:""}}if(d.renewal_required){renderRenewalRequired();return}renderDashboard()}catch(e){location.href="/login"}}
 function renderRenewalRequired(){shell('<div class="auth"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO crowned bat">BAYNZO<span>.</span></a><div class="card" style="margin-top:18px"><div class="eyebrow">SUBSCRIPTION EXPIRED</div><h2>اشتراك المتجر متوقف مؤقتًا</h2><p class="muted">المتجر '+esc(store?.name||"") +' متوقف لحين مراجعة طلب التجديد. يمكنك إرسال إثبات التحويل من هنا.</p><p class="muted small">انتهى الاشتراك في: '+(store?.subscription_ends_at?new Date(Number(store.subscription_ends_at)).toLocaleDateString(getLanguage()==="ar"?"ar-EG":"en-GB"):"—")+'</p><button class="btn full" id="renewSuspended">طلب تجديد الاشتراك</button><button class="btn ghost full" id="renewalLogout" style="margin-top:10px">تسجيل الخروج</button></div></div>');document.querySelector("#renewSuspended").onclick=openRenewalModal;document.querySelector("#renewalLogout").onclick=async()=>{await api("/api/auth/logout",{method:"POST"});location.href="/login"}}
 
 function showCustomerTour(step=0){
