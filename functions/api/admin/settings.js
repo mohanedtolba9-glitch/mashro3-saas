@@ -65,6 +65,7 @@ export async function onRequestPatch({request,env}){
    const start=parseSchedule("seasonal_theme_starts_at"),end=parseSchedule("seasonal_theme_ends_at");
    if(!start||!end)return fail("Schedule dates must use RFC3339 with an explicit timezone, for example 2027-01-07T00:00:00+02:00");
    const now=Date.now(),effectiveStart=start.time??now;
+   if(start.time!==null&&start.time<=now)return fail("Scheduled start must be in the future; leave it blank to publish now");
    if(end.time!==null&&end.time<=effectiveStart)return fail("The end date must be later than the start date");
    if(enabled&&theme!=="none"&&end.time!==null&&end.time<=now)return fail("The end date must be in the future");
    statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('seasonal_theme',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(theme));
