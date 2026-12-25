@@ -161,6 +161,14 @@ export async function clearTelegramToken(env){
  return true;
 }
 
+export function baynzoMailerReady(env){return !!(env.BAYNZO_MAILER_URL&&env.BAYNZO_MAILER_SECRET)}
+export async function sendBaynzoEmail(env,to,subject,textBody,htmlBody){
+ if(!baynzoMailerReady(env))throw new Error("Email delivery is not configured.");
+ const response=await fetch(String(env.BAYNZO_MAILER_URL),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret:String(env.BAYNZO_MAILER_SECRET),to:clean(to,190),subject:clean(subject,180),text:String(textBody||""),html:String(htmlBody||"")})});
+ let data={};try{data=await response.json()}catch{}
+ if(!response.ok||data.ok!==true)throw new Error("Email gateway rejected the message.");
+ return true;
+}
 export async function telegram(env,text){const token=await getTelegramToken(env);if(!token||!env.TELEGRAM_CHAT_ID)return false;try{const r=await fetch("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text,disable_web_page_preview:true})});return r.ok}catch{return false}}
 function adminCookie(request){return cookie(request,"mashro3_admin")}
 export async function ensureAdminAccount(env){
