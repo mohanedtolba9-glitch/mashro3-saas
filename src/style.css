@@ -1043,22 +1043,22 @@ body.seasonal-mawlid{--bg:#21172d;--panel:#31213d;--line:#543259;--gold:#f1d4f2;
 body.seasonal-sham_el_nessim{--bg:#14231a;--panel:#1f3427;--line:#3c5532;--gold:#e4f2ad;--muted:#c7d2b8;--text:#f8f5ef;background:radial-gradient(ellipse at 80% 15%,#3c5532 0%,#14231a 65%);color:var(--text)}
 body.seasonal-national_holidays{--bg:#18181b;--panel:#292529;--line:#4a292e;--gold:#f6d08b;--muted:#d0c7c1;--text:#f8f5ef;background:radial-gradient(ellipse at 80% 15%,#4a292e 0%,#18181b 65%);color:var(--text)}
 body[class*="seasonal-"] .top{background:var(--bg);border-bottom-color:var(--line)}
-body[class*="seasonal-"]:not(:has(.store-shell)) .card,
-body[class*="seasonal-"]:not(:has(.store-shell)) .stat,
-body[class*="seasonal-"]:not(:has(.store-shell)) .mock{background:var(--panel);border-color:var(--line);color:var(--text)}
-body[class*="seasonal-"]:not(:has(.store-shell)) .muted,
-body[class*="seasonal-"]:not(:has(.store-shell)) .hero p,
-body[class*="seasonal-"]:not(:has(.store-shell)) .feature p{color:var(--muted)}
-body[class*="seasonal-"]:not(:has(.store-shell)) .gold,
-body[class*="seasonal-"]:not(:has(.store-shell)) .brand span,
-body[class*="seasonal-"]:not(:has(.store-shell)) .eyebrow{color:var(--gold)}
-body[class*="seasonal-"]:not(:has(.store-shell)) .btn{background:var(--gold);border-color:var(--gold);color:#161311}
-body[class*="seasonal-"]:not(:has(.store-shell)) .btn.secondary,
-body[class*="seasonal-"]:not(:has(.store-shell)) .btn.ghost{background:var(--panel);color:var(--text);border-color:var(--line)}
-body[class*="seasonal-"]:not(:has(.store-shell)) .field input,
-body[class*="seasonal-"]:not(:has(.store-shell)) .field textarea,
-body[class*="seasonal-"]:not(:has(.store-shell)) .field select{background:var(--bg);border-color:var(--line);color:var(--text)}
-body[class*="seasonal-"]:not(:has(.store-shell)) :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+body[class*="seasonal-"] .card,
+body[class*="seasonal-"] .stat,
+body[class*="seasonal-"] .mock{background:var(--panel);border-color:var(--line);color:var(--text)}
+body[class*="seasonal-"] .muted,
+body[class*="seasonal-"] .hero p,
+body[class*="seasonal-"] .feature p{color:var(--muted)}
+body[class*="seasonal-"] .gold,
+body[class*="seasonal-"] .brand span,
+body[class*="seasonal-"] .eyebrow{color:var(--gold)}
+body[class*="seasonal-"] .btn{background:var(--gold);border-color:var(--gold);color:#161311}
+body[class*="seasonal-"] .btn.secondary,
+body[class*="seasonal-"] .btn.ghost{background:var(--panel);color:var(--text);border-color:var(--line)}
+body[class*="seasonal-"] .field input,
+body[class*="seasonal-"] .field textarea,
+body[class*="seasonal-"] .field select{background:var(--bg);border-color:var(--line);color:var(--text)}
+body[class*="seasonal-"] :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 body.seasonal-national_holidays .seasonal-atmosphere:before{background:linear-gradient(180deg,#ea979b22 0 28%,transparent 28% 36%,#f8f5ef18 36% 64%,transparent 64% 72%,#68636d22 72%);background-size:100% 110px;animation:none}
 body.seasonal-sham_el_nessim .seasonal-atmosphere:before{background-image:radial-gradient(ellipse at 18% 28%,#e4f2ad28 0 2px,transparent 3px),radial-gradient(ellipse at 78% 64%,#ffc3b128 0 2px,transparent 3px);background-size:160px 150px;animation:none}
 body.seasonal-mawlid .seasonal-atmosphere:before{background:radial-gradient(circle at 50% 50%,#dbb87820 0 2px,transparent 3px);background-size:90px 90px;animation:none}
