@@ -8,6 +8,7 @@ await writeFile("public/baynzo-mark.png", Buffer.from((await readFile("src/baynz
 await cp("public/baynzo-mark.png", "public/favicon.png");
 await cp("public/baynzo-mark.png", "public/apple-touch-icon.png");
 await cp("src/manifest.webmanifest", "public/manifest.webmanifest");
+await cp("src/seasonal-themes.json", "public/seasonal-themes.json");
 const release = {
   version: (process.env.GITHUB_SHA || "local-" + Date.now()).slice(0, 12),
   build: process.env.GITHUB_RUN_NUMBER || "local",
