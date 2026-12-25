@@ -1,4 +1,5 @@
 import {json} from "../_lib.js";
+import {seasonalThemeCatalog} from "../_seasonal-catalog.js";
 const DEFAULTS={
  seasonal_theme_enabled:"0",
  seasonal_theme:"none",
@@ -8,7 +9,7 @@ const DEFAULTS={
  seasonal_offer_title:"",
  seasonal_offer_text:""
 };
-const THEMES=new Set(["christmas","new_year","valentines","ramadan","eid_fitr","eid_adha","mawlid","mothers_day","sham_el_nessim","national_holidays","summer","back_to_school","black_friday"]);
+const THEMES=new Set(seasonalThemeCatalog.themes.filter(theme=>theme.id!=="none").map(theme=>theme.id));
 export async function onRequestGet({env}){
  let settings={...DEFAULTS};
  try{
