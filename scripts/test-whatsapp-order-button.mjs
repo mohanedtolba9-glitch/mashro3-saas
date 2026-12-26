@@ -55,7 +55,7 @@ const MIGRATIONS = [
   "0038_correct_legacy_support_message.sql",
   "0041_one_time_plans.sql",
   "0042_plan_payment_review.sql",
-  "0046_whatsapp_order_button.sql"
+  "0050_whatsapp_order_button.sql"
 ];
 
 const db = new DatabaseSync(":memory:");
