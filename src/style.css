@@ -1290,3 +1290,63 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 .share-product-row small{display:block;margin-top:4px}
 .product-share-actions{margin-top:12px}
 @media(max-width:800px){.share-qr-block,.share-card-block{grid-template-columns:1fr}.share-card-preview{max-width:260px;justify-self:center}.share-qr-image{width:200px;height:200px}}
+
+/* Server-returned text and customer-entered data keep their own direction:
+   a Latin sentence keeps its question mark on the right, and an Arabic message
+   inside the English UI still reads right to left. */
+[data-verbatim]{unicode-bidi:plaintext}
+
+/* Sign-in and sign-up cards: one spacing rhythm for label, field, helper and actions,
+   so the secondary links read as a group instead of a stack of loose sentences. */
+.auth .card .field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.auth .card .field>label{font-size:13px;font-weight:700}
+.auth .password-toggle{align-self:flex-start;margin-top:-2px;padding:2px 0;font-size:12px;line-height:1.4;text-decoration:underline;text-underline-offset:3px}
+.auth .card form>.field:last-of-type{margin-bottom:10px}
+.auth .card .text-button{padding:9px 0;font-size:13px;line-height:1.6;text-decoration:underline;text-underline-offset:3px}
+.auth .card .text-button:hover{color:#f3d99a}
+.auth .card .text-button+.text-button{margin-top:0}
+.auth .card .recovery-panel{padding:16px 16px 14px;margin-top:14px;border:1px solid #ffffff1a;border-radius:14px;background:#ffffff08}
+.auth .card .recovery-panel>p.muted.small{margin:0 0 12px;line-height:1.6}
+.auth .card .recovery-panel .btn.full{margin-top:2px}
+.auth label.small{display:flex;align-items:flex-start;gap:9px;font-size:12.5px;line-height:1.55;margin:2px 0 14px}
+.auth label.small input[type=checkbox]{margin:2px 0 0;flex:0 0 auto}
+.auth .card>p.muted.small{margin:16px 0 0;line-height:1.6}
+.auth>.muted.small{display:inline-block;margin-top:14px}
+
+/* On a phone the language switch and the chat launcher sit in the page flow instead of
+   floating over it, so neither can cover card content at any width or scroll position.
+   The chat panel itself still opens over the page. */
+@media(max-width:600px){
+ #mashro3ChatRoot{position:static;margin:26px auto 0;display:flex;justify-content:center}
+ .m3-chat-actions{flex-direction:row;gap:12px}
+ .m3-chat-panel{position:fixed;left:12px;right:12px;bottom:12px;inset-inline-end:auto;width:auto;height:min(72dvh,520px);z-index:9999}
+ .language-toggle{position:static;display:block;margin:14px auto 30px;width:max-content}
+}
+
+/* The order status and payment controls are the busiest controls in the dashboard.
+   They were rendering dark on dark, so the current status could not be read. Explicit
+   colours, not theme variables, so a later theme rule cannot make them unreadable again. */
+.order-actions select,[data-status],[data-payment-status]{
+ background:#111a24;color:#f4f8fd;border:1px solid #3a4d63;border-radius:8px;
+ padding:8px 10px;font-size:12px;font-weight:600;min-height:36px;width:auto;max-width:200px
+}
+.order-actions select option,[data-status] option,[data-payment-status] option{background:#111a24;color:#f4f8fd}
+.order-actions{gap:10px}
+.order-actions select:focus-visible{outline:2px solid #8af0d8;outline-offset:2px}
+
+/* The first-run guide: the brand mark, not a symbol the Arabic font does not carry. */
+.customer-tour-art img{width:34px;height:34px;display:block}
+
+/* The consent banner is a bar, not a panel: on a phone it must not eat the first screen. */
+@media(max-width:560px){
+ .analytics-consent{bottom:12px;left:10px;right:auto;width:calc(100% - 20px);max-width:calc(100% - 20px);margin:0;gap:10px;padding:10px 12px;border-radius:12px}
+ .analytics-consent b{font-size:12px}
+ .analytics-consent p{margin-top:2px;font-size:10.5px;line-height:1.45}
+ .analytics-consent .actions{gap:6px}
+ .analytics-consent .btn{min-height:34px;padding:6px 11px;font-size:12px}
+}
+
+/* The hidden attribute must win over a component display rule: a permanent plan shows
+   no expiry row and no renewal button, and a rule like .btn{display:inline-flex}
+   would otherwise keep them on screen. */
+[hidden]{display:none!important}

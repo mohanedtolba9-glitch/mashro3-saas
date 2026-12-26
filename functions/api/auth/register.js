@@ -24,6 +24,15 @@ async function issueVerificationCode(env,userId,email,name,defer){
   return {deferred:false};
 }
 
+
+/* A store name is what the merchant typed. The default suffix is a convenience for a
+   name that has no word for "store" in it, never a second copy of one: an account
+   called "Demo Store" must not become "Demo Store Store". */
+function storeName(value){
+ const name=String(value||"").trim();
+ if(!name)return "My Store";
+ return /(^|\s)store$/i.test(name)?name:(name+" Store");
+}
 export async function onRequestPost({request,env,waitUntil}) {
   const data=await body(request);if(!data)return fail("بيانات غير صالحة");
   const name=clean(data.name,80),email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
@@ -70,7 +79,7 @@ export async function onRequestPost({request,env,waitUntil}) {
     const record=await passwordRecord(password);
     await env.DB.batch([
       env.DB.prepare("INSERT INTO users(id,name,email,password_hash) VALUES(?,?,?,?)").bind(userId,name,email,record),
-      env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,subscription_started_at,subscription_ends_at,monthly_price_egp,subscription_amount_egp) VALUES(?,?,?,?,?,?,?,?,?)").bind(storeId,userId,`${name} Store`,slug,"free",now,null,0,0),
+      env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,subscription_started_at,subscription_ends_at,monthly_price_egp,subscription_amount_egp) VALUES(?,?,?,?,?,?,?,?,?)").bind(storeId,userId,storeName(name),slug,"free",now,null,0,0),
       env.DB.prepare("INSERT INTO referral_codes(id,store_id,code,reward_points) VALUES(?,?,?,100)").bind(id(),storeId,ownReferralCode),
       ...(referral?[env.DB.prepare("INSERT INTO referral_events(id,referral_code_id,referred_email,referred_store_id,status) VALUES(?,?,?,?,'pending')").bind(id(),referral.id,email,storeId)]:[])
     ]);

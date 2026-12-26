@@ -35,8 +35,8 @@ export async function onRequestGet({request,env}){
    const kind=day===0?"subscription_grace_period":"subscription_expiry_"+day;
    const expiryKey=String(store.subscription_ends_at||"unknown");
    const prior=await env.DB.prepare("SELECT id FROM customer_notifications WHERE user_id=? AND store_id=? AND kind=? AND entity_id=? LIMIT 1").bind(u.id,store.id,kind,expiryKey).first();
-   const title=day===0?"اشتراكك في فترة السماح": "موعد تجديد الاشتراك يقترب";
-   const message=day===0?"انتهى موعد الاشتراك، وما زالت أمامك فترة سماح قصيرة لتجديده قبل إيقاف المتجر.":day===1?"متبقي أقل من يوم على انتهاء اشتراك متجرك. جدّد الآن لتجنب توقف الخدمة.":`متبقي حوالي ${day} أيام على انتهاء اشتراك متجرك. راجع صفحة الاشتراك والتجديد.`;
+   const title=day===0?"اشتراكك محتاج تجديد": "موعد تجديد الاشتراك يقترب";
+   const message=day===0?"انتهت مدة الاشتراك. جدّد الباقة عشان متجرك يفضل شغال.":day===1?"متبقي أقل من يوم على انتهاء اشتراك متجرك. جدّد الآن لتجنب توقف الخدمة.":`متبقي حوالي ${day} أيام على انتهاء اشتراك متجرك. راجع صفحة الاشتراك والتجديد.`;
    if(!prior)await notifyCustomer(env,u.id,store.id,kind,title,message,expiryKey);
   }
  }
