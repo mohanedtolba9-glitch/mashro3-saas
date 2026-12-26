@@ -14,4 +14,4 @@
 0036_email_auth_and_customer_quick_login.sql
 0044_email_accounts_and_code_limits.sql
 0045_order_numbers.sql
-0046_product_options.sql
+0047_product_options.sql
