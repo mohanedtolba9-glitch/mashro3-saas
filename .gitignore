@@ -10,4 +10,8 @@ native-app/test/shots_new/
 native-app/pubspec.lock
 
 # The site is built into public/ by scripts/build.js; nothing there is source.
-public/
+# Anchored to the repository root on purpose: an unanchored `public/` also matched
+# functions/api/public/, so a new file under a Pages Function's public route was
+# ignored by git, never reached the branch, and the build deployed a route that did
+# not exist. Only the build output at the root is ignored.
+/public/
