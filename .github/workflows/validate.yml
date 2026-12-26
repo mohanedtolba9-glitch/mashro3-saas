@@ -95,6 +95,8 @@ jobs:
         run: node scripts/test-storefront-search.mjs
       - name: Test the storefront QR code
         run: node scripts/test-share-qr.mjs
+      - name: Test product images, ordered with the first as the cover
+        run: node scripts/test-product-images.mjs
       - name: Test the share links and the share card layout
         run: node scripts/test-share-links.mjs
       - name: Test the share-card product image proxy

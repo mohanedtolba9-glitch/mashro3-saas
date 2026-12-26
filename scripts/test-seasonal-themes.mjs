@@ -129,7 +129,7 @@ assert(acquisitionApi.includes("created_to_verified")&&acquisitionApi.includes("
 assert(analyticsApi.includes('"dashboard_first_view"')&&analyticsApi.includes('"first_product_created"'),"Dashboard and first-product milestones must be accepted by analytics endpoint");
 assert(app.includes("maskedEmail")&&app.includes("15 دقيقة"),"Email verification must mask the address and show code expiry");
 assert(app.includes("store-onboarding")&&app.includes("baynzo_onboarding_link_shared_"),"New-store onboarding checklist and completion state missing");
-assert(app.includes("productSearch")&&app.includes("productStockFilter")&&app.includes("productImagePreview"),"Product search, stock filters and image preview missing");
+assert(app.includes("productSearch")&&app.includes("productStockFilter")&&app.includes("productImageRows")&&app.includes("product-image-preview"),"Product search, stock filters and the image editor missing");
 assert(app.includes("showProductDetails")&&app.includes("data-details")&&app.includes("productDetailQty"),"Customer product details dialog missing");
 assert(app.includes("orderStatusFilter")&&app.includes("order-details-toggle")&&app.includes("data-order-status"),"Order status filtering and collapsible details missing");
 assert(app.includes("success-order-summary")&&app.includes("copyOrderId"),"Order confirmation cost breakdown and copy action missing");
