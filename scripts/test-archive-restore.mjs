@@ -27,7 +27,7 @@ CREATE TABLE product_options(id TEXT PRIMARY KEY,product_id TEXT,store_id TEXT,n
 CREATE TABLE product_option_values(id TEXT PRIMARY KEY,option_id TEXT,product_id TEXT,store_id TEXT,value TEXT,position INTEGER);
 CREATE TABLE product_variants(id TEXT PRIMARY KEY,product_id TEXT,store_id TEXT,combination TEXT,label TEXT,stock INTEGER,price_delta INTEGER,active INTEGER,updated_at TEXT);
 
-CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,total INTEGER,status TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,track_token TEXT NOT NULL DEFAULT '',updated_at TEXT);
+CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,total INTEGER,status TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,track_token TEXT NOT NULL DEFAULT '',updated_at TEXT,customer_phone_confirmed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE order_items(id TEXT PRIMARY KEY,order_id TEXT,product_name TEXT,quantity INTEGER);
 CREATE TABLE support_tickets(id TEXT PRIMARY KEY,store_id TEXT,subject TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE support_messages(id TEXT PRIMARY KEY,ticket_id TEXT,message TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
