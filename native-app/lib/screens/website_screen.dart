@@ -3,7 +3,8 @@
 /// The admin chooses a season, previews it exactly as a visitor sees it (mobile
 /// or desktop, Arabic or English), schedules it, and attaches an offer. The
 /// artwork and palette live on the public site; this screen only reads the
-/// catalog and writes the seven seasonal settings the server already owns.
+/// catalog (`seasonal_theme_catalog`, served by the settings endpoint alongside
+/// the settings themselves) and writes the seven seasonal keys the server owns.
 library;
 
 // ignore: deprecated_member_use

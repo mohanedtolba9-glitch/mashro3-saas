@@ -47,7 +47,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   String _brandId = 'gold';
   final _audio = AudioFeedback();
   final _surfaceOpacity = ValueNotifier<double>(0.78);
-  late AppServices _services = AppServices(
+  late final AppServices _services = AppServices(
     audio: _audio,
     store: widget.store,
     surfaceOpacity: _surfaceOpacity,
