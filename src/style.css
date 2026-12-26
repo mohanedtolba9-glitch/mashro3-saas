@@ -1094,3 +1094,26 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
 #publicSite .baynzo-announcement a{color:var(--site-accent)}
 
 @media(prefers-reduced-motion:reduce){#publicSite *,#publicSite *::before,#publicSite *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+/* Dedicated support-staff workspace; shares the existing ticket and chat components. */
+.support-agent-shell{width:min(1440px,calc(100% - 32px));margin:28px auto 60px}
+.support-agent-header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 0 24px;border-bottom:1px solid #ffffff18;margin-bottom:20px}
+.support-agent-header h1{margin:8px 0 2px;font-size:clamp(25px,4vw,36px)}
+.support-agent-header .brand{display:inline-flex;align-items:center;gap:9px;margin-bottom:14px}
+.support-agent-layout{display:grid;grid-template-columns:minmax(280px,.78fr) minmax(0,1.45fr);gap:16px;align-items:start}
+.support-agent-list-panel,.support-agent-conversation-panel{min-width:0;min-height:420px}
+.support-agent-list-panel input[type=search]{width:100%;margin:8px 0 14px}
+.support-agent-list-panel .support-ticket-list{max-height:calc(100vh - 300px);overflow:auto}
+.support-agent-conversation-panel .support-chat{padding:0;border:0;background:transparent}
+.support-agent-conversation-panel .support-messages{max-height:55vh;overflow:auto}
+.support-agent-conversation-panel .support-message{overflow-wrap:anywhere}
+.support-agent-conversation-panel textarea{width:100%}
+.support-agent-boundary{color:var(--muted);font-size:12px;text-align:center;margin:18px 0}
+.support-agent-login{width:min(460px,100%);margin:8vh auto;padding:clamp(22px,5vw,36px)}
+.support-agent-login .brand{display:inline-flex;align-items:center;gap:9px;margin-bottom:28px}
+.support-agent-login h1{margin:8px 0}
+.support-agent-login form{display:grid;gap:14px;margin-top:20px}
+.support-agent-login input{width:100%}
+@media(max-width:850px){.support-agent-layout{grid-template-columns:1fr}.support-agent-list-panel .support-ticket-list{max-height:38vh}.support-agent-conversation-panel .support-messages{max-height:48vh}}
+@media(max-width:560px){.support-agent-shell{width:calc(100% - 20px);margin-top:12px}.support-agent-header{align-items:flex-start}.support-agent-header>.btn{padding:8px 10px;font-size:12px}.support-agent-list-panel,.support-agent-conversation-panel{padding:13px}.support-agent-conversation-panel .content-head{align-items:flex-start;flex-wrap:wrap}}
