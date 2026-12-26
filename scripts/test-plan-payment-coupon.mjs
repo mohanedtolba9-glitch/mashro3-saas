@@ -95,6 +95,7 @@ const env = {
 };
 
 const {onRequestPost} = await import("../functions/api/plan-payment-coupon.js");
+const {onRequestPost: cancelIntent} = await import("../functions/api/plan-payment-intents.js");
 const {applyPaymentResult, STAGE, INTENT_TTL_MS} = await import("../functions/api/_plan-payments.js");
 const {couponProblem, discountedAmount, preCouponAmount} = await import("../functions/api/_plan-coupon.js");
 
@@ -301,6 +302,36 @@ const redemptions = id => db.prepare("SELECT coupon_id,status FROM coupon_redemp
   seedIntent({store, amount: 1490, base: 1490});
   const result = await post(store, {code: "FIXED20", amount_egp: 1, discount_percent: 99, total: 1});
   assert.equal(result.body.amount_egp, 1192, "an amount or percentage in the body is ignored");
+}
+
+/* ---- 10. The merchant can walk away before paying ----------------------- */
+{
+  const store = seedStore();
+  const couponId = seedCoupon({code: "WALK20", percent: 20});
+  const intentId = seedIntent({store, amount: 1490, base: 1490});
+  await post(store, {code: "WALK20"});
+  assert.equal(redemptions(intentId)[0].status, "reserved");
+
+  /* No id in the body: the server takes the open intent from the session. */
+  const response = await cancelIntent({
+    request: new Request("https://mashro3-saas.pages.dev/api/plan-payment-intents", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", Cookie: store.cookie},
+      body: JSON.stringify({action: "cancel", intent_id: "not-a-real-intent"})
+    }),
+    env
+  });
+  const result = await response.json();
+  assert.equal(result.cancelled, true, "the open attempt is cancelled");
+  assert.equal(result.intent_id, intentId, "and it is the store's own open intent");
+  assert.equal(intentRow(intentId).stage, STAGE.EXPIRED, "the store is free at once, not in 24 hours");
+  assert.equal(redemptions(intentId)[0].status, "released", "the coupon use goes back to the pool");
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM coupon_redemptions WHERE coupon_id=? AND status='reserved'").get(couponId).c, 0);
+  const again = await (await cancelIntent({
+    request: new Request("https://mashro3-saas.pages.dev/api/plan-payment-intents", {method: "POST", headers: {"Content-Type": "application/json", Cookie: store.cookie}, body: JSON.stringify({action: "cancel"})}),
+    env
+  })).json();
+  assert.equal(again.cancelled, false, "cancelling twice is a no-op");
 }
 
 /* ---- Pure helpers ------------------------------------------------------- */
