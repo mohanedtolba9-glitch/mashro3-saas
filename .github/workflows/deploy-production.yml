@@ -6,8 +6,11 @@ on:
 permissions:
   contents: read
 concurrency:
+  # Queue, do not cancel: a cancelled production deploy is indistinguishable from a superseded one,
+  # and the run that publishes has to be the run we can name. Cancelling can also kill a deploy
+  # that has already uploaded part of its output.
   group: mashro3-production-deploy
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
