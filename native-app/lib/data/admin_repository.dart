@@ -92,6 +92,9 @@ abstract class AdminRepository {
 
   /// Absolute URL of a season's artwork on the public site.
   String seasonalArtwork(String themeId);
+
+  /// The public address of a store's storefront, built from its stored slug.
+  String storefront(String slug);
 }
 
 /// Chat endpoints, kept next to the dashboard ones so a rename stays one line.
@@ -136,6 +139,10 @@ abstract final class AdminEndpoints {
   static String renewal(String id) => '/api/admin/renewals/${Uri.encodeComponent(id)}';
   static String paymentIntent(String id) => '/api/admin/payment-intents/${Uri.encodeComponent(id)}';
   static String store(String id) => '/api/admin/${Uri.encodeComponent(id)}';
+
+  /// One store's file: the facts the list carries plus its newest orders and
+  /// products, and the endpoint a plan change is posted to.
+  static String storeOverview(String id) => '/api/admin/stores/${Uri.encodeComponent(id)}';
   static String user(String ownerId) => '/api/admin/users/${Uri.encodeComponent(ownerId)}';
   static String userDevices(String ownerId) => '/api/admin/users/${Uri.encodeComponent(ownerId)}/devices';
   static String customerTimeline(String ownerId) =>

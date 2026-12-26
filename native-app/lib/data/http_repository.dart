@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'admin_repository.dart';
+import 'store_overview.dart';
 
 class HttpAdminRepository implements AdminRepository {
   HttpAdminRepository({required this.cookie, this.baseUrl = 'https://mashro3-saas.pages.dev'});
@@ -55,6 +56,11 @@ class HttpAdminRepository implements AdminRepository {
 
   @override
   String seasonalArtwork(String themeId) => '$baseUrl/seasonal-artwork/$themeId.svg';
+
+  /// The storefront is served from the same origin as the console, so the link
+  /// the owner opens is the address this deployment actually answers.
+  @override
+  String storefront(String slug) => '$baseUrl${storefrontPath(slug)}';
 
   @override
   Future<Map<String, dynamic>> delete(String path) => _send(path, 'DELETE', null);
