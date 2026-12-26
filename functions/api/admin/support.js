@@ -6,7 +6,7 @@ export async function onRequestGet({request,env}){
  return json({tickets:rows.results||[]});
 }
 export async function onRequestPost({request,env}){
- const actor=await requireSupport(request,env);if(!actor)return fail("Support staff sign-in required",401);
+ const actor=await requireSupport(request,env);if(!actor||actor.role!=="admin")return fail("Administrator sign-in required",403);
  const d=await body(request);if(!d)return fail("Invalid request");
  const storeId=clean(d.store_id,80),subject=clean(d.subject,120),message=clean(d.message,3000);
  if(!storeId||subject.length<4||message.length<5)return fail("اختار العميل واكتب عنوانًا ورسالة واضحة");

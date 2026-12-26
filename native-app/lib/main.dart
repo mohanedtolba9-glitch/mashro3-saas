@@ -17,9 +17,10 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:crypto/crypto.dart';
+import 'seasonal_schedule.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.62';
+const appVersion = '1.2.0';
 const storage = FlutterSecureStorage();
 
 
@@ -169,6 +170,7 @@ Future<void> _toggleFullscreen() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  initializeSeasonalTimeZones();
   _feedbackPlayer = AudioPlayer();
   _menuPlayer = AudioPlayer();
   _notificationPlayer = AudioPlayer();
@@ -1097,6 +1099,10 @@ class AdminHome extends StatefulWidget {
 }
 class _AdminHomeState extends State<AdminHome>{
   int tab=0; bool busy=true, english=false; final TextEditingController _adminAiInput=TextEditingController(); final ScrollController _adminAiScroll=ScrollController(); final List<Map<String,String>> _adminAiMessages=[]; bool _adminAiBusy=false,_adminAiUsageLoading=false; int _adminAiRemaining=0,_adminAiUsed=0,_adminAiLimit=150; String? _adminAiError; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, windowsUpdateSha256, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[], archivedAccounts=[], supportTrashTickets=[], supportTrashMessages=[]; Map<String,dynamic> financeSummary={},automationSummary={},acquisitionData={}; int acquisitionDays=30; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  List<dynamic> supportAgents=[], supportApprovalRequests=[], supportAuditEvents=[];
+  Map<String,dynamic> adminStats={};
+  int supportSection=0;
+  String? supportAgentsError, supportApprovalsError, supportAuditError;
   @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());unawaited(_loadAdminAiUsage());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;_adminAiInput.dispose();_adminAiScroll.dispose();super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
@@ -1644,6 +1650,11 @@ class _AdminHomeState extends State<AdminHome>{
       final insightData=await Api.request('/api/admin/insights',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final automationData=await Api.request('/api/admin/automation-rules',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final acquisition=await Api.request('/api/admin/acquisition?days=$acquisitionDays',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
+      Map<String,dynamic> supportAgentsData={}, supportApprovalsData={}, supportAuditData={};
+      supportAgentsError=supportApprovalsError=supportAuditError=null;
+      try{supportAgentsData=await Api.request('/api/admin/support/agents',cookie:widget.cookie);}catch(e){supportAgentsError=e.toString().replaceFirst('Exception: ','');}
+      try{supportApprovalsData=await Api.request('/api/admin/support/requests',cookie:widget.cookie);}catch(e){supportApprovalsError=e.toString().replaceFirst('Exception: ','');}
+      try{supportAuditData=await Api.request('/api/admin/support/audit',cookie:widget.cookie);}catch(e){supportAuditError=e.toString().replaceFirst('Exception: ','');}
       final controlSettings=Map<String,dynamic>.from(controls['settings']??{});
       stores=(s['stores'] as List?)??[];
       requests=(p['payment_intents'] as List?)??[];
@@ -1655,6 +1666,10 @@ class _AdminHomeState extends State<AdminHome>{
       financeMonthly=(f['monthly'] as List?)??[];
       financeEntries=(f['entries'] as List?)??[];
       chats=(c['chats'] as List?)??[];
+      adminStats=Map<String,dynamic>.from(s['stats']??{});
+      supportAgents=(supportAgentsData['agents'] as List?)??[];
+      supportApprovalRequests=(supportApprovalsData['requests'] as List?)??[];
+      supportAuditEvents=(supportAuditData['events'] as List?)??[];
       supportTickets=(st['tickets'] as List?)??[];
       callPermissions=(cp['customers'] as List?)??[];
       banAppeals=(ba['appeals'] as List?)??[];
@@ -1682,7 +1697,7 @@ class _AdminHomeState extends State<AdminHome>{
     ));
   }
   @override Widget build(BuildContext context){
-    final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings(),_automationHub(),_adminAi(),_acquisition()];
+    final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings(),_automationHub(),_adminAi(),_acquisition(),_supportTeam()];
     return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
       appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(
   width:38,
@@ -1748,6 +1763,7 @@ class _AdminHomeState extends State<AdminHome>{
               NavigationRailDestination(icon:Icon(Icons.auto_awesome_outlined),label:Text(_tx('الذكاء والأتمتة','Automation'))),
               NavigationRailDestination(icon:Icon(Icons.smart_toy_outlined),label:Text(_tx('مساعد AI','AI assistant'))),
               NavigationRailDestination(icon:Icon(Icons.troubleshoot_outlined),label:Text(_tx('تحويل الزوار','Acquisition'))),
+              NavigationRailDestination(icon:Icon(Icons.support_agent),label:Text(_tx('فريق الدعم','Support team'))),
             ],
           ),
           const VerticalDivider(width:1),
@@ -1764,6 +1780,7 @@ class _AdminHomeState extends State<AdminHome>{
         NavigationDestination(icon:Icon(Icons.auto_awesome_outlined),label:_tx('الذكاء','Automation')),
         NavigationDestination(icon:Icon(Icons.smart_toy_outlined),label:_tx('مساعد AI','AI assistant')),
          NavigationDestination(icon:Icon(Icons.troubleshoot_outlined),label:_tx('التحويل','Funnel')),
+        NavigationDestination(icon:Icon(Icons.support_agent),label:_tx('الدعم','Support')),
       ]):null,
     ));
   }
@@ -2353,6 +2370,203 @@ class _AdminHomeState extends State<AdminHome>{
     ]));
   }
 
+  int _supportInt(dynamic value)=>int.tryParse('${value??0}'.split('.').first)??0;
+  String _statMoney(String key){
+    final value=num.tryParse('${adminStats[key]??0}')??0;
+    return '${value.round()} ${_tx('ج.م','EGP')}';
+  }
+  String _supportDate(dynamic value){
+    final raw='${value??''}'.trim();
+    if(raw.isEmpty)return '—';
+    final number=int.tryParse(raw);
+    final date=number!=null?DateTime.fromMillisecondsSinceEpoch(number):DateTime.tryParse(raw);
+    if(date==null)return raw;
+    final local=date.toLocal();
+    String two(int v)=>v.toString().padLeft(2,'0');
+    return '${local.year}-${two(local.month)}-${two(local.day)} ${two(local.hour)}:${two(local.minute)}';
+  }
+  String _supportRequestType(dynamic type)=>type=='renew_subscription'?_tx('تجديد اشتراك','Subscription renewal'):_tx('إيقاف حساب','Account suspension');
+  String _supportStatus(dynamic status)=>switch('${status??''}'){
+    'pending'=>_tx('بانتظار المراجعة','Pending'),
+    'approved'=>_tx('تمت الموافقة','Approved'),
+    'rejected'=>_tx('مرفوض','Rejected'),
+    'applied'=>_tx('تم التنفيذ','Applied'),
+    _=>'${status??''}',
+  };
+  void _showSupportSnack(String message){
+    if(!mounted)return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
+  }
+  Widget _supportNotice(String message)=>Card(color:Colors.orange.withValues(alpha:.12),child:Padding(padding:const EdgeInsets.all(12),child:Text(message,style:const TextStyle(color:Colors.orangeAccent))));
+  Widget _supportEmpty(String message)=>Padding(padding:const EdgeInsets.symmetric(vertical:18),child:Text(message,style:const TextStyle(color:Colors.white54)));
+
+  Widget _supportTeam(){
+    final sections=<String>[_tx('موظفو الدعم','Support agents'),_tx('طلبات الموافقة','Approval requests'),_tx('سجل التدقيق','Audit log')];
+    return RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
+      Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(_tx('فريق الدعم','Support team'),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),
+        Text(_tx('إدارة موظفي الدعم، مراجعة طلباتهم، وقراءة سجل كل إجراء.','Manage support agents, review their requests, and read the audit trail.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+      ])),IconButton(onPressed:load,tooltip:_tx('تحديث البيانات','Refresh data'),icon:const Icon(Icons.refresh))]),
+      const SizedBox(height:12),
+      SegmentedButton<int>(
+        segments:[for(var index=0;index<sections.length;index++)ButtonSegment(value:index,label:Text(sections[index]))],
+        selected:{supportSection},
+        onSelectionChanged:(value){_playMenuClick();setState(()=>supportSection=value.first);},
+      ),
+      const SizedBox(height:14),
+      if(supportSection==0)..._supportAgentsSection(),
+      if(supportSection==1)..._supportApprovalsSection(),
+      if(supportSection==2)..._supportAuditSection(),
+    ]));
+  }
+
+  List<Widget> _supportAgentsSection(){
+    final widgets=<Widget>[
+      Row(children:[
+        Expanded(child:Text(_tx('موظفو الدعم','Support agents'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800))),
+        FilledButton.icon(onPressed:_createSupportAgent,icon:const Icon(Icons.person_add_alt_1),label:Text(_tx('إضافة موظف','Add agent'))),
+      ]),
+      const SizedBox(height:10),
+    ];
+    if(supportAgentsError!=null)widgets.add(_supportNotice(supportAgentsError!));
+    if(supportAgents.isEmpty)widgets.add(_supportEmpty(_tx('لا يوجد موظفو دعم بعد.','No support agents yet.')));
+    for(final agent in supportAgents){
+      final active=_supportInt(agent['is_active'])==1;
+      widgets.add(Card(child:ListTile(
+        leading:CircleAvatar(child:Icon(active?Icons.verified_user:Icons.person_off_outlined)),
+        title:Text('${agent['name']??''}'),
+        subtitle:Text('${agent['email']??''} · ${_supportDate(agent['created_at'])}'),
+        trailing:Row(mainAxisSize:MainAxisSize.min,children:[
+          Text(active?_tx('نشط','Active'):_tx('موقوف','Disabled'),style:TextStyle(color:active?Colors.lightGreenAccent:Colors.orangeAccent,fontWeight:FontWeight.w700)),
+          Switch(value:active,onChanged:(value)=>_toggleSupportAgent(agent,value)),
+        ]),
+      )));
+    }
+    return widgets;
+  }
+
+  List<Widget> _supportApprovalsSection(){
+    final widgets=<Widget>[
+      Text(_tx('طلبات موافقة الدعم','Support approval requests'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+      const SizedBox(height:10),
+    ];
+    if(supportApprovalsError!=null)widgets.add(_supportNotice(supportApprovalsError!));
+    if(supportApprovalRequests.isEmpty)widgets.add(_supportEmpty(_tx('لا توجد طلبات موافقة.','No approval requests.')));
+    for(final request in supportApprovalRequests){
+      final pending='${request['status']}'=='pending';
+      widgets.add(Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[
+          Expanded(child:Text('${request['store_name']??''}',style:const TextStyle(fontWeight:FontWeight.w800))),
+          Chip(label:Text(_supportStatus(request['status']))),
+        ]),
+        const SizedBox(height:6),
+        Text('${_supportRequestType(request['request_type'])} · ${request['owner_email']??''}',style:const TextStyle(color:Colors.white70,fontSize:12)),
+        const SizedBox(height:6),
+        Text('${request['reason']??''}'),
+        const SizedBox(height:6),
+        Text('${_tx('مقدم الطلب','Requested by')}: ${request['requested_by_email']??'—'} · ${_supportDate(request['created_at'])}',style:const TextStyle(color:Colors.white54,fontSize:11)),
+        if(pending)...[
+          const SizedBox(height:10),
+          Row(children:[
+            FilledButton.icon(onPressed:()=>_decideSupportApproval(request,'approved'),icon:const Icon(Icons.check),label:Text(_tx('موافقة','Approve'))),
+            const SizedBox(width:8),
+            OutlinedButton.icon(onPressed:()=>_decideSupportApproval(request,'rejected'),icon:const Icon(Icons.close),label:Text(_tx('رفض','Reject'))),
+          ]),
+        ],
+      ]))));
+    }
+    return widgets;
+  }
+
+  List<Widget> _supportAuditSection(){
+    final widgets=<Widget>[
+      Text(_tx('سجل التدقيق الموحد','Unified audit log'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+      const SizedBox(height:10),
+    ];
+    if(supportAuditError!=null)widgets.add(_supportNotice(supportAuditError!));
+    if(supportAuditEvents.isEmpty)widgets.add(_supportEmpty(_tx('السجل فاضي.','The log is empty.')));
+    for(final event in supportAuditEvents.take(100)){
+      final agentEmail='${event['agent_email']??''}';
+      final actor=agentEmail.isEmpty?_tx('إدارة المنصة','Platform admin'):agentEmail;
+      widgets.add(Card(child:ListTile(
+        dense:true,
+        leading:Icon('${event['actor_type']}'=='support_agent'?Icons.support_agent:Icons.admin_panel_settings_outlined),
+        title:Text('${event['action']??''}',style:const TextStyle(fontWeight:FontWeight.w700)),
+        subtitle:Text('$actor · ${event['store_name']??'—'} · ${_supportDate(event['created_at'])}'),
+      )));
+    }
+    return widgets;
+  }
+
+  Future<void> _createSupportAgent() async {
+    final name=TextEditingController(),email=TextEditingController(),password=TextEditingController();
+    final created=await showDialog<bool>(context:context,builder:(dialogContext){
+      var saving=false;
+      return StatefulBuilder(builder:(dialogContext,setDialogState)=>AlertDialog(
+        title:Text(_tx('إضافة موظف دعم','Add support agent')),
+        content:Column(mainAxisSize:MainAxisSize.min,children:[
+          TextField(controller:name,decoration:InputDecoration(labelText:_tx('الاسم','Name'))),
+          TextField(controller:email,decoration:InputDecoration(labelText:_tx('البريد الإلكتروني','Email'))),
+          TextField(controller:password,obscureText:true,decoration:InputDecoration(labelText:_tx('كلمة المرور','Password'),helperText:_tx('10 أحرف على الأقل','At least 10 characters'))),
+        ]),
+        actions:[
+          TextButton(onPressed:saving?null:()=>Navigator.pop(dialogContext,false),child:Text(_tx('إلغاء','Cancel'))),
+          FilledButton(onPressed:saving?null:()async{
+            setDialogState(()=>saving=true);
+            try{
+              await Api.request('/api/admin/support/agents',method:'POST',cookie:widget.cookie,body:{'name':name.text.trim(),'email':email.text.trim(),'password':password.text});
+              if(dialogContext.mounted)Navigator.pop(dialogContext,true);
+            }catch(e){
+              if(dialogContext.mounted)setDialogState(()=>saving=false);
+              _showSupportSnack(e.toString().replaceFirst('Exception: ',''));
+            }
+          },child:Text(_tx('إضافة','Add'))),
+        ],
+      ));
+    });
+    name.dispose();email.dispose();password.dispose();
+    if(created==true){
+      await load();
+      _showSupportSnack(_tx('تم إنشاء حساب موظف الدعم.','Support agent created.'));
+    }
+  }
+
+  Future<void> _toggleSupportAgent(Map<String,dynamic> agent,bool active) async {
+    final agentId='${agent['id']??''}';
+    if(agentId.isEmpty)return;
+    try{
+      await Api.request('/api/admin/support/agents/${Uri.encodeComponent(agentId)}',method:'PATCH',cookie:widget.cookie,body:{'is_active':active});
+      await load();
+      _showSupportSnack(active?_tx('تم تفعيل الموظف.','Agent activated.'):_tx('تم تعطيل الموظف وإنهاء جلساته.','Agent disabled and sessions ended.'));
+    }catch(e){_showSupportSnack(e.toString().replaceFirst('Exception: ',''));}
+  }
+
+  Future<void> _decideSupportApproval(Map<String,dynamic> request,String decision) async {
+    final requestId='${request['id']??''}';
+    if(requestId.isEmpty)return;
+    final reason=TextEditingController();
+    final confirmed=await showDialog<bool>(context:context,builder:(dialogContext)=>AlertDialog(
+      title:Text(decision=='approved'?_tx('تأكيد الموافقة','Confirm approval'):_tx('تأكيد الرفض','Confirm rejection')),
+      content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('${_supportRequestType(request['request_type'])} · ${request['store_name']??''}'),
+        const SizedBox(height:10),
+        TextField(controller:reason,maxLines:3,decoration:InputDecoration(labelText:_tx('سبب القرار (اختياري)','Decision reason (optional)'))),
+      ]),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(_tx('إلغاء','Cancel'))),
+        FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(_tx('تأكيد','Confirm'))),
+      ],
+    ));
+    final decisionReason=reason.text.trim();
+    reason.dispose();
+    if(confirmed!=true)return;
+    try{
+      await Api.request('/api/admin/support/requests/${Uri.encodeComponent(requestId)}',method:'PATCH',cookie:widget.cookie,body:{'decision':decision,'reason':decisionReason});
+      await load();
+      _showSupportSnack(decision=='approved'?_tx('تمت الموافقة على الطلب.','Request approved.'):_tx('تم رفض الطلب.','Request rejected.'));
+    }catch(e){_showSupportSnack(e.toString().replaceFirst('Exception: ',''));}
+  }
+
   Widget _overview(){
     final activeStores=stores.where((s)=>s['status']=='active').length;
     final suspendedStores=stores.where((s)=>s['status']=='suspended').length;
@@ -2376,6 +2590,13 @@ class _AdminHomeState extends State<AdminHome>{
         _overviewMetric(_tx('طلبات تحتاج مراجعة','Pending reviews'),pendingTotal.toString(),Icons.pending_actions),
         _overviewMetric(_tx('محادثات مفتوحة','Open support chats'),openTickets.toString(),Icons.forum_outlined),
         _overviewMetric(_tx('أجهزة الإدارة','Admin devices'),devices.length.toString(),Icons.devices),
+      ]),
+      const SizedBox(height:14),
+      Wrap(spacing:10,runSpacing:10,children:[
+        _overviewMetric(_tx('إجمالي الطلبات','Total orders'),_supportInt(adminStats['orders_count']).toString(),Icons.shopping_bag_outlined),
+        _overviewMetric(_tx('تذاكر الدعم','Support tickets'),_supportInt(adminStats['tickets_count']).toString(),Icons.confirmation_number_outlined),
+        _overviewMetric(_tx('الإيرادات المحصلة','Collected revenue'),_statMoney('revenue_egp'),Icons.payments_outlined),
+        _overviewMetric(_tx('مدفوعات معلقة','Pending payments'),_supportInt(adminStats['pending_payments']).toString(),Icons.hourglass_bottom),
       ]),
       const SizedBox(height:14),
       Wrap(spacing:10,runSpacing:10,children:[
@@ -3248,38 +3469,105 @@ class _AdminHomeState extends State<AdminHome>{
       final settings=Map<String,dynamic>.from(snapshot.data?['settings'] as Map? ?? {});
       bool enabled=settings['seasonal_theme_enabled']?.toString()!='0';
       bool offerEnabled=settings['seasonal_offer_enabled']?.toString()!='0';
-      String selected=(settings['seasonal_theme']??'christmas').toString();
-      String offerTitle=(settings['seasonal_offer_title']??'عروض الكريسماس من BAYNZO 🎄').toString();
-      String offerText=(settings['seasonal_offer_text']??'من 25 إلى 29 ديسمبر: عروض خاصة، ومعاها أول 30 يومًا مجانًا لتجربة متجرك.').toString();
-      const themes=<Map<String,String>>[
-        {'id':'none','ar':'بدون ثيم · الوضع الطبيعي','en':'No theme · Original site'},
-        {'id':'christmas','ar':'الكريسماس 🎄','en':'Christmas 🎄'},
-        {'id':'new_year','ar':'رأس السنة ✨','en':'New Year ✨'},
-        {'id':'valentines','ar':'عيد الحب 💗','en':"Valentine's Day 💗"},
-        {'id':'ramadan','ar':'رمضان 🌙','en':'Ramadan 🌙'},
-        {'id':'eid_fitr','ar':'عيد الفطر 🌙','en':'Eid al-Fitr 🌙'},
-        {'id':'eid_adha','ar':'عيد الأضحى ✨','en':'Eid al-Adha ✨'},
-        {'id':'mothers_day','ar':'عيد الأم 🌷','en':"Mother's Day 🌷"},
-        {'id':'summer','ar':'الصيف ☀️','en':'Summer ☀️'},
-        {'id':'back_to_school','ar':'العودة للمدارس 📚','en':'Back to school 📚'},
-        {'id':'black_friday','ar':'Black Friday ⚡','en':'Black Friday ⚡'},
-      ];
-      bool saving=false;
-      return StatefulBuilder(builder:(ctx,setCard)=>Card(
+      String selected=(settings['seasonal_theme']??'none').toString();
+      String offerTitle=(settings['seasonal_offer_title']??'').toString();
+      String offerText=(settings['seasonal_offer_text']??'').toString();
+      String startsAt=(settings['seasonal_theme_starts_at']??'').toString();
+      String endsAt=(settings['seasonal_theme_ends_at']??'').toString();
+      final catalog=Map<String,dynamic>.from(snapshot.data?['seasonal_theme_catalog'] as Map? ?? {});
+      final rawThemes=catalog['themes'] is List?catalog['themes'] as List:[];
+      final themes=rawThemes.whereType<Map>().map((raw){
+        final item=Map<String,dynamic>.from(raw);
+        return <String,String>{'id':'${item['id']??'none'}','ar':'${item['name_ar']??item['id']??'none'}','en':'${item['name_en']??item['id']??'none'}'};
+      }).toList();
+      bool saving=false,previewMobile=false,previewEnglish=english,scheduleMode=startsAt.trim().isNotEmpty;
+      return StatefulBuilder(builder:(ctx,setCard){
+        Map<String,dynamic> selectedThemeData={};
+        for(final raw in rawThemes){if(raw is Map&&raw['id']==selected){selectedThemeData=Map<String,dynamic>.from(raw);break;}}
+        final colorData=Map<String,dynamic>.from(selectedThemeData['colors'] as Map? ?? {});
+        Color themeColor(String key,Color fallback){final hex=(colorData[key]??'').toString().replaceFirst('#','');try{return Color(int.parse('FF$hex',radix:16));}catch(_){return fallback;}}
+        final nowUtc=DateTime.now().toUtc(),startDate=parseSeasonalScheduleValue(startsAt),endDate=parseSeasonalScheduleValue(endsAt);
+        final statusAr=!enabled||selected=='none'?'متوقف':startDate!=null&&nowUtc.isBefore(startDate)?'مجدول':endDate!=null&&!nowUtc.isBefore(endDate)?'منتهٍ':'نشط الآن';
+        final statusEn=!enabled||selected=='none'?'Paused':startDate!=null&&nowUtc.isBefore(startDate)?'Scheduled':endDate!=null&&!nowUtc.isBefore(endDate)?'Ended':'Active now';
+        final scheduleDatesAr='القاهرة: بداية ${formatSeasonalScheduleValue(startDate)} · النهاية ${formatSeasonalScheduleValue(endDate)}';
+        final scheduleDatesEn='Africa/Cairo: start ${formatSeasonalScheduleValue(startDate)} · end ${formatSeasonalScheduleValue(endDate)}';
+        return Card(
         child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[Icon(Icons.auto_awesome,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),const SizedBox(width:9),Expanded(child:Text(_tx('مواسم الموقع والعروض','Website seasons & offers'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)))]),
           const SizedBox(height:5),
-          Text(_tx('الثيمات دي بتظهر على الموقع والمتاجر العامة فقط، ومش بتغيّر شكل تطبيق الإدارة. الحركة خفيفة وسلسة.','These themes affect the public website and storefronts only, never the admin app. Motion is subtle and smooth.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+          Text(_tx('الثيمات دي بتظهر على الموقع العام فقط، ومش بتغيّر شكل متاجر العملاء أو تطبيق الإدارة. الحركة خفيفة وسلسة.','These themes affect the public landing page only, never customer storefronts or the admin app. Motion is subtle and smooth.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
           const SizedBox(height:12),
           SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تفعيل أجواء الموسم على الموقع','Enable seasonal effects on website')),subtitle:Text(_tx('تقدر توقفها وترجع الموقع لشكله الطبيعي في أي وقت.','Turn this off to restore the original website appearance.')),value:enabled,onChanged:(v)=>setCard(()=>enabled=v)),
           DropdownButtonFormField<String>(
-            initialValue:themes.any((x)=>x['id']==selected)?selected:'christmas',
+            initialValue:themes.any((x)=>x['id']==selected)?selected:'none',
             decoration:InputDecoration(labelText:_tx('اختار المناسبة','Choose an occasion')),
             items:themes.map((x)=>DropdownMenuItem<String>(value:x['id'],child:Text(english?x['en']!:x['ar']!))).toList(),
-            onChanged:(v)=>setCard(()=>selected=v??'none'),
+            onChanged:(v)async{
+              final next=v??'none';
+              if(next!=selected&&(selected!='none'||startsAt.trim().isNotEmpty||endsAt.trim().isNotEmpty)){
+                final confirmed=await showDialog<bool>(context:ctx,builder:(dialogContext)=>AlertDialog(
+                  title:Text(_tx('استبدال الموسم الحالي؟','Replace the current seasonal selection?')),
+                  content:Text(_tx('سيتم استبدال اختيار الموسم والجدول المحلي الحاليين. لن يتغير الموقع قبل الحفظ.','This replaces the current theme and local schedule selection. The public site will not change until you save.')),
+                  actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(_tx('تأكيد','Confirm')))]
+                ));
+                if(confirmed!=true)return;
+              }
+              setCard(()=>selected=next);
+            },
           ),
+          const SizedBox(height:10),
+          Container(width:double.infinity,padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:themeColor('S',const Color(0xFF1B1814)),borderRadius:BorderRadius.circular(12),border:Border.all(color:themeColor('A',const Color(0xFFD7AD55)).withValues(alpha:.7))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Row(children:[Expanded(child:Text(english?'${selectedThemeData['name_en']??'Original black and gold'}':'${selectedThemeData['name_ar']??'الهوية الأساسية'}',style:const TextStyle(fontWeight:FontWeight.w900))),Text(_tx('حالة النشر: $statusAr','Publish status: $statusEn'),style:const TextStyle(fontSize:11,color:Colors.white70))]),
+            const SizedBox(height:5),
+            Text(_tx(scheduleDatesAr,scheduleDatesEn),style:const TextStyle(color:Colors.white60,fontSize:10)),
+            const SizedBox(height:10),
+            Wrap(spacing:8,runSpacing:8,children:[for(final key in ['B','S','G','A','D'])Container(width:44,height:34,alignment:Alignment.center,decoration:BoxDecoration(color:themeColor(key,Colors.grey),borderRadius:BorderRadius.circular(7),border:Border.all(color:Colors.white24)),child:Text(key,style:TextStyle(color:key=='A'?const Color(0xFF161311):Colors.white,fontWeight:FontWeight.w900,fontSize:11)))]),
+            const SizedBox(height:6),
+            Text(_tx('معاينة محلية للألوان فقط؛ لا تغيّر الموقع قبل الحفظ.','Local color preview only; the public site does not change until you save.'),style:const TextStyle(color:Colors.white60,fontSize:10)),
+          ])),
+          const SizedBox(height:12),
+          Text(_tx('معاينة الموقع','Website preview'),style:const TextStyle(fontWeight:FontWeight.w800)),
+          Wrap(spacing:7,runSpacing:7,children:[
+            ChoiceChip(label:Text(_tx('موبايل','Mobile')),selected:previewMobile,onSelected:(v)=>setCard(()=>previewMobile=v)),
+            ChoiceChip(label:Text(_tx('سطح مكتب','Desktop')),selected:!previewMobile,onSelected:(v)=>setCard(()=>previewMobile=!v)),
+            ChoiceChip(label:const Text('عربي'),selected:!previewEnglish,onSelected:(v)=>setCard(()=>previewEnglish=!v)),
+            ChoiceChip(label:const Text('English'),selected:previewEnglish,onSelected:(v)=>setCard(()=>previewEnglish=v)),
+          ]),
+          const SizedBox(height:9),
+          Center(child:AnimatedContainer(
+            duration:const Duration(milliseconds:180),
+            width:previewMobile?190:380,
+            height:previewMobile?330:220,
+            padding:const EdgeInsets.all(12),
+            decoration:BoxDecoration(color:themeColor('B',const Color(0xFF101010)),borderRadius:BorderRadius.circular(18),border:Border.all(color:themeColor('A',const Color(0xFFF2CA78)),width:2),boxShadow:[BoxShadow(color:themeColor('G',const Color(0xFF382B17)).withValues(alpha:.45),blurRadius:18)]),
+            child:Column(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+              Row(children:[Text('BAYNZO',style:TextStyle(color:themeColor('A',const Color(0xFFF2CA78)),fontWeight:FontWeight.w900)),const Spacer(),Text(previewEnglish?'STORE':'متجري',style:const TextStyle(color:Color(0xFFF8F5EF),fontSize:10))]),
+              SvgPicture.network('$apiBase/seasonal-artwork/$selected.svg',width:previewMobile?84:180,height:previewMobile?120:105,fit:BoxFit.contain,placeholderBuilder:(context)=>SizedBox(width:previewMobile?84:180,height:previewMobile?120:105,child:const Center(child:CircularProgressIndicator(strokeWidth:2)))),
+              Text(previewEnglish?'Your online store':'متجرك الإلكتروني',style:TextStyle(color:const Color(0xFFF8F5EF),fontWeight:FontWeight.w900,fontSize:previewMobile?14:18),textAlign:TextAlign.center),
+              Text(previewEnglish?'Showcase products and receive orders':'اعرض منتجاتك واستقبل طلباتك',style:TextStyle(color:const Color(0xFFC9C1B3),fontSize:previewMobile?10:12),textAlign:TextAlign.center),
+              Container(padding:const EdgeInsets.symmetric(horizontal:20,vertical:9),decoration:BoxDecoration(color:themeColor('A',const Color(0xFFF2CA78)),borderRadius:BorderRadius.circular(9)),child:Text(previewEnglish?'Start free':'ابدأ الآن',style:const TextStyle(color:Color(0xFF161311),fontWeight:FontWeight.w900))),
+            ]),
+          )),
+          Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()async{
+            if(startsAt.trim().isNotEmpty||endsAt.trim().isNotEmpty){
+              final confirmed=await showDialog<bool>(context:ctx,builder:(dialogContext)=>AlertDialog(title:Text(_tx('إيقاف الموسم؟','Stop the seasonal campaign?')),content:Text(_tx('سيتم مسح موعد الجدولة والعودة للهوية الأساسية بعد الحفظ.','The schedule will be cleared and the original theme restored after saving.')),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(_tx('تأكيد','Confirm')))]));
+              if(confirmed!=true)return;
+            }
+            setCard((){selected='none';enabled=false;startsAt='';endsAt='';scheduleMode=false;});
+          },icon:const Icon(Icons.restart_alt),label:Text(_tx('العودة للهوية الأساسية','Restore original theme')))),
           const SizedBox(height:8),
-          SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('إظهار شريط العروض على الموقع','Show promotional banner on website')),subtitle:Text(_tx('يظهر في الصفحة الرئيسية وصفحات المتاجر، ويتلوّن تلقائيًا حسب الثيم المختار.','Appears on the landing page and storefronts, styled to match the selected theme.')),value:offerEnabled,onChanged:(v)=>setCard(()=>offerEnabled=v)),
+          Text(_tx('التفعيل والمواعيد','Publish timing'),style:const TextStyle(fontWeight:FontWeight.w800)),
+          Wrap(spacing:7,runSpacing:7,children:[
+            ChoiceChip(label:Text(_tx('نشر الآن','Publish now')),selected:!scheduleMode,onSelected:(v)=>setCard((){scheduleMode=false;startsAt='';})),
+            ChoiceChip(label:Text(_tx('جدولة النشر','Schedule')),selected:scheduleMode,onSelected:(v)=>setCard(()=>scheduleMode=true)),
+          ]),
+          Text(_tx('اكتب YYYY-MM-DD ليكون الموعد 00:00 بتوقيت القاهرة، أو RFC3339 مع إزاحة صريحة. يستخدم التحويل قاعدة Africa/Cairo وليس إزاحة ثابتة. النهاية اختيارية وغير شاملة.','Enter YYYY-MM-DD for midnight in Cairo, or RFC3339 with an explicit offset. Conversion uses the Africa/Cairo IANA zone, not a fixed offset. The optional end is exclusive.'),style:const TextStyle(color:Colors.white60,fontSize:11)),
+          const SizedBox(height:7),
+          if(scheduleMode)TextFormField(initialValue:startsAt,decoration:InputDecoration(labelText:_tx('بداية النشر','Start date'),hintText:'2027-03-21'),onChanged:(v)=>setCard(()=>startsAt=v)),
+          if(scheduleMode)const SizedBox(height:7),
+          TextFormField(initialValue:endsAt,decoration:InputDecoration(labelText:_tx('نهاية النشر (اختياري)','End date (optional)'),hintText:'2027-03-22'),onChanged:(v)=>setCard(()=>endsAt=v)),
+          const SizedBox(height:12),
+          SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('إظهار شريط العروض على الموقع','Show promotional banner on website')),subtitle:Text(_tx('العرض منفصل عن ثيم الموقع ولا يغيّر عروض المتاجر.','The offer is independent from the website theme and does not alter store offers.')),value:offerEnabled,onChanged:(v)=>setCard(()=>offerEnabled=v)),
           TextFormField(initialValue:offerTitle,maxLength:100,decoration:InputDecoration(labelText:_tx('عنوان العرض','Offer headline')),onChanged:(v)=>offerTitle=v),
           const SizedBox(height:8),
           TextFormField(initialValue:offerText,maxLength:240,minLines:2,maxLines:3,decoration:InputDecoration(labelText:_tx('تفاصيل العرض','Offer details')),onChanged:(v)=>offerText=v),
@@ -3288,9 +3576,14 @@ class _AdminHomeState extends State<AdminHome>{
             onPressed:saving?null:()async{
               setCard(()=>saving=true);
               try{
+                if(scheduleMode&&startsAt.trim().isEmpty)throw FormatException(_tx('حدد تاريخ بداية الجدولة.','Enter a schedule start date.'));
+                final startValue=scheduleMode?normalizeSeasonalScheduleValue(startsAt):'';
+                final endValue=normalizeSeasonalScheduleValue(endsAt);
                 await Api.request('/api/admin/settings',method:'PATCH',cookie:widget.cookie,body:{
                   'seasonal_theme_enabled':enabled,
                   'seasonal_theme':selected,
+                  'seasonal_theme_starts_at':startValue,
+                  'seasonal_theme_ends_at':endValue,
                   'seasonal_offer_enabled':offerEnabled,
                   'seasonal_offer_title':offerTitle.trim(),
                   'seasonal_offer_text':offerText.trim(),
@@ -3302,10 +3595,11 @@ class _AdminHomeState extends State<AdminHome>{
               if(ctx.mounted)setCard(()=>saving=false);
             },
             icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_outlined),
-            label:Text(_tx('حفظ إعدادات الموقع','Save website settings')),
+            label:Text(_tx(scheduleMode?'حفظ الجدولة':'حفظ ونشر الآن',scheduleMode?'Save schedule':'Save and publish now')),
           )),
         ])),
-      ));
+      );
+      });
     },
   );
 

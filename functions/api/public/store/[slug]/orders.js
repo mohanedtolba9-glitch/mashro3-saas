@@ -8,7 +8,9 @@ export async function onRequestPost({request,env,params}) {
  const customer=clean(d.customer_name,100),phone=clean(d.customer_phone,24),phoneAlt=clean(d.customer_phone_alt,24),address=clean(d.customer_address,500),gov=clean(d.governorate,80),district=clean(d.district,100),note=clean(d.note,500),payment=String(d.payment_method||"cod");
  if(customer.length<2||!phoneOK(phone)||(phoneAlt&&!phoneOK(phoneAlt))||address.length<5||!gov||!district)return fail("راجع الاسم ورقم الهاتف والمحافظة والمنطقة والعنوان");
  if(!["cod","whatsapp"].includes(payment))return fail("طريقة الدفع غير متاحة");
- const wa=String(store.whatsapp_phone||"").replace(/\D/g,"");
+ let wa=String(store.whatsapp_phone||"").replace(/\D/g,"");
+ if(wa.startsWith("0"))wa="20"+wa.slice(1);
+ else if(wa.length===10&&wa.startsWith("1"))wa="20"+wa;
  if(payment==="whatsapp"&&!wa)return fail("المتجر لم يضف رقم واتساب لاستقبال التحويلات بعد. اختار الدفع عند الاستلام أو تواصل مع المتجر.");
  const raw=Array.isArray(d.items)?d.items:[{product_id:d.product_id,quantity:d.quantity||1}];
  if(!raw.length||raw.length>30)return fail("السلة فارغة أو تحتوي منتجات كثيرة");
@@ -50,6 +52,8 @@ export async function onRequestPost({request,env,params}) {
   for(const p of reserved){try{await env.DB.prepare("UPDATE products SET stock=stock+? WHERE id=? AND store_id=?").bind(p.quantity,p.id,store.id).run()}catch{}}
   return fail(e?.message==="STOCK_CHANGED"?"المخزون اتغير أثناء الطلب. حدّث الصفحة وحاول تاني.":"تعذر حفظ الطلب، حاول مرة أخرى",e?.message==="STOCK_CHANGED"?409:500);
  }
+ // Notify the merchant in the dashboard immediately after a new order is committed.
+ await notifyCustomer(env,store.owner_id,store.id,"new_order","طلب جديد",`وصلك طلب جديد رقم ${orderId} بإجمالي ${total} جنيه. افتح الطلب لمراجعة التفاصيل.`,orderId);
  // Notify the merchant automatically when a purchase moves a product into low-stock territory.
  for(const p of lines){if(Number(p.stock)>5&&Number(p.stock)-Number(p.quantity)<=5){
   await notifyCustomer(env,store.owner_id,store.id,"low_stock","مخزون منتج على وشك النفاد",`متبقي ${Math.max(0,Number(p.stock)-Number(p.quantity))} من منتج ${p.name}. راجع المخزون لتجنب توقف البيع.`,p.id);

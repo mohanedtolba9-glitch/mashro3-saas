@@ -1,4 +1,5 @@
 import {json,fail,body,clean,id,slugify,passwordRecord,createSession,isAdminEmail,notifyCustomer,activeDeviceBan,baynzoMailerReady,sendBaynzoEmail} from "../_lib.js";
+import {recordAcquisitionEvent} from "../_analytics.js";
 export async function onRequestPost({request,env}) {
   const data=await body(request);if(!data)return fail("Invalid data");
   const name=clean(data.name,80),email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
@@ -28,17 +29,9 @@ export async function onRequestPost({request,env}) {
       const safeName=name.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
       await sendBaynzoEmail(env,email,"Confirm your BAYNZO account",`Welcome to BAYNZO, ${name}. Your verification code is ${code}. It expires in 15 minutes.`,`<p>Welcome to BAYNZO, ${safeName}.</p><p>Your verification code:</p><h2 style="letter-spacing:6px">${code}</h2><p>This code expires in 15 minutes.</p>`);
     }
-    const analyticsSession=String(request.headers.get("X-BAYNZO-ANALYTICS-SESSION")||"").slice(0,64);
-    if(/^[a-zA-Z0-9_-]{16,64}$/.test(analyticsSession)){
-      const analyticsSource=String(request.headers.get("X-BAYNZO-ANALYTICS-SOURCE")||"direct").slice(0,80);
-      const analyticsMedium=String(request.headers.get("X-BAYNZO-ANALYTICS-MEDIUM")||"").slice(0,80);
-      const analyticsCampaign=String(request.headers.get("X-BAYNZO-ANALYTICS-CAMPAIGN")||"").slice(0,120);
-      const analyticsReferrer=String(request.headers.get("X-BAYNZO-ANALYTICS-REFERRER")||"").slice(0,120);
-      await env.DB.prepare("INSERT OR IGNORE INTO platform_analytics_events(id,session_id,event_type,page_path,source,medium,campaign,referrer_host) VALUES(?,?,'signup_completed','/register',?,?,?,?)")
-        .bind(id(),analyticsSession,analyticsSource,analyticsMedium,analyticsCampaign,analyticsReferrer).run().catch(e=>console.warn("Analytics signup event skipped:",e?.message||e));
-    }
+    await recordAcquisitionEvent(request,env,"account_created","/register");
     const welcome=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_welcome_notification'").first().catch(()=>null);
-    if(welcome?.setting_value!=="0")await notifyCustomer(env,userId,storeId,"welcome","أهلًا بيك في MASHRO3","حسابك جاهز! ابدأ بإضافة منتجاتك وتجهيز واجهة متجرك.","onboarding");
+    if(welcome?.setting_value!=="0")await notifyCustomer(env,userId,storeId,"welcome","أهلًا بيك في BAYNZO","حسابك جاهز! ابدأ بإضافة منتجاتك وتجهيز واجهة متجرك.","onboarding");
     if(baynzoMailerReady(env))return json({ok:true,verification_required:true,email,message:"Check your inbox for a 6-digit verification code."});
     return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":await createSession(userId,env,request)}});
   }catch(e){console.error("MASHRO3 registration failed:",e?.message||e);if(String(e?.message||"").includes("users.email"))return fail("This email is already registered",409);if(String(e?.message||"").includes("stores.slug"))return fail("Could not reserve a store address. Please try again.",409);return fail("Could not create the account. Please try again.",500)}

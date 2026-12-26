@@ -24,7 +24,7 @@ export async function customerCallContext(request,env,ticketId){
  return {actor:user,actorType:"customer",store,ticket};
 }
 export async function adminCallContext(request,env,ticketId){
- const actor=await requireSupport(request,env);if(!actor)return {error:fail("Support staff sign-in required",401)};
+ const actor=await requireSupport(request,env);if(!actor||actor.role!=="admin")return {error:fail("Administrator sign-in required",403)};
  const ticket=await env.DB.prepare("SELECT id,store_id,owner_id FROM support_tickets WHERE id=?").bind(ticketId).first();if(!ticket)return {error:fail("Ticket not found",404)};
  return {actor,actorType:"admin",actorId:actor.id||"primary",ticket};
 }
