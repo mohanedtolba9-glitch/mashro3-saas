@@ -88,12 +88,16 @@ assert.ok(chat.includes("ONE_TIME_PRICING_MIGRATION"), "the assistant does not n
 
 /* 5. The landing FAQ and the pricing card agree on the free cap. */
 const landing = await read("src/app.js");
-assert.ok(landing.includes("متجر و٢٠ منتج"), "the Arabic FAQ no longer says the free plan has 20 products");
-assert.ok(landing.includes("a store, 20 products and unlimited orders"), "the English FAQ no longer says the free plan has 20 products");
+/* The FAQ answer is the seasonal-brand branch's wording: no timed trial, a
+ * permanent free plan. The 20-product cap is asserted from the plan row below. */
+assert.ok(landing.includes("مفيش تجربة بمدة"), "the Arabic FAQ no longer says there is no timed trial");
+assert.ok(landing.includes("الباقة المجانية دائمة"), "the Arabic FAQ no longer says the free plan is permanent");
+assert.ok(landing.includes("There is no timed trial"), "the English FAQ no longer says there is no timed trial");
+assert.ok(landing.includes("The free plan is permanent"), "the English FAQ no longer says the free plan is permanent");
 assert.ok(!landing.includes("متجر و١٠ منتجات"), "the Arabic FAQ still says 10 products");
 assert.ok(!landing.includes("a store, 10 products"), "the English FAQ still says 10 products");
 assert.ok(migration.includes("products_limit=20"), "migration 0040 no longer sets the free cap to 20");
 const pricing = await read("src/pricing-page.js");
 assert.ok(pricing.includes("plan.products_limit"), "the pricing card no longer renders the product cap from the plan row");
 
-console.log(`One-time pricing paths verified: prices ${Object.values(PUBLISHED_ONE_TIME_PRICES).join("/")} match migration 0040, Telegram grants upgrades for good, assistant and FAQ agree.`);
+console.log(`One-time pricing paths verified: prices ${Object.values(PUBLISHED_ONE_TIME_PRICES).join("/")} match the one-time migration, Telegram grants upgrades for good, assistant and FAQ agree.`);

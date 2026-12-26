@@ -43,7 +43,7 @@ check("no card" in seeded.lower(), "the seeded free description does not say no 
 db.execute("UPDATE plans SET description=?, monthly_price=99 WHERE code='free'", (LEGACY,))
 before = {code: db.execute("SELECT monthly_price FROM plans WHERE code=?", (code,)).fetchone()[0]
           for code in ("free", "starter", "pro", "business")}
-db.executescript((ROOT / "migrations" / "0041_free_plan_permanent_description.sql").read_text(encoding="utf-8"))
+db.executescript((ROOT / "migrations" / "0043_free_plan_permanent_description.sql").read_text(encoding="utf-8"))
 migrated = db.execute("SELECT description FROM plans WHERE code='free'").fetchone()[0]
 check(migrated == EXPECTED, f"the migration produced {migrated!r}")
 after = {code: db.execute("SELECT monthly_price FROM plans WHERE code=?", (code,)).fetchone()[0]
@@ -51,7 +51,7 @@ after = {code: db.execute("SELECT monthly_price FROM plans WHERE code=?", (code,
 check(before == after, f"the migration changed a price: {before} -> {after}")
 
 # 3. Running it again changes nothing.
-db.executescript((ROOT / "migrations" / "0041_free_plan_permanent_description.sql").read_text(encoding="utf-8"))
+db.executescript((ROOT / "migrations" / "0043_free_plan_permanent_description.sql").read_text(encoding="utf-8"))
 check(db.execute("SELECT description FROM plans WHERE code='free'").fetchone()[0] == EXPECTED,
       "the migration is not idempotent")
 
