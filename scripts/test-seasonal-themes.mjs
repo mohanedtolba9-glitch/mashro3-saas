@@ -143,6 +143,6 @@ assert(app.includes("storeLinkPreview"),"Store settings must preview the generat
 
 
 
-assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save schedule")&&flutter.includes("seasonal_theme_catalog"),"Admin app controls must use the shared catalog and scheduling actions");
+assert(flutter.includes("seasonal_theme_catalog")&&flutter.includes("normalizeSeasonalScheduleValue")&&flutter.includes("AdminEndpoints.settings"),"Admin app controls must use the shared catalog, the Cairo scheduling helper and the settings save action");
 assert(css.includes("#publicSite .discount-tag")&&paletteCss.includes('#publicSite[data-seasonal-accent="christmas"]'),"Christmas offer badge styling missing");
 console.log("Seasonal theme checks passed:",themes.length,"themes; brand palette by default; opt-in accents; static SVG artwork; reduced motion; admin controls; root-scoped rendering; Cairo schedule validation.");
