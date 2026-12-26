@@ -47,6 +47,13 @@ class _SupportScreenState extends State<SupportScreen> {
       title: l10n.t('support.title'),
       subtitle: l10n.t('support.subtitle'),
       onRefresh: widget.onRefresh,
+      actions: [
+        SecondaryButton(
+          label: l10n.t('support.addAgent'),
+          icon: Icons.person_add_alt,
+          onPressed: _busyId != null ? null : _addAgent,
+        ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -147,6 +154,66 @@ class _SupportScreenState extends State<SupportScreen> {
     );
   }
 
+  Future<void> _addAgent() async {
+    final l10n = widget.l10n;
+    final name = TextEditingController();
+    final email = TextEditingController();
+    final password = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.t('support.addAgentTitle')),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Sizes.dialogMaxWidth),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(controller: name, decoration: InputDecoration(labelText: l10n.t('support.agentName'))),
+              const SizedBox(height: Space.md),
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(labelText: l10n.t('login.email')),
+              ),
+              const SizedBox(height: Space.md),
+              TextField(
+                controller: password,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: l10n.t('login.password'),
+                  helperText: l10n.t('support.agentPasswordHint'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          SecondaryButton(label: l10n.t('action.cancel'), onPressed: () => Navigator.of(context).pop(false)),
+          const SizedBox(width: Space.sm),
+          PrimaryButton(label: l10n.t('action.save'), onPressed: () => Navigator.of(context).pop(true)),
+        ],
+      ),
+    );
+    if (saved != true) return;
+    if (name.text.trim().isEmpty || email.text.trim().isEmpty || password.text.length < 10) return;
+    try {
+      await widget.repository.post(AdminEndpoints.supportAgents, body: {
+        'name': name.text.trim(),
+        'email': email.text.trim(),
+        'password': password.text,
+      });
+      await widget.onRefresh();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.t('support.agentCreated'))));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.t('common.error')}: ${error.toString().replaceFirst('Exception: ', '')}')),
+      );
+    }
+  }
+
   Future<void> _call(Map<String, dynamic> ticket, {required bool video}) async {
     await showDialog<void>(
       context: context,
@@ -179,7 +246,30 @@ class _SupportScreenState extends State<SupportScreen> {
   }
 
   Future<void> _decideSupportRequest(String id, String decision) async {
-    await _patch(AdminEndpoints.supportRequest(id), {'decision': decision});
+    final l10n = widget.l10n;
+    final reason = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.t(decision == 'approved' ? 'support.confirmApprove' : 'support.confirmReject')),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Sizes.dialogMaxWidth),
+          child: TextField(
+            controller: reason,
+            minLines: 1,
+            maxLines: 3,
+            decoration: InputDecoration(labelText: l10n.t('support.decisionReason')),
+          ),
+        ),
+        actions: [
+          SecondaryButton(label: l10n.t('action.cancel'), onPressed: () => Navigator.of(context).pop(false)),
+          const SizedBox(width: Space.sm),
+          PrimaryButton(label: l10n.t('action.confirm'), onPressed: () => Navigator.of(context).pop(true)),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _patch(AdminEndpoints.supportRequest(id), {'decision': decision, 'reason': reason.text.trim()});
   }
 
   Future<void> _patch(String path, Map<String, dynamic> body) async {

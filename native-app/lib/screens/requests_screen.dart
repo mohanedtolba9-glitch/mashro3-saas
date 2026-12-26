@@ -39,6 +39,13 @@ class _RequestsScreenState extends State<RequestsScreen> {
       title: l10n.t('requests.title'),
       subtitle: l10n.t('requests.subtitle'),
       onRefresh: widget.onRefresh,
+      actions: [
+        SecondaryButton(
+          label: l10n.t('requests.createTest'),
+          icon: Icons.science_outlined,
+          onPressed: _busyId != null ? null : _createTestPayment,
+        ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -105,6 +112,44 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
   String _cycle(L10n l10n, dynamic value) =>
       value?.toString() == 'yearly' ? l10n.t('requests.cycle.yearly') : l10n.t('requests.cycle.monthly');
+
+  Future<void> _createTestPayment() async {
+    final l10n = widget.l10n;
+    try {
+      final result = await widget.repository.post('/api/admin/plan-requests/test', body: const {});
+      await widget.onRefresh();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.t('requests.testCreated')),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: Sizes.dialogMaxWidth),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DetailRow(label: l10n.t('login.email'), value: result['email']?.toString() ?? '—'),
+                DetailRow(label: l10n.t('customers.column.store'), value: result['store_name']?.toString() ?? '—'),
+                DetailRow(
+                  label: l10n.t('requests.testAmount'),
+                  value: formatMoney(l10n, num.tryParse('${result['amount_egp'] ?? 0}') ?? 0),
+                ),
+                const SizedBox(height: Space.sm),
+                Text(l10n.t('requests.testHint'), style: Type.caption),
+              ],
+            ),
+          ),
+          actions: [PrimaryButton(label: l10n.t('action.close'), onPressed: () => Navigator.of(context).pop())],
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.t('common.error')}: ${error.toString().replaceFirst('Exception: ', '')}')),
+      );
+    }
+  }
 
   Future<void> _decide(String path, String decision) async {
     setState(() => _busyId = path);

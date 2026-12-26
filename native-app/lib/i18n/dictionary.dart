@@ -590,4 +590,17 @@ const Map<String, StringEntry> kStrings = {
   'pin.recoverHint': StringEntry('أدخل بريد الإدارة وكلمة المرور للتحقق من هويتك.', 'Enter the admin email and password to verify your identity.'),
   'pin.verify': StringEntry('تحقق واستعادة', 'Verify and recover'),
   'pin.wrongCredentials': StringEntry('بيانات الإدارة غير صحيحة', 'The admin credentials are incorrect'),
+
+  'requests.createTest': StringEntry('إنشاء طلب دفع تجريبي', 'Create test payment request'),
+  'requests.testCreated': StringEntry('تم إنشاء طلب الدفع التجريبي', 'Test payment request created'),
+  'requests.testAmount': StringEntry('المبلغ الاختباري', 'Test amount'),
+  'requests.testHint': StringEntry('هذا اختبار وهمي ولا يوجد تحصيل مالي حقيقي.', 'This is a simulated test; no real payment was collected.'),
+  'support.addAgent': StringEntry('إضافة موظف دعم', 'Add support agent'),
+  'support.addAgentTitle': StringEntry('إضافة موظف دعم', 'Add support agent'),
+  'support.agentName': StringEntry('الاسم', 'Name'),
+  'support.agentPasswordHint': StringEntry('10 أحرف على الأقل', 'At least 10 characters'),
+  'support.agentCreated': StringEntry('تم إنشاء حساب موظف الدعم', 'Support agent created'),
+  'support.confirmApprove': StringEntry('تأكيد الموافقة', 'Confirm approval'),
+  'support.confirmReject': StringEntry('تأكيد الرفض', 'Confirm rejection'),
+  'support.decisionReason': StringEntry('سبب القرار (اختياري)', 'Decision reason (optional)'),
 };
