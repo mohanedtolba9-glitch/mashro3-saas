@@ -2,4 +2,4 @@
 // the same commit that publishes the update manifest. The manifest advertises this
 // version with the SHA-256 of this release's ZIP asset, and the download endpoint
 // streams that asset, so the two can never name different files.
-export const releaseVersion = "1.3.0";
+export const releaseVersion = "1.3.1";
