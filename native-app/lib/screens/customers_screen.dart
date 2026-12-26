@@ -20,6 +20,9 @@ import '../ui/brand.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 
+/// The width the six-column table needs before it stops scrolling sideways.
+const double _tableMinWidth = 860;
+
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({
     super.key,
@@ -104,43 +107,67 @@ class _CustomersScreenState extends State<CustomersScreen> {
           if (rows.isEmpty)
             AppCard(child: EmptyState(title: l10n.t('customers.empty'), icon: Icons.person_search_outlined))
           else
-            DataTableCard(
-              minWidth: 860,
-              onRowTap: (index) => _openDetail(rows[index]),
-              columns: [
-                (label: l10n.t('customers.column.store'), flex: 3, numeric: false),
-                (label: l10n.t('customers.column.owner'), flex: 3, numeric: false),
-                (label: l10n.t('customers.column.plan'), flex: 2, numeric: false),
-                (label: l10n.t('customers.column.status'), flex: 2, numeric: false),
-                (label: l10n.t('customers.column.orders'), flex: 1, numeric: true),
-                (label: l10n.t('customers.column.expiry'), flex: 2, numeric: false),
-              ],
-              rows: [
-                for (final store in rows)
-                  [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(store['name']?.toString() ?? '', style: Type.bodyStrong),
-                        MetaRow(parts: [storefrontPath(store['slug']?.toString() ?? '')]),
-                      ],
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(store['owner_name']?.toString() ?? '', style: Type.body),
-                        MetaRow(parts: [store['owner_email']?.toString()]),
-                      ],
-                    ),
-                    Text(planName(l10n, store['plan']?.toString()), style: Type.body),
-                    StatusPill(
-                      label: _statusLabel(l10n, storeStatus(store)),
-                      tone: _statusTone(storeStatus(store)),
-                    ),
-                    Text(formatCount(l10n, num.tryParse('${store['orders_count'] ?? 0}') ?? 0), style: Type.mono),
-                    Text(formatDate(l10n, store['subscription_ends_at']?.toString()), style: Type.caption),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // The table needs 860 logical pixels for six columns. Below that
+                // it scrolled sideways, and on a 360px phone it opened on the
+                // right edge with the store names and emails cut off at the
+                // left. Narrow windows get the same facts as stacked cards.
+                if (constraints.maxWidth < _tableMinWidth) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final store in rows)
+                        Padding(
+                          padding: Space.betweenCards,
+                          child: _CustomerCard(
+                            store: store,
+                            l10n: l10n,
+                            onTap: () => _openDetail(store),
+                          ),
+                        ),
+                    ],
+                  );
+                }
+                return DataTableCard(
+                  minWidth: _tableMinWidth,
+                  onRowTap: (index) => _openDetail(rows[index]),
+                  columns: [
+                    (label: l10n.t('customers.column.store'), flex: 3, numeric: false),
+                    (label: l10n.t('customers.column.owner'), flex: 3, numeric: false),
+                    (label: l10n.t('customers.column.plan'), flex: 2, numeric: false),
+                    (label: l10n.t('customers.column.status'), flex: 2, numeric: false),
+                    (label: l10n.t('customers.column.orders'), flex: 1, numeric: true),
+                    (label: l10n.t('customers.column.expiry'), flex: 2, numeric: false),
                   ],
-              ],
+                  rows: [
+                    for (final store in rows)
+                      [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(store['name']?.toString() ?? '', style: Type.bodyStrong),
+                            MetaRow(parts: [storefrontPath(store['slug']?.toString() ?? '')]),
+                          ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(store['owner_name']?.toString() ?? '', style: Type.body),
+                            MetaRow(parts: [store['owner_email']?.toString()]),
+                          ],
+                        ),
+                        Text(planName(l10n, store['plan']?.toString()), style: Type.body),
+                        StatusPill(
+                          label: _statusLabel(l10n, storeStatus(store)),
+                          tone: _statusTone(storeStatus(store)),
+                        ),
+                        Text(formatCount(l10n, num.tryParse('${store['orders_count'] ?? 0}') ?? 0), style: Type.mono),
+                        Text(formatDate(l10n, store['subscription_ends_at']?.toString()), style: Type.caption),
+                      ],
+                  ],
+                );
+              },
             ),
         ],
       ),
@@ -157,6 +184,100 @@ class _CustomersScreenState extends State<CustomersScreen> {
         plans: widget.snapshot.plans,
         onChanged: widget.onRefresh,
       ),
+    );
+  }
+}
+
+/// One store as a card, for windows too narrow to hold the table: the store and
+/// its public link, the owner and the email, then the plan, the order count and
+/// the subscription end as labelled facts. The whole card is the target, the
+/// same as a table row.
+class _CustomerCard extends StatelessWidget {
+  const _CustomerCard({required this.store, required this.l10n, required this.onTap});
+
+  final Map<String, dynamic> store;
+  final L10n l10n;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = Theme.of(context).extension<Brand>()!;
+    final status = storeStatus(store);
+    final name = (store['name']?.toString() ?? '').trim();
+    final owner = (store['owner_name']?.toString() ?? '').trim();
+    return AppCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(name.isEmpty ? l10n.t('common.unknown') : name, style: Type.subtitle),
+                    const SizedBox(height: Space.xs),
+                    MetaRow(parts: [storefrontPath(store['slug']?.toString() ?? '')]),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.sm),
+              StatusPill(label: _statusLabel(l10n, status), tone: _statusTone(status)),
+            ],
+          ),
+          const SizedBox(height: Space.md),
+          Divider(height: 1, thickness: 1, color: brand.hairline),
+          const SizedBox(height: Space.md),
+          Text(owner.isEmpty ? l10n.t('common.unknown') : owner, style: Type.bodyStrong),
+          MetaRow(parts: [store['owner_email']?.toString()]),
+          const SizedBox(height: Space.md),
+          Wrap(
+            spacing: Space.lg,
+            runSpacing: Space.sm,
+            children: [
+              _CardFact(
+                label: l10n.t('customers.column.plan'),
+                value: planName(l10n, store['plan']?.toString()),
+              ),
+              _CardFact(
+                label: l10n.t('customers.column.orders'),
+                value: formatCount(l10n, num.tryParse('${store['orders_count'] ?? 0}') ?? 0),
+              ),
+              _CardFact(
+                label: l10n.t('customers.column.expiry'),
+                value: formatDate(l10n, store['subscription_ends_at']?.toString()),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One labelled fact inside a customer card. The label sits above the value so
+/// a narrow card keeps reading as a set of fields instead of a run of text.
+class _CardFact extends StatelessWidget {
+  const _CardFact({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: Type.label.copyWith(color: muted)),
+        const SizedBox(height: Space.xs),
+        Text(value, style: Type.bodyStrong),
+      ],
     );
   }
 }

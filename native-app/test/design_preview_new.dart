@@ -201,6 +201,29 @@ void main() {
     });
   }
 
+  // The customer accounts list on a 360px phone: the table used to open
+  // scrolled to its right edge with the store names cut off at the left, so the
+  // narrow layout is rendered here at the size the phone actually gives it.
+  for (final lang in ['ar', 'en']) {
+    testWidgets('customers_phone_$lang', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        AdminApp(repository: FixtureAdminRepository(), initialLanguage: lang, services: _services()),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      // Below 900px the sidebar is a bottom bar, and the customers section sits
+      // behind "more".
+      await tester.tap(find.text(L10n(lang).t('nav.more')).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.tap(find.text(L10n(lang).t('customers.title')).last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+    });
+  }
+
   testWidgets('start_conversation_ar', (tester) async {
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1.0;
