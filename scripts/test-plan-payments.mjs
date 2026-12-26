@@ -330,5 +330,9 @@ const app = await read("src/app.js");
 assert.ok(app.includes("showPlanPayment"), "the app renders the in-app payment screen");
 assert.ok(!app.includes("location.href=result.payment_url"), "no paid plan click leaves the app");
 assert.ok(app.includes("/api/plan-payment-proof"), "the payment screen uploads the transfer screenshot");
+assert.ok(app.includes("الدفع السابق مرفوض") && app.includes("previous.review_note"), "a rejected payment shows the merchant the reason");
+assert.ok(app.includes("الدفع السابق لم يكتمل"), "an abandoned payment says it did not complete instead of offering a resume loop");
+assert.ok(app.includes("الدفعة بانتظار مراجعة الإدارة"), "an uploaded payment shows the awaiting-review state");
+assert.ok(app.includes("/api/admin/plan-payments/"), "the admin queue decides through the payment endpoint");
 
 console.log("In-app plan payment: schema, expiry, approval, rejection, mismatch, idempotency and the single grant seam all validated");
