@@ -737,6 +737,43 @@ const Map<String, StringEntry> kStrings = {
     'أنشئ أول كود من الكارت اللي فوق.',
     'Create the first code from the card above.',
   ),
+  'coupons.actions': StringEntry('إجراءات', 'Actions'),
+  'coupons.edit': StringEntry('تعديل', 'Edit'),
+  'coupons.editTitle': StringEntry('تعديل الكوبون {0}', 'Edit coupon {0}'),
+  'coupons.editHint': StringEntry(
+    'التعديل بيتحفظ على طول، وبيأثر على أي استخدام جاي للكود ده.',
+    'The change is saved at once and applies to the next use of this code.',
+  ),
+  'coupons.usageNow': StringEntry('اتستخدم {0} مرة لحد دلوقتي.', '{0} use(s) so far.'),
+  'coupons.expiryDate': StringEntry('تاريخ الانتهاء', 'End date'),
+  'coupons.expiryHint': StringEntry(
+    'بصيغة 2027-01-31، أو سيبها فاضية علشان الكوبون يفضل من غير تاريخ انتهاء.',
+    'Written as 2027-01-31, or leave it empty so the coupon never expires.',
+  ),
+  'coupons.expiryInvalid': StringEntry(
+    'تاريخ الانتهاء لازم يكون بصيغة 2027-01-31.',
+    'The end date must be written as 2027-01-31.',
+  ),
+  'coupons.clearExpiry': StringEntry('مسح تاريخ الانتهاء', 'Clear the end date'),
+  'coupons.activeHint': StringEntry(
+    'الكوبون الموقوف مش هينفع حد يستخدمه.',
+    'A switched-off coupon cannot be used by anyone.',
+  ),
+  'coupons.saveAction': StringEntry('حفظ التعديل', 'Save changes'),
+  'coupons.editInvalid': StringEntry(
+    'راجع النسبة (من 1 إلى 99) وعدد الاستخدامات (1 أو أكثر).',
+    'Check the percentage (1 to 99) and the number of uses (1 or more).',
+  ),
+  'coupons.deleteAction': StringEntry('حذف الكوبون', 'Delete coupon'),
+  'coupons.deleteTitle': StringEntry('حذف الكوبون نهائيًا', 'Delete the coupon for good'),
+  'coupons.deleteMessage': StringEntry(
+    'الكوبون {0} هيتشال من المنصة، ومش هينفع حد يستخدمه بعد كده.',
+    'Coupon {0} is removed from the platform and can no longer be used.',
+  ),
+  'coupons.deleteConsequence': StringEntry(
+    'الكوبون ده اتستخدم {0} مرة، وحذفه بيمسح سجل استخداماته كمان.',
+    'This coupon was used {0} time(s); deleting it also removes its usage history.',
+  ),
   'customers.devices': StringEntry('أجهزة العميل', 'Customer devices'),
   'customers.timeline': StringEntry('السجل الزمني', 'Timeline'),
 

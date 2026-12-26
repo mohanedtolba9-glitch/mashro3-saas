@@ -1958,12 +1958,47 @@ async function showAdminCoupons(){
  modal.innerHTML='<div class="modal admin-support-modal"><div class="modal-head"><div><div class="eyebrow">SUBSCRIPTION COUPONS</div><h2>إدارة كوبونات الاشتراك</h2></div><button class="icon-close" id="closeCoupons">×</button></div><form id="couponCreateForm"><div class="grid2"><div class="field"><label>كود الخصم</label><div class="actions"><input name="code" minlength="4" maxlength="32" required placeholder="BAYNZO10"><button class="btn secondary" type="button" id="generateCouponCode">توليد</button></div></div><div class="field"><label>نسبة الخصم (%)</label><input name="discount_percent" type="number" min="1" max="99" step="1" value="10" required></div><div class="field"><label>الحد الأقصى للاستخدام</label><input name="max_uses" type="number" min="1" max="1000000" value="100" required></div></div><button class="btn" type="submit">إنشاء كوبون</button><span id="couponCreateMsg" class="muted small"></span></form><div id="couponAdminList" style="margin-top:18px">جاري تحميل الكوبونات...</div></div>';
  document.body.append(modal);modal.querySelector("#closeCoupons").onclick=()=>modal.remove();
  const form=modal.querySelector("#couponCreateForm"),msg=modal.querySelector("#couponCreateMsg"),list=modal.querySelector("#couponAdminList");
+ let coupons=[],editingId=null,savingId=null;
  modal.querySelector("#generateCouponCode").onclick=()=>form.elements.code.value="KH"+Date.now().toString(36).toUpperCase();
- const load=async()=>{
-  const data=await api("/api/admin/coupons"),coupons=data.coupons||[];
-  list.innerHTML=coupons.length?coupons.map(c=>'<article class="card" style="margin:8px 0;padding:14px"><div class="content-head"><div><b>'+esc(c.code)+'</b> · <span class="pill green">'+Number(c.discount_percent)+'%</span><p class="muted small">الاستخدام: '+Number(c.used_count||0)+' / '+Number(c.max_uses)+' · حجوزات معلقة: '+Number(c.reserved_count||0)+'</p></div><label class="checkline"><input type="checkbox" data-coupon-active="'+esc(c.id)+'" '+(c.is_active?'checked':'')+'> نشط</label></div></article>').join(""):'<div class="empty">لا توجد كوبونات حتى الآن.</div>';
-  list.querySelectorAll("[data-coupon-active]").forEach(input=>input.onchange=async()=>{try{await api("/api/admin/coupons",{method:"PATCH",body:JSON.stringify({id:input.dataset.couponActive,is_active:input.checked})})}catch(e){alert(e.message);input.checked=!input.checked}});
+ /* The end date is a day, and the coupon runs to the end of that day: a code set
+    to end today still works all of today. An empty field means it never ends. */
+ const dayValue=stamp=>{if(stamp===null||stamp===undefined||stamp==="")return "";const date=new Date(Number(stamp));if(Number.isNaN(date.getTime()))return "";const pad=n=>String(n).padStart(2,"0");return date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate())};
+ const stampValue=value=>{const text=String(value||"").trim();if(!text)return null;const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(text);if(!match)return null;const date=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]),23,59,59);if(Number.isNaN(date.getTime()))return null;if(date.getFullYear()!==Number(match[1])||date.getMonth()!==Number(match[2])-1||date.getDate()!==Number(match[3]))return null;return date.getTime()};
+ /* The counts are Latin digits around a slash: wrapped in dir="ltr" so an Arabic
+    row cannot reorder them into "1 / 0" when the code means "0 / 1". */
+ const usageText=c=>'الاستخدام: <span dir="ltr">'+Number(c.used_count||0)+" / "+Number(c.max_uses)+'</span>'+(Number(c.reserved_count||0)>0?" · حجوزات معلقة: "+Number(c.reserved_count||0):"");
+ const card=c=>editingId===c.id
+  ?'<article class="card" style="margin:8px 0;padding:14px"><div class="content-head"><div><b>'+esc(c.code)+'</b><p class="muted small">'+usageText(c)+'</p></div></div><div class="grid2"><div class="field"><label>نسبة الخصم (%)</label><input type="number" min="1" max="99" step="1" value="'+Number(c.discount_percent)+'" data-edit-percent="'+esc(c.id)+'"></div><div class="field"><label>الحد الأقصى للاستخدام</label><input type="number" min="1" max="1000000" step="1" value="'+Number(c.max_uses)+'" data-edit-max="'+esc(c.id)+'"><small class="muted">'+usageText(c)+'</small></div><div class="field"><label>تاريخ الانتهاء</label><input type="date" value="'+dayValue(c.expires_at)+'" data-edit-expiry="'+esc(c.id)+'"><small class="muted">سيبها فاضية علشان الكوبون يفضل من غير تاريخ انتهاء.</small></div><div class="field"><label>الحالة</label><label class="checkline"><input type="checkbox" data-edit-active="'+esc(c.id)+'" '+(c.is_active?'checked':'')+'> نشط</label></div></div><div class="actions"><button type="button" class="btn" data-save-coupon="'+esc(c.id)+'">حفظ التعديل</button><button type="button" class="btn secondary" data-cancel-coupon="'+esc(c.id)+'">إلغاء</button><button type="button" class="btn danger" data-delete-coupon="'+esc(c.id)+'" data-used="'+Number(c.used_count||0)+'" data-code="'+esc(c.code)+'">حذف الكوبون</button><span class="muted small" data-coupon-msg="'+esc(c.id)+'"></span></div></article>'
+  :'<article class="card" style="margin:8px 0;padding:14px"><div class="content-head"><div><b>'+esc(c.code)+'</b> · <span class="pill green">'+Number(c.discount_percent)+'%</span><p class="muted small">'+usageText(c)+' · ينتهي: '+(c.expires_at?'<span dir="ltr">'+esc(dayValue(c.expires_at))+'</span>':'بدون نهاية')+'</p></div><label class="checkline"><input type="checkbox" data-coupon-active="'+esc(c.id)+'" '+(c.is_active?'checked':'')+'> نشط</label></div><div class="actions"><button type="button" class="btn secondary small" data-edit-coupon="'+esc(c.id)+'" '+(savingId===c.id?'disabled':'')+'>تعديل</button><button type="button" class="btn danger small" data-delete-coupon="'+esc(c.id)+'" data-used="'+Number(c.used_count||0)+'" data-code="'+esc(c.code)+'" '+(savingId===c.id?'disabled':'')+'>حذف</button></div></article>';
+ const paint=()=>{
+  list.innerHTML=coupons.length?coupons.map(card).join(""):'<div class="empty">لا توجد كوبونات حتى الآن.</div>';
+  list.querySelectorAll("[data-coupon-active]").forEach(input=>input.onchange=async()=>{try{await api("/api/admin/coupons",{method:"PATCH",body:JSON.stringify({id:input.dataset.couponActive,is_active:input.checked})});await load()}catch(e){alert(e.message);input.checked=!input.checked}});
+  list.querySelectorAll("[data-edit-coupon]").forEach(button=>button.onclick=()=>{editingId=button.dataset.editCoupon;paint()});
+  list.querySelectorAll("[data-cancel-coupon]").forEach(button=>button.onclick=()=>{editingId=null;paint()});
+  list.querySelectorAll("[data-save-coupon]").forEach(button=>button.onclick=async()=>{
+   const couponId=button.dataset.saveCoupon;
+   const percentInput=list.querySelector('[data-edit-percent="'+couponId+'"]'),maxInput=list.querySelector('[data-edit-max="'+couponId+'"]'),expiryInput=list.querySelector('[data-edit-expiry="'+couponId+'"]'),activeInput=list.querySelector('[data-edit-active="'+couponId+'"]'),note=list.querySelector('[data-coupon-msg="'+couponId+'"]');
+   const percent=Number(percentInput?.value),max=Number(maxInput?.value),expiryText=String(expiryInput?.value||"").trim();
+   if(!Number.isInteger(percent)||percent<1||percent>99){if(note){note.className="error small";note.textContent="النسبة لازم تكون من 1 إلى 99."}return}
+   if(!Number.isInteger(max)||max<1||max>1000000){if(note){note.className="error small";note.textContent="عدد الاستخدامات لازم يكون 1 أو أكثر."}return}
+   const expiresAt=expiryText?stampValue(expiryText):null;
+   if(expiryText&&expiresAt===null){if(note){note.className="error small";note.textContent="تاريخ الانتهاء غير صالح."}return}
+   savingId=couponId;if(note){note.className="muted small";note.textContent="جاري الحفظ..."}
+   try{await api("/api/admin/coupons",{method:"PATCH",body:JSON.stringify({id:couponId,discount_percent:percent,max_uses:max,expires_at:expiresAt,is_active:!!activeInput?.checked})});editingId=null;await load();msg.className="success";msg.textContent="تم حفظ تعديل الكوبون."}
+   catch(e){if(note){note.className="error small";note.textContent=e.message}}
+   finally{savingId=null}
+  });
+  list.querySelectorAll("[data-delete-coupon]").forEach(button=>button.onclick=async()=>{
+   const couponId=button.dataset.deleteCoupon,code=button.dataset.code||"",used=Number(button.dataset.used||0);
+   const warning=used>0?"\n\nالكوبون ده اتستخدم "+used+" مرة، وحذفه بيمسح سجل استخداماته كمان.":"";
+   if(!confirm("حذف الكوبون "+code+" نهائيًا؟"+warning))return;
+   savingId=couponId;
+   try{await api("/api/admin/coupons?id="+encodeURIComponent(couponId)+"&force=1",{method:"DELETE"});if(editingId===couponId)editingId=null;await load();msg.className="success";msg.textContent="تم حذف الكوبون."}
+   catch(e){alert(e.message)}
+   finally{savingId=null}
+  });
  };
+ const load=async()=>{const data=await api("/api/admin/coupons");coupons=data.coupons||[];paint()};
  try{await load()}catch(e){list.textContent=serverMessage(e)}
  form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button[type="submit"]');b.disabled=true;msg.textContent="جاري إنشاء الكوبون...";try{await api("/api/admin/coupons",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(form)))});form.reset();form.elements.discount_percent.value="10";form.elements.max_uses.value="100";msg.className="success";msg.textContent="تم إنشاء الكوبون.";await load()}catch(err){msg.className="error";msg.textContent=serverMessage(err)}finally{b.disabled=false}};
 }
