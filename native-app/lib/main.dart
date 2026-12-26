@@ -20,7 +20,7 @@ import 'package:crypto/crypto.dart';
 import 'seasonal_schedule.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.1.62';
+const appVersion = '1.2.0';
 const storage = FlutterSecureStorage();
 
 
@@ -1099,6 +1099,10 @@ class AdminHome extends StatefulWidget {
 }
 class _AdminHomeState extends State<AdminHome>{
   int tab=0; bool busy=true, english=false; final TextEditingController _adminAiInput=TextEditingController(); final ScrollController _adminAiScroll=ScrollController(); final List<Map<String,String>> _adminAiMessages=[]; bool _adminAiBusy=false,_adminAiUsageLoading=false; int _adminAiRemaining=0,_adminAiUsed=0,_adminAiLimit=150; String? _adminAiError; bool chatAvailable=true,voiceCallsEnabled=false,videoCallsEnabled=false; String supportSearch=''; String? error; bool updateChecking=false, updateAvailable=false; String? updateVersion, updateNotes, windowsUpdateUrl, windowsUpdateSha256, iosUpdateUrl; Timer? appUpdateTimer; List<dynamic> stores=[], requests=[], planRequests=[], renewals=[], notifications=[], devices=[], financeEntries=[], financeMonthly=[], chats=[], supportTickets=[], callPermissions=[], automationRules=[], automationEvents=[], healthCustomers=[], slaTickets=[], banAppeals=[], archivedAccounts=[], supportTrashTickets=[], supportTrashMessages=[]; Map<String,dynamic> financeSummary={},automationSummary={},acquisitionData={}; int acquisitionDays=30; Timer? notificationTimer; OverlayEntry? _notificationOverlay; final Set<String> seenNotificationIds={}; bool notificationsPrimed=false;
+  List<dynamic> supportAgents=[], supportApprovalRequests=[], supportAuditEvents=[];
+  Map<String,dynamic> adminStats={};
+  int supportSection=0;
+  String? supportAgentsError, supportApprovalsError, supportAuditError;
   @override void initState(){super.initState();_restoreLanguage();_restoreSurfaceOpacity();load();checkForAppUpdate(silent:true);_showPendingUpdateResult();appUpdateTimer=Timer.periodic(const Duration(minutes:10),(_)=>checkForAppUpdate(silent:true));notificationTimer=Timer.periodic(const Duration(seconds:30),(_)=>_pollNotifications());unawaited(_loadAdminAiUsage());}
   @override void dispose(){notificationTimer?.cancel();appUpdateTimer?.cancel();_notificationOverlay?.remove();_notificationOverlay=null;_adminAiInput.dispose();_adminAiScroll.dispose();super.dispose();}
   String _tx(String ar,String en)=>english?en:ar;
@@ -1646,6 +1650,11 @@ class _AdminHomeState extends State<AdminHome>{
       final insightData=await Api.request('/api/admin/insights',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final automationData=await Api.request('/api/admin/automation-rules',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
       final acquisition=await Api.request('/api/admin/acquisition?days=$acquisitionDays',cookie:widget.cookie).catchError((_)=> <String,dynamic>{});
+      Map<String,dynamic> supportAgentsData={}, supportApprovalsData={}, supportAuditData={};
+      supportAgentsError=supportApprovalsError=supportAuditError=null;
+      try{supportAgentsData=await Api.request('/api/admin/support/agents',cookie:widget.cookie);}catch(e){supportAgentsError=e.toString().replaceFirst('Exception: ','');}
+      try{supportApprovalsData=await Api.request('/api/admin/support/requests',cookie:widget.cookie);}catch(e){supportApprovalsError=e.toString().replaceFirst('Exception: ','');}
+      try{supportAuditData=await Api.request('/api/admin/support/audit',cookie:widget.cookie);}catch(e){supportAuditError=e.toString().replaceFirst('Exception: ','');}
       final controlSettings=Map<String,dynamic>.from(controls['settings']??{});
       stores=(s['stores'] as List?)??[];
       requests=(p['payment_intents'] as List?)??[];
@@ -1657,6 +1666,10 @@ class _AdminHomeState extends State<AdminHome>{
       financeMonthly=(f['monthly'] as List?)??[];
       financeEntries=(f['entries'] as List?)??[];
       chats=(c['chats'] as List?)??[];
+      adminStats=Map<String,dynamic>.from(s['stats']??{});
+      supportAgents=(supportAgentsData['agents'] as List?)??[];
+      supportApprovalRequests=(supportApprovalsData['requests'] as List?)??[];
+      supportAuditEvents=(supportAuditData['events'] as List?)??[];
       supportTickets=(st['tickets'] as List?)??[];
       callPermissions=(cp['customers'] as List?)??[];
       banAppeals=(ba['appeals'] as List?)??[];
@@ -1684,7 +1697,7 @@ class _AdminHomeState extends State<AdminHome>{
     ));
   }
   @override Widget build(BuildContext context){
-    final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings(),_automationHub(),_adminAi(),_acquisition()];
+    final pages=[_overview(),_finance(),_chatInbox(),_requests(),_notifications(),_settings(),_automationHub(),_adminAi(),_acquisition(),_supportTeam()];
     return Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Scaffold(
       appBar:AppBar(title:Row(mainAxisSize:MainAxisSize.min,children:[Container(
   width:38,
@@ -1750,6 +1763,7 @@ class _AdminHomeState extends State<AdminHome>{
               NavigationRailDestination(icon:Icon(Icons.auto_awesome_outlined),label:Text(_tx('الذكاء والأتمتة','Automation'))),
               NavigationRailDestination(icon:Icon(Icons.smart_toy_outlined),label:Text(_tx('مساعد AI','AI assistant'))),
               NavigationRailDestination(icon:Icon(Icons.troubleshoot_outlined),label:Text(_tx('تحويل الزوار','Acquisition'))),
+              NavigationRailDestination(icon:Icon(Icons.support_agent),label:Text(_tx('فريق الدعم','Support team'))),
             ],
           ),
           const VerticalDivider(width:1),
@@ -1766,6 +1780,7 @@ class _AdminHomeState extends State<AdminHome>{
         NavigationDestination(icon:Icon(Icons.auto_awesome_outlined),label:_tx('الذكاء','Automation')),
         NavigationDestination(icon:Icon(Icons.smart_toy_outlined),label:_tx('مساعد AI','AI assistant')),
          NavigationDestination(icon:Icon(Icons.troubleshoot_outlined),label:_tx('التحويل','Funnel')),
+        NavigationDestination(icon:Icon(Icons.support_agent),label:_tx('الدعم','Support')),
       ]):null,
     ));
   }
@@ -2355,6 +2370,203 @@ class _AdminHomeState extends State<AdminHome>{
     ]));
   }
 
+  int _supportInt(dynamic value)=>int.tryParse('${value??0}'.split('.').first)??0;
+  String _statMoney(String key){
+    final value=num.tryParse('${adminStats[key]??0}')??0;
+    return '${value.round()} ${_tx('ج.م','EGP')}';
+  }
+  String _supportDate(dynamic value){
+    final raw='${value??''}'.trim();
+    if(raw.isEmpty)return '—';
+    final number=int.tryParse(raw);
+    final date=number!=null?DateTime.fromMillisecondsSinceEpoch(number):DateTime.tryParse(raw);
+    if(date==null)return raw;
+    final local=date.toLocal();
+    String two(int v)=>v.toString().padLeft(2,'0');
+    return '${local.year}-${two(local.month)}-${two(local.day)} ${two(local.hour)}:${two(local.minute)}';
+  }
+  String _supportRequestType(dynamic type)=>type=='renew_subscription'?_tx('تجديد اشتراك','Subscription renewal'):_tx('إيقاف حساب','Account suspension');
+  String _supportStatus(dynamic status)=>switch('${status??''}'){
+    'pending'=>_tx('بانتظار المراجعة','Pending'),
+    'approved'=>_tx('تمت الموافقة','Approved'),
+    'rejected'=>_tx('مرفوض','Rejected'),
+    'applied'=>_tx('تم التنفيذ','Applied'),
+    _=>'${status??''}',
+  };
+  void _showSupportSnack(String message){
+    if(!mounted)return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
+  }
+  Widget _supportNotice(String message)=>Card(color:Colors.orange.withValues(alpha:.12),child:Padding(padding:const EdgeInsets.all(12),child:Text(message,style:const TextStyle(color:Colors.orangeAccent))));
+  Widget _supportEmpty(String message)=>Padding(padding:const EdgeInsets.symmetric(vertical:18),child:Text(message,style:const TextStyle(color:Colors.white54)));
+
+  Widget _supportTeam(){
+    final sections=<String>[_tx('موظفو الدعم','Support agents'),_tx('طلبات الموافقة','Approval requests'),_tx('سجل التدقيق','Audit log')];
+    return RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[
+      Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(_tx('فريق الدعم','Support team'),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),
+        Text(_tx('إدارة موظفي الدعم، مراجعة طلباتهم، وقراءة سجل كل إجراء.','Manage support agents, review their requests, and read the audit trail.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+      ])),IconButton(onPressed:load,tooltip:_tx('تحديث البيانات','Refresh data'),icon:const Icon(Icons.refresh))]),
+      const SizedBox(height:12),
+      SegmentedButton<int>(
+        segments:[for(var index=0;index<sections.length;index++)ButtonSegment(value:index,label:Text(sections[index]))],
+        selected:{supportSection},
+        onSelectionChanged:(value){_playMenuClick();setState(()=>supportSection=value.first);},
+      ),
+      const SizedBox(height:14),
+      if(supportSection==0)..._supportAgentsSection(),
+      if(supportSection==1)..._supportApprovalsSection(),
+      if(supportSection==2)..._supportAuditSection(),
+    ]));
+  }
+
+  List<Widget> _supportAgentsSection(){
+    final widgets=<Widget>[
+      Row(children:[
+        Expanded(child:Text(_tx('موظفو الدعم','Support agents'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800))),
+        FilledButton.icon(onPressed:_createSupportAgent,icon:const Icon(Icons.person_add_alt_1),label:Text(_tx('إضافة موظف','Add agent'))),
+      ]),
+      const SizedBox(height:10),
+    ];
+    if(supportAgentsError!=null)widgets.add(_supportNotice(supportAgentsError!));
+    if(supportAgents.isEmpty)widgets.add(_supportEmpty(_tx('لا يوجد موظفو دعم بعد.','No support agents yet.')));
+    for(final agent in supportAgents){
+      final active=_supportInt(agent['is_active'])==1;
+      widgets.add(Card(child:ListTile(
+        leading:CircleAvatar(child:Icon(active?Icons.verified_user:Icons.person_off_outlined)),
+        title:Text('${agent['name']??''}'),
+        subtitle:Text('${agent['email']??''} · ${_supportDate(agent['created_at'])}'),
+        trailing:Row(mainAxisSize:MainAxisSize.min,children:[
+          Text(active?_tx('نشط','Active'):_tx('موقوف','Disabled'),style:TextStyle(color:active?Colors.lightGreenAccent:Colors.orangeAccent,fontWeight:FontWeight.w700)),
+          Switch(value:active,onChanged:(value)=>_toggleSupportAgent(agent,value)),
+        ]),
+      )));
+    }
+    return widgets;
+  }
+
+  List<Widget> _supportApprovalsSection(){
+    final widgets=<Widget>[
+      Text(_tx('طلبات موافقة الدعم','Support approval requests'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+      const SizedBox(height:10),
+    ];
+    if(supportApprovalsError!=null)widgets.add(_supportNotice(supportApprovalsError!));
+    if(supportApprovalRequests.isEmpty)widgets.add(_supportEmpty(_tx('لا توجد طلبات موافقة.','No approval requests.')));
+    for(final request in supportApprovalRequests){
+      final pending='${request['status']}'=='pending';
+      widgets.add(Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[
+          Expanded(child:Text('${request['store_name']??''}',style:const TextStyle(fontWeight:FontWeight.w800))),
+          Chip(label:Text(_supportStatus(request['status']))),
+        ]),
+        const SizedBox(height:6),
+        Text('${_supportRequestType(request['request_type'])} · ${request['owner_email']??''}',style:const TextStyle(color:Colors.white70,fontSize:12)),
+        const SizedBox(height:6),
+        Text('${request['reason']??''}'),
+        const SizedBox(height:6),
+        Text('${_tx('مقدم الطلب','Requested by')}: ${request['requested_by_email']??'—'} · ${_supportDate(request['created_at'])}',style:const TextStyle(color:Colors.white54,fontSize:11)),
+        if(pending)...[
+          const SizedBox(height:10),
+          Row(children:[
+            FilledButton.icon(onPressed:()=>_decideSupportApproval(request,'approved'),icon:const Icon(Icons.check),label:Text(_tx('موافقة','Approve'))),
+            const SizedBox(width:8),
+            OutlinedButton.icon(onPressed:()=>_decideSupportApproval(request,'rejected'),icon:const Icon(Icons.close),label:Text(_tx('رفض','Reject'))),
+          ]),
+        ],
+      ]))));
+    }
+    return widgets;
+  }
+
+  List<Widget> _supportAuditSection(){
+    final widgets=<Widget>[
+      Text(_tx('سجل التدقيق الموحد','Unified audit log'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+      const SizedBox(height:10),
+    ];
+    if(supportAuditError!=null)widgets.add(_supportNotice(supportAuditError!));
+    if(supportAuditEvents.isEmpty)widgets.add(_supportEmpty(_tx('السجل فاضي.','The log is empty.')));
+    for(final event in supportAuditEvents.take(100)){
+      final agentEmail='${event['agent_email']??''}';
+      final actor=agentEmail.isEmpty?_tx('إدارة المنصة','Platform admin'):agentEmail;
+      widgets.add(Card(child:ListTile(
+        dense:true,
+        leading:Icon('${event['actor_type']}'=='support_agent'?Icons.support_agent:Icons.admin_panel_settings_outlined),
+        title:Text('${event['action']??''}',style:const TextStyle(fontWeight:FontWeight.w700)),
+        subtitle:Text('$actor · ${event['store_name']??'—'} · ${_supportDate(event['created_at'])}'),
+      )));
+    }
+    return widgets;
+  }
+
+  Future<void> _createSupportAgent() async {
+    final name=TextEditingController(),email=TextEditingController(),password=TextEditingController();
+    final created=await showDialog<bool>(context:context,builder:(dialogContext){
+      var saving=false;
+      return StatefulBuilder(builder:(dialogContext,setDialogState)=>AlertDialog(
+        title:Text(_tx('إضافة موظف دعم','Add support agent')),
+        content:Column(mainAxisSize:MainAxisSize.min,children:[
+          TextField(controller:name,decoration:InputDecoration(labelText:_tx('الاسم','Name'))),
+          TextField(controller:email,decoration:InputDecoration(labelText:_tx('البريد الإلكتروني','Email'))),
+          TextField(controller:password,obscureText:true,decoration:InputDecoration(labelText:_tx('كلمة المرور','Password'),helperText:_tx('10 أحرف على الأقل','At least 10 characters'))),
+        ]),
+        actions:[
+          TextButton(onPressed:saving?null:()=>Navigator.pop(dialogContext,false),child:Text(_tx('إلغاء','Cancel'))),
+          FilledButton(onPressed:saving?null:()async{
+            setDialogState(()=>saving=true);
+            try{
+              await Api.request('/api/admin/support/agents',method:'POST',cookie:widget.cookie,body:{'name':name.text.trim(),'email':email.text.trim(),'password':password.text});
+              if(dialogContext.mounted)Navigator.pop(dialogContext,true);
+            }catch(e){
+              if(dialogContext.mounted)setDialogState(()=>saving=false);
+              _showSupportSnack(e.toString().replaceFirst('Exception: ',''));
+            }
+          },child:Text(_tx('إضافة','Add'))),
+        ],
+      ));
+    });
+    name.dispose();email.dispose();password.dispose();
+    if(created==true){
+      await load();
+      _showSupportSnack(_tx('تم إنشاء حساب موظف الدعم.','Support agent created.'));
+    }
+  }
+
+  Future<void> _toggleSupportAgent(Map<String,dynamic> agent,bool active) async {
+    final agentId='${agent['id']??''}';
+    if(agentId.isEmpty)return;
+    try{
+      await Api.request('/api/admin/support/agents/${Uri.encodeComponent(agentId)}',method:'PATCH',cookie:widget.cookie,body:{'is_active':active});
+      await load();
+      _showSupportSnack(active?_tx('تم تفعيل الموظف.','Agent activated.'):_tx('تم تعطيل الموظف وإنهاء جلساته.','Agent disabled and sessions ended.'));
+    }catch(e){_showSupportSnack(e.toString().replaceFirst('Exception: ',''));}
+  }
+
+  Future<void> _decideSupportApproval(Map<String,dynamic> request,String decision) async {
+    final requestId='${request['id']??''}';
+    if(requestId.isEmpty)return;
+    final reason=TextEditingController();
+    final confirmed=await showDialog<bool>(context:context,builder:(dialogContext)=>AlertDialog(
+      title:Text(decision=='approved'?_tx('تأكيد الموافقة','Confirm approval'):_tx('تأكيد الرفض','Confirm rejection')),
+      content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('${_supportRequestType(request['request_type'])} · ${request['store_name']??''}'),
+        const SizedBox(height:10),
+        TextField(controller:reason,maxLines:3,decoration:InputDecoration(labelText:_tx('سبب القرار (اختياري)','Decision reason (optional)'))),
+      ]),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(_tx('إلغاء','Cancel'))),
+        FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(_tx('تأكيد','Confirm'))),
+      ],
+    ));
+    final decisionReason=reason.text.trim();
+    reason.dispose();
+    if(confirmed!=true)return;
+    try{
+      await Api.request('/api/admin/support/requests/${Uri.encodeComponent(requestId)}',method:'PATCH',cookie:widget.cookie,body:{'decision':decision,'reason':decisionReason});
+      await load();
+      _showSupportSnack(decision=='approved'?_tx('تمت الموافقة على الطلب.','Request approved.'):_tx('تم رفض الطلب.','Request rejected.'));
+    }catch(e){_showSupportSnack(e.toString().replaceFirst('Exception: ',''));}
+  }
+
   Widget _overview(){
     final activeStores=stores.where((s)=>s['status']=='active').length;
     final suspendedStores=stores.where((s)=>s['status']=='suspended').length;
@@ -2378,6 +2590,13 @@ class _AdminHomeState extends State<AdminHome>{
         _overviewMetric(_tx('طلبات تحتاج مراجعة','Pending reviews'),pendingTotal.toString(),Icons.pending_actions),
         _overviewMetric(_tx('محادثات مفتوحة','Open support chats'),openTickets.toString(),Icons.forum_outlined),
         _overviewMetric(_tx('أجهزة الإدارة','Admin devices'),devices.length.toString(),Icons.devices),
+      ]),
+      const SizedBox(height:14),
+      Wrap(spacing:10,runSpacing:10,children:[
+        _overviewMetric(_tx('إجمالي الطلبات','Total orders'),_supportInt(adminStats['orders_count']).toString(),Icons.shopping_bag_outlined),
+        _overviewMetric(_tx('تذاكر الدعم','Support tickets'),_supportInt(adminStats['tickets_count']).toString(),Icons.confirmation_number_outlined),
+        _overviewMetric(_tx('الإيرادات المحصلة','Collected revenue'),_statMoney('revenue_egp'),Icons.payments_outlined),
+        _overviewMetric(_tx('مدفوعات معلقة','Pending payments'),_supportInt(adminStats['pending_payments']).toString(),Icons.hourglass_bottom),
       ]),
       const SizedBox(height:14),
       Wrap(spacing:10,runSpacing:10,children:[
