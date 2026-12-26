@@ -71,6 +71,8 @@ jobs:
         run: node scripts/test-support-migration-guard.mjs
       - name: Test support approval schema and one-time execution
         run: python3 scripts/test-support-owner-approvals.py
+      - name: Test the update manifest and the download endpoint name the same release
+        run: node scripts/test-admin-update-manifest.mjs
       - name: Verify native app update manifest is deployed with static assets
         run: node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('public/admin-app-update.json','utf8'));if(!m.latest_version||!m.windows_url)process.exit(1);console.log('Native update manifest:',m.latest_version)"
       - name: Validate D1 schema and commerce migration
