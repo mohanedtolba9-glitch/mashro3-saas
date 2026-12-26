@@ -6,14 +6,15 @@ permissions:
 concurrency:
   group: khofash-admin-native-release
   cancel-in-progress: true
+# Releases are deliberate, not a side effect of a merge. This used to fire on
+# every push to main that touched native-app/, which is how two different builds
+# ended up publishing under the same version tag: the second one's bytes did not
+# match the first one's, and the published-asset check correctly refused to
+# advertise a checksum nobody could download.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
     tags: ['v*']
-    paths:
-      - 'native-app/**'
-      - '.github/workflows/build-native-admin.yml'
 jobs:
   ios:
     runs-on: macos-15
