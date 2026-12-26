@@ -1467,3 +1467,4 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 .product-grid>*{min-width:0}
 .product{overflow:hidden}
 .product img{display:block;width:100%;height:150px;object-fit:cover;border-radius:10px}
+.order-card.order-focused{border-color:#c8a45c;box-shadow:0 0 0 1px #c8a45c inset}

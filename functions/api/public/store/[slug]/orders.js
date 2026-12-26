@@ -1,6 +1,7 @@
 import {json,fail,body,clean,id,getPublicStore,getPlan,notifyCustomer} from "../../../_lib.js";
+import {queueNewOrderEmail,orderLink} from "../../../_order-email.js";
 const phoneOK=v=>/^\+?[0-9\s()-]{8,20}$/.test(v);
-export async function onRequestPost({request,env,params}) {
+export async function onRequestPost({request,env,params,waitUntil}) {
  const d=await body(request);if(!d)return fail("بيانات الطلب غير صحيحة");
  const store=await getPublicStore(env,params.slug);
  if(!store)return fail("المتجر غير متاح",404);
@@ -54,6 +55,19 @@ export async function onRequestPost({request,env,params}) {
   for(const p of reserved){try{await env.DB.prepare("UPDATE products SET stock=stock+? WHERE id=? AND store_id=?").bind(p.quantity,p.id,store.id).run()}catch{}}
   return fail(e?.message==="STOCK_CHANGED"?"المخزون اتغير أثناء الطلب. حدّث الصفحة وحاول تاني.":"تعذر حفظ الطلب، حاول مرة أخرى",e?.message==="STOCK_CHANGED"?409:500);
  }
+ // Email the merchant the same order. The order is already committed above, so this
+ // runs after the response when the runtime supports it, and a mail failure is logged
+ // and dropped rather than turning a saved order into a failed checkout.
+ const emailTask=queueNewOrderEmail(env,{
+  store,
+  order:{
+   id:orderId,number:nextNumber,total,customer,phone,phone_alt:phoneAlt,
+   address,governorate:gov,district,payment_method:payment,
+   items:lines.map(p=>({name:p.name,quantity:p.quantity,unit_price:p.price})),
+   link:orderLink(new URL(request.url).origin,orderId)
+  }
+ });
+ if(typeof waitUntil==="function")waitUntil(emailTask);else await emailTask;
  // Notify the merchant in the dashboard immediately after a new order is committed.
  await notifyCustomer(env,store.owner_id,store.id,"new_order","طلب جديد",`وصلك طلب جديد رقم ${orderId} بإجمالي ${total} جنيه. افتح الطلب لمراجعة التفاصيل.`,orderId);
  // Notify the merchant automatically when a purchase moves a product into low-stock territory.
