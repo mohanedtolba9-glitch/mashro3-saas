@@ -1158,3 +1158,11 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
 
 /* Keep reply context and its action visually separate in support conversations. */
 .support-message>small{display:block;margin:6px 0;line-height:1.45}
+
+/* Keep discounted and original subscription amounts on separate rows in checkout. */
+.plan-payment-price-summary{display:grid;gap:10px;margin:12px 0;min-width:0}
+.plan-payment-old{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;color:#ff8b8b;font-size:13px}
+.plan-payment-old del{color:#ff8b8b;overflow-wrap:anywhere}
+.plan-payment-current{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid #35c98a55;border-radius:10px;background:#35c98a0d}
+.plan-payment-current span{color:var(--muted);font-size:13px}
+.plan-payment-current b{color:#35c98a;font-size:clamp(17px,4vw,22px);overflow-wrap:anywhere}
