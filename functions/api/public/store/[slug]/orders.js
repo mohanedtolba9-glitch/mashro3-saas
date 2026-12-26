@@ -28,6 +28,8 @@ export async function onRequestPost({request,env,params}) {
   lines.push({...p,quantity:qty});subtotal+=Number(p.price)*qty;
  }
  const deliveryFee=Math.max(0,Number(store.delivery_fee)||0),total=subtotal+deliveryFee,orderId=id();
+ // The number a customer reads out loud: one sequence per store. The UUID stays the id.
+ const nextNumber=Number((await env.DB.prepare("SELECT COALESCE(MAX(order_number),0)+1 AS n FROM orders WHERE store_id=?").bind(store.id).first())?.n)||1;
  const lat=d.latitude!==null&&d.latitude!==undefined&&d.latitude!==""?Number(d.latitude):null;
  const lon=d.longitude!==null&&d.longitude!==undefined&&d.longitude!==""?Number(d.longitude):null;
  if((lat!==null&&(!Number.isFinite(lat)||lat < -90||lat>90))||(lon!==null&&(!Number.isFinite(lon)||lon < -180||lon>180)))return fail("بيانات الموقع غير صحيحة");
@@ -39,7 +41,7 @@ export async function onRequestPost({request,env,params}) {
    reserved.push(p);
   }
   const statements=[
-   env.DB.prepare("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,note,total,status,customer_phone_alt,governorate,district,latitude,longitude,payment_method,payment_status,loyalty_consent) VALUES(?,?,?,?,?,?,?,'new',?,?,?,?,?,?,?,?)").bind(orderId,store.id,customer,phone,address,note,total,phoneAlt,gov,district,lat,lon,payment,payment==="cod"?"unpaid":"awaiting_transfer",d.loyalty_consent===true?1:0),
+   env.DB.prepare("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,note,total,status,customer_phone_alt,governorate,district,latitude,longitude,payment_method,payment_status,loyalty_consent,order_number) VALUES(?,?,?,?,?,?,?,'new',?,?,?,?,?,?,?,?,?)").bind(orderId,store.id,customer,phone,address,note,total,phoneAlt,gov,district,lat,lon,payment,payment==="cod"?"unpaid":"awaiting_transfer",d.loyalty_consent===true?1:0,nextNumber),
    ...lines.map(p=>env.DB.prepare("INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity) VALUES(?,?,?,?,?,?)").bind(id(),orderId,p.id,p.name,p.price,p.quantity))
   ];
   await env.DB.batch(statements);
@@ -80,5 +82,5 @@ export async function onRequestPost({request,env,params}) {
   }catch(error){console.error("Store Telegram order notification failed",store.id,error?.message||"network error");}
  }
  const whatsappUrl=payment==="whatsapp"?"https://wa.me/"+wa+"?text="+encodeURIComponent("مرحبًا، أنا صاحب الطلب رقم "+orderId+" بإجمالي "+total+" جنيه. أريد تأكيد طريقة التحويل."):null;
- return json({ok:true,order_id:orderId,total,whatsapp_url:whatsappUrl,payment_instructions:store.payment_instructions||""},201);
+ return json({ok:true,order_id:orderId,order_number:nextNumber,total,whatsapp_url:whatsappUrl,payment_instructions:store.payment_instructions||""},201);
 }
