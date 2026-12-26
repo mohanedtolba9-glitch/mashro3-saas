@@ -9,13 +9,13 @@ await cp("public/baynzo-mark.png", "public/favicon.png");
 await cp("public/baynzo-mark.png", "public/apple-touch-icon.png");
 await cp("src/manifest.webmanifest", "public/manifest.webmanifest");
 await cp("src/seasonal-themes.json", "public/seasonal-themes.json");
+const seasonalCatalog = JSON.parse(await readFile("src/seasonal-themes.json", "utf8"));
 await cp("src/seasonal-artwork", "public/seasonal-artwork", { recursive: true });
 const paletteCss = seasonalCatalog.themes.map(theme => {
   const { B, S, G, A, D } = theme.colors;
   return `#publicSite[data-site-theme="${theme.id}"]{--bg:${B};--panel:${S};--line:#8F887C;--gold:${A};--muted:#C9C1B3;--text:#F8F5EF;--site-accent:${A};--site-surface:${S};--site-glow:${G};--site-decoration:${D};--site-border:#8F887C;background:radial-gradient(ellipse at var(--site-glow-position,80% 15%),${G} 0%,${B} 65%);color:#F8F5EF}`;
 }).join("\n");
 await writeFile("public/seasonal-theme-palette.css", paletteCss + "\n");
-const seasonalCatalog = JSON.parse(await readFile("src/seasonal-themes.json", "utf8"));
 await writeFile("functions/api/_seasonal-catalog.js", "export const seasonalThemeCatalog = " + JSON.stringify(seasonalCatalog, null, 2) + ";\n");
 const release = {
   version: (process.env.GITHUB_SHA || "local-" + Date.now()).slice(0, 12),
