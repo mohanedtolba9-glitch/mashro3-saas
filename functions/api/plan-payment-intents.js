@@ -38,9 +38,9 @@ export async function onRequestPost({request,env}){
  if(String(d.action||"")==="cancel"){
   const open=await openIntentForStore(env,store.id);
   if(!open)return json({ok:true,cancelled:false});
-  if(open.stage===STAGE.AWAITING_REVIEW&&open.submitted_at&&Date.now()-Number(open.submitted_at)<60*60*1000){
-   return fail("الدفعة دي اتبعتت للمراجعة من أقل من ساعة. استنى المراجعة أو كلم الدعم لو محتاج تلغيها.",409);
-  }
+  /* The merchant can always drop an attempt that has not been approved yet: a
+   * payment under review must never become a permanent lockout. The screen warns
+   * before cancelling one that is already with the owner. */
   await env.DB.batch([
    env.DB.prepare("UPDATE plan_payment_intents SET stage='expired',status='expired',reviewed_at=? WHERE id=? AND stage IN ('created','awaiting_review')").bind(Date.now(),open.id),
    env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='plan' AND reference_id=? AND status='reserved'").bind(open.id)
