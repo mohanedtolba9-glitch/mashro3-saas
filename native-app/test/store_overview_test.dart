@@ -1,6 +1,7 @@
 /// The store file's derived facts: the status a paused store is really in, the
 /// newer of its last order and its last product, and the public link built from
 /// the slug the storefront router serves.
+library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khofash_admin/data/store_overview.dart';
 
