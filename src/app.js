@@ -79,7 +79,11 @@ async function api(url,opts={}){
  const headers={"Content-Type":"application/json","X-KHOFASH-DEVICE":customerDeviceId(),"X-BAYNZO-ANALYTICS-SESSION":analyticsAllowed?analyticsSessionId():"","X-BAYNZO-ANALYTICS-SOURCE":attribution.source,"X-BAYNZO-ANALYTICS-MEDIUM":attribution.medium,"X-BAYNZO-ANALYTICS-CAMPAIGN":attribution.campaign,"X-BAYNZO-ANALYTICS-REFERRER":attribution.referrer_host,...(opts.headers||{})};
  const r=await fetch(url,{...opts,credentials:"same-origin",headers,signal:opts.signal||AbortSignal.timeout(20000)});
  let d={};try{d=await r.json()}catch{}
- if(!r.ok){const error=Error(d.error||"Something went wrong");error.status=r.status;error.code=typeof d.code==="string"?d.code:"";error.serverMessage=typeof d.error==="string"?d.error:"";throw error}
+ /* A failed request that carries no JSON - an edge error page, a dropped
+    connection - used to fall through to the generic «حدث خطأ غير متوقع». It
+    says what happened instead, and the merchant knows the action can be
+    retried. */
+ if(!r.ok){const error=Error(d.error||"Something went wrong");error.status=r.status;error.code=typeof d.code==="string"?d.code:"";error.serverMessage=typeof d.error==="string"&&d.error?d.error:shareText("الاتصال بالسيرفر اتقطع. جرّب تاني بعد لحظة.","The connection to the server dropped. Try again in a moment.");throw error}
  return d;
 }
 /* A message the backend wrote is shown as the backend wrote it, never word-swapped. When
