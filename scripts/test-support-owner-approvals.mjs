@@ -62,6 +62,12 @@ assert.doesNotMatch(portal.slice(adminTicketStart,adminTicketEnd),/supportAgentO
 assert.match(portal,/إرسال طلب للمراجعة/);
 assert.match(portal,/طلبات موافقة الدعم/);
 assert.match(portal,/سجل التدقيق الموحد/);
+assert.match(portal,/async function showSupportAgents\\(\\)/,"admin support-agent screen must be implemented");
+assert.match(portal,/api\\("\/api\/admin\/support\/agents"\\)/,"admin screen must load support agents from the admin API");
+assert.match(portal,/api\\("\/api\/admin\/support\/agents\/"\\+encodeURIComponent/,"admin screen must toggle support-agent activation through the API");
+assert.match(portal,/id="adminReleaseNotes"/,"admin-facing fixes must be announced inside the admin app");
+assert.match(portal,/تحديث إدارة موظفي الدعم/,"support-agent management update must be visible to administrators");
+
 assert.match(migration,/CHECK\(request_type IN \('suspend_account','renew_subscription'\)\)/);
 assert.match(migration,/CHECK\(status IN \('pending','approved','rejected'\)\)/);
 assert.match(migration,/requested_by_agent_id/);
