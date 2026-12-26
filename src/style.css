@@ -1345,3 +1345,8 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
  .analytics-consent .actions{gap:6px}
  .analytics-consent .btn{min-height:34px;padding:6px 11px;font-size:12px}
 }
+
+/* The hidden attribute must win over a component display rule: a permanent plan shows
+   no expiry row and no renewal button, and a rule like .btn{display:inline-flex}
+   would otherwise keep them on screen. */
+[hidden]{display:none!important}
