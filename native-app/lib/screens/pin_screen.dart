@@ -161,7 +161,7 @@ class _PinScreenState extends State<PinScreen> {
                 child: Text(l10n.t('pin.forgot')),
               ),
               if (widget.onSignOut != null)
-                TextButton(onPressed: widget.onSignOut, child: Text(l10n.t('action.signOut'))),
+                TextButton(onPressed: widget.onSignOut, child: Text(l10n.t('action.logout'))),
             ],
           ),
         ),

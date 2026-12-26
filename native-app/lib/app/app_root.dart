@@ -21,6 +21,7 @@ import '../ui/backdrop.dart';
 import '../services/updater.dart';
 import '../ui/brand.dart';
 import '../ui/theme.dart';
+import '../ui/web_scrub.dart';
 import 'admin_shell.dart';
 import 'app_services.dart';
 import 'update_coordinator.dart';
@@ -175,6 +176,21 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       _cookie = cookie;
       _pinLocked = _pin != null;
     });
+    _releaseTypedSecrets();
+  }
+
+  /// Empties the browser's copy of anything typed into a field that is now gone.
+  ///
+  /// A web text field keeps its `<input>` element after the widget is disposed,
+  /// and the browser reports that element - value included - to the accessibility
+  /// tree. Sign-in and PIN entry are where a secret is typed, so both scrub once
+  /// the screen that held it has been replaced. The delayed pass catches the
+  /// element the engine releases after the frame that disposes the field.
+  void _releaseTypedSecrets() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      scrubTextEditingElements();
+      Future<void>.delayed(const Duration(milliseconds: 400), scrubTextEditingElements);
+    });
   }
 
   Future<void> _signOut() async {
@@ -227,7 +243,10 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       body = PinScreen(
         l10n: l10n,
         pin: _pin!,
-        onUnlocked: () => setState(() => _pinLocked = false),
+        onUnlocked: () {
+          setState(() => _pinLocked = false);
+          _releaseTypedSecrets();
+        },
         onSignOut: _signOut,
         baseUrl: widget.baseUrl,
       );

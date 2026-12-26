@@ -362,8 +362,17 @@ class _ChatsScreenState extends State<ChatsScreen> {
   Widget _thread(L10n l10n) {
     final chat = _selected;
     final brand = Theme.of(context).extension<Brand>()!;
-    return AppCard(
-      padding: EdgeInsets.zero,
+    // A Material panel rather than AppCard: AppCard sizes to its content, so the
+    // Column inside it has no height to hand the Expanded message list and the
+    // conversation rendered zero pixels tall even after it loaded. The list needs
+    // a bounded height, which the layout around this panel already provides.
+    return Material(
+      color: brand.panel,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.cardR,
+        side: BorderSide(color: brand.hairline),
+      ),
       child: Column(
         children: [
           Padding(
@@ -374,10 +383,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(chat?['store_name']?.toString() ?? '', style: Type.subtitle),
+                      Text(chat == null ? l10n.t('chats.visitor') : chatDisplayName(chat, l10n), style: Type.subtitle),
                       MetaRow(parts: [
-                        chat?['owner_email']?.toString(),
-                        l10n.f('chats.messagesCount', [formatCount(l10n, num.tryParse('${chat?['message_count'] ?? 0}') ?? 0)]),
+                        chatEmail(chat),
+                        l10n.f('chats.messagesCount', [formatCount(l10n, _messages.length)]),
                       ]),
                     ],
                   ),
@@ -523,6 +532,28 @@ class _ChatsScreenState extends State<ChatsScreen> {
   }
 }
 
+/// The name a conversation is listed and titled by.
+///
+/// A visitor conversation carries the guest's name, not a store's, so reading
+/// only `store_name` left every row and the thread header blank.
+String chatDisplayName(Map<String, dynamic> chat, L10n l10n) {
+  for (final key in ['store_name', 'guest_name', 'name']) {
+    final value = chat[key]?.toString().trim() ?? '';
+    if (value.isNotEmpty) return value;
+  }
+  return l10n.t('chats.visitor');
+}
+
+/// The address a conversation shows, when the server sent one.
+String? chatEmail(Map<String, dynamic>? chat) {
+  if (chat == null) return null;
+  for (final key in ['owner_email', 'guest_email']) {
+    final value = chat[key]?.toString().trim() ?? '';
+    if (value.isNotEmpty) return value;
+  }
+  return null;
+}
+
 class _ChatList extends StatelessWidget {
   const _ChatList({required this.chats, required this.l10n, required this.selectedId, required this.onSelect});
 
@@ -581,7 +612,7 @@ class _ChatList extends StatelessWidget {
                             ],
                             Expanded(
                               child: Text(
-                                chat['store_name']?.toString() ?? '',
+                                chatDisplayName(chat, l10n),
                                 style: Type.bodyStrong,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

@@ -191,6 +191,13 @@ class _AccountDetailState extends State<_AccountDetail> {
 
   Map<String, dynamic> get _store => widget.store;
 
+  /// The contact number is optional at sign-up, so an empty one is said out loud
+  /// instead of leaving a labelled row with nothing beside it.
+  String _phone(L10n l10n) {
+    final value = _store['phone']?.toString().trim() ?? '';
+    return value.isEmpty ? l10n.t('customers.phoneMissing') : value;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = widget.l10n;
@@ -211,7 +218,7 @@ class _AccountDetailState extends State<_AccountDetail> {
             children: [
               DetailRow(label: l10n.t('customers.owner'), value: _store['owner_name']?.toString() ?? '—'),
               DetailRow(label: l10n.t('login.email'), value: _store['owner_email']?.toString() ?? '—'),
-              DetailRow(label: l10n.t('customers.phone'), value: _store['phone']?.toString() ?? '—'),
+              DetailRow(label: l10n.t('customers.phone'), value: _phone(l10n)),
               DetailRow(label: l10n.t('customers.slug'), value: _store['slug']?.toString() ?? '—'),
               DetailRow(label: l10n.t('customers.created'), value: formatDateTime(l10n, _store['created_at']?.toString())),
               const Divider(height: Space.xl),
