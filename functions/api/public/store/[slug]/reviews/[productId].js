@@ -11,7 +11,8 @@
  * hidden through an edit, because hiding is the merchant's decision and an edit
  * must not be a way around it.
  */
-import { json, fail, body, clean, getPublicStore } from "../../../../_lib.js";
+import { json, fail, body, clean, getPublicStore, planRefused } from "../../../../_lib.js";
+import { storeAllows } from "../../../../_plan-catalog.js";
 
 const MAX_COMMENT = 600;
 const digits = (value) => String(value ?? "").replace(/\D/g, "");
@@ -70,6 +71,10 @@ export async function onRequestGet({ env, params }) {
 export async function onRequestPost({ request, env, params }) {
   const store = await getPublicStore(env, params.slug);
   if (!store) return fail("المتجر غير متاح", 404);
+  /* Reviews are a نمو capability: a store whose plan does not include them does
+     not collect them, and the refusal comes from the store's plan rather than
+     from a hidden form. */
+  if (!storeAllows(store, "product-reviews")) return planRefused(store, "product-reviews", "تقييمات المنتج متاحة من باقة نمو.");
   const product = await env.DB.prepare("SELECT id,name FROM products WHERE id=? AND store_id=? AND active=1")
     .bind(params.productId, store.id)
     .first();

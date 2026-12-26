@@ -287,74 +287,78 @@ export const FEATURES = [
     ar: "إدارة الاشتراك: التجديد، الفواتير، وطلب تغيير الباقة",
     en: "Subscription management: renewal, invoices and plan change requests",
     proof: {file: "functions/api/invoices.js", pattern: "subscription_invoices"}
+  },
+  {
+    id: "product-options", group: "store", tier: "starter",
+    ar: "خيارات المنتج: المقاس واللون وكل اختيار بيغيّر السعر أو الكمية",
+    en: "Product options: size, colour and any choice that changes the price or the stock",
+    proof: {file: "functions/api/_variants.js", pattern: "export function normalizeOptions"}
+  },
+  {
+    id: "product-images-multiple", group: "store", tier: "starter",
+    ar: "أكتر من صورة للمنتج بدل صورة واحدة",
+    en: "More than one photo per product instead of a single image",
+    proof: {file: "functions/api/_product-images.js", pattern: "export function normalizeImages"}
+  },
+  {
+    id: "storefront-search-sort", group: "store", tier: "starter",
+    ar: "بحث وترتيب في واجهة المتجر: العميل يلاقي المنتج بدل ما يقلّب",
+    en: "Storefront search and sort, so a customer finds a product instead of scrolling",
+    proof: {file: "src/app.js", pattern: "storeSort"}
+  },
+  {
+    id: "product-reviews", group: "store", tier: "pro",
+    ar: "تقييمات العملاء على المنتج، تظهر في صفحة المنتج",
+    en: "Customer reviews on a product, shown on the product page",
+    proof: {file: "functions/api/public/store/[slug]/reviews/[productId].js", pattern: "INSERT INTO product_reviews"}
+  },
+  {
+    id: "merchant-order-email", group: "orders", tier: "pro",
+    ar: "إيميل لصاحب المتجر أول ما يجيله طلب (تليجرام موجود في كل الباقات)",
+    en: "An email to the merchant the moment an order lands (Telegram already covers every plan)",
+    proof: {file: "functions/api/_order-email.js", pattern: "queueNewOrderEmail"}
+  },
+  {
+    id: "whatsapp-order-button", group: "orders", tier: "business",
+    ar: "زرار واتساب على المنتج والطلب: العميل يكمّل معاك على واتساب من غير ما يكتب رقمك",
+    en: "A WhatsApp button on the product and the order, so the customer continues with you there",
+    proof: {file: "functions/api/store.js", pattern: "whatsapp_order_enabled"}
   }
 ];
 
 /* Capabilities that are sold on a tier but are not in this build yet.
  *
- * These are the features the merchant is buying next, with the tier each one is
- * sold on. They live here so the split has one home and wiring one of them later
- * is a move of its entry into FEATURES, not a second decision about price.
+ * The split is the one the merchant was told: بداية gets the work that makes a
+ * product look right and be found, نمو the work that brings customers back and
+ * tells the merchant about it, أعمال the work a shop with real volume needs.
+ * Product options, several photos, storefront search and sort, reviews, the
+ * merchant's order email and the WhatsApp order button have shipped, so they sit
+ * in FEATURES above with a proof anchor. What is left here is genuinely unbuilt:
+ * customer coupons, an Excel export on top of the CSV one, and phone confirmation.
  *
  * Nothing here reaches the public page and nothing here gates an endpoint until
  * its code is on main: publicFeatures() reads FEATURES only, and the pricing test
  * fails if a planned capability is ever advertised or gated before it is shipped.
  *
- * The split follows what the merchant was told and what the live plans already
- * say: بداية gets the work that makes a product look right and be found; نمو gets
- * the work that brings customers back and tells the merchant about it; أعمال gets
- * the work a shop with real volume needs. Two items of that split are deliberately
- * absent because they already exist and are already sold: customer order tracking
- * and the dashboard's core numbers are free today, and unlimited products is
- * already pro, so none of them may be moved without taking something away from a
- * store that is on a plan now.
+ * Two items of the split are deliberately absent because they already exist and
+ * are already sold: customer order tracking and the dashboard's core numbers are
+ * free today, and unlimited products is already pro, so none of them may be moved
+ * without taking something away from a store that is on a plan now.
  */
 export const PLANNED_CAPABILITIES = [
-  {
-    id: "product-options", group: "store", tier: "starter",
-    ar: "خيارات المنتج: المقاس واللون وكل اختيار بيغيّر السعر أو الكمية",
-    en: "Product options: size, colour and any choice that changes the price or the stock"
-  },
-  {
-    id: "product-images-multiple", group: "store", tier: "starter",
-    ar: "أكتر من صورة للمنتج بدل صورة واحدة",
-    en: "More than one photo per product instead of a single image"
-  },
-  {
-    id: "storefront-search-sort", group: "store", tier: "starter",
-    ar: "بحث وترتيب في واجهة المتجر: العميل يلاقي المنتج بدل ما يقلّب",
-    en: "Storefront search and sort, so a customer finds a product instead of scrolling"
-  },
   {
     id: "customer-coupons", group: "growth", tier: "starter",
     ar: "كوبونات خصم لعملاء المتجر، بيتكتب في السلة وبينقص من الإجمالي",
     en: "Discount coupons for the store's customers, typed at the cart and taken off the total"
   },
   {
-    id: "product-reviews", group: "store", tier: "pro",
-    ar: "تقييمات العملاء على المنتج، تظهر في صفحة المنتج",
-    en: "Customer reviews on a product, shown on the product page"
-  },
-  {
-    id: "merchant-order-email", group: "orders", tier: "pro",
-    ar: "إيميل لصاحب المتجر أول ما يجيله طلب (تليجرام موجود في كل الباقات)",
-    en: "An email to the merchant the moment an order lands (Telegram already covers every plan)"
-  },
-  {
     id: "excel-export", group: "insight", tier: "business",
     ar: "تصدير الطلبات والمنتجات كملف Excel، فوق تصدير CSV الموجود في بداية",
     en: "Export orders and products as Excel, on top of the CSV export the Start plan already has"
-  },
-  {
-    id: "whatsapp-order-button", group: "orders", tier: "business",
-    ar: "زرار واتساب على المنتج والطلب: العميل يكمّل معاك على واتساب من غير ما يكتب رقمك",
-    en: "A WhatsApp button on the product and the order, so the customer continues with you there"
-  },
-  {
-    id: "phone-confirmation", group: "orders", tier: "business",
-    ar: "تأكيد الطلب بالتليفون: خطوة تأكيد للعميل قبل ما الطلب يتحرك",
-    en: "Phone confirmation: the customer confirms the order by phone before it moves"
   }
+  /* Phone confirmation is not sold at all: the number is typed twice and stored
+   in one canonical shape for every store, because a mistyped number is an
+   unreachable order. Checkout safety is not something to charge for. */
 ];
 
 /* Every capability, shipped or planned. planAllows() answers for both, so an

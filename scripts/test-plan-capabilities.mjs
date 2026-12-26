@@ -11,7 +11,8 @@
  *     the page cannot advertise a button that does not exist.
  *  3. planAllows() answers for a planned capability too, at the tier it is sold
  *     on, so wiring one later is a move of its entry and not a new decision.
- *  4. The three entitlements that already exist are not moved: unlimited products
+ *  4. Phone confirmation is never sold, and the three entitlements that already
+ *     exist are not moved: unlimited products
  *     stays on pro, customer order tracking and the dashboard's core numbers stay
  *     free. Moving any of them would take something away from a live store.
  *  5. A real API handler refuses a store on the free plan with a stable
@@ -36,30 +37,44 @@ import {
 } from "../functions/api/_plan-catalog.js";
 import {onRequestGet as referralsGet} from "../functions/api/referrals.js";
 import {onRequestGet as exportGet} from "../functions/api/export-data.js";
+import {onRequestPost as productsPost} from "../functions/api/products.js";
+import {onRequestPut as storePut} from "../functions/api/store.js";
+import {onRequestPost as reviewPost} from "../functions/api/public/store/[slug]/reviews/[productId].js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = file => readFile(resolve(root, file), "utf8");
 
-/* 1. The split, exactly as agreed with the merchant. */
-const SPLIT = {
+/* 1. The split, exactly as agreed with the merchant: what shipped and on which
+ * plan, and what is still unbuilt so nobody sells it early. */
+const SHIPPED_SPLIT = {
   "product-options": "starter",
   "product-images-multiple": "starter",
   "storefront-search-sort": "starter",
-  "customer-coupons": "starter",
   "product-reviews": "pro",
   "merchant-order-email": "pro",
-  "excel-export": "business",
-  "whatsapp-order-button": "business",
-  "phone-confirmation": "business"
+  "whatsapp-order-button": "business"
 };
+const STILL_PLANNED = {
+  "customer-coupons": "starter",
+  "excel-export": "business"
+};
+const SPLIT = {...SHIPPED_SPLIT, ...STILL_PLANNED};
+
 assert.deepEqual(
   Object.fromEntries(PLANNED_CAPABILITIES.map(({id, tier}) => [id, tier])),
-  SPLIT,
-  "the agreed plan split changed"
+  STILL_PLANNED,
+  "a capability is still listed as planned after its code shipped, or a planned one was dropped"
 );
+for (const [id, tier] of Object.entries(SHIPPED_SPLIT)) {
+  const feature = FEATURES.find(item => item.id === id);
+  assert.ok(feature, `${id} shipped but is not a shipped feature`);
+  assert.equal(feature.tier, tier, `${id} is not sold on ${tier}`);
+  assert.ok(feature.proof, `${id} is advertised without a proof anchor`);
+  assert.ok(!PLANNED_CAPABILITIES.some(item => item.id === id), `${id} is both shipped and planned`);
+}
 
 const groupIds = new Set(FEATURE_GROUPS.map(group => group.id));
-for (const capability of PLANNED_CAPABILITIES) {
+for (const capability of [...PLANNED_CAPABILITIES, ...FEATURES.filter(feature => feature.id in SHIPPED_SPLIT)]) {
   assert.ok(PLAN_ORDER.includes(capability.tier), `${capability.id} is sold on a plan that does not exist: ${capability.tier}`);
   assert.ok(groupIds.has(capability.group), `${capability.id} has no known feature group`);
   assert.ok(String(capability.ar || "").length > 3, `${capability.id} has no Arabic copy`);
@@ -73,6 +88,9 @@ const shipped = new Set(FEATURES.map(feature => feature.id));
 for (const capability of PLANNED_CAPABILITIES) {
   assert.ok(!advertised.has(capability.id), `${capability.id} is on the public pricing page before it exists`);
   assert.ok(!shipped.has(capability.id), `${capability.id} is both planned and shipped`);
+}
+for (const id of Object.keys(SHIPPED_SPLIT)) {
+  assert.ok(advertised.has(id), `${id} shipped but never reaches the pricing page`);
 }
 for (const feature of plannedFeatures()) {
   assert.ok(!("proof" in feature), "a planned capability must not carry a proof anchor: it has no code to point at");
@@ -93,6 +111,13 @@ for (const [id, tier] of Object.entries(SPLIT)) {
   }
 }
 assert.equal(capabilityTier("no-such-capability"), null, "an unknown capability must not resolve to a tier");
+
+/* 3b. Phone confirmation is free for every store and sold on no plan: a mistyped
+ * number is an unreachable order, so the check cannot be a paid feature. */
+assert.ok(!FEATURES.some(feature => feature.id === "phone-confirmation"), "phone confirmation became a sold feature");
+assert.ok(!PLANNED_CAPABILITIES.some(feature => feature.id === "phone-confirmation"), "phone confirmation is queued to be sold");
+const orderSource = await read("functions/api/public/store/[slug]/orders.js");
+assert.ok(!/storeAllows\(\s*store\s*,\s*"phone-confirmation"/.test(orderSource), "the checkout phone check is gated by a plan");
 
 /* 4. The three entitlements that already exist are not moved. */
 const byId = id => FEATURES.find(feature => feature.id === id);
@@ -146,6 +171,7 @@ const call = async (handler, path, store) => {
 
 const freeStore = {id: "store-1", owner_id: "user-1", plan: "free", legacy_access: 0, status: "active", subscription_ends_at: null};
 const starterStore = {...freeStore, plan: "starter"};
+const proStore = {...freeStore, plan: "pro"};
 const grandfathered = {...freeStore, plan: "free", legacy_access: 1};
 
 /* 5a. The refusal shape is identical for every gated endpoint. */
@@ -179,18 +205,84 @@ assert.equal(capabilityDenial(starterStore, "referrals"), null, "capabilityDenia
 assert.equal(capabilityDenial(grandfathered, "referrals"), null, "capabilityDenial ignores the grandfather flag");
 assert.equal(capabilityDenial(freeStore, "referrals").status, 403, "capabilityDenial allows a free store");
 
+/* 5e. The capabilities that shipped are refused by the endpoint that writes them,
+ * not only by the dashboard: options, a gallery, the WhatsApp button and a review
+ * all answer plan_feature_required on a free store, and the same call is answered
+ * on the plan that includes the feature. */
+const post = (handler, path, store, payload) => handler({
+  request: new Request("https://baynzo.test" + path, {
+    method: "POST",
+    headers: {Cookie: "mashro3_session=test-session", "Content-Type": "application/json"},
+    body: JSON.stringify(payload)
+  }),
+  env: {DB: stubDb(store)},
+  params: {slug: "store-1", productId: "product-1"}
+});
+
+const productBody = {name: "قميص", price: 250, stock: 4, image_url: "https://example.com/a.jpg"};
+
+const optionsRefused = await post(productsPost, "/api/products", freeStore, {...productBody, options: [{name: "المقاس", values: ["M", "L"]}]});
+assert.equal(optionsRefused.status, 403, "a free store could still save product options");
+let gateBody = await optionsRefused.json();
+assert.equal(gateBody.feature, "product-options", "the options refusal does not name the capability");
+assert.equal(gateBody.required_plan, "starter", "product options are not sold on بداية");
+
+const optionsAllowed = await post(productsPost, "/api/products", starterStore, {...productBody, options: [{name: "المقاس", values: ["M", "L"]}]});
+assert.notEqual(optionsAllowed.status, 403, "a store on بداية was refused product options");
+
+const galleryRefused = await post(productsPost, "/api/products", freeStore, {...productBody, images: ["https://example.com/a.jpg", "https://example.com/b.jpg"]});
+assert.equal(galleryRefused.status, 403, "a free store could still save a second photo");
+gateBody = await galleryRefused.json();
+assert.equal(gateBody.feature, "product-images-multiple", "the gallery refusal does not name the capability");
+
+const singleImageOk = await post(productsPost, "/api/products", freeStore, {...productBody, images: ["https://example.com/a.jpg"]});
+assert.notEqual(singleImageOk.status, 403, "one cover image must stay available on every plan");
+
+const whatsappRefused = await storePut({
+  request: new Request("https://baynzo.test/api/store", {
+    method: "PUT",
+    headers: {Cookie: "mashro3_session=test-session", "Content-Type": "application/json"},
+    body: JSON.stringify({name: "Free Store", slug: "free-store", delivery_fee: 0, whatsapp_order_enabled: true})
+  }),
+  env: {DB: stubDb(freeStore)},
+  params: {}
+});
+assert.equal(whatsappRefused.status, 403, "a free store could still switch the WhatsApp order button on");
+gateBody = await whatsappRefused.json();
+assert.equal(gateBody.feature, "whatsapp-order-button", "the WhatsApp refusal does not name the capability");
+assert.equal(gateBody.required_plan, "business", "the WhatsApp order button is not sold on أعمال");
+
+const reviewRefused = await post(reviewPost, "/api/public/store/store-1/reviews/product-1", freeStore, {order_number: 1, phone: "01012345678", rating: 5, comment: "حلو"});
+assert.equal(reviewRefused.status, 403, "a free store could still collect product reviews");
+gateBody = await reviewRefused.json();
+assert.equal(gateBody.feature, "product-reviews", "the review refusal does not name the capability");
+assert.equal(gateBody.required_plan, "pro", "reviews are not sold on نمو");
+
+const reviewAllowed = await post(reviewPost, "/api/public/store/store-1/reviews/product-1", proStore, {order_number: 1, phone: "01012345678", rating: 5, comment: "حلو"});
+assert.notEqual(reviewAllowed.status, 403, "a store on نمو was refused product reviews");
+
 /* 5d. The shipped handlers gate through the catalogue, so the map above is the map
  * the API reads. */
-for (const [file, id] of [
-  ["functions/api/referrals.js", "referrals"],
-  ["functions/api/export-data.js", "csv-export"],
-  ["functions/api/campaigns.js", "campaigns"],
-  ["functions/api/marketing-links.js", "campaigns"],
-  ["functions/api/storefront-loyalty.js", "loyalty"]
+for (const [file, id, variable] of [
+  ["functions/api/products.js", "product-options", "s"],
+  ["functions/api/products.js", "product-images-multiple", "s"],
+  ["functions/api/products/[id].js", "product-options", "s"],
+  ["functions/api/products/[id].js", "product-images-multiple", "s"],
+  ["functions/api/store.js", "whatsapp-order-button", "activeStore"],
+  ["functions/api/public/store/[slug]/reviews/[productId].js", "product-reviews", "store"],
+  ["functions/api/referrals.js", "referrals", "store"],
+  ["functions/api/export-data.js", "csv-export", "store"],
+  ["functions/api/campaigns.js", "campaigns", "store"],
+  ["functions/api/marketing-links.js", "campaigns", "store"],
+  ["functions/api/storefront-loyalty.js", "loyalty", "store"]
 ]) {
   const source = await read(file);
-  assert.ok(source.includes(`storeAllows(store,"${id}")`), `${file} no longer gates "${id}" through the catalogue`);
+  const gate = new RegExp(`storeAllows\\(\\s*${variable}\\s*,\\s*"${id}"\\s*\\)`);
+  assert.ok(gate.test(source), `${file} no longer gates "${id}" through the catalogue`);
 }
+const orderHandler = await read("functions/api/public/store/[slug]/orders.js");
+assert.ok(orderHandler.includes('storeAllows(store,"merchant-order-email")'), "the merchant order email is no longer gated by the store's plan");
+
 const lib = await read("functions/api/_lib.js");
 assert.ok(lib.includes("planRefused"), "the shared plan refusal disappeared from _lib.js");
 

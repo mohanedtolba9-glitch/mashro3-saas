@@ -138,7 +138,13 @@ assert.ok(storeApi.includes("canUseTheme(activeStore.plan,themeId)"), "theme acc
 assert.deepEqual(Object.keys(THEME_ACCESS).length, 10, "the theme catalogue changed size");
 
 /* 3. Nothing that every plan had before the one-time switch became an upgrade. */
-const PAID_ONLY = ["theme-all", "loyalty", "referrals", "campaigns", "marketing-links", "csv-export", "analytics-advanced", "inventory-advanced", "support-priority", "support-top", "setup-with-us"];
+const PAID_ONLY = [
+  "theme-all", "loyalty", "referrals", "campaigns", "marketing-links", "csv-export",
+  "analytics-advanced", "inventory-advanced", "support-priority", "support-top", "setup-with-us",
+  /* The batch the merchant approved a tier for, now shipped and sold. */
+  "product-options", "product-images-multiple", "storefront-search-sort",
+  "product-reviews", "merchant-order-email", "whatsapp-order-button"
+];
 const freePlan = PLANS[0];
 const nowPaidOnly = FEATURES.filter(feature => !planAllows(freePlan, feature.id)).map(feature => feature.id).sort();
 assert.deepEqual(nowPaidOnly, PAID_ONLY.slice().sort(),
