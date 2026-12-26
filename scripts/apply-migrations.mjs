@@ -10,7 +10,9 @@
 // and the row is written in the same command as the migration, so a file cannot be half-applied
 // and forgotten.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const files = process.argv.slice(2);
 if (!files.length) {
@@ -28,8 +30,12 @@ function wrangler(args) {
 }
 
 function runSql(sql) {
-  // --json keeps wrangler's banner out of the way; the statement result is what matters.
-  return wrangler(["--command", sql, "--json"]);
+  // The SQL goes in a file, never in --command: a migration whose first line is a `--` comment
+  // makes yargs read that comment as a flag and the command fails with "Unknown argument".
+  const dir = mkdtempSync(join(tmpdir(), "baynzo-migration-"));
+  const file = join(dir, "step.sql");
+  writeFileSync(file, sql, "utf8");
+  return wrangler(["--file", file, "--json"]);
 }
 
 runSql("CREATE TABLE IF NOT EXISTS schema_migrations (filename TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
