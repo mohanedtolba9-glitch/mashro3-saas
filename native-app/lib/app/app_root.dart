@@ -14,9 +14,11 @@ import '../i18n/l10n.dart';
 import '../screens/login_screen.dart';
 import '../screens/pin_screen.dart';
 import '../services/session.dart';
+import '../services/updater.dart';
 import '../ui/brand.dart';
 import '../ui/theme.dart';
 import 'admin_shell.dart';
+import 'update_coordinator.dart';
 
 class AppRoot extends StatefulWidget {
   const AppRoot({
@@ -41,6 +43,10 @@ class AppRoot extends StatefulWidget {
 class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   String _language = 'ar';
   String _brandId = 'gold';
+  late final UpdateController _updates = UpdateController(
+    service: UpdateService(baseUrl: widget.baseUrl, currentVersion: widget.version),
+    currentVersion: widget.version,
+  );
   String? _cookie;
   String? _pin;
   bool _pinLocked = false;
@@ -51,6 +57,9 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _restore();
+    // Silent check at start-up: the top bar shows a badge only when there is
+    // something to install.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updates.check());
   }
 
   @override
@@ -165,8 +174,9 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
         version: widget.version,
         onLanguageChanged: _setLanguage,
         onBrandChanged: _setBrand,
-        onCheckUpdates: widget.onCheckUpdates,
+        onCheckUpdates: () => runUpdateFlow(context, _updates, l10n),
         onSignOut: _signOut,
+        updates: _updates,
       );
     }
     return MaterialApp(

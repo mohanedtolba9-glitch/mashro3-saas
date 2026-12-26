@@ -13,6 +13,7 @@ import '../ui/components.dart';
 import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import 'sections.dart';
+import 'update_coordinator.dart';
 
 class AdminApp extends StatefulWidget {
   const AdminApp({
@@ -26,6 +27,7 @@ class AdminApp extends StatefulWidget {
     this.version = '',
     this.onCheckUpdates,
     this.onSignOut,
+    this.updates,
   });
 
   final AdminRepository repository;
@@ -37,6 +39,7 @@ class AdminApp extends StatefulWidget {
   final String version;
   final VoidCallback? onCheckUpdates;
   final VoidCallback? onSignOut;
+  final UpdateController? updates;
 
   @override
   State<AdminApp> createState() => _AdminAppState();
@@ -78,6 +81,7 @@ class _AdminAppState extends State<AdminApp> {
         version: widget.version,
         onCheckUpdates: widget.onCheckUpdates,
         onSignOut: widget.onSignOut,
+        updates: widget.updates,
       ),
     );
   }
@@ -95,6 +99,7 @@ class AdminShell extends StatefulWidget {
     required this.version,
     this.onCheckUpdates,
     this.onSignOut,
+    this.updates,
   });
 
   final AdminRepository repository;
@@ -106,6 +111,7 @@ class AdminShell extends StatefulWidget {
   final String version;
   final VoidCallback? onCheckUpdates;
   final VoidCallback? onSignOut;
+  final UpdateController? updates;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -172,6 +178,7 @@ class _AdminShellState extends State<AdminShell> {
                         l10n: l10n,
                         section: _section,
                         wide: !compact,
+                        updates: widget.updates,
                         onLanguageToggle: () => widget.onLanguageChanged(l10n.isArabic ? 'en' : 'ar'),
                         onRefresh: _load,
                         loading: _loading,
@@ -227,6 +234,7 @@ class _TopBar extends StatelessWidget {
     required this.l10n,
     required this.section,
     required this.wide,
+    required this.updates,
     required this.onLanguageToggle,
     required this.onRefresh,
     required this.loading,
@@ -235,6 +243,7 @@ class _TopBar extends StatelessWidget {
   final L10n l10n;
   final AdminSection section;
   final bool wide;
+  final UpdateController? updates;
   final VoidCallback onLanguageToggle;
   final Future<void> Function() onRefresh;
   final bool loading;
@@ -283,6 +292,17 @@ class _TopBar extends StatelessWidget {
               ],
             ),
           ),
+          if (updates != null)
+            ListenableBuilder(
+              listenable: updates!,
+              builder: (context, _) => updates!.hasUpdate
+                  ? IconButton(
+                      tooltip: l10n.t('updates.available'),
+                      onPressed: () => runUpdateFlow(context, updates!, l10n),
+                      icon: const Icon(Icons.system_update_alt, color: StatusColors.positive),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           IconButton(
             tooltip: l10n.t('action.language'),
             onPressed: onLanguageToggle,

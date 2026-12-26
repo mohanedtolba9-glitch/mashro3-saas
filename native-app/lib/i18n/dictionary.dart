@@ -417,4 +417,31 @@ const Map<String, StringEntry> kStrings = {
   'pin.title': StringEntry('أدخل رمز الدخول', 'Enter your PIN'),
   'pin.hint': StringEntry('الرمز يحمي التطبيق عند تركه مفتوحًا.', 'The PIN protects the app while it stays open.'),
   'pin.wrong': StringEntry('رمز غير صحيح', 'Wrong PIN'),
+
+  // Updates.
+  'updates.upToDate': StringEntry('أنت تستخدم أحدث إصدار ({0}).', 'You are on the latest version ({0}).'),
+  'updates.available': StringEntry('يتوفر تحديث', 'An update is available'),
+  'updates.availableVersion': StringEntry('يتوفر الإصدار {0}', 'Version {0} is available'),
+  'updates.iosInstructions': StringEntry(
+    'الإصدار {0} متاح. تُثبَّت تحديثات iPhone عبر TestFlight أو App Store بعد نشر النسخة الموقعة.',
+    'Version {0} is available. iPhone updates install through TestFlight or the App Store once the signed build is published.',
+  ),
+  'updates.willClose': StringEntry(
+    'سيُغلق التطبيق بعد بدء التثبيت ثم يفتح من جديد على الإصدار الجديد.',
+    'The app closes once installation starts and reopens on the new version.',
+  ),
+  'updates.install': StringEntry('تنزيل التحديث', 'Download update'),
+  'updates.downloading': StringEntry('جارٍ تنزيل التحديث', 'Downloading the update'),
+  'updates.downloadHint': StringEntry('اترك التطبيق مفتوحًا حتى يكتمل التنزيل.', 'Leave the app open until the download finishes.'),
+  'updates.ready': StringEntry('الملفات جاهزة للتثبيت', 'Ready to install'),
+  'updates.readyBody': StringEntry(
+    'تم تنزيل الإصدار {0} ({1} ميجابايت) والتحقق من بصمته. سيُغلق التطبيق الآن ويُثبّت التحديث.',
+    'Version {0} ({1} MB) is downloaded and verified. The app will close now and install it.',
+  ),
+  'updates.installNow': StringEntry('بدء التثبيت', 'Install now'),
+  'updates.later': StringEntry('تأجيل', 'Later'),
+  'updates.failed': StringEntry('تعذر تجهيز التحديث', 'The update could not be prepared'),
+  'updates.installed': StringEntry('تم التحديث', 'Update installed'),
+  'updates.installedBody': StringEntry('التطبيق الآن على الإصدار {0}.', 'The app is now on version {0}.'),
+  'updates.installFailed': StringEntry('لم يكتمل التحديث', 'The update did not complete'),
 };
