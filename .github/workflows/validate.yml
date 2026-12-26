@@ -159,10 +159,13 @@ jobs:
               if missing:
                   raise SystemExit(f'{table} missing columns: {sorted(missing)}')
           # Subscription and quota regression checks.
+          # One-time model (migration 0040): the free tier is 20 products with no
+          # monthly order cap, and only products, themes, analytics, inventory and
+          # support priority separate the paid tiers.
           expected = {
-              'free': (10, 30, 'basic', 'basic', 'limited', 0),
-              'starter': (50, 200, 'basic', 'basic', 'enhanced', 0),
-              'pro': (200, 1000, 'advanced', 'advanced', 'full', 1),
+              'free': (20, -1, 'basic', 'basic', 'limited', 0),
+              'starter': (100, -1, 'basic', 'basic', 'enhanced', 0),
+              'pro': (-1, -1, 'advanced', 'advanced', 'full', 1),
               'business': (-1, -1, 'advanced', 'advanced', 'full', 2),
           }
           for code, values in expected.items():
@@ -185,8 +188,8 @@ jobs:
           assert grace_end + 1 > grace_end
           assert db.execute("SELECT monthly_price_egp FROM stores WHERE id='s-test'").fetchone()[0] == 99
           assert db.execute("SELECT theme_count FROM plans WHERE code='free'").fetchone()[0] == 3
-          assert db.execute("SELECT theme_count FROM plans WHERE code='starter'").fetchone()[0] == 5
-          assert db.execute("SELECT theme_count FROM plans WHERE code='pro'").fetchone()[0] == 7
+          assert db.execute("SELECT theme_count FROM plans WHERE code='starter'").fetchone()[0] == 10
+          assert db.execute("SELECT theme_count FROM plans WHERE code='pro'").fetchone()[0] == 10
           assert db.execute("SELECT theme_count FROM plans WHERE code='business'").fetchone()[0] == 10
           assert db.execute("SELECT setting_value FROM platform_settings WHERE setting_key='payment_wallet_number'").fetchone()[0] == '01013424033'
           assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('support_tickets','support_messages')").fetchone()[0] == 2
