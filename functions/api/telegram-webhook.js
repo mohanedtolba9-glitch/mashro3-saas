@@ -1,4 +1,5 @@
 import {getTelegramToken} from "./_lib.js";
+import {isUpgradePayment} from "./_plan-pricing.js";
 async function telegram(env,method,payload){
  const botToken=await getTelegramToken(env);
  if(!botToken)throw new Error("Telegram bot is not connected.");
@@ -13,20 +14,28 @@ function requestIdFrom(text){
  return match?.[1]||"";
 }
 async function decidePlan(env,id,decision){
- const row=await env.DB.prepare("SELECT id,store_id,owner_id,requested_plan,billing_cycle,duration_months,status FROM plan_change_requests WHERE id=?").bind(id).first();
+ const row=await env.DB.prepare("SELECT id,store_id,owner_id,current_plan,requested_plan,billing_cycle,duration_months,status FROM plan_change_requests WHERE id=?").bind(id).first();
  if(!row)return {ok:false,message:"طلب تغيير الباقة غير موجود."};
  if(row.status!=="pending")return {ok:false,message:"الطلب تمت مراجعته بالفعل."};
- let paidAmount=null;
+ let paidAmount=null,upgrade=false;
  if(decision==="approved"){
-  const plan=await env.DB.prepare("SELECT is_active,monthly_price FROM plans WHERE code=?").bind(row.requested_plan).first();
-  if(!plan?.is_active)return {ok:false,message:"الباقة لم تعد متاحة."};
-  if(Number(plan.monthly_price||0)>0){
+  const plan=await env.DB.prepare("SELECT is_active,monthly_price,one_time_price FROM plans WHERE code=?").bind(row.requested_plan).first();
+  if(!plan?.is_active&&row.requested_plan!=="free")return {ok:false,message:"الباقة لم تعد متاحة."};
+  if(Number(plan?.monthly_price||0)>0||Number(plan?.one_time_price||0)>0){
    const paid=await env.DB.prepare("SELECT amount_egp FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND status='completed'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
    if(!paid)return {ok:false,message:"لا يمكن الموافقة قبل التحقق من الدفع."};
    paidAmount=Number(paid.amount_egp);
   }
-  const now=Date.now(),cycle=row.billing_cycle==="yearly"?"yearly":"monthly",months=cycle==="yearly"?12:Math.max(1,Math.min(12,Number(row.duration_months||1))),monthlyPrice=row.requested_plan==="free"?99:Number(plan.monthly_price||0),amount=paidAmount??(cycle==="yearly"?Math.round(monthlyPrice*12*.7):monthlyPrice);
-  const changed=await env.DB.prepare("UPDATE stores SET plan=?,monthly_price_egp=?,subscription_cycle=?,subscription_amount_egp=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(row.requested_plan,monthlyPrice,cycle,amount,row.requested_plan,now,addMonths(now,months),row.store_id).run();
+  // Same rule as the admin panel, which is the only path that had it: a verified
+  // payment equal to the one-time difference between the store's plan and the
+  // requested plan is an upgrade, so the tier is granted for good. Only a real
+  // subscription payment gets a term. Without this an approved upgrade from the
+  // Telegram button granted 30 days instead of the permanent tier.
+  const allPlans=await env.DB.prepare("SELECT code,is_active,monthly_price,one_time_price FROM plans").all();
+  upgrade=paidAmount!==null&&isUpgradePayment({currentPlanCode:row.current_plan,requestedPlanCode:row.requested_plan,paidAmount,plans:allPlans.results||[]});
+  const now=Date.now(),cycle=row.billing_cycle==="yearly"?"yearly":"monthly",months=cycle==="yearly"?12:Math.max(1,Math.min(12,Number(row.duration_months||1))),end=upgrade?null:addMonths(now,months),monthlyPrice=upgrade?0:(row.requested_plan==="free"?99:Number(plan?.monthly_price||0)),amount=paidAmount??(cycle==="yearly"?Math.round(monthlyPrice*12*.7):monthlyPrice);
+  const upgradeTheme=upgrade?null:(row.requested_plan==="free"?"classic-white":row.requested_plan==="starter"?"urban-dark":row.requested_plan==="pro"?"royal-gold":"obsidian-luxe");
+  const changed=await env.DB.prepare("UPDATE stores SET plan=?,monthly_price_egp=?,subscription_cycle=?,subscription_amount_egp=?,theme_id=COALESCE(?,theme_id),subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(row.requested_plan,monthlyPrice,cycle,amount,upgradeTheme,now,end,row.store_id).run();
   if(!changed.meta?.changes)return {ok:false,message:"تعذر تحديث المتجر."};
  }
  const status=decision==="approved"?"approved":"rejected";
@@ -34,7 +43,8 @@ async function decidePlan(env,id,decision){
  if(!updated.meta?.changes)return {ok:false,message:"تمت مراجعة الطلب من قبل."};
  if(decision==="rejected")await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='plan' AND reference_id=? AND status IN ('reserved','redeemed')").bind(id).run();
  const details=await env.DB.prepare("SELECT s.name store_name,u.name owner_name,r.requested_plan FROM plan_change_requests r JOIN stores s ON s.id=r.store_id JOIN users u ON u.id=r.owner_id WHERE r.id=?").bind(id).first();
- return {ok:true,message:decision==="approved"?"تم اعتماد الباقة وتفعيلها لمدة "+(row.billing_cycle==="yearly"?"12 شهرًا":"شهر واحد")+" وتطبيق الثيم الجديد.":"تم رفض طلب تغيير الباقة.",details};
+ const message=decision!=="approved"?"تم رفض طلب تغيير الباقة.":upgrade?"تم اعتماد الترقية وتفعيل الباقة نهائيًا بدفعة واحدة.":"تم اعتماد الباقة وتفعيلها لمدة "+(row.billing_cycle==="yearly"?"12 شهرًا":"شهر واحد")+" وتطبيق الثيم الجديد.";
+ return {ok:true,message,details};
 }
 async function decideRenewal(env,id,decision){
  const row=await env.DB.prepare("SELECT r.id,r.store_id,r.amount_egp,r.billing_cycle,r.duration_months,r.status,r.coupon_id FROM renewal_requests r WHERE r.id=?").bind(id).first();

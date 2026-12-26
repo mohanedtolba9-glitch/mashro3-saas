@@ -512,14 +512,14 @@ function landing(){
   ["هل العميل محتاج يعمل حساب عشان يطلب؟","لا. العميل يقدر يتصفح المنتجات ويضيف للسلة ويكمل بيانات التوصيل ويأكد الطلب مباشرة."],
   ["إيه طرق الدفع المتاحة للعميل؟","الدفع عند الاستلام، أو التحويل بعد التواصل مع المتجر عبر واتساب. الدفع الإلكتروني بالبطاقة غير متاح حاليًا."],
   ["هل أقدر أتابع الطلبات؟","أيوه. كل طلب بيظهر في لوحة متجرك، والعميل يقدر يتابع حالته من صفحة تتبع الطلب."],
-  ["إيه الفرق بين الباقة المجانية والمدفوعة؟","الباقة المجانية دائمة ومن غير مدة: متجر و١٠ منتجات وطلبات غير محدودة. الباقات المدفوعة بتتاخد بدفعة واحدة، وبتفتح منتجات أكتر وقوالب وتحليلات أعمق ودعم بأولوية."],
+  ["إيه الفرق بين الباقة المجانية والمدفوعة؟","الباقة المجانية دائمة ومن غير مدة: متجر و٢٠ منتج وطلبات غير محدودة. الباقات المدفوعة بتتاخد بدفعة واحدة، وبتفتح منتجات أكتر وقوالب وتحليلات أعمق ودعم بأولوية."],
   ["إزاي العملاء يوصلوا لمتجري؟","كل متجر له رابط خاص تقدر تحطه في البايو وتشاركه على واتساب وفيسبوك وإنستجرام."]
  ]:[
   ["Do I need coding experience?","No. Create your store, add products and manage orders from a straightforward dashboard."],
   ["Do customers need an account to order?","No. Customers can browse, add products to the cart, enter delivery details and place an order directly."],
   ["Which payment methods can customers use?","Cash on delivery, or a transfer confirmed with the store over WhatsApp. Card checkout is not currently available."],
   ["Can customers track their orders?","Yes. Orders appear in your dashboard, and customers can check their status on the order-tracking page."],
-  ["What is the difference between the free and paid plans?","The free plan has no time limit: a store, 10 products and unlimited orders. Paid plans are a single payment and add more products, more themes, deeper analytics and priority support."],
+  ["What is the difference between the free and paid plans?","The free plan has no time limit: a store, 20 products and unlimited orders. Paid plans are a single payment and add more products, more themes, deeper analytics and priority support."],
   ["How do customers find my store?","Every store has its own link to share in your bio, on WhatsApp, Facebook and Instagram."]
  ];
  const featureIcons=["✧","↗","▤","◇","⌁","◈","◎","✦","▦"];

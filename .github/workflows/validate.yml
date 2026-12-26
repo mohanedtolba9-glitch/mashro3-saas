@@ -57,6 +57,8 @@ jobs:
         run: node scripts/test-plan-pricing.mjs
       - name: Test the one-time upgrade difference and double-payment guards
         run: node scripts/test-plan-upgrade.mjs
+      - name: Test every path that quotes or grants a one-time price
+        run: node scripts/test-one-time-pricing-paths.mjs
       - name: Test the free tier cap and its refusal message
         run: node scripts/test-free-tier-cap.mjs
       - name: Test support owner approvals and least-privilege boundaries

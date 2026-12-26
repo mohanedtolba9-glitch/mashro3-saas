@@ -11,6 +11,19 @@
  */
 import {planRank} from "./_plan-catalog.js";
 
+/* The one-time prices as published, exactly as migrations/0040_one_time_plans.sql
+ * sets them. Nothing quotes these numbers: the plans table does. They exist so a
+ * test can prove the migration and the code agree, and so a database without the
+ * one_time_price column fails loudly instead of quoting a made-up price. */
+export const PUBLISHED_ONE_TIME_PRICES = Object.freeze({free: 0, starter: 1490, pro: 2990, business: 5990});
+export const ONE_TIME_PRICING_MIGRATION = "migrations/0040_one_time_plans.sql";
+
+/* True when the error is "the plans table has no one_time_price column", which
+ * means the one-time migration has not been applied to this database. */
+export function isMissingOneTimePriceColumn(error) {
+  return /no such column:?\s*"?one_time_price/i.test(String(error?.message || error));
+}
+
 export function oneTimePrice(plan) {
   return Number(plan?.one_time_price || 0);
 }

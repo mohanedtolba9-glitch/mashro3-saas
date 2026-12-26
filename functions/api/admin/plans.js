@@ -1,5 +1,6 @@
 import {json,fail,body,clean,requireAdmin} from "../_lib.js";
 import {freeTierStatus} from "../_free-tier.js";
+import {ONE_TIME_PRICING_MIGRATION,isMissingOneTimePriceColumn} from "../_plan-pricing.js";
 const allowed=new Set(["free","starter","pro","business"]);
 const settingKeys=["discount_monthly_percent","discount_yearly_percent"];
 async function getDiscounts(env){
@@ -11,22 +12,33 @@ async function getDiscounts(env){
  return defaults;
 }
 const PLAN_COLUMNS="code,name,monthly_price,one_time_price,description,is_active,sort_order,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count";
-const PLAN_COLUMNS_LEGACY="code,name,monthly_price,description,is_active,sort_order,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count";
-const ONE_TIME_FALLBACK={free:0,starter:1499,pro:2999,business:4999};
+/* one_time_price is the price the merchant is charged, so it may only ever come
+ * from the plans table. When the column is missing the one-time migration has not
+ * been applied, and a fallback number here would show the administrator one price
+ * while the payment path charges another: fail loudly instead of answering. */
 async function readPlans(env){
- try{const r=await env.DB.prepare(`SELECT ${PLAN_COLUMNS} FROM plans ORDER BY sort_order ASC`).all();return r.results||[];}
- catch{const r=await env.DB.prepare(`SELECT ${PLAN_COLUMNS_LEGACY} FROM plans ORDER BY sort_order ASC`).all();return (r.results||[]).map(p=>({...p,one_time_price:ONE_TIME_FALLBACK[p.code]??0}));}
+ const r=await env.DB.prepare(`SELECT ${PLAN_COLUMNS} FROM plans ORDER BY sort_order ASC`).all();
+ return r.results||[];
+}
+function priceColumnMissing(error){
+ if(!isMissingOneTimePriceColumn(error))return null;
+ console.error(`admin plans: the plans table has no one_time_price column, so no price can be quoted safely. Apply ${ONE_TIME_PRICING_MIGRATION} to this database.`);
+ return fail(`الأسعار غير متاحة دلوقتي: قاعدة البيانات مش متطبّق عليها أسعار الدفع مرة واحدة (${ONE_TIME_PRICING_MIGRATION}).`,503);
 }
 export async function onRequestGet({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
- return json({plans:await readPlans(env),discounts:await getDiscounts(env),free_tier:await freeTierStatus(env)});
+ let plans;
+ try{plans=await readPlans(env);}catch(error){const unavailable=priceColumnMissing(error);if(unavailable)return unavailable;throw error;}
+ return json({plans,discounts:await getDiscounts(env),free_tier:await freeTierStatus(env)});
 }
 export async function onRequestPatch({request,env}) {
  if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
  const data=await body(request); if(!data||!Array.isArray(data.plans)) return fail("Invalid plans payload");
  if(data.plans.length!==4||new Set(data.plans.map(x=>x.code)).size!==4||data.plans.some(x=>!allowed.has(x.code))) return fail("All four plan records are required");
  const existingRows=await env.DB.prepare("SELECT code,monthly_price,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count,sort_order,is_active FROM plans").all();
- const oneTimeByCode=new Map((await readPlans(env)).map(p=>[p.code,Number(p.one_time_price||0)]));
+ let currentPlans;
+ try{currentPlans=await readPlans(env);}catch(error){const unavailable=priceColumnMissing(error);if(unavailable)return unavailable;throw error;}
+ const oneTimeByCode=new Map(currentPlans.map(p=>[p.code,Number(p.one_time_price||0)]));
  const existingByCode=new Map((existingRows.results||[]).map(x=>[x.code,x]));
  const statements=[];
  for(const p of data.plans){

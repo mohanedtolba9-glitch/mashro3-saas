@@ -12,9 +12,10 @@ export async function onRequestPatch({request,env,params}){
  const now=Date.now(),note=clean(d.admin_note,500),isTest=String(row.customer_note||"").startsWith("BAYNZO_TEST:");let paidAmount=null;
  if(d.decision==="approved"){
   if(!validPlans.includes(row.requested_plan))return fail("Invalid requested plan");
-  const plan=await env.DB.prepare("SELECT is_active,monthly_price FROM plans WHERE code=?").bind(row.requested_plan).first();
+  const plan=await env.DB.prepare("SELECT is_active,monthly_price,one_time_price FROM plans WHERE code=?").bind(row.requested_plan).first();
   if(!plan?.is_active&&row.requested_plan!=="free")return fail("This plan is no longer available");
-  if(Number(plan?.monthly_price||0)>0){
+  // A tier priced once is still a paid tier: verify the payment for it too.
+  if(Number(plan?.monthly_price||0)>0||Number(plan?.one_time_price||0)>0){
    const paid=await env.DB.prepare("SELECT amount_egp FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND status='completed'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
    if(!paid)return fail("Cannot approve a paid plan without a verified matching payment",409);
    paidAmount=Number(paid.amount_egp);
