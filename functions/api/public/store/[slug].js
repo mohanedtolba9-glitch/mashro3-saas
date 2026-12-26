@@ -1,5 +1,6 @@
 import {json,fail,getPublicStore} from "../../_lib.js";
 import {loadProductOptions} from "../../_variants.js";
+import {whatsappNumber} from "../../_phone.js";
 export async function onRequestGet({env,params}) {
  const store=await getPublicStore(env,params.slug);
  if(!store)return fail("Store not found",404);
@@ -22,6 +23,10 @@ export async function onRequestGet({env,params}) {
    variants:variants.map(variant=>({id:variant.id,combination:variant.combination,label:variant.label,stock:variant.stock,price_delta:variant.price_delta})),
   };
  }).filter(product=>Number(product.stock)>0);
- const publicStore={id:store.id,name:store.name,slug:store.slug,description:store.description,phone:store.phone,whatsapp_phone:store.whatsapp_phone,delivery_fee:store.delivery_fee,payment_instructions:store.payment_instructions,theme_id:store.theme_id||'classic-white'};
+ /* The order button is the merchant's choice: only a store that switched it on and has
+  a number we can actually open a chat with gets one. The number is the store's own,
+  normalised here so the storefront never has to guess and no number is hardcoded. */
+ const orderNumber=Number(store.whatsapp_order_enabled)===1?whatsappNumber(store.whatsapp_phone):"";
+ const publicStore={id:store.id,name:store.name,slug:store.slug,description:store.description,phone:store.phone,whatsapp_phone:store.whatsapp_phone,delivery_fee:store.delivery_fee,payment_instructions:store.payment_instructions,theme_id:store.theme_id||'classic-white',whatsapp_order:orderNumber?{number:orderNumber}:null};
  return json({store:publicStore,products});
 }
