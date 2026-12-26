@@ -47,6 +47,8 @@ jobs:
           }
           console.log(`Verified relative imports in ${files.length} JavaScript files`);
           NODE
+      - name: Check every migration file is in the deploy's ledger manifest
+        run: node scripts/check-migration-coverage.mjs
       - name: Build static assets
         run: npm run build
       - name: Test seasonal website themes and admin controls
