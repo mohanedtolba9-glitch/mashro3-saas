@@ -150,7 +150,7 @@ jobs:
           const restoreMessage = await fetch(supportPath,{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({action:'restore_message',message_id:messageId})});
           if(!restoreMessage.ok) throw new Error('Support message could not be restored');
           console.log('PASS: separate conversation block/unblock, message rejection while blocked, conversation and message recycle-bin restore');
-          if(Number(ownStore.monthly_price_egp)!==99) throw new Error('New free-trial account must carry the EGP 99 post-trial renewal price');
+          if(Number(ownStore.monthly_price_egp)!==0) throw new Error('A new free-plan account must carry no monthly price');
           const directPlanResponse = await fetch(base+'/api/admin/'+encodeURIComponent(ownStore.store_id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({plan:'starter'})});
           if(!directPlanResponse.ok) throw new Error('Administrator direct plan change failed: '+await directPlanResponse.text());
           const customerRelogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
@@ -173,7 +173,7 @@ jobs:
           cookie = finalLogin.headers.get('set-cookie')?.split(';')[0];
           const finalDashboard = await (await fetch(base+'/api/dashboard',{headers:{cookie}})).json();
           if(finalDashboard.store?.plan!=='free' || finalDashboard.store?.status!=='active') throw new Error('Approved plan change was not reflected in customer dashboard');
-          if(Number(finalDashboard.store?.monthly_price_egp)!==99) throw new Error('Approved free-trial plan did not restore the EGP 99 post-trial renewal price');
+          if(Number(finalDashboard.store?.monthly_price_egp)!==0) throw new Error('An approved free plan must carry no monthly price');
           console.log('PASS: admin direct plan change, automatic 30-day activation, customer plan request, admin approval, and refreshed customer plan');
 
           const dashboardResponse = await fetch(base+'/api/dashboard',{headers:{cookie}});
