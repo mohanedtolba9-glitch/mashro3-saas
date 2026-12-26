@@ -64,7 +64,8 @@ assert.equal(isUpgradePayment({currentPlanCode: "starter", requestedPlanCode: "f
 /* 6. The endpoint never takes an amount from the request. */
 const endpoint = await read("functions/api/plan-upgrade.js");
 assert.ok(endpoint.includes("upgradeQuote({currentPlanCode: store.plan, targetPlanCode: requested, plans})"), "the endpoint no longer derives the amount from the plans table");
-assert.ok(endpoint.includes(".bind(intentId,store.id,user.id,store.plan,requested,quote.amount,quote.price)"), "the payment intent is no longer created with the quoted amount");
+assert.ok(endpoint.includes(".bind(intentId,store.id,user.id,store.plan,requested,quote.amount,quote.price,"), "the payment intent is no longer created with the quoted amount");
+assert.ok(endpoint.includes("'one_time'"), "an upgrade intent must be marked as a one-time purchase so approval keeps the tier");
 assert.ok(!/data\.(amount|amount_egp|price)/.test(endpoint), "the endpoint must not read an amount from the request body");
 assert.ok(endpoint.includes('block === "payment_in_progress"'), "the pending-payment guard is missing");
 assert.ok(endpoint.includes('block === "already_on_plan"'), "the already-on-this-plan guard is missing");
@@ -72,8 +73,11 @@ assert.ok(endpoint.includes('block === "already_on_plan"'), "the already-on-this
 /* 7. Approval grants an upgrade for good, and only on an exact match. */
 const approval = await read("functions/api/admin/plan-requests/[id].js");
 assert.ok(approval.includes("isUpgradePayment({currentPlanCode:row.current_plan,requestedPlanCode:row.requested_plan,paidAmount,plans:allPlans.results||[]})"), "approval no longer recognises an upgrade payment");
-assert.ok(approval.includes("end=upgrade?null:addMonths(now,months)"), "an approved upgrade must not get an end date");
-assert.ok(approval.includes("theme_id=COALESCE(?,theme_id)"), "an approved upgrade must keep the merchant's chosen theme");
+assert.ok(approval.includes('grantKind:upgrade?"one_time":"subscription"'), "approval must pass the grant kind it recognised to the shared grant");
+const grants = await read("functions/api/_plan-payments.js");
+assert.ok(grants.includes('kind === "one_time"'), "the grant must branch on a one-time purchase");
+assert.ok(grants.includes("theme_id=COALESCE(?,theme_id)"), "an approved subscription must keep the merchant's chosen theme");
+assert.ok(grants.includes("subscription_ends_at=NULL,status='active' WHERE id=?"), "a one-time tier is granted with no end date");
 
 /* 8. The published prices are the ones the quote uses. */
 assert.deepEqual(PLANS.slice(0, 4).map(plan => oneTimePrice(plan)), [0, 1490, 2990, 5990]);

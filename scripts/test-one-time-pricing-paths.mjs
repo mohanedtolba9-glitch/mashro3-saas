@@ -62,17 +62,23 @@ assert.equal(quote.amount, 5990, "free to business must cost the full business p
 assert.equal(upgradeQuote({currentPlanCode: "starter", targetPlanCode: "business", plans: PLANS}).amount, 4500,
   "start to business must cost the difference, not the full price");
 
-/* 3. The Telegram approval path grants an upgrade for good, like the admin panel. */
+/* 3. The Telegram approval path grants a one-time tier for good. Since the in-app
+ * payment review landed, both the Telegram button and the admin panel go through
+ * applyPaymentResult/grantPlan, which decides one_time vs a subscription term from
+ * the plan's one_time_price - so the old inline addMonths branch must be gone. */
 const telegram = await read("functions/api/telegram-webhook.js");
-assert.ok(telegram.includes('import {isUpgradePayment} from "./_plan-pricing.js";'), "the Telegram webhook no longer imports isUpgradePayment");
+assert.ok(telegram.includes('import {applyPaymentResult,grantPlan,STAGE} from "./_plan-payments.js";'), "the Telegram webhook no longer uses the shared payment review");
 const decidePlan = telegram.slice(telegram.indexOf("async function decidePlan"), telegram.indexOf("async function decideRenewal"));
-assert.ok(decidePlan.includes("isUpgradePayment("), "the Telegram approval path does not check whether the payment is an upgrade");
-assert.ok(decidePlan.includes("current_plan"), "the Telegram approval path does not read the store's current plan");
-assert.ok(decidePlan.includes("end=upgrade?null:addMonths(now,months)"), "the Telegram approval path still grants a term to an upgrade");
-assert.ok(decidePlan.includes("theme_id=COALESCE(?,theme_id)"), "the Telegram approval path overwrites the merchant's theme on an upgrade");
+assert.ok(decidePlan.includes("applyPaymentResult("), "the Telegram approval path does not apply the payment review result");
+assert.ok(decidePlan.includes("grantPlan(env"), "the Telegram approval path does not grant through grantPlan");
+assert.ok(!decidePlan.includes("addMonths(now,months)"), "the Telegram approval path still grants a fixed term itself");
 assert.ok(decidePlan.includes("one_time_price"), "the Telegram approval path does not verify payment for a tier priced once");
+const payments = await read("functions/api/_plan-payments.js");
+assert.ok(payments.includes('kind = grantKind || (paid !== null && Number(plan.one_time_price || 0) > 0 ? "one_time" : "subscription")'),
+  "grantPlan no longer grants a tier priced once as a one-time purchase");
+assert.ok(payments.includes('subscription_ends_at = null') || payments.includes("subscription_ends_at=null") || payments.includes("endsAt = null"),
+  "grantPlan no longer clears the end date for a one-time tier");
 const adminApproval = await read("functions/api/admin/plan-requests/[id].js");
-assert.ok(adminApproval.includes("end=upgrade?null:addMonths(now,months)"), "the admin approval path lost the upgrade rule");
 assert.ok(adminApproval.includes("one_time_price"), "the admin approval path does not verify payment for a tier priced once");
 
 /* 4. The public assistant quotes the one-time price, in BAYNZO's words. */

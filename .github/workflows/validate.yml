@@ -61,6 +61,8 @@ jobs:
         run: node scripts/test-one-time-pricing-paths.mjs
       - name: Test the free tier cap and its refusal message
         run: node scripts/test-free-tier-cap.mjs
+      - name: Test the in-app plan payment flow (expiry, approval, rejection, mismatch, single grant seam)
+        run: node scripts/test-plan-payments.mjs
       - name: Test support owner approvals and least-privilege boundaries
         run: node scripts/test-support-owner-approvals.mjs
       - name: Exercise support agent and admin API permissions
@@ -145,6 +147,8 @@ jobs:
           db.executescript(open('migrations/0038_correct_legacy_support_message.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0040_store_suspension_reason.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0041_one_time_plans.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0042_plan_payment_review.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0043_free_plan_permanent_description.sql', encoding='utf-8').read())
           assert db.execute("SELECT message FROM support_messages WHERE id='legacy-dezl'").fetchone()[0] == 'طلبك قيد المراجعة.'
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id', 'suspension_reason', 'suspended_at'},
@@ -162,7 +166,8 @@ jobs:
               'support_owner_action_requests': {'request_type','store_id','owner_id','reason','requested_by_agent_id','requested_by_email','status','created_at','decided_by_email','decided_at','applied_at'},
               'support_agent_audit_logs': {'agent_id','agent_email','action','store_id','ticket_id','request_id','details_json','created_at'},
               'plan_change_requests': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'status', 'customer_note', 'admin_note', 'billing_cycle', 'duration_months'},
-              'plan_payment_intents': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'amount_egp', 'status', 'billing_cycle', 'duration_months'},
+              'plan_payment_intents': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'amount_egp', 'status', 'billing_cycle', 'duration_months', 'stage', 'expires_at', 'submitted_at', 'reviewed_at', 'review_note', 'payment_method', 'reported_amount_egp', 'paid_amount_egp', 'proof_id', 'grant_kind'},
+              'plan_payment_proofs': {'intent_id', 'store_id', 'owner_id', 'method', 'mime_type', 'byte_size', 'image_base64', 'reported_amount_egp', 'merchant_note', 'created_at'},
               'plans': {'products_limit', 'monthly_orders_limit', 'one_time_price', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support', 'theme_count'},
               'subscription_coupons': {'code','discount_percent','max_uses','is_active'},
               'coupon_redemptions': {'coupon_id','store_id','reference_id','reference_type','status'},

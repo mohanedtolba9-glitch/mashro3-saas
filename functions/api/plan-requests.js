@@ -1,4 +1,5 @@
 import {json,fail,body,clean,id,userFrom,telegram} from "./_lib.js";
+import {expireStaleIntents} from "./_plan-payments.js";
 export async function onRequestGet({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const store=await env.DB.prepare("SELECT id,plan FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
@@ -20,7 +21,8 @@ export async function onRequestPost({request,env}){
  const plan=await env.DB.prepare("SELECT code,name,monthly_price FROM plans WHERE code=? AND is_active=1").bind(requested).first();
  if(!plan)return fail("This plan is not currently available",400);
  if(Number(plan.monthly_price)>0)return fail("Paid plans must be requested through the secure payment checkout",400);
- const pendingIntent=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
+ await expireStaleIntents(env,{storeId:store.id});
+ const pendingIntent=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE store_id=? AND stage IN ('created','awaiting_review') LIMIT 1").bind(store.id).first();
  if(pendingIntent)return fail("You already have a payment checkout in progress. Finish it before requesting another plan.",409);
  const pending=await env.DB.prepare("SELECT id FROM plan_change_requests WHERE store_id=? AND status='pending' LIMIT 1").bind(store.id).first();
  if(pending)return fail("You already have a plan change request waiting for review",409);
