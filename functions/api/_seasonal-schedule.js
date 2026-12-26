@@ -37,7 +37,7 @@ export function validateSeasonalSchedule({
   if (start.time !== null && start.time <= now && start.time !== currentStartTime) {
     return { ok: false, error: "Scheduled start must be in the future; leave it blank to publish now" };
   }
-  if (end.time !== null && end.time <= effectiveStart) {
+  if (end.time !== null && end.time <= effectiveStart && end.time !== currentEndTime) {
     return { ok: false, error: "The end date must be later than the start date" };
   }
   if (enabled && theme !== "none" && end.time !== null && end.time <= now && end.time !== currentEndTime) {
