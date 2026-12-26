@@ -11,6 +11,19 @@
 
 const rows = {
 
+  /* Product options */
+  "الخيارات (المقاس، اللون)": "Options (size, colour)",
+  "+ إضافة نوع خيار": "+ Add an option type",
+  "التركيبة": "Combination",
+  "المخزون": "Stock",
+  "فرق السعر (جنيه)": "Price difference (EGP)",
+  "اسم الخيار (المقاس)": "Option name (size)",
+  "القيم مفصولة بفاصلة: S, M, L": "Values separated by commas: S, M, L",
+  "أقصى عدد أنواع خيارات هو 3.": "A product can have up to 3 option types.",
+  "اختار الخيارات": "Choose options",
+  "اختار الخيارات الأول": "Choose the options first",
+  "الخيار ده غير متوفر": "This option is out of stock",
+  "من غير خيارات، المنتج بيتاخد بمخزون واحد زي ما هو.": "With no options, the product keeps a single stock count as before.",
   /* Storefront search and sort */
   "الأحدث": "Newest",
   "الأرخص أولًا": "Cheapest first",

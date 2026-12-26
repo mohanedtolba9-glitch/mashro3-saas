@@ -21,10 +21,18 @@ export async function onRequestPatch({request,env,params}){
   // The conditional transition makes stock restoration idempotent under repeated/concurrent cancellation requests.
   r=await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status=COALESCE(?,payment_status) WHERE id=? AND store_id=? AND status<>'cancelled'").bind(payment,params.id,s.id).run();
   if(Number(r.meta?.changes||0)===1){
-   const items=await env.DB.prepare("SELECT product_id,quantity FROM order_items WHERE order_id=?").bind(params.id).all();
+   const items=await env.DB.prepare("SELECT product_id,quantity,variant_id FROM order_items WHERE order_id=?").bind(params.id).all();
    for(const item of items.results||[]){
     const quantity=Number(item.quantity)||0;
     if(!item.product_id||quantity<=0)continue;
+    /* A line sold by combination took its stock from that combination, not from
+       the product row, so that is where the cancellation puts it back. */
+    if(item.variant_id){
+     const back=await env.DB.prepare("UPDATE product_variants SET stock=stock+?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND product_id=?").bind(quantity,item.variant_id,item.product_id).run();
+     if(Number(back.meta?.changes||0)===0)stockUnrestored.push({product_id:item.product_id,variant_id:item.variant_id,quantity});
+     else stockRestored.push({product_id:item.product_id,variant_id:item.variant_id,quantity});
+     continue;
+    }
     // The reserved quantity is put back even when the product was soft-deleted after the order: the row
     // still exists (active=0) so the merchant gets the real stock back if they restore the product.
     // Every line is reported instead of being dropped without a trace.
