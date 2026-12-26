@@ -114,7 +114,7 @@ export const FEATURES = [
     id: "unlimited-orders", group: "orders", tier: "free",
     ar: "طلبات غير محدودة، من غير حد شهري",
     en: "Unlimited orders, with no monthly cap",
-    proof: {file: "migrations/0040_one_time_plans.sql", pattern: "monthly_orders_limit=-1"}
+    proof: {file: "migrations/0041_one_time_plans.sql", pattern: "monthly_orders_limit=-1"}
   },
   {
     id: "cart-checkout", group: "orders", tier: "free",

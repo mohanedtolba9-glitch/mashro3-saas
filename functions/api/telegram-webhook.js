@@ -1,5 +1,6 @@
 import {getTelegramToken} from "./_lib.js";
 import {applyPaymentResult,grantPlan,STAGE} from "./_plan-payments.js";
+import {isUpgradePayment} from "./_plan-pricing.js";
 async function telegram(env,method,payload){
  const botToken=await getTelegramToken(env);
  if(!botToken)throw new Error("Telegram bot is not connected.");
@@ -43,11 +44,12 @@ async function decidePlan(env,id,decision){
  const row=await env.DB.prepare("SELECT id,store_id,owner_id,current_plan,requested_plan,billing_cycle,duration_months,status FROM plan_change_requests WHERE id=?").bind(id).first();
  if(!row)return {ok:false,message:"طلب تغيير الباقة غير موجود."};
  if(row.status!=="pending")return {ok:false,message:"الطلب تمت مراجعته بالفعل."};
- let paidAmount=null;
+ let paidAmount=null,upgrade=false;
  if(decision==="approved"){
   const plan=await env.DB.prepare("SELECT is_active,monthly_price,one_time_price FROM plans WHERE code=?").bind(row.requested_plan).first();
   if(!plan?.is_active&&row.requested_plan!=="free")return {ok:false,message:"الباقة لم تعد متاحة."};
-  if(Number(plan?.monthly_price||0)>0){
+  // A tier priced once is still a paid tier: verify the payment for it too.
+  if(Number(plan?.monthly_price||0)>0||Number(plan?.one_time_price||0)>0){
    const paid=await env.DB.prepare("SELECT amount_egp FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND stage='approved'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
    if(!paid)return {ok:false,message:"لا يمكن الموافقة قبل التحقق من الدفع."};
    paidAmount=Number(paid.amount_egp);

@@ -124,7 +124,7 @@ for (const plan of PLANS) {
   }
 }
 
-const migration = await read("migrations/0040_one_time_plans.sql");
+const migration = await read("migrations/0041_one_time_plans.sql");
 const migrationHas = fragment => migration.includes(fragment);
 
 /* 3b. Campaigns and marketing links are paid differentiators now, so stores that
@@ -160,7 +160,7 @@ assert.deepEqual(prices, [0, 1490, 2990, 5990], "the one-time prices changed wit
 
 /* 5. The one-time model is real in the database and in the code. */
 for (const fragment of ["one_time_price=1490", "one_time_price=2990", "one_time_price=5990", "monthly_orders_limit=-1", "products_limit=100", "theme_count=10", "subscription_ends_at=NULL"]) {
-  assert.ok(migration.includes(fragment), `migrations/0040_one_time_plans.sql no longer contains "${fragment}"`);
+  assert.ok(migration.includes(fragment), `migrations/0041_one_time_plans.sql no longer contains "${fragment}"`);
 }
 const lib = await read("functions/api/_lib.js");
 assert.ok(lib.includes('"free"&&end&&now>'), "the free plan can expire again: the expiry suspension no longer exempts it");

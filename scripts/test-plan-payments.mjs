@@ -56,7 +56,7 @@ const MIGRATIONS = [
   "0036_email_auth_and_customer_quick_login.sql",
   "0037_support_owner_approvals_and_audit.sql",
   "0038_correct_legacy_support_message.sql",
-  "0040_one_time_plans.sql",
+  "0041_one_time_plans.sql",
   "0042_plan_payment_review.sql"
 ];
 

@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS plans (
  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 INSERT OR IGNORE INTO plans(code,name,monthly_price,description,is_active,sort_order) VALUES
- ('free','Free',0,'A simple starting point for a new store.',1,1),
+ ('free','Free',0,'A permanent free plan: no trial, no card, for the first 20 stores.',1,1),
  ('starter','Starter',0,'For small stores getting their first orders.',1,2),
  ('pro','Pro',0,'For growing stores that need more control.',1,3),
  ('business','Business',0,'For established stores with larger operations.',1,4);
