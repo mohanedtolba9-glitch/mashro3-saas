@@ -1409,3 +1409,26 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 @media(min-width:1000px){.plan-comparison-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:561px) and (max-width:999px){.plan-comparison-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.plan-comparison-grid{grid-template-columns:1fr}}
+
+/* Admin console on a phone: the header grows to hold its buttons instead of
+   letting them hang below its bottom border, and the hero mark stays inside its
+   frame so the artwork cannot run over the heading. Both rules need the
+   .admin-console prefix to outweigh the fixed sizes set earlier. */
+@media(max-width:600px){
+  .admin-console .admin-top{height:auto;min-height:76px;padding-top:8px;padding-bottom:10px;align-items:center;flex-wrap:wrap;gap:8px}
+  .admin-console .admin-hero-mark{overflow:hidden}
+  .admin-console .admin-hero-mark .bat-mark{width:100%;height:100%;max-width:56px;max-height:56px;object-fit:contain}
+}
+
+/* Store accounts table on a phone: the table scrolls sideways inside its card,
+   but without nowrap the store name and the owner broke one word per line and
+   the row became unreadable. Give the cells room and keep the action buttons
+   wrapping among themselves. */
+@media(max-width:600px){
+  .admin-console .table-wrap{-webkit-overflow-scrolling:touch}
+  .admin-console .table{min-width:900px}
+  .admin-console .table th,.admin-console .table td{white-space:nowrap}
+  .admin-console .table td .actions{white-space:normal}
+  .admin-console .table td .actions .btn{white-space:nowrap}
+  .admin-console .table th:last-child,.admin-console .table td:last-child{min-width:340px}
+}
