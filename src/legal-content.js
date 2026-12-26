@@ -6,23 +6,20 @@
  * flow in _plan-payments.js, the CSV export in export-data.js and the archive
  * path in _archive.js.
  *
- * Facts that only the owner can supply (registered company name, commercial
- * registration, postal address, governing law, refund policy) are marked as
- * bracketed placeholders so they read as unfinished rather than invented.
+ * The operator is an individual, not a company: مهند طلبه runs BAYNZO himself from
+ * Egypt, so there is no company name, commercial register, company postal address
+ * or governing-law clause to publish, and none is invented. Nothing on these
+ * pages is left in brackets for a customer to read.
  *
  * Content shape: each section is {h:[ar,en], p:[[ar,en], ...]}.
  */
 
-const COMPANY_AR = "[اسم الشركة المسجّلة]";
-const COMPANY_EN = "[registered company name]";
-const CRN_AR = "[رقم السجل التجاري]";
-const CRN_EN = "[commercial registration number]";
-const ADDRESS_AR = "[العنوان البريدي المسجّل]";
-const ADDRESS_EN = "[registered postal address]";
-const LAW_AR = "[الدولة والاختصاص القضائي المعتمد]";
-const LAW_EN = "[governing law and jurisdiction]";
-const REFUND_AR = "[سياسة الاسترجاع — لم تُعتمد بعد]";
-const REFUND_EN = "[refund policy — not yet approved]";
+const OPERATOR_AR = "مهند طلبه، شخص طبيعي في مصر بيشتغل على BAYNZO بنفسه";
+const OPERATOR_EN = "Mohaned Talba, an individual in Egypt who runs BAYNZO himself";
+const NO_COMPANY_AR = "مفيش شركة مسجّلة ولا سجل تجاري ولا عنوان بريدي لشركة ورا الخدمة";
+const NO_COMPANY_EN = "there is no registered company, commercial register entry or company postal address behind the service";
+const REFUND_AR = "تفاصيل الاسترجاع في قسم «الاسترجاع» تحت";
+const REFUND_EN = "Refund details are in the Refunds section below";
 
 export const LEGAL_PAGES = {
   terms: {
@@ -34,37 +31,47 @@ export const LEGAL_PAGES = {
     introEn: "These terms set out our agreement with you when you use BAYNZO or open a store on it. Please read them before creating an account.",
     sections: [
       {h: ["الخدمة", "The service"], p: [
-        ["BAYNZO منصة بتخلي صاحب المشروع يعمل متجر إلكتروني برابط خاص، يعرض عليه منتجاته، يستقبل طلبات عملائه ويتابعها من لوحة تحكم واحدة. الخدمة مقدمة من " + COMPANY_AR + "، سجل تجاري " + CRN_AR + ".",
-         "BAYNZO is a platform that lets a business owner open an online store on its own link, show products, receive customer orders and follow them from one dashboard. The service is provided by " + COMPANY_EN + ", commercial registration " + CRN_EN + "."]
+        ["BAYNZO منصة بتخلي صاحب المشروع يعمل متجر إلكتروني برابط خاص، يعرض عليه منتجاته، يستقبل طلبات عملائه ويتابعها من لوحة تحكم واحدة. الخدمة بيقدمها " + OPERATOR_AR + "، و" + NO_COMPANY_AR + ".",
+         "BAYNZO is a platform that lets a business owner open an online store on its own link, show products, receive customer orders and follow them from one dashboard. The service is provided by " + OPERATOR_EN + ", and " + NO_COMPANY_EN + "."]
       ]},
       {h: ["قبول الشروط", "Accepting these terms"], p: [
         ["باستخدامك الموقع أو إنشاء حساب عليه، انت موافق على الشروط دي وعلى سياسة الخصوصية. لو مش موافق، متستخدمش الخدمة.",
          "By using the site or creating an account you agree to these terms and to the privacy policy. If you do not agree, please do not use the service."],
-        ["لازم تكون صاحب المشروع أو مفوّض بإدارته، ومسؤول عن صحة البيانات اللي بتسجلها.",
+        ["لازم تكون صاحب المشروع أو مفوّض بإدارته، وحضرتك مسؤول عن صحة البيانات اللي بتسجلها.",
          "You must own the business or be authorized to run it, and you are responsible for the accuracy of the details you enter."]
       ]},
       {h: ["الحساب", "Your account"], p: [
-        ["الحساب مربوط بمتجر واحد. انت مسؤول عن سرية بريدك وكلمة المرور وعن كل نشاط بيحصل من حسابك. لو حسّيت إن حد عرف بياناتك، غيّر كلمة المرور فورًا من صفحة الدخول.",
+        ["الحساب مربوط بمتجر واحد. حضرتك مسؤول عن سرية بريدك وكلمة المرور وعن كل نشاط بيحصل من حسابك. لو حسّيت إن حد عرف بياناتك، غيّر كلمة المرور فورًا من صفحة الدخول.",
          "An account is linked to one store. You are responsible for keeping your email and password confidential and for all activity from your account. If you believe someone else has your details, change your password from the sign-in page right away."]
       ]},
       {h: ["الباقات والدفع", "Plans and payment"], p: [
-        ["الباقة المجانية دائمة ومن غير مدة، وبحد أقصى للمنتجات ومتاح فيها طلبات غير محدودة. الباقات المدفوعة بتتاخد بدفعة واحدة مش اشتراك شهري، والأسعار والمميزات معروضة في صفحة الأسعار قبل الشراء.",
-         "The free plan is permanent with no time limit, has a product cap and allows unlimited orders. Paid plans are bought with a single payment, not a monthly subscription, and their prices and features are shown on the pricing page before purchase."],
+        ["الباقة المجانية دائمة ومن غير مدة، وبحد أقصى للمنتجات ومتاح فيها طلبات غير محدودة. الباقات المدفوعة بتتاخد بدفعة واحدة مش اشتراك شهري، ومفيش تجديد تلقائي ولا خصم تاني بعد كده، والأسعار والمميزات معروضة في صفحة الأسعار قبل الشراء.",
+         "The free plan is permanent with no time limit, has a product cap and allows unlimited orders. Paid plans are bought with a single payment, not a monthly subscription: nothing renews automatically and there is no second charge. Prices and features are shown on the pricing page before purchase."],
+        ["BAYNZO مش بتاخد عمولة على مبيعات متجرك ولا نسبة من الطلبات. اللي بتدفعه هو سعر الباقة بس، وفلوس عملائك بتوصل ليك انت مش للمنصة.",
+         "BAYNZO takes no commission on your store's sales and no percentage of orders. You pay for the plan only, and the money your customers pay goes to you, not to the platform."],
         ["الدفع حاليًا بتحويل يدوي: محفظة إلكترونية أو إنستاباي أو تيلدا، وبعدها بترفع صورة إثبات التحويل. الباقة بتتفعّل بعد مراجعة التحويل والموافقة عليه، ولو التحويل اترفض بنبلّغك والسبب.",
          "Payment is currently a manual transfer: mobile wallet, InstaPay or Telda, followed by uploading a screenshot of the transfer. The plan is activated after the transfer is reviewed and approved, and if a transfer is rejected we tell you why."],
         ["مفيش بوابة دفع بالبطاقة على المنصة، ومفيش أي بيانات كروت بتتجمع. " + REFUND_AR + ".",
          "There is no card payment gateway on the platform and no card details are collected. " + REFUND_EN + "."]
       ]},
+      {h: ["الاسترجاع", "Refunds"], p: [
+        ["الباقة المجانية مجانية ودائمة، فمفيش فلوس مدفوعة تترجع فيها.",
+         "The free plan is free and permanent, so there is nothing paid to refund on it."],
+        ["الباقة المدفوعة ممكن تترجع لو طلبت الاسترجاع خلال 7 أيام من الدفع وكان متجرك لسه ما استخدمش الباقة: مفيش منتجات منشورة ولا طلبات مستلمة. لو الباقة اشتغلت واستُخدمت، الدفع مش بيرجع.",
+         "A paid plan can be refunded if you ask within 7 days of paying and your store has not used the plan yet: no products published and no orders received. Once the plan has been used, the payment is not refunded."],
+        ["طلب الاسترجاع بيتبعت من صفحة «تواصل معنا» على البريد أو واتساب. بعد ما نتأكد من الدفع وحالة المتجر بنرد عليك وبنرجّع المبلغ على نفس وسيلة الدفع اللي دفعت بيها، والوقت اللي بياخده التحويل بيرجع للمحفظة أو البنك.",
+         "Refund requests are sent from the Contact page by email or WhatsApp. After we check the payment and the state of the store we reply and send the money back the same way you paid; how long it takes depends on the wallet or the bank."]
+      ]},
       {h: ["مسؤولياتك كتاجر", "Your responsibilities as a merchant"], p: [
-        ["المنتجات والأسعار والكميات والوصف اللي بتنشرها مسؤوليتك، ولازم تكون قانونية ومطابقة للي بتسلّمه فعلًا.",
+        ["المنتجات والأسعار والكميات والوصف اللي بتنشرها مسؤولية حضرتك، ولازم تكون قانونية ومطابقة للي بتسلّمه فعلًا.",
          "The products, prices, quantities and descriptions you publish are your responsibility, and they must be lawful and match what you actually deliver."],
-        ["تنفيذ الطلبات والتوصيل والتعامل مع عملائك مسؤوليتك انت، مش مسؤولية BAYNZO. وكذلك أي التزامات ضريبية أو تراخيص تخص مشروعك.",
+        ["تنفيذ الطلبات والتوصيل والتعامل مع عملائك مسؤولية حضرتك انت، مش مسؤولية BAYNZO. وكذلك أي التزامات ضريبية أو تراخيص تخص مشروعك.",
          "Fulfilling orders, delivery and dealing with your customers are your responsibility, not BAYNZO's, as are any tax obligations or licences that apply to your business."],
         ["ممنوع تستخدم المنصة في منتجات أو خدمات محظورة قانونًا، أو تقليد علامات تجارية، أو نصب، أو انتهاك حقوق ملكية فكرية، أو إساءة استخدام المنصة أو محاولة الوصول لبيانات غيرك.",
          "You may not use the platform for goods or services that are unlawful, for counterfeiting trademarks, fraud, infringing intellectual property, abusing the platform or attempting to reach other people's data."]
       ]},
       {h: ["محتواك", "Your content"], p: [
-        ["الصور والنصوص اللي بتحطها في متجرك تفضل ملكك، وانت مسؤول إن عندك حق استخدامها. إحنا بنستخدمها بس لعرض متجرك للعملاء وتشغيل الخدمة.",
+        ["الصور والنصوص اللي بتحطها في متجرك تفضل ملكك، وحضرتك مسؤول إن عندك حق استخدامها. إحنا بنستخدمها بس لعرض متجرك للعملاء وتشغيل الخدمة.",
          "The images and text you add to your store stay yours, and you are responsible for having the right to use them. We use them only to show your store to customers and to run the service."]
       ]},
       {h: ["إيقاف الحساب", "Suspension and archiving"], p: [
@@ -80,8 +87,8 @@ export const LEGAL_PAGES = {
       {h: ["حدود المسؤولية", "Limits of responsibility"], p: [
         ["بنشغّل المنصة وبنحاول نخليها متاحة وآمنة، بس مش بنضمن إن متجرك هيحقق مبيعات أو إن الخدمة هتكون من غير انقطاع. إحنا مش طرف في التعامل بينك وبين عميلك، ومش مسؤولين عن جودة المنتجات أو التوصيل أو طرق الدفع بينكم.",
          "We run the platform and work to keep it available and secure, but we do not promise that your store will make sales or that the service will never be interrupted. We are not a party to the deal between you and your customer and are not responsible for product quality, delivery or the payment arrangements between you."],
-        ["الشروط دي مش بتحدد سقف تعويض. " + LAW_AR + ".",
-         "These terms do not set a compensation cap. " + LAW_EN + "."]
+        ["الشروط دي مش بتحدد سقف تعويض، ومفيش فيها تعويض عن أرباح أو مبيعات ضايعة.",
+         "These terms do not set a compensation cap and do not provide compensation for lost profit or lost sales."]
       ]},
       {h: ["تعديل الشروط", "Changes to these terms"], p: [
         ["لما الخدمة تتغير، بنحدّث الشروط دي وبنغيّر تاريخ آخر تحديث. التغييرات المهمة بنبلّغك بيها على بريد حسابك قبل ما تسري.",
@@ -102,8 +109,8 @@ export const LEGAL_PAGES = {
     introEn: "This page explains exactly what data BAYNZO collects, where it is stored, who can see it, and how to request or delete it.",
     sections: [
       {h: ["مين المسؤول عن البيانات", "Who is responsible"], p: [
-        ["BAYNZO مقدمة من " + COMPANY_AR + "، " + ADDRESS_AR + ". للتواصل في أي طلب يخص بياناتك: صفحة «تواصل معنا».",
-         "BAYNZO is provided by " + COMPANY_EN + ", " + ADDRESS_EN + ". For any request about your data, use the Contact page."]
+        ["BAYNZO بيقدمها " + OPERATOR_AR + "، و" + NO_COMPANY_AR + ". أي طلب يخص بياناتك بيتبعت من صفحة «تواصل معنا» على البريد أو واتساب، وبنرد عليه من نفس القناة.",
+         "BAYNZO is provided by " + OPERATOR_EN + ", and " + NO_COMPANY_EN + ". Any request about your data can be sent from the Contact page by email or WhatsApp, and we reply on the same channel."]
       ]},
       {h: ["بيانات صاحب المتجر", "Store owner data"], p: [
         ["وقت التسجيل بناخد الاسم والبريد الإلكتروني وكلمة المرور. كلمة المرور بتتخزن مشفّرة (hash) ومش بنقدر نقراها. وبنخزن بيانات المتجر: الاسم والرابط والوصف ورقم الواتساب اللي بتستقبل عليه الطلبات، والمنتجات والأسعار والكميات، وسجل الباقة والفواتير.",
@@ -136,8 +143,8 @@ export const LEGAL_PAGES = {
       {h: ["فين بتتخزن البيانات ومين بيشوفها", "Where data lives and who sees it"], p: [
         ["البيانات بتتخزن على Cloudflare (استضافة الصفحات وقاعدة البيانات D1 والمساعد الذكي)، والبريد بيتبعت من خلال Gmail من " + "baynzo.team@gmail.com" + "، وإشعارات الدفع الداخلية بتوصل لمالك المنصة على تيليجرام. دي كلها جهات بتشغّل الخدمة، ومش بنبيع بياناتك ولا بنشاركها لأغراض تسويق.",
          "Data is stored on Cloudflare (page hosting, the D1 database and the AI assistant), email is sent through Gmail from baynzo.team@gmail.com, and internal payment notifications reach the platform owner on Telegram. These are service providers only; we do not sell your data or share it for marketing."],
-        ["فريق BAYNZO بيشوف بيانات المنصة للتشغيل والدعم وحل المشاكل، والوصول الإداري مسجّل في سجل تدقيق.",
-         "The BAYNZO team can see platform data for operations, support and troubleshooting, and administrative access is recorded in an audit log."]
+        ["صاحب المنصة هو اللي بيشوف بيانات المنصة للتشغيل والدعم وحل المشاكل، والوصول الإداري مسجّل في سجل تدقيق.",
+         "The platform owner sees platform data for operations, support and troubleshooting, and administrative access is recorded in an audit log."]
       ]},
       {h: ["مدة الاحتفاظ", "How long we keep data"], p: [
         ["بنحتفظ ببيانات الحساب طول ما الحساب شغال. لو الحساب اتوقف أو اتأرشف، بنحفظ نسخة كاملة للاسترجاع بدل ما نمسحها تلقائيًا.",
