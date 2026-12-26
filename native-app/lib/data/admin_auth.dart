@@ -11,6 +11,12 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+/// On the web the session is an HttpOnly cookie the browser holds and never exposes to Dart:
+/// reading Set-Cookie from a response is forbidden there. The app therefore carries this marker
+/// instead of a cookie string, and every request goes out same-origin so the browser attaches
+/// the real cookie itself.
+const String webCookieSession = 'web-http-only-cookie';
+
 abstract final class AdminLoginRequest {
   static const path = '/api/admin/auth/login';
 

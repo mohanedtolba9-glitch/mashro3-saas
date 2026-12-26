@@ -4,6 +4,7 @@ library;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
@@ -71,9 +72,24 @@ class _LoginScreenState extends State<LoginScreen> {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception(data['error'] ?? l10n.t('login.failed'));
       }
-      final cookie = response.headers['set-cookie'];
-      if (cookie == null) throw Exception(l10n.t('login.noSession'));
-      widget.onSignedIn(cookie.split(';').first);
+      if (kIsWeb) {
+        // A browser hides Set-Cookie, so that header is always null there even when the server
+        // did set the session. The cookie is already stored by the browser; prove it by asking
+        // the API who we are, same-origin, so the browser attaches it.
+        final me = await http.get(
+          Uri.parse('${widget.baseUrl}/api/admin/auth/me'),
+          headers: const {'Accept': 'application/json'},
+        );
+        if (me.statusCode < 200 || me.statusCode >= 300) {
+          // Not signed in, whatever the login 200 said. Plain sentence, never a raw exception.
+          throw Exception(l10n.t('login.noSession'));
+        }
+        widget.onSignedIn(webCookieSession);
+      } else {
+        final cookie = response.headers['set-cookie'];
+        if (cookie == null) throw Exception(l10n.t('login.noSession'));
+        widget.onSignedIn(cookie.split(';').first);
+      }
     } catch (error) {
       if (!mounted) return;
       // A raw exception is never shown: the person gets the server's own
