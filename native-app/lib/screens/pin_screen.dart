@@ -2,12 +2,13 @@
 library;
 
 // ignore: deprecated_member_use
-import 'dart:convert';
+import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../data/admin_auth.dart';
 import '../i18n/l10n.dart';
 import '../ui/brand.dart';
 import '../ui/tokens.dart';
@@ -95,10 +96,17 @@ class _PinScreenState extends State<PinScreen> {
     );
     if (submitted != true) return;
     try {
+      final device = AdminLoginRequest.deviceFor(Platform.isWindows ? 'windows' : (Platform.isIOS ? 'ios' : 'other'));
       final response = await http.post(
-        Uri.parse('$baseUrl/api/admin/auth/login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email.text.trim(), 'password': password.text, 'remember': false}),
+        AdminLoginRequest.uri(baseUrl),
+        headers: AdminLoginRequest.headers,
+        body: AdminLoginRequest.encode(
+          email: email.text,
+          password: password.text,
+          deviceName: '${device.name} (PIN recovery)',
+          devicePlatform: device.platform,
+          remember: false,
+        ),
       );
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception(l10n.t('pin.wrongCredentials'));

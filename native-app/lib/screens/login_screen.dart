@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
+import '../data/admin_auth.dart';
 import '../i18n/l10n.dart';
 import '../ui/brand.dart';
 import '../ui/components.dart';
@@ -57,16 +58,19 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
+      final device = AdminLoginRequest.deviceFor(
+        Platform.isWindows ? 'windows' : (Platform.isIOS ? 'ios' : 'other'),
+      );
       final response = await http.post(
-        Uri.parse('${widget.baseUrl}/api/admin/auth/login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': _email.text.trim(),
-          'password': _password.text,
-          'device_name': Platform.isWindows ? 'Windows PC' : (Platform.isIOS ? 'iPhone' : 'Admin device'),
-          'device_platform': Platform.isWindows ? 'windows' : (Platform.isIOS ? 'ios' : 'other'),
-          'remember': _remember,
-        }),
+        AdminLoginRequest.uri(widget.baseUrl),
+        headers: AdminLoginRequest.headers,
+        body: AdminLoginRequest.encode(
+          email: _email.text,
+          password: _password.text,
+          deviceName: device.name,
+          devicePlatform: device.platform,
+          remember: _remember,
+        ),
       );
       final data = response.body.isEmpty ? <String, dynamic>{} : jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode < 200 || response.statusCode >= 300) {
