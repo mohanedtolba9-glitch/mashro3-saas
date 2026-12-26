@@ -26,6 +26,11 @@ assert(scheduleHelper.includes("YYYY-MM-DD")&&scheduleHelper.includes("explicit 
  const fixedNow=Date.parse("2026-12-26T00:00:00Z");
  const existingStart="2026-12-20T00:00:00Z",existingEnd="2026-12-25T00:00:00Z";
  assert.equal(validateSchedule({startValue:"2027-01-07T00:00:00+02:00",endValue:"2027-01-08T00:00:00+02:00",enabled:true,theme:"christmas",now:fixedNow}).ok,true,"Future seasonal schedule should be accepted");
+ assert.equal(validateSchedule({startValue:"2028-02-29T00:00:00Z",endValue:"2028-03-01T00:00:00Z",enabled:true,theme:"christmas",now:fixedNow}).ok,true,"Valid leap day should be accepted");
+ assert.equal(validateSchedule({startValue:"2027-02-29T00:00:00Z",endValue:"2027-03-01T00:00:00Z",enabled:true,theme:"christmas",now:fixedNow}).ok,false,"Invalid leap day must be rejected");
+ assert.equal(validateSchedule({startValue:"2027-02-31T00:00:00Z",endValue:"2027-03-01T00:00:00Z",enabled:true,theme:"christmas",now:fixedNow}).ok,false,"Overflow calendar dates must be rejected");
+ assert.equal(validateSchedule({startValue:"2027-01-07T25:00:00Z",endValue:"2027-01-08T00:00:00Z",enabled:true,theme:"christmas",now:fixedNow}).ok,false,"Invalid clock times must be rejected");
+
  assert.equal(validateSchedule({startValue:existingStart,endValue:existingEnd,currentStartValue:existingStart,currentEndValue:existingEnd,enabled:true,theme:"christmas",now:fixedNow}).ok,true,"Unchanged expired schedule should remain editable");
  assert.equal(validateSchedule({startValue:"",endValue:existingEnd,currentStartValue:"",currentEndValue:existingEnd,enabled:false,theme:"none",now:fixedNow}).ok,true,"Unchanged expired end date should remain editable when start is blank");
  assert.match(validateSchedule({startValue:"2026-12-25T00:00:00Z",endValue:"",enabled:true,theme:"christmas",now:fixedNow}).error,/future/,"New past start date should be rejected");
