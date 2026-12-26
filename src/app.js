@@ -1,3 +1,4 @@
+import {buildDictionary,createTranslator} from "./ui-translate.js";
 const app=document.querySelector("#app");
 let customerCallPollTimer=null;
 const $=s=>document.querySelector(s);
@@ -319,23 +320,20 @@ Object.assign(translations,{
  "الموافقة":"Approve","رفض":"Reject","تمت الموافقة":"Approved","مرفوض":"Rejected","تم رفض":"Rejected","تم التحقق من الدفع":"Payment verified","بانتظار التحقق من الدفع":"Awaiting payment verification","طلب التجديد مرفوض":"Renewal request rejected","تم قبول التجديد":"Renewal approved","تعذر إرسال إشعار الإدارة":"Unable to send administrator notification"
 });
 
+/* English-mode labels for navigation and headings that were missing from the table.
+   Without them the toggle left these in Arabic, or spliced the words they contain. */
+Object.assign(translations,{
+ "الذكاء والأتمتة":"AI and automation","قاعدة معرفة المساعد":"Assistant knowledge base","الإجراءات الجماعية":"Bulk actions"
+});
+
+let uiTranslator={lang:"",replace:null};
+function uiReplace(){
+ const lang=getLanguage();
+ if(uiTranslator.lang!==lang||!uiTranslator.replace)uiTranslator={lang,replace:createTranslator(buildDictionary(translations,lang))};
+ return uiTranslator.replace;
+}
 function translateUI(){
- const lang=getLanguage(),entries=Object.entries(translations);
- const hasArabic=value=>/[\u0600-\u06FF]/.test(value);
- const dict={};
- for(const [key,value] of entries){
-  if(typeof key!=="string"||typeof value!=="string")continue;
-  const keyArabic=hasArabic(key),valueArabic=hasArabic(value);
-  if(lang==="ar"){
-   if(!keyArabic&&valueArabic)dict[key]=value;
-   else if(keyArabic&&!valueArabic)dict[value]=key;
-  }else{
-   if(keyArabic&&!valueArabic)dict[key]=value;
-   else if(!keyArabic&&valueArabic)dict[value]=key;
-  }
- }
- const pairs=Object.entries(dict).sort((a,b)=>b[0].length-a[0].length);
- const replace=value=>{let out=String(value??"");for(const [from,to] of pairs)if(from)out=out.split(from).join(to);return out};
+ const lang=getLanguage(),replace=uiReplace();
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  let node;while(node=walker.nextNode()){const next=replace(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next}
  document.querySelectorAll("[placeholder],[title],[aria-label],[alt]").forEach(el=>{
