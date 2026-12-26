@@ -48,18 +48,6 @@ jobs:
           ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0044_email_accounts_and_code_limits.sql --config wrangler.toml
           node scripts/ensure-one-time-plans.mjs
           node scripts/ensure-suspension-schema.mjs
-      - name: Set up Flutter for the admin web preview
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - name: Compile the admin app for the browser
-        working-directory: native-app
-        run: |
-          flutter pub get
-          flutter build web --release --target lib/main_web.dart --base-href /admin-app/
-          mkdir -p ../public/admin-app
-          cp -r build/web/. ../public/admin-app/
       - name: Deploy production Pages project
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
