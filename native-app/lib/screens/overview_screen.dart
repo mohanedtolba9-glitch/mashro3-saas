@@ -217,7 +217,9 @@ class _FreeTierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final used = _num(stats['free_tier_used']);
-    final cap = _num(stats['free_tier_cap']) == 0 ? 20 : _num(stats['free_tier_cap']);
+    // Twenty only when the server did not answer. A cap of zero is a real setting: it means
+    // the free tier is closed, and it must not be drawn as twenty places still open.
+    final cap = stats['free_tier_cap'] == null ? 20 : _num(stats['free_tier_cap']);
     final remaining = (cap - used).clamp(0, cap);
     final full = remaining <= 0;
     final ratio = cap == 0 ? 0.0 : (used / cap).clamp(0.0, 1.0);
