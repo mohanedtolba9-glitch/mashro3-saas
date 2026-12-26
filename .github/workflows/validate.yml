@@ -59,6 +59,8 @@ jobs:
         run: node scripts/test-password-reset-validation.mjs
       - name: Test order cancellation stock restoration
         run: node scripts/test-order-cancel-stock.mjs
+      - name: Test new-order merchant notification and WhatsApp URL
+        run: node scripts/test-new-order-notification.mjs
       - name: Test support approval schema and one-time execution
         run: python3 scripts/test-support-owner-approvals.py
       - name: Verify native app update manifest is deployed with static assets
