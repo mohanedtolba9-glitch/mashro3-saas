@@ -74,24 +74,26 @@ String _group(String digits) {
 }
 
 /// `2026-12-26 09:12:00` -> `26 ديسمبر 2026، 09:12` (or `26 December 2026, 09:12`).
-String formatDateTime(L10n l10n, String? raw) {
-  if (raw == null || raw.trim().isEmpty) return l10n.t('common.none');
-  final parsed = DateTime.tryParse(raw.trim().replaceFirst(' ', 'T'));
-  if (parsed == null) return raw;
-  final months = l10n.isArabic ? kArabicMonths : kEnglishMonths;
-  final month = months[(parsed.month - 1).clamp(0, 11)];
-  final time = '${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}';
-  return l10n.isArabic
-      ? '${parsed.day} $month ${parsed.year}، $time'
-      : '${parsed.day} $month ${parsed.year}, $time';
+/// Dates use one unambiguous shape per language. Arabic uses day/month/year with
+/// slashes so a mixed-direction row can never reorder the numbers; English uses
+/// the short month name.
+String formatDate(L10n l10n, String? raw) {
+  final parsed = _parse(raw);
+  if (parsed == null) return raw?.trim().isNotEmpty == true ? raw! : l10n.t('common.none');
+  final day = parsed.day.toString().padLeft(2, '0');
+  final month = parsed.month.toString().padLeft(2, '0');
+  if (l10n.isArabic) return '$day/$month/${parsed.year}';
+  return '${parsed.day} ${kEnglishMonths[parsed.month - 1]} ${parsed.year}';
 }
 
-String formatDate(L10n l10n, String? raw) {
-  if (raw == null || raw.trim().isEmpty) return l10n.t('common.none');
-  final parsed = DateTime.tryParse(raw.trim().replaceFirst(' ', 'T'));
-  if (parsed == null) return raw;
-  final months = l10n.isArabic ? kArabicMonths : kEnglishMonths;
-  return l10n.isArabic
-      ? '${parsed.day} ${months[parsed.month - 1]} ${parsed.year}'
-      : '${parsed.day} ${months[parsed.month - 1]} ${parsed.year}';
+String formatDateTime(L10n l10n, String? raw) {
+  final parsed = _parse(raw);
+  if (parsed == null) return raw?.trim().isNotEmpty == true ? raw! : l10n.t('common.none');
+  final time = '${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}';
+  return '${formatDate(l10n, raw)} · $time';
+}
+
+DateTime? _parse(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return null;
+  return DateTime.tryParse(raw.trim().replaceFirst(' ', 'T'));
 }

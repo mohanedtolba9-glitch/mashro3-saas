@@ -10,6 +10,7 @@ import '../screens/acquisition_screen.dart';
 import '../screens/assistant_screen.dart';
 import '../screens/automation_screen.dart';
 import '../screens/chats_screen.dart';
+import '../screens/customers_screen.dart';
 import '../screens/finance_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/overview_screen.dart';
@@ -33,6 +34,7 @@ enum AdminSection {
   requests('nav.requests', Icons.receipt_long_outlined, AdminSectionGroup.operations),
   notifications('nav.notifications', Icons.notifications_outlined, AdminSectionGroup.operations),
   finance('nav.finance', Icons.insights_outlined, AdminSectionGroup.operations),
+  customers('nav.customers', Icons.people_outline, AdminSectionGroup.customers),
   support('nav.support', Icons.support_agent_outlined, AdminSectionGroup.customers),
   stopped('nav.stopped', Icons.pause_circle_outline, AdminSectionGroup.customers),
   acquisition('nav.acquisition', Icons.troubleshoot_outlined, AdminSectionGroup.customers),
@@ -107,6 +109,12 @@ class SectionBody extends StatelessWidget {
       snapshot: snapshot,
       l10n: l10n,
       onRefresh: onRefresh,
+    ),
+    AdminSection.customers => CustomersScreen(
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: onRefresh,
+      repository: repository,
     ),
     AdminSection.support => SupportScreen(
       snapshot: snapshot,

@@ -654,9 +654,16 @@ class DataTableCard extends StatelessWidget {
     for (var i = 0; i < cells.length; i++)
       Expanded(
         flex: i < columns.length ? columns[i].flex : 1,
-        child: Align(
-          alignment: i < columns.length && columns[i].numeric ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-          child: cells[i],
+        child: Padding(
+          // A gap between cells keeps a numeric column from reading as part of
+          // its neighbour's date.
+          padding: EdgeInsetsDirectional.only(end: i == cells.length - 1 ? 0 : Space.md),
+          child: Align(
+            alignment: i < columns.length && columns[i].numeric
+                ? AlignmentDirectional.centerEnd
+                : AlignmentDirectional.centerStart,
+            child: cells[i],
+          ),
         ),
       ),
   ];
