@@ -71,6 +71,8 @@ jobs:
         run: node scripts/test-plan-payments.mjs
       - name: Test the discount code on the plan payment screen
         run: node scripts/test-plan-payment-coupon.mjs
+      - name: Test the administrator's coupon editing (use limit, percentage, end date, delete)
+        run: node scripts/test-admin-coupon-editing.mjs
       - name: Test support owner approvals and least-privilege boundaries
         run: node scripts/test-support-owner-approvals.mjs
       - name: Exercise support agent and admin API permissions
