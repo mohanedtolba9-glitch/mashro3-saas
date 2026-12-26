@@ -716,7 +716,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     value: active,
                     contentPadding: EdgeInsets.zero,
                     title: Text(l10n.t('settings.planActive'), style: Type.body),
-                    onChanged: (value) => setDialog(() => active = value),
+                    // The free plan has to stay active and cost nothing.
+                    onChanged: plan['code'] == 'free' ? null : (value) => setDialog(() => active = value),
                   ),
                 ],
               ),
@@ -731,17 +732,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (saved != true) return;
-    await _patch(AdminEndpoints.plans, {
-      'code': plan['code'],
-      'name': name.text.trim(),
-      'one_time_price': num.tryParse(price.text.trim()) ?? 0,
-      'features': features.text
-          .split('\n')
-          .map((e) => e.trim())
-          .where((e) => e.isNotEmpty)
-          .toList(),
-      'is_active': active ? 1 : 0,
-    });
+    // The server replaces all four plans in one call and rejects a partial
+    // payload, so every untouched plan is sent back exactly as it was read.
+    final edited = plan['code']?.toString();
+    num asNum(dynamic value, num fallback) => num.tryParse(value?.toString() ?? '') ?? fallback;
+    final payload = [
+      for (final row in widget.snapshot.plans)
+        {
+          'code': row['code'],
+          'name': row['code']?.toString() == edited ? name.text.trim() : (row['name'] ?? ''),
+          'monthly_price': asNum(row['monthly_price'], 0),
+          'one_time_price': row['code']?.toString() == edited
+              ? (num.tryParse(price.text.trim()) ?? 0)
+              : asNum(row['one_time_price'], 0),
+          'description': row['description'] ?? '',
+          'is_active': row['code']?.toString() == edited
+              ? (active ? 1 : 0)
+              : (row['is_active'] == 1 ? 1 : 0),
+          'products_limit': asNum(row['products_limit'], -1),
+          'monthly_orders_limit': asNum(row['monthly_orders_limit'], -1),
+          'inventory_level': row['inventory_level'] ?? 'basic',
+          'analytics_level': row['analytics_level'] ?? 'basic',
+          'customization_level': row['customization_level'] ?? 'limited',
+          'priority_support': asNum(row['priority_support'], 0),
+          'theme_count': asNum(row['theme_count'], 3),
+          'sort_order': asNum(row['sort_order'], 0),
+        },
+    ];
+    await _patch(AdminEndpoints.plans, {'plans': payload});
   }
 
   Future<void> _setPin() async {

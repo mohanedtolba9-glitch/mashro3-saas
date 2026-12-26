@@ -72,7 +72,7 @@ Legend: **done** = rebuilt on the new design system, **pending** = not ported ye
 | Capability | Status |
 | --- | --- |
 | Activity feed with filters | done |
-| System health check of admin services | pending |
+| System health check of admin services | not applicable: the current admin API has no health endpoint; the old app only ran installer diagnostics, which the updater covers |
 
 ## Finance
 | Capability | Status |
@@ -126,7 +126,7 @@ Legend: **done** = rebuilt on the new design system, **pending** = not ported ye
 | Capability | Status |
 | --- | --- |
 | Plan matrix with one-time prices and feature sets | done (read) |
-| Edit plans, prices, limits, feature matrix | pending |
+| Edit plans, prices, limits, feature matrix | done (name, one-time price, active state, and the full four-plan payload the server requires) |
 | Coupons: create a code, cap its uses, see used/reserved, switch it off | done |
 | Service status and customer-facing maintenance message | done |
 | Telegram bot connect, verify, webhook, disconnect | done |
