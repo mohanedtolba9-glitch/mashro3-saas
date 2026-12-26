@@ -15,6 +15,17 @@ Each active store is available at `/s/<slug>`. Customers can browse products, ad
 
 Checkout supports cash on delivery or arranging a transfer directly with the store through the store owner's WhatsApp number. No card details or payment gateway are collected. Orders are stored in D1 and appear in that store owner's dashboard only.
 
+## Merchant accounts and email
+
+- Every merchant account is a real email address. A six-digit code sent to that inbox confirms a new account, and the same kind of code recovers a forgotten password.
+- One identity sends all BAYNZO mail: `BAYNZO <baynzo.team@gmail.com>`, with `Reply-To` set to the same mailbox. The transport (`smtp`, `apps_script`, `brevo`, `sendgrid`) is configuration; see `docs/BAYNZO_EMAIL_SETUP.md`.
+- Codes are six digits, valid 15 minutes, single use, stored as a keyed hash, and throttled per address and per IP. Endpoints that issue a code answer identically whether or not an address is registered.
+- Accounts created before email verification existed are marked verified by migration `0044`, so no merchant is stranded or asked to confirm a mailbox they already use.
+
+## Support channel
+
+Support is the mailbox `baynzo.team@gmail.com` plus the in-app support form in the merchant dashboard. BAYNZO does not publish a support WhatsApp number; a merchant's own WhatsApp number for their customers is a separate store setting and is unchanged.
+
 ## Telegram
 The Telegram bot is used for private platform-administrator workflows: account recovery, renewal review and paid-plan approval notifications. It does **not** receive customer orders. Configure `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` and `TELEGRAM_WEBHOOK_SECRET` as Cloudflare Pages secrets; never commit their values.
 
@@ -35,7 +46,7 @@ For local development, copy `.dev.vars.example` to `.dev.vars` and provide local
 
 ## Important limitations before commercial launch
 - No automated subscription billing or card processing.
-- Store-owner recovery is manual: the platform admin generates a one-time code in `/admin` and shares it privately with the verified owner. The owner enters it on `/login` to set a new password. The code expires after 15 minutes and is single-use.
+- Merchant accounts are identified by a real email address: signup, sign-in and password recovery use a six-digit code mailed to that inbox. The platform admin can still generate a one-time recovery code in `/admin` as a fallback for a merchant who has lost the mailbox. See `docs/BAYNZO_EMAIL_SETUP.md` for the sending identity, the transports and the one owner step that turns delivery on.
 - Before a commercial launch, complete an independent security review and verify CSRF protections, audit-log coverage, privacy/terms, database backups and monitoring. Passing automated smoke tests is not a substitute for these checks.
 
 
