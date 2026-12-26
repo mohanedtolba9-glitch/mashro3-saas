@@ -14,7 +14,7 @@
  */
 import {json,fail,body,clean,id,userFrom} from "./_lib.js";
 import {upgradeQuote,upgradeBlockReason} from "./_plan-pricing.js";
-import {intentPayload,STAGE,INTENT_TTL_MS} from "./_plan-payments.js";
+import {intentPayload,expireStaleIntents,STAGE,INTENT_TTL_MS} from "./_plan-payments.js";
 
 async function readPlans(env) {
   try {
@@ -34,6 +34,7 @@ async function storeFor(env, userId) {
  * expired first (see _plan-payments.js), so a merchant is never stuck behind an
  * abandoned payment. */
 async function blockers(env, storeId) {
+  await expireStaleIntents(env, {storeId});
   const pendingIntent = await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE store_id=? AND stage IN ('created','awaiting_review') LIMIT 1").bind(storeId).first();
   const pendingRequest = await env.DB.prepare("SELECT id FROM plan_change_requests WHERE store_id=? AND status='pending' LIMIT 1").bind(storeId).first();
   return {pendingIntent, pendingRequest};
