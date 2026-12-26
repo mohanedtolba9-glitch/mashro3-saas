@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/admin_repository.dart';
+import 'start_conversation_dialog.dart';
 import '../i18n/l10n.dart';
 import '../ui/brand.dart';
 import '../ui/components.dart';
@@ -237,6 +238,23 @@ class _ChatsScreenState extends State<ChatsScreen> {
     }
   }
 
+  Future<void> _startConversation(L10n l10n) async {
+    final stores = widget.snapshot.activeStores;
+    if (stores.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.t('chats.noActiveStores'))));
+      return;
+    }
+    final created = await showStartConversationDialog(
+      context,
+      repository: widget.repository,
+      l10n: l10n,
+      stores: stores,
+    );
+    if (!created || !mounted) return;
+    await widget.onRefresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = widget.l10n;
@@ -244,6 +262,13 @@ class _ChatsScreenState extends State<ChatsScreen> {
       title: l10n.t('chats.title'),
       subtitle: l10n.t('chats.subtitle'),
       onRefresh: widget.onRefresh,
+      actions: [
+        PrimaryButton(
+          label: l10n.t('chats.newConversation'),
+          icon: Icons.add_comment_outlined,
+          onPressed: () => _startConversation(l10n),
+        ),
+      ],
       fill: true,
       child: LayoutBuilder(
         builder: (context, constraints) {

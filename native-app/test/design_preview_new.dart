@@ -19,6 +19,7 @@ import 'package:khofash_admin/app/sections.dart';
 import 'package:khofash_admin/i18n/l10n.dart';
 import 'package:khofash_admin/screens/customer_devices_dialog.dart';
 import 'package:khofash_admin/screens/customer_timeline_dialog.dart';
+import 'package:khofash_admin/screens/start_conversation_dialog.dart';
 
 import 'fixtures.dart';
 
@@ -186,4 +187,22 @@ void main() {
       await _shot(tester, 'customer_timeline_$lang');
     });
   }
+
+  testWidgets('start_conversation_ar', (tester) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final repository = FixtureAdminRepository();
+    final snapshot = await repository.load();
+    await tester.pumpWidget(AdminApp(repository: repository, initialLanguage: 'ar'));
+    await tester.pump(const Duration(milliseconds: 300));
+    showStartConversationDialog(
+      tester.element(find.byType(AdminSidebar)),
+      repository: repository,
+      l10n: const L10n('ar'),
+      stores: snapshot.activeStores,
+    );
+    await tester.pumpAndSettle();
+    await _shot(tester, 'start_conversation_ar');
+  });
 }

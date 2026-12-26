@@ -758,4 +758,20 @@ const Map<String, StringEntry> kStrings = {
     'الطلبات والمحادثات والفواتير والتقييمات بتظهر هنا أول ما تبدأ.',
     'Orders, conversations, invoices and feedback appear here as soon as they start.',
   ),
+  'chats.newConversation': StringEntry('محادثة جديدة', 'New conversation'),
+  'chats.newTitle': StringEntry('ابدأ محادثة مع عميل', 'Start a customer conversation'),
+  'chats.store': StringEntry('اختار المتجر / العميل', 'Select store / customer'),
+  'chats.subject': StringEntry('عنوان المحادثة', 'Conversation subject'),
+  'chats.firstMessage': StringEntry('اكتب أول رسالة للعميل', 'Write your first message'),
+  'chats.defaultSubject': StringEntry('رسالة من إدارة المنصة', 'A message from the platform team'),
+  'chats.sendStart': StringEntry('إرسال وبدء المحادثة', 'Send and start'),
+  'chats.sending': StringEntry('جارٍ الإرسال…', 'Sending…'),
+  'chats.startInvalid': StringEntry(
+    'اكتب عنوانًا ورسالة لا تقل عن 5 أحرف.',
+    'Write a subject and a message of at least 5 characters.',
+  ),
+  'chats.noActiveStores': StringEntry(
+    'لا توجد متاجر نشطة لبدء محادثة معها.',
+    'There are no active stores to start a conversation with.',
+  ),
 };
