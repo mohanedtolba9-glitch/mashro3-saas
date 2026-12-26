@@ -415,6 +415,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             : formatMoney(l10n, num.tryParse('${plans[i]['one_time_price'] ?? 0}') ?? 0),
                         style: Type.bodyStrong,
                       ),
+                      const SizedBox(width: Space.sm),
+                      IconButton(
+                        tooltip: l10n.t('action.edit'),
+                        onPressed: _busyKey != null ? null : () => _editPlan(plans[i]),
+                        icon: const Icon(Icons.edit_outlined, size: Sizes.iconSm),
+                      ),
                     ],
                   ),
                   const SizedBox(height: Space.sm),
@@ -518,6 +524,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _editPlan(Map<String, dynamic> plan) async {
+    final l10n = widget.l10n;
+    final name = TextEditingController(text: plan['name']?.toString() ?? '');
+    final price = TextEditingController(text: '${plan['one_time_price'] ?? 0}');
+    final features = TextEditingController(
+      text: (plan['features'] as List? ?? const []).map((e) => e.toString()).join('\n'),
+    );
+    var active = plan['is_active'] == 1;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialog) => AlertDialog(
+          title: Text(l10n.t('settings.editPlan')),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: Sizes.dialogMaxWidth, maxHeight: 460),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(controller: name, decoration: InputDecoration(labelText: l10n.t('settings.planName'))),
+                  const SizedBox(height: Space.md),
+                  TextField(
+                    controller: price,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: l10n.t('settings.planPrice')),
+                  ),
+                  const SizedBox(height: Space.md),
+                  TextField(
+                    controller: features,
+                    minLines: 4,
+                    maxLines: 8,
+                    decoration: InputDecoration(
+                      labelText: l10n.t('settings.planFeatures'),
+                      helperText: l10n.t('settings.planFeaturesHint'),
+                    ),
+                  ),
+                  const SizedBox(height: Space.sm),
+                  SwitchListTile(
+                    value: active,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.t('settings.planActive'), style: Type.body),
+                    onChanged: (value) => setDialog(() => active = value),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            SecondaryButton(label: l10n.t('action.cancel'), onPressed: () => Navigator.of(context).pop(false)),
+            const SizedBox(width: Space.sm),
+            PrimaryButton(label: l10n.t('action.save'), onPressed: () => Navigator.of(context).pop(true)),
+          ],
+        ),
+      ),
+    );
+    if (saved != true) return;
+    await _patch(AdminEndpoints.plans, {
+      'code': plan['code'],
+      'name': name.text.trim(),
+      'one_time_price': num.tryParse(price.text.trim()) ?? 0,
+      'features': features.text
+          .split('\n')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      'is_active': active ? 1 : 0,
+    });
+  }
+
   Future<void> _setPin() async {
     final l10n = widget.l10n;
     final controller = TextEditingController();
@@ -560,7 +636,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _patch(String key, dynamic value) async {
     setState(() => _busyKey = key);
     try {
-      await widget.repository.patch(AdminEndpoints.settings, body: {key: value});
+      // Settings keys go to the settings endpoint; a full map goes to plans.
+      final path = key == AdminEndpoints.plans ? AdminEndpoints.plans : AdminEndpoints.settings;
+      await widget.repository.patch(path, body: key == AdminEndpoints.plans ? value as Map<String, dynamic> : {key: value});
       await widget.onRefresh();
     } catch (error) {
       if (!mounted) return;

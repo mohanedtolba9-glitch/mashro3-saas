@@ -185,6 +185,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
         pin: _pin!,
         onUnlocked: () => setState(() => _pinLocked = false),
         onSignOut: _signOut,
+        baseUrl: widget.baseUrl,
       );
     } else {
       body = AdminApp(

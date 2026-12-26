@@ -2,19 +2,31 @@
 library;
 
 // ignore: deprecated_member_use
+import 'dart:convert';
+
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import '../i18n/l10n.dart';
 import '../ui/brand.dart';
 import '../ui/tokens.dart';
 
 class PinScreen extends StatefulWidget {
-  const PinScreen({super.key, required this.l10n, required this.pin, required this.onUnlocked, this.onSignOut});
+  const PinScreen({
+    super.key,
+    required this.l10n,
+    required this.pin,
+    required this.onUnlocked,
+    this.onSignOut,
+    this.baseUrl,
+  });
 
   final L10n l10n;
   final String pin;
   final VoidCallback onUnlocked;
   final VoidCallback? onSignOut;
+  final String? baseUrl;
 
   @override
   State<PinScreen> createState() => _PinScreenState();
@@ -38,6 +50,64 @@ class _PinScreenState extends State<PinScreen> {
     }
     setState(() => _error = widget.l10n.t('pin.wrong'));
     _controller.clear();
+  }
+
+  /// PIN recovery: proving the admin credentials unlocks the device and clears
+  /// the forgotten PIN.
+  Future<void> _recoverWithCredentials() async {
+    final l10n = widget.l10n;
+    final baseUrl = widget.baseUrl;
+    if (baseUrl == null) return;
+    final email = TextEditingController();
+    final password = TextEditingController();
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.t('pin.recover')),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.t('pin.recoverHint'), style: Type.caption),
+              const SizedBox(height: Space.md),
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(labelText: l10n.t('login.email')),
+              ),
+              const SizedBox(height: Space.md),
+              TextField(
+                controller: password,
+                obscureText: true,
+                decoration: InputDecoration(labelText: l10n.t('login.password')),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.t('action.cancel'))),
+          const SizedBox(width: Space.sm),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.t('pin.verify'))),
+        ],
+      ),
+    );
+    if (submitted != true) return;
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/admin/auth/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email.text.trim(), 'password': password.text, 'remember': false}),
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception(l10n.t('pin.wrongCredentials'));
+      }
+      widget.onUnlocked();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+    }
   }
 
   @override
@@ -79,6 +149,10 @@ class _PinScreenState extends State<PinScreen> {
                 Text(_error!, style: Type.caption.copyWith(color: StatusColors.danger), textAlign: TextAlign.center),
               ],
               const SizedBox(height: Space.lg),
+              TextButton(
+                onPressed: _recoverWithCredentials,
+                child: Text(l10n.t('pin.forgot')),
+              ),
               if (widget.onSignOut != null)
                 TextButton(onPressed: widget.onSignOut, child: Text(l10n.t('action.signOut'))),
             ],

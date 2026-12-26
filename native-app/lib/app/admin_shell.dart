@@ -4,6 +4,9 @@
 library;
 
 // ignore: deprecated_member_use
+import 'dart:async';
+
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../data/admin_repository.dart';
@@ -140,11 +143,61 @@ class _AdminShellState extends State<AdminShell> {
   AdminSnapshot? _snapshot;
   String? _error;
   bool _loading = true;
+  Timer? _activityPoll;
+  final Set<String> _seenNotifications = {};
+  bool _notificationsPrimed = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+    // Platform activity is pushed at us, not pulled by the admin: a light poll
+    // keeps the toast honest without hammering the API.
+    _activityPoll = Timer.periodic(const Duration(seconds: 30), (_) => _pollActivity());
+  }
+
+  @override
+  void dispose() {
+    _activityPoll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _pollActivity() async {
+    try {
+      final result = await widget.repository.get(AdminEndpoints.notifications);
+      final items = (result['notifications'] as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      if (!_notificationsPrimed) {
+        _seenNotifications.addAll(items.map((e) => e['id'].toString()));
+        _notificationsPrimed = true;
+        return;
+      }
+      final fresh = items.where((e) => !_seenNotifications.contains(e['id'].toString())).toList();
+      if (fresh.isEmpty) return;
+      _seenNotifications.addAll(fresh.map((e) => e['id'].toString()));
+      if (!mounted) return;
+      widget.services?.audio.notification();
+      final l10n = L10nScope.of(context);
+      final first = fresh.first;
+      final subtitle = [first['store_name'], first['detail']].where((e) => (e?.toString().isNotEmpty ?? false)).join(' · ');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(first['title']?.toString() ?? l10n.t('alerts.new'), style: Type.bodyStrong),
+              if (subtitle.isNotEmpty) Text(subtitle, style: Type.caption),
+            ],
+          ),
+          action: SnackBarAction(
+            label: l10n.t('action.viewAll'),
+            onPressed: () => setState(() => _section = AdminSection.notifications),
+          ),
+        ),
+      );
+    } catch (_) {
+      // Activity polling is best-effort; the manual refresh stays authoritative.
+    }
   }
 
   Future<void> _load() async {

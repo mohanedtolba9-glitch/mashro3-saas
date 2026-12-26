@@ -96,6 +96,81 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Completes a recovery: the Telegram code plus the new email and password.
+  Future<void> _resetWithCode() async {
+    final l10n = widget.l10n;
+    final code = TextEditingController();
+    final email = TextEditingController(text: _email.text.trim());
+    final password = TextEditingController();
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.t('login.resetTitle')),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Sizes.dialogMaxWidth),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: code,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.t('login.code')),
+              ),
+              const SizedBox(height: Space.md),
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(labelText: l10n.t('login.newEmail')),
+              ),
+              const SizedBox(height: Space.md),
+              TextField(
+                controller: password,
+                obscureText: true,
+                decoration: InputDecoration(labelText: l10n.t('login.newPassword')),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          SecondaryButton(label: l10n.t('action.cancel'), onPressed: () => Navigator.of(context).pop(false)),
+          const SizedBox(width: Space.sm),
+          PrimaryButton(label: l10n.t('login.resetSubmit'), onPressed: () => Navigator.of(context).pop(true)),
+        ],
+      ),
+    );
+    if (submitted != true) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final response = await http.post(
+        Uri.parse('${widget.baseUrl}/api/admin/auth/recovery/reset'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'code': code.text.trim(),
+          'email': email.text.trim(),
+          'password': password.text,
+        }),
+      );
+      final data = response.body.isEmpty ? <String, dynamic>{} : jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception(data['error'] ?? l10n.t('login.resetFailed'));
+      }
+      if (!mounted) return;
+      setState(() {
+        _recoveryMessage = l10n.t('login.resetDone');
+        _email.text = email.text.trim();
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = widget.l10n;
@@ -181,6 +256,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextButton(
                   onPressed: _busy ? null : _requestRecovery,
                   child: Text(l10n.t('login.recovery')),
+                ),
+                TextButton(
+                  onPressed: _busy ? null : _resetWithCode,
+                  child: Text(l10n.t('login.resetWithCode')),
                 ),
                 Text(
                   l10n.t('login.recoveryHint'),
