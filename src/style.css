@@ -1350,3 +1350,17 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
    no expiry row and no renewal button, and a rule like .btn{display:inline-flex}
    would otherwise keep them on screen. */
 [hidden]{display:none!important}
+
+/* Phone width: the store switcher used to sit in the same flex row as the tabs, so a long store
+   name took the row and pushed the tab list off the right edge - a merchant on a 360px phone could
+   see three of nine tabs. The name gets its own row and the tabs become a two-column grid. */
+@media(max-width:600px){
+ .customer-console .top{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+ .customer-console .top .brand{grid-column:1;font-size:20px}
+ .customer-console .top .nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+ .customer-console .top .nav>span{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+ .customer-console .side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;overflow:visible}
+ .customer-console .side .gold{grid-column:1/-1;min-width:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere;white-space:normal;padding:2px 4px 4px}
+ .customer-console .side a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:9px 10px;font-size:12.5px;border-radius:9px;background:#ffffff08;text-align:center}
+ .customer-console .side a.active{border-inline-start:0;box-shadow:inset 0 0 0 1px currentColor}
+}
