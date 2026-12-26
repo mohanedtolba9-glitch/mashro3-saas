@@ -40,7 +40,7 @@ const portalStart=portal.indexOf("async function supportAgentPortal()");
 const portalEnd=portal.indexOf("\nasync function showAdminAI()",portalStart);
 assert.ok(portalStart>=0&&portalEnd>portalStart,"supportAgentPortal function must be present");
 const portalMarkup=portal.slice(portalStart,portalEnd);
-const ticketMarkup=portalMarkup.match(/conversation\.innerHTML='(.*?)';const ownerRequestForm=/s);
+const ticketMarkup=portalMarkup.match(/conversation\.innerHTML='<section class="support-chat">(.*?)';const ownerRequestForm=/s);
 assert.ok(ticketMarkup,"supportAgentPortal must render conversation HTML before binding request form");
 assert.match(ticketMarkup[1],/<form id="supportAgentOwnerRequest">/,"request form must exist inside the actual conversation HTML template");
 assert.match(ticketMarkup[1],/name="request_type"/);
