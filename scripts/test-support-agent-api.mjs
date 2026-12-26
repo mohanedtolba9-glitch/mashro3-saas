@@ -84,7 +84,7 @@ assert.equal((await json(await call(supportList.onRequestPost,agentToken,"POST",
 const detail=await json(await call(supportTicket.onRequestGet,agentToken));
 assert.equal(detail.status,200);
 for(const key of ["revenue_30d","orders_count","products_count","store_plan","store_status","subscription_ends_at","monthly_price_egp"])assert.equal(key in detail.body.ticket,false,"support ticket payload must omit "+key);
-assert.equal(sqlite.prepare("SELECT action FROM support_agent_audit_logs ORDER BY created_at DESC LIMIT 1").get().action,"ticket_opened");
+assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM support_agent_audit_logs WHERE action='ticket_opened'").get().n,1);
 sqlite.prepare("INSERT INTO support_tickets(id,store_id,owner_id,subject,category,status,priority) VALUES('ticket-trash','store-1','owner-1','Deleted conversation','general','open','normal')").run();
 sqlite.prepare("INSERT INTO support_ticket_trash(ticket_id,deleted_by,reason) VALUES('ticket-trash','admin@example.test','removed')").run();
 assert.equal((await json(await call(supportTicket.onRequestGet,agentToken,"GET",undefined,{id:"ticket-trash"}))).status,404,"support agents must not open trashed conversations");
