@@ -2,16 +2,19 @@
  *
  * GET  /api/plan-upgrade?plan=pro      -> the amount owed, computed from the plans table
  * POST /api/plan-upgrade {requested_plan}
- *      -> creates the payment intent for that amount and returns the checkout URL
+ *      -> creates the payment intent for that amount and returns it
  *
  * The amount is never accepted from the request. A store that already holds the
  * target tier, or already has an upgrade in flight, is refused, so the same
  * difference cannot be paid twice.
+ *
+ * The intent is paid inside BAYNZO: the merchant uploads the transfer
+ * screenshot (/api/plan-payment-proof) and the owner approves it. There is no
+ * external payment page and no link that can go stale.
  */
 import {json,fail,body,clean,id,userFrom} from "./_lib.js";
 import {upgradeQuote,upgradeBlockReason} from "./_plan-pricing.js";
-
-const PAYMENT_ORIGIN = "https://khofash-site.pages.dev";
+import {intentPayload,STAGE,INTENT_TTL_MS} from "./_plan-payments.js";
 
 async function readPlans(env) {
   try {
@@ -27,8 +30,11 @@ async function storeFor(env, userId) {
   return env.DB.prepare("SELECT id,name,plan,status FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(userId).first();
 }
 
+/* An upgrade is blocked only by a checkout that is still open. Stale intents are
+ * expired first (see _plan-payments.js), so a merchant is never stuck behind an
+ * abandoned payment. */
 async function blockers(env, storeId) {
-  const pendingIntent = await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE store_id=? AND status='pending' LIMIT 1").bind(storeId).first();
+  const pendingIntent = await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE store_id=? AND stage IN ('created','awaiting_review') LIMIT 1").bind(storeId).first();
   const pendingRequest = await env.DB.prepare("SELECT id FROM plan_change_requests WHERE store_id=? AND status='pending' LIMIT 1").bind(storeId).first();
   return {pendingIntent, pendingRequest};
 }
@@ -67,11 +73,12 @@ export async function onRequestPost({request,env}) {
   if (block === "request_in_progress") return fail("You already have a plan request waiting for review",409);
 
   const intentId = id();
-  await env.DB.prepare("INSERT INTO plan_payment_intents(id,store_id,owner_id,current_plan,requested_plan,amount_egp,billing_cycle,duration_months,base_amount_egp) VALUES(?,?,?,?,?,?,'monthly',1,?)")
-    .bind(intentId,store.id,user.id,store.plan,requested,quote.amount,quote.price).run();
+  const now = Date.now();
+  /* grant_kind is what tells the approval to keep the tier for good: this intent
+   * was priced as a one-time purchase of the difference, not as a month. */
+  await env.DB.prepare("INSERT INTO plan_payment_intents(id,store_id,owner_id,current_plan,requested_plan,amount_egp,billing_cycle,duration_months,base_amount_egp,stage,expires_at,grant_kind) VALUES(?,?,?,?,?,?,'monthly',1,?,?,?,'one_time')")
+    .bind(intentId,store.id,user.id,store.plan,requested,quote.amount,quote.price,STAGE.CREATED,now+INTENT_TTL_MS).run();
 
-  const url = new URL(PAYMENT_ORIGIN + "/");
-  url.searchParams.set("order", intentId);
-  url.hash = String(quote.amount);
-  return json({ok: true, intent_id: intentId, ...quote, payment_url: url.toString()});
+  const intent = await env.DB.prepare("SELECT * FROM plan_payment_intents WHERE id=?").bind(intentId).first();
+  return json({ok: true, intent_id: intentId, ...quote, amount_egp: quote.amount, payment: await intentPayload(env,intent,store)},201);
 }

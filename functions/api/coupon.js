@@ -1,4 +1,5 @@
 import {json,fail,body,clean,userFrom} from "./_lib.js";
+import {expireStaleIntents} from "./_plan-payments.js";
 async function standardDiscount(env,cycle){const key=cycle==="yearly"?"discount_yearly_percent":"discount_monthly_percent";const row=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key=?").bind(key).first();const n=Number(row?.setting_value??(cycle==="yearly"?30:0));return Number.isInteger(n)&&n>=0&&n<=100?n:0;}
 export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
@@ -10,8 +11,7 @@ export async function onRequestPost({request,env}){
  const coupon=await env.DB.prepare("SELECT id,code,discount_percent,max_uses,is_active,expires_at FROM subscription_coupons WHERE code=?").bind(code).first();
  if(!coupon||!coupon.is_active)return fail("كود الخصم غير صحيح أو غير متاح",404);
  if(coupon.expires_at&&Number(coupon.expires_at)<=Date.now())return fail("انتهت صلاحية كود الخصم",400);
- await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='plan' AND status='reserved' AND reference_id IN (SELECT id FROM plan_payment_intents WHERE status='pending' AND created_at<datetime('now','-1 day'))").run();
- await env.DB.prepare("UPDATE plan_payment_intents SET status='expired' WHERE status='pending' AND created_at<datetime('now','-1 day')").run();
+ await expireStaleIntents(env);
  const usage=await env.DB.prepare("SELECT COUNT(*) count FROM coupon_redemptions WHERE coupon_id=? AND (status IN ('redeemed','reserved'))").bind(coupon.id).first();
  if(Number(usage?.count||0)>=Number(coupon.max_uses))return fail("تم استخدام الحد الأقصى لهذا الكوبون",409);
  const base=cycle==="yearly"?monthlyPrice*12:monthlyPrice,standard=await standardDiscount(env,cycle),afterStandard=Math.round(base*(100-standard)/100),amount=Math.round(afterStandard*(100-Number(coupon.discount_percent))/100);

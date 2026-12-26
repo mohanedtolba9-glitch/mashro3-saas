@@ -123,6 +123,8 @@ export async function getPlan(env,code){
 }
 export function subscriptionState(store){
  if(String(store?.plan||"")==="free")return {state:"active",days_remaining:null,grace_days_remaining:0,permanent:true};
+ /* A one-time tier has no monthly price and no end date: it never expires. */
+ if(!Number(store?.subscription_ends_at||0)&&Number(store?.monthly_price_egp||0)===0&&String(store?.plan||"")!=="free")return {state:"active",days_remaining:null,grace_days_remaining:0,permanent:true,one_time:true};
  const end=Number(store?.subscription_ends_at||0),now=Date.now();
  if(!end)return {state:"active",days_remaining:30,grace_days_remaining:5};
  const graceEnd=end+5*24*60*60*1000;

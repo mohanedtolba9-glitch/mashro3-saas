@@ -1,4 +1,5 @@
 import {getTelegramToken} from "./_lib.js";
+import {applyPaymentResult,grantPlan,STAGE} from "./_plan-payments.js";
 async function telegram(env,method,payload){
  const botToken=await getTelegramToken(env);
  if(!botToken)throw new Error("Telegram bot is not connected.");
@@ -12,29 +13,58 @@ function requestIdFrom(text){
  const match=/(?:Request ID|Payment reference):\s*([0-9a-f-]{36})/i.exec(String(text||""));
  return match?.[1]||"";
 }
+const TELEGRAM_REJECT_REASON="التحويل لم يتم التحقق منه. راجع المبلغ ورقم العملية، ولو المبلغ اتحوّل فعلًا كلّم الدعم.";
+
+/* The Telegram buttons act on the payment intent itself, through the same
+ * applyPaymentResult() the admin panel uses. A legacy plan_change_requests row
+ * with no intent (the free-plan request path) still works as before, and now
+ * grants through grantPlan() so every route writes the same columns. */
 async function decidePlan(env,id,decision){
- const row=await env.DB.prepare("SELECT id,store_id,owner_id,requested_plan,billing_cycle,duration_months,status FROM plan_change_requests WHERE id=?").bind(id).first();
+ const intent=await env.DB.prepare("SELECT id,stage,requested_plan,amount_egp FROM plan_payment_intents WHERE id=?").bind(id).first();
+ if(intent){
+  if(intent.stage===STAGE.APPROVED)return {ok:false,message:"الدفعة دي تم اعتمادها قبل كده."};
+  if(intent.stage===STAGE.REJECTED)return {ok:false,message:"الدفعة دي تم رفضها قبل كده."};
+  const approving=decision==="approved";
+  const result=await applyPaymentResult(env,{
+   intentId:intent.id,
+   result:approving?"paid":"rejected",
+   paidAmountEgp:null,
+   actor:"telegram",
+   note:approving?"تم اعتماد التحويل من تيليجرام.":TELEGRAM_REJECT_REASON,
+   source:"telegram"
+  });
+  if(!result.ok)return {ok:false,message:"تعذر تطبيق القرار على الدفعة."};
+  const details=await env.DB.prepare("SELECT s.name store_name,u.name owner_name,r.requested_plan FROM plan_change_requests r JOIN stores s ON s.id=r.store_id JOIN users u ON u.id=r.owner_id WHERE r.id=?").bind(id).first();
+  if(!approving)return {ok:true,message:"تم رفض الدفعة، وصاحب المتجر هيشوف السبب على صفحة الباقات. لو عايز سبب مخصص، اعمله من لوحة الإدارة.",details};
+  const kind=result.grant?.kind==="one_time"?" نهائيًا (دفعة واحدة)":" لمدة "+(result.grant?.subscription_ends_at?"محددة":'الفترة المدفوعة');
+  return {ok:true,message:"تم اعتماد الدفعة وتفعيل الباقة "+String(intent.requested_plan)+kind+".",details};
+ }
+
+ const row=await env.DB.prepare("SELECT id,store_id,owner_id,current_plan,requested_plan,billing_cycle,duration_months,status FROM plan_change_requests WHERE id=?").bind(id).first();
  if(!row)return {ok:false,message:"طلب تغيير الباقة غير موجود."};
  if(row.status!=="pending")return {ok:false,message:"الطلب تمت مراجعته بالفعل."};
  let paidAmount=null;
  if(decision==="approved"){
-  const plan=await env.DB.prepare("SELECT is_active,monthly_price FROM plans WHERE code=?").bind(row.requested_plan).first();
-  if(!plan?.is_active)return {ok:false,message:"الباقة لم تعد متاحة."};
-  if(Number(plan.monthly_price||0)>0){
-   const paid=await env.DB.prepare("SELECT amount_egp FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND status='completed'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
+  const plan=await env.DB.prepare("SELECT is_active,monthly_price,one_time_price FROM plans WHERE code=?").bind(row.requested_plan).first();
+  if(!plan?.is_active&&row.requested_plan!=="free")return {ok:false,message:"الباقة لم تعد متاحة."};
+  if(Number(plan?.monthly_price||0)>0){
+   const paid=await env.DB.prepare("SELECT amount_egp FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND stage='approved'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
    if(!paid)return {ok:false,message:"لا يمكن الموافقة قبل التحقق من الدفع."};
    paidAmount=Number(paid.amount_egp);
   }
-  const now=Date.now(),cycle=row.billing_cycle==="yearly"?"yearly":"monthly",months=cycle==="yearly"?12:Math.max(1,Math.min(12,Number(row.duration_months||1))),monthlyPrice=row.requested_plan==="free"?99:Number(plan.monthly_price||0),amount=paidAmount??(cycle==="yearly"?Math.round(monthlyPrice*12*.7):monthlyPrice);
-  const changed=await env.DB.prepare("UPDATE stores SET plan=?,monthly_price_egp=?,subscription_cycle=?,subscription_amount_egp=?,theme_id=CASE ? WHEN 'free' THEN 'classic-white' WHEN 'starter' THEN 'urban-dark' WHEN 'pro' THEN 'royal-gold' ELSE 'obsidian-luxe' END,subscription_started_at=?,subscription_ends_at=?,status='active' WHERE id=?").bind(row.requested_plan,monthlyPrice,cycle,amount,row.requested_plan,now,addMonths(now,months),row.store_id).run();
-  if(!changed.meta?.changes)return {ok:false,message:"تعذر تحديث المتجر."};
+  const granted=await grantPlan(env,{
+   storeId:row.store_id,ownerId:row.owner_id,currentPlan:row.current_plan,requestedPlan:row.requested_plan,
+   billingCycle:row.billing_cycle,durationMonths:row.duration_months,paidAmountEgp:paidAmount,
+   actor:"telegram",requestId:row.id
+  });
+  if(!granted.ok)return {ok:false,message:"تعذر تحديث المتجر."};
  }
  const status=decision==="approved"?"approved":"rejected";
- const updated=await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(status,decision==="approved"?"تم اعتماد الطلب من تيليجرام.":"تم رفض الطلب من تيليجرام.",Date.now(),id).run();
+ const updated=await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(status,decision==="approved"?"تم اعتماد الطلب من تيليجرام.":TELEGRAM_REJECT_REASON,Date.now(),id).run();
  if(!updated.meta?.changes)return {ok:false,message:"تمت مراجعة الطلب من قبل."};
  if(decision==="rejected")await env.DB.prepare("UPDATE coupon_redemptions SET status='released' WHERE reference_type='plan' AND reference_id=? AND status IN ('reserved','redeemed')").bind(id).run();
  const details=await env.DB.prepare("SELECT s.name store_name,u.name owner_name,r.requested_plan FROM plan_change_requests r JOIN stores s ON s.id=r.store_id JOIN users u ON u.id=r.owner_id WHERE r.id=?").bind(id).first();
- return {ok:true,message:decision==="approved"?"تم اعتماد الباقة وتفعيلها لمدة "+(row.billing_cycle==="yearly"?"12 شهرًا":"شهر واحد")+" وتطبيق الثيم الجديد.":"تم رفض طلب تغيير الباقة.",details};
+ return {ok:true,message:decision==="approved"?"تم اعتماد الباقة وتفعيلها وتطبيق الثيم الجديد.":"تم رفض طلب تغيير الباقة.",details};
 }
 async function decideRenewal(env,id,decision){
  const row=await env.DB.prepare("SELECT r.id,r.store_id,r.amount_egp,r.billing_cycle,r.duration_months,r.status,r.coupon_id FROM renewal_requests r WHERE r.id=?").bind(id).first();
@@ -57,12 +87,14 @@ async function decideRenewal(env,id,decision){
  return {ok:true,message:"تم رفض طلب التجديد."};
 }
 async function decide(env,id,decision){
+ const intent=await env.DB.prepare("SELECT id FROM plan_payment_intents WHERE id=?").bind(id).first();
+ if(intent)return decidePlan(env,id,decision);
  const plan=await env.DB.prepare("SELECT id FROM plan_change_requests WHERE id=?").bind(id).first();
  return plan?decidePlan(env,id,decision):decideRenewal(env,id,decision);
 }
 async function finishMessage(env,chatId,messageId,originalText,result){
  const suffix=result.ok?"\n\n✅ "+result.message:"\n\n⚠️ "+result.message;
- await telegram(env,"editMessageText",{chat_id:chatId,message_id:messageId,text:String(originalText||"").slice(0,3800)+suffix,reply_markup:{inline_keyboard:[]}});
+ await telegram(env,"editMessageText",{chat_id:chatId,message_id:messageId,text:String(originalText||"").slice(0,3800)+suffix,reply_markup:{inline_keyboard:[]}}).catch(()=>null);
 }
 export async function onRequestPost({request,env}){
  try{
@@ -81,7 +113,7 @@ export async function onRequestPost({request,env}){
    const [,kind,action,id]=match;
    const result=kind==="plan"?await decidePlan(env,id,action==="approve"?"approved":"rejected"):await decideRenewal(env,id,action==="approve"?"approved":"rejected");
    await telegram(env,"answerCallbackQuery",{callback_query_id:q.id,text:result.message,show_alert:!result.ok});
-   await finishMessage(env,chatId,q.message.message_id,q.message.text,result);
+   await finishMessage(env,chatId,q.message.message_id,q.message.text||q.message.caption,result);
    return Response.json({ok:true});
   }
   const message=update.message;
@@ -93,10 +125,10 @@ export async function onRequestPost({request,env}){
    if(/^(موافقة|وافق|قبول|اقبل|approve|approved|accept)$/i.test(answer))decision="approved";
    if(/^(رفض|ارفض|مرفوض|reject|rejected|decline)$/i.test(answer))decision="rejected";
    if(!decision)return Response.json({ok:true});
-   const id=requestIdFrom(message.reply_to_message.text);
+   const id=requestIdFrom(message.reply_to_message.text||message.reply_to_message.caption);
    if(!id){await telegram(env,"sendMessage",{chat_id:chatId,reply_to_message_id:message.message_id,text:"مش قادر أحدد رقم الطلب من الرسالة اللي عملت عليها Reply."});return Response.json({ok:true});}
    const result=await decide(env,id,decision);
-   await finishMessage(env,chatId,message.reply_to_message.message_id,message.reply_to_message.text,result);
+   await finishMessage(env,chatId,message.reply_to_message.message_id,message.reply_to_message.text||message.reply_to_message.caption,result);
    await telegram(env,"sendMessage",{chat_id:chatId,reply_to_message_id:message.message_id,text:result.message});
    return Response.json({ok:true});
   }

@@ -599,6 +599,121 @@ function showCustomerTour(step=0){
  back.querySelector("#tourSkip").onclick=()=>{localStorage.setItem("mashro3_tour_seen_"+current.id,"1");back.remove()};
  back.querySelector("#tourNext").onclick=()=>{if(x.tab)renderDashboard(x.tab);if(step===steps.length-1){localStorage.setItem("mashro3_tour_seen_"+current.id,"1");back.remove()}else showCustomerTour(step+1)};
 }
+function planPaymentShortRef(intentId){return "BZ-"+String(intentId||"").replace(/-/g,"").slice(0,8).toUpperCase()}
+async function compressTransferImage(file){
+ if(!file)throw new Error("اختار صورة التحويل أولًا.");
+ if(!/^image\/(png|jpe?g|webp)$/i.test(file.type||""))throw new Error("ارفع صورة بصيغة JPG أو PNG.");
+ try{
+  const bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);
+  if(bitmap.close)bitmap.close();
+  return {mime:"image/jpeg",data:canvas.toDataURL("image/jpeg",0.82),preview:canvas.toDataURL("image/jpeg",0.55)};
+ }catch(error){
+  if(file.size>800*1024)throw new Error("الصورة كبيرة. صوّرها تاني أو قصّها.");
+  const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("تعذر قراءة الصورة."));reader.readAsDataURL(file)});
+  const mime=/^image\/png$/i.test(file.type||"")?"image/png":(/^image\/webp$/i.test(file.type||"")?"image/webp":"image/jpeg");
+  return {mime,data,preview:data};
+ }
+}
+async function showPlanPayment(payment,options={}){
+ const panel=document.querySelector("#panel");if(!panel)return;
+ if(!payment){await showPlanComparison();return}
+ const previous=options.previous||null;
+ const awaiting=payment.stage==="awaiting_review";
+ const methods=payment.methods||[];
+ const amount=Number(payment.amount_egp||0);
+ const shortRef=planPaymentShortRef(payment.intent_id);
+ const submittedLabel=payment.submitted_at?new Date(Number(payment.submitted_at)).toLocaleString(getLanguage()==="ar"?"ar-EG":"en-GB"):"";
+ const previousNotice=previous&&previous.stage==="rejected"
+  ?'<div class="notice warn"><b>الدفع السابق مرفوض</b><br>'+esc(previous.review_note||"لم نقبل الدفعة السابقة.")+'<br><span class="muted small">تقدر تبدأ دفع جديد من تحت.</span></div>'
+  :(previous&&previous.stage==="expired"?'<div class="notice warn"><b>الدفع السابق لم يكتمل</b><br>المحاولة السابقة انتهت من غير تحويل. ابدأ من جديد من تحت.</div>':'');
+ const summary='<div class="plan-pay-summary">'+
+  '<div><small class="muted">المتجر</small><b>'+esc(payment.store_name||store?.name||"")+'</b></div>'+
+  '<div><small class="muted">الباقة</small><b>'+esc(payment.plan_name||payment.plan_code||"")+'</b></div>'+
+  '<div><small class="muted">المبلغ المطلوب</small><b class="plan-pay-amount">'+money(amount)+'</b></div>'+
+  '<div><small class="muted">نوع الدفع</small><b>'+(payment.billing_cycle==="yearly"?"سنوي · 12 شهرًا":"دفعة واحدة · مفيش اشتراك شهري")+'</b></div>'+
+  '</div>';
+ panel.innerHTML='<div class="content-head"><div><div class="eyebrow">BAYNZO · PLAN PAYMENT</div><h2>دفع الباقة</h2><p class="muted small">الدفع كله جوه BAYNZO: حوّل المبلغ على الرقم اللي تحت، ارفع صورة التحويل، والإدارة هتراجع وتفعّل الباقة. مش هتطلع من الموقع.</p></div><button type="button" class="btn secondary small" id="planPaymentBack">رجوع للباقات</button></div>'+previousNotice+
+  '<section class="card plan-pay-card">'+summary+
+   '<p class="muted small">مرجع العملية: <b dir="ltr">'+esc(shortRef)+'</b> · رقم الدفعة: <span dir="ltr">'+esc(payment.intent_id)+'</span></p>'+
+  '</section>'+
+  (awaiting
+   ?'<section class="card plan-pay-card"><h3>الدفعة بانتظار مراجعة الإدارة</h3>'+
+    '<p class="muted">وصلنا إثبات التحويل'+(payment.amount_matches===false?' <b class="plan-pay-warn">والمبلغ اللي كتبته مختلف عن المطلوب، فهيتراجع يدويًا.</b>':'')+'</p>'+
+    '<div class="plan-pay-summary">'+
+     '<div><small class="muted">طريقة الدفع</small><b>'+esc(payment.payment_method||"—")+'</b></div>'+
+     '<div><small class="muted">المبلغ اللي حوّلته</small><b>'+(payment.reported_amount_egp?money(payment.reported_amount_egp):"—")+'</b></div>'+
+     '<div><small class="muted">وقت الإرسال</small><b>'+esc(submittedLabel||"—")+'</b></div>'+
+    '</div>'+
+    '<p class="muted small">هنراجع التحويل ونفعّل الباقة، وغالبًا خلال ساعات. أول ما تتفعل هتلاقي الباقة الجديدة في لوحة التحكم.</p>'+
+    '<div class="actions"><button type="button" class="btn secondary" id="planPayRefresh">تحديث الحالة</button><button type="button" class="btn ghost" id="planPayCancel">إلغاء المحاولة والبدء من جديد</button></div>'+
+    '<div id="planPayMsg" role="status" aria-live="polite"></div>'+
+   '</section>'
+   :'<section class="card plan-pay-card"><h3>1 · حوّل المبلغ</h3>'+
+    '<div class="plan-pay-methods">'+methods.map(m=>'<label class="plan-pay-method"><input type="radio" name="planPayMethod" value="'+esc(m.id)+'" '+(m.id===(payment.payment_method||methods[0]?.id)?"checked":"")+'><span>'+esc(m.label_ar||m.label_en||m.id)+'</span></label>').join("")+'</div>'+
+    '<div id="planPayTarget" class="plan-pay-target"></div>'+
+    '<p class="plan-pay-note">اكتب في ملاحظات التحويل: <b dir="ltr">'+esc(shortRef)+'</b> <button type="button" class="btn ghost small" id="planPayCopyRef">نسخ</button></p>'+
+   '</section>'+
+   '<section class="card plan-pay-card"><h3>2 · ارفع صورة التحويل</h3>'+
+    '<div class="grid2"><div class="field"><label>المبلغ اللي حوّلته (جنيه)</label><input id="planPayAmount" type="number" inputmode="numeric" min="1" step="1" value="'+amount+'"></div>'+
+    '<div class="field"><label>ملاحظة (اختياري)</label><input id="planPayNote" maxlength="300" placeholder="مثال: حوّلت من محفظة أخويا"></div></div>'+
+    '<div class="field"><label>صورة التحويل</label><input id="planPayFile" type="file" accept="image/png,image/jpeg,image/webp"></div>'+
+    '<div id="planPayPreview" class="plan-pay-preview"></div>'+
+    '<button type="button" class="btn full" id="planPaySubmit">أرسل إثبات التحويل</button>'+
+    '<div id="planPayMsg" role="status" aria-live="polite"></div>'+
+   '</section>'
+  );
+ panel.querySelector("#planPaymentBack").onclick=()=>showPlanComparison();
+ const msg=panel.querySelector("#planPayMsg");
+ const copyText=async(text,button,label)=>{try{await navigator.clipboard.writeText(text);button.textContent="تم النسخ"}catch{button.textContent="انسخ يدويًا"}setTimeout(()=>{button.textContent=label},1800)};
+ if(awaiting){
+  const refresh=panel.querySelector("#planPayRefresh");
+  if(refresh)refresh.onclick=async()=>{refresh.disabled=true;try{const data=await api("/api/plan-payment-intents");if(data.intent)await showPlanPayment(data.intent,{previous:data.previous||null});else await showPlanComparison()}catch(error){refresh.disabled=false;msg.className="error";msg.textContent=error.message}};
+  const cancel=panel.querySelector("#planPayCancel");
+  if(cancel)cancel.onclick=async()=>{if(!confirm("تلغي المحاولة الحالية وتبدأ من جديد؟"))return;cancel.disabled=true;try{await api("/api/plan-payment-intents",{method:"POST",body:JSON.stringify({action:"cancel"})});await showPlanComparison()}catch(error){cancel.disabled=false;msg.className="error";msg.textContent=error.message}};
+  return;
+ }
+ const target=panel.querySelector("#planPayTarget");
+ let selectedMethod=payment.payment_method||methods[0]?.id||"";
+ const renderTarget=(methodId)=>{
+  const method=methods.find(m=>m.id===methodId)||methods[0];
+  if(!method){target.innerHTML='<div class="notice warn">مفيش وسيلة تحويل مفعّلة حاليًا. كلم الدعم.</div>';return}
+  target.innerHTML='<div class="plan-pay-target-row"><div><small class="muted">'+esc(method.label_ar||method.label_en)+'</small><b dir="ltr">'+esc(method.value)+'</b></div><button type="button" class="btn secondary small" id="planPayCopyValue">نسخ</button></div><div class="plan-pay-target-row"><div><small class="muted">المبلغ بالظبط</small><b>'+money(amount)+'</b></div><div><small class="muted">مرجع العملية</small><b dir="ltr">'+esc(shortRef)+'</b></div></div>';
+  const copyButton=target.querySelector("#planPayCopyValue");
+  if(copyButton)copyButton.onclick=()=>copyText(method.value,copyButton,"نسخ");
+ };
+ renderTarget(selectedMethod);
+ panel.querySelectorAll('input[name="planPayMethod"]').forEach(radio=>radio.onchange=()=>{selectedMethod=radio.value;renderTarget(selectedMethod)});
+ const copyRef=panel.querySelector("#planPayCopyRef");
+ if(copyRef)copyRef.onclick=()=>copyText(shortRef,copyRef,"نسخ");
+ let upload=null;
+ const fileInput=panel.querySelector("#planPayFile"),preview=panel.querySelector("#planPayPreview");
+ fileInput.onchange=async()=>{
+  const file=fileInput.files&&fileInput.files[0];
+  preview.innerHTML="";upload=null;
+  if(!file)return;
+  preview.innerHTML='<p class="muted small">جاري تجهيز الصورة...</p>';
+  try{upload=await compressTransferImage(file);preview.innerHTML='<img src="'+upload.preview+'" alt="معاينة صورة التحويل"><p class="muted small">'+Math.round((upload.data.length*0.75)/1024)+' كيلوبايت بعد الضغط</p>'}
+  catch(error){preview.innerHTML='<p class="error">'+esc(error.message)+'</p>'}
+ };
+ const submit=panel.querySelector("#planPaySubmit");
+ submit.onclick=async()=>{
+  const reported=Number(panel.querySelector("#planPayAmount").value||0);
+  if(!Number.isInteger(reported)||reported<=0){msg.className="error";msg.textContent="اكتب المبلغ اللي حوّلته بالأرقام.";return}
+  if(!upload){msg.className="error";msg.textContent="ارفع صورة التحويل الأول.";return}
+  if(!selectedMethod){msg.className="error";msg.textContent="اختار وسيلة التحويل.";return}
+  submit.disabled=true;msg.className="muted";msg.textContent="جاري إرسال إثبات التحويل...";
+  try{
+   const result=await api("/api/plan-payment-proof",{method:"POST",body:JSON.stringify({intent_id:payment.intent_id,method:selectedMethod,reported_amount_egp:reported,note:panel.querySelector("#planPayNote").value.trim(),image:{mime:upload.mime,data:upload.data}})});
+   await showPlanPayment({...payment,stage:"awaiting_review",submitted_at:Date.now(),reported_amount_egp:reported,amount_matches:result.amount_matches,payment_method:selectedMethod},{});
+   const notice=document.querySelector("#planPayMsg");
+   if(notice&&result.message){notice.className=result.amount_matches===false?"notice warn":"success";notice.textContent=result.message}
+  }catch(error){msg.className="error";msg.textContent=error.message;submit.disabled=false}
+ };
+}
 async function showPlanComparison(){
  const panel=document.querySelector("#panel");panel.innerHTML='<div class="card">جاري تحميل الباقات وطلباتك...</div>';
  try{
@@ -607,9 +722,10 @@ async function showPlanComparison(){
   const limit=n=>n<0?"غير محدود":Number(n).toLocaleString(getLanguage()==="ar"?"ar-EG":"en-GB");
   const feature=(v,labels)=>labels[v]||v||"غير محدد";
   const statusName={pending:"قيد المراجعة",approved:"تمت الموافقة",rejected:"مرفوض"};
-  panel.innerHTML='<div class="content-head"><div><div class="eyebrow">PLANS & FEATURES</div><h2>الباقات ومميزاتها</h2><p class="muted small">اختار الباقة المناسبة وحدد الاشتراك الشهري أو السنوي. الخصومات المعروضة محسوبة من الأسعار الحالية.</p></div></div>'+
+  panel.innerHTML='<div class="content-head"><div><div class="eyebrow">PLANS & FEATURES</div><h2>الباقات ومميزاتها</h2><p class="muted small">اختار الباقة المناسبة. الدفع مرة واحدة جوه BAYNZO، والترقية بعد كده بدفع الفرق بس.</p></div></div>'+
    (pending?'<div class="notice">عندك طلب تغيير باقة قيد المراجعة. هتقدر تبعت طلب جديد بعد ما الإدارة تراجع الطلب الحالي.</div>':'')+
-   (pendingIntent?'<div class="notice"><b>عندك عملية دفع غير مكتملة</b><br>الباقة: '+esc(pendingIntent.plan_name||pendingIntent.requested_plan)+' · '+(pendingIntent.billing_cycle==="yearly"?"اشتراك سنوي":"اشتراك شهري")+' · المبلغ: '+money(pendingIntent.amount_egp)+' جنيه<br><a class="btn full" style="margin-top:10px" href="'+esc(pendingIntent.payment_url)+'">استكمال الدفع</a></div>':'')+
+   (pendingIntent?'<div class="notice"><b>عندك عملية دفع '+(pendingIntent.stage==="awaiting_review"?"بانتظار مراجعة الإدارة":"مفتوحة")+'</b><br>الباقة: '+esc(pendingIntent.plan_name||pendingIntent.plan_code)+' · '+(pendingIntent.billing_cycle==="yearly"?"اشتراك سنوي":"دفعة واحدة")+' · المبلغ: '+money(pendingIntent.amount_egp)+' جنيه<br><button type="button" class="btn full" style="margin-top:10px" id="resumePlanPayment">'+(pendingIntent.stage==="awaiting_review"?"متابعة حالة الدفع":"استكمال الدفع")+'</button></div>':'')+
+   (!pendingIntent&&checkoutData.previous?'<div class="notice"><b>'+(checkoutData.previous.stage==="rejected"?"الدفع السابق مرفوض":"الدفع السابق لم يكتمل")+'</b><br>'+(checkoutData.previous.stage==="rejected"?esc(checkoutData.previous.review_note||"لم نقبل الدفعة السابقة."):"المحاولة السابقة انتهت من غير تحويل. ابدأ دفع جديد من تحت.")+'</div>':'')+
    '<div class="plan-comparison-grid">'+plans.map(p=>{
     const current=p.code===effectiveCurrentPlan,monthly=Number(p.monthly_price||0),monthlyPct=Number(p.discount_monthly_percent||0),yearlyPct=Number(p.discount_yearly_percent||0),monthlyPay=Math.round(monthly*(100-monthlyPct)/100),annualBase=monthly*12,annual=Math.round(annualBase*(100-yearlyPct)/100);
     const priceLine=(base,pay,pct)=>pct>0?'<del style="color:#ff666f;text-decoration:line-through;font-size:.88em">'+money(base)+'</del> <b style="color:#35c98a">'+money(pay)+'</b> <small style="color:#35c98a">خصم '+pct+'%</small>':'<b style="color:#35c98a">'+money(pay)+'</b>';
@@ -620,6 +736,7 @@ async function showPlanComparison(){
    }).join("")+'</div>'+
    (requests.length?'<section class="card plan-request-history"><h3>متابعة طلبات تغيير الباقة</h3>'+requests.map(r=>'<div class="plan-request-row"><div><b>'+esc(r.requested_plan)+'</b><small>'+esc(r.billing_cycle==="yearly"?"سنوي · 12 شهرًا":"شهري · شهر واحد")+' · '+esc(r.created_at||"")+'</small></div><span class="pill '+(r.status==="approved"?"green":r.status==="rejected"?"red":"")+'">'+(statusName[r.status]||esc(r.status))+'</span>'+(r.admin_note?'<p class="muted small">'+esc(r.admin_note)+'</p>':'')+'</div>').join("")+'</section>':'')+
    '<p class="muted small">تغيير الباقة لا يتم إلا بعد مراجعة الإدارة والموافقة على الطلب.</p>';
+  const resumeButton=panel.querySelector("#resumePlanPayment");if(resumeButton)resumeButton.onclick=()=>showPlanPayment(pendingIntent,{previous:checkoutData.previous||null});
   panel.querySelectorAll("[data-request-plan]").forEach(b=>b.onclick=()=>openPlanChangeRequest(b.dataset.requestPlan,plans,b.dataset.cycle||"monthly"));
   panel.querySelectorAll("[data-upgrade-plan]").forEach(b=>b.onclick=async()=>{
    const target=b.dataset.upgradePlan,label=plans.find(x=>x.code===target)?.name||target;b.disabled=true;
@@ -629,7 +746,7 @@ async function showPlanComparison(){
     if(!confirm("الترقية لـ "+label+" هتكلّف "+money(quote.amount)+" جنيه بس — الفرق بين باقتك الحالية والباقة الأعلى.\nبتدفع مرة واحدة، ومفيش اشتراك شهري. نكمّل؟")){b.disabled=false;return}
     const result=await api("/api/plan-upgrade",{method:"POST",body:JSON.stringify({requested_plan:target})});
     if(Number(result.amount_egp)!==Number(quote.amount))throw new Error("المبلغ اتغير. جرّب تاني.");
-    location.href=result.payment_url;
+    await showPlanPayment(result.payment,{previous:checkoutData.previous||null});
    }catch(e){alert(e.message);b.disabled=false}
   });
  }catch(e){panel.innerHTML='<div class="card error">تعذر تحميل الباقات أو طلبات التغيير: '+esc(e.message)+'</div>'}
@@ -657,7 +774,7 @@ function openPlanChangeRequest(code,plans,billingCycle="monthly"){
    finally{button.disabled=false}
   };
  }
- modal.querySelector("#planRequestForm").onsubmit=async e=>{e.preventDefault();const btn=modal.querySelector("#sendPlanRequest"),msg=modal.querySelector("#planRequestMsg");btn.disabled=true;msg.textContent=paid?"جاري تجهيز رابط الدفع...":"جاري إرسال الطلب...";try{const payload={requested_plan:code,billing_cycle:billingCycle,note:new FormData(e.target).get("note")||""};if(paid){if(appliedCoupon)payload.coupon_code=appliedCoupon;const result=await api("/api/plan-payment-intents",{method:"POST",body:JSON.stringify(payload)});if(Number(result.amount_egp)!==finalAmount)throw new Error("مبلغ الدفع المحسوب لا يطابق السعر المعروض. أعد التحقق من الكوبون.");location.href=result.payment_url;return;}await api("/api/plan-requests",{method:"POST",body:JSON.stringify(payload)});msg.className="success";msg.textContent="تم إرسال طلب الباقة للإدارة.";e.target.hidden=true;await showPlanComparison()}catch(err){msg.className="error";msg.textContent=err.message;btn.disabled=false}};
+ modal.querySelector("#planRequestForm").onsubmit=async e=>{e.preventDefault();const btn=modal.querySelector("#sendPlanRequest"),msg=modal.querySelector("#planRequestMsg");btn.disabled=true;msg.textContent=paid?"جاري تجهيز رابط الدفع...":"جاري إرسال الطلب...";try{const payload={requested_plan:code,billing_cycle:billingCycle,note:new FormData(e.target).get("note")||""};if(paid){if(appliedCoupon)payload.coupon_code=appliedCoupon;const result=await api("/api/plan-payment-intents",{method:"POST",body:JSON.stringify(payload)});if(Number(result.amount_egp)!==finalAmount)throw new Error("مبلغ الدفع المحسوب لا يطابق السعر المعروض. أعد التحقق من الكوبون.");modal.remove();await showPlanPayment(result.payment);return;}await api("/api/plan-requests",{method:"POST",body:JSON.stringify(payload)});msg.className="success";msg.textContent="تم إرسال طلب الباقة للإدارة.";e.target.hidden=true;await showPlanComparison()}catch(err){msg.className="error";msg.textContent=err.message;btn.disabled=false}};
 }
 function printSubscriptionInvoice(invoice){
  const w=window.open("","_blank");
@@ -1215,7 +1332,38 @@ async function showAdminPlanChanges(){
     try{await api("/api/admin/plan-requests/"+encodeURIComponent(requestId),{method:"PATCH",body:JSON.stringify({decision,admin_note:adminNote})});await load()}
     catch(error){alert(error.message);button.disabled=false}
    });
-   payments.innerHTML=intents.map(i=>'<article class="card" style="margin:8px 0"><div class="content-head"><div><b>'+esc(i.store_name||"متجر")+' · '+esc(i.owner_email||"")+'</b><p class="muted small">'+esc(i.current_plan||"—")+' ← '+esc(i.requested_plan||"—")+'</p></div><span class="pill '+(i.payment_status==="completed"?"green":i.payment_status==="pending"?"trial-pill":"")+'">'+statusLabel(i.payment_status)+'</span></div><div class="grid2"><div><small class="muted">المبلغ</small><b>'+money(i.amount_egp||0)+'</b></div><div><small class="muted">تاريخ الإنشاء</small><b>'+esc(i.created_at||"—")+'</b></div></div><small class="muted">رقم العملية: '+esc(i.id)+'</small></article>').join("")||'<div class="empty">لا توجد عمليات دفع مرتبطة.</div>';
+   const paymentStageLabel={awaiting_review:"بانتظار المراجعة",created:"بانتظار تحويل العميل",approved:"معتمد ومفعّل",rejected:"مرفوض",expired:"منتهي"};
+   const paymentStagePill={awaiting_review:"trial-pill",created:"",approved:"green",rejected:"red",expired:""};
+   payments.innerHTML=intents.map(i=>{
+    const stage=String(i.stage||"created"),decidable=stage==="awaiting_review"||stage==="created";
+    const proof=i.proof_url?'<a class="plan-proof-thumb" href="'+esc(i.proof_url)+'" target="_blank" rel="noopener" title="افتح صورة التحويل"><img src="'+esc(i.proof_url)+'" alt="صورة التحويل" loading="lazy"></a>':'<span class="muted small">مفيش صورة تحويل مرفوعة</span>';
+    const mismatch=i.amount_mismatch?'<div class="notice warn"><b>المبلغ اللي العميل كتبه مختلف عن المطلوب</b><br>المطلوب: '+money(i.amount_egp)+' · اللي اتحوّل: '+money(i.reported_amount_egp)+'</div>':'';
+    const facts='<div class="grid2"><div><small class="muted">الباقة</small><b>'+esc(i.current_plan||"—")+' ← '+esc(i.requested_plan||"—")+'</b></div>'+
+     '<div><small class="muted">المطلوب</small><b>'+money(i.amount_egp||0)+'</b></div>'+
+     '<div><small class="muted">اللي العميل كتبه</small><b>'+(i.reported_amount_egp===null||i.reported_amount_egp===undefined?"—":money(i.reported_amount_egp))+'</b></div>'+
+     '<div><small class="muted">طريقة الدفع</small><b>'+esc(i.payment_method||"—")+'</b></div>'+
+     '<div><small class="muted">مرجع العملية</small><b dir="ltr">'+esc(planPaymentShortRef(i.id))+'</b></div>'+
+     '<div><small class="muted">الإنشاء</small><b>'+esc(i.created_at||"—")+'</b></div></div>';
+    return '<article class="card plan-review-card" style="margin:9px 0"><div class="content-head"><div><b>'+esc(i.store_name||"متجر")+'</b><p class="muted small">'+esc(i.owner_name||"")+' · '+esc(i.owner_email||"")+'</p></div><span class="pill '+(paymentStagePill[stage]||"")+'">'+(paymentStageLabel[stage]||esc(stage))+'</span></div><div class="plan-review-body">'+proof+'<div class="plan-review-facts">'+facts+mismatch+(i.review_note?'<p class="muted small">ملاحظة المراجعة: '+esc(i.review_note)+'</p>':'')+'<small class="muted">رقم الدفعة: '+esc(i.id)+'</small></div></div>'+(decidable?'<div class="actions"><button type="button" class="btn" data-payment-decision="approved" data-payment-id="'+esc(i.id)+'" data-payment-amount="'+Number(i.reported_amount_egp||i.amount_egp||0)+'">موافقة وتفعيل الباقة</button><button type="button" class="btn danger" data-payment-decision="rejected" data-payment-id="'+esc(i.id)+'">رفض الدفعة</button></div>':'')+'</article>';
+   }).join("")||'<div class="empty">لا توجد عمليات دفع مرتبطة.</div>';
+   payments.querySelectorAll("[data-payment-decision]").forEach(button=>button.onclick=async()=>{
+    const decision=button.dataset.paymentDecision,paymentId=button.dataset.paymentId;
+    let adminNote="";
+    if(decision==="rejected"){
+     const reason=prompt("سبب الرفض (صاحب المتجر هيشوفه):");
+     if(reason===null)return;
+     if(reason.trim().length<3){alert("اكتب سبب الرفض، لأنه بيظهر لصاحب المتجر على صفحة الباقات.");return}
+     adminNote=reason.trim();
+    }else if(!confirm("تأكيد اعتماد الدفعة وتفعيل الباقة؟"))return;
+    button.disabled=true;
+    try{
+     const payload={decision,admin_note:adminNote};
+     if(decision==="approved")payload.paid_amount_egp=Number(button.dataset.paymentAmount||0)||undefined;
+     const result=await api("/api/admin/plan-payments/"+encodeURIComponent(paymentId),{method:"PATCH",body:JSON.stringify(payload)});
+     await load();
+     if(decision==="approved")alert("تم اعتماد الدفعة وتفعيل الباقة: "+String(result.requested_plan||""));
+    }catch(error){alert(error.message);button.disabled=false}
+   });
   }catch(error){list.innerHTML='<p class="error">'+esc(error.message)+'</p>';payments.innerHTML='<p class="muted">تعذر تحميل عمليات الدفع.</p>';count.textContent="تعذر التحميل"}
  };
  panel.querySelector("#planChangesRefresh").onclick=load;await load();
