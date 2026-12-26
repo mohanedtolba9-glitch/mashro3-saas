@@ -344,6 +344,9 @@ jobs:
           # Splitting them is what let v1.2.0 ship with a v1.1.62 download endpoint.
           $version = "${{ steps.app_version.outputs.version }}"
           $digest = $env:WINDOWS_UPDATE_SHA256
+          # public/ is build output now: it does not exist in a fresh checkout, so
+          # it is generated here before the manifest is written into it.
+          node scripts/build.js
           $manifestPath = 'src/admin-app-update.json'
           $manifest = Get-Content $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
           $manifest.latest_version = $version
