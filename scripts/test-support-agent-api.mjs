@@ -23,6 +23,7 @@ CREATE TABLE admin_accounts(id TEXT PRIMARY KEY,email TEXT);
 CREATE TABLE admin_sessions(token_hash TEXT PRIMARY KEY,expires_at INTEGER);
 CREATE TABLE admin_devices(token_hash TEXT PRIMARY KEY,last_seen_at TEXT);
 CREATE TABLE support_agents(id TEXT PRIMARY KEY,name TEXT,email TEXT,password_hash TEXT,is_active INTEGER DEFAULT 1,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE support_agent_sessions(token_hash TEXT PRIMARY KEY,agent_id TEXT NOT NULL REFERENCES support_agents(id),expires_at INTEGER NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE support_tickets(id TEXT PRIMARY KEY,store_id TEXT,owner_id TEXT,subject TEXT,category TEXT,status TEXT,priority TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE support_messages(id TEXT PRIMARY KEY,ticket_id TEXT,sender_type TEXT,sender_id TEXT,message TEXT,reply_to_id TEXT,read_at TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE support_ticket_trash(ticket_id TEXT PRIMARY KEY,deleted_by TEXT,reason TEXT,deleted_at TEXT DEFAULT CURRENT_TIMESTAMP);
