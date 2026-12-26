@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import '../data/admin_repository.dart';
 import '../i18n/l10n.dart';
 import '../app/app_services.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../ui/brand.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
@@ -48,10 +50,12 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   String? _busyKey;
   final _messageController = TextEditingController();
+  final _whatsappController = TextEditingController();
 
   @override
   void dispose() {
     _messageController.dispose();
+    _whatsappController.dispose();
     super.dispose();
   }
 
@@ -79,6 +83,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _section(l10n.t('settings.platform'), _platform(l10n)),
           const SizedBox(height: Space.xl),
           _section(l10n.t('settings.service'), _service(l10n)),
+          const SizedBox(height: Space.xl),
+          _section(l10n.t('settings.links'), _links(l10n)),
           const SizedBox(height: Space.xl),
           _section(l10n.t('settings.telegram'), _telegram(l10n)),
           const SizedBox(height: Space.xl),
@@ -312,6 +318,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: _busyKey != null
                   ? null
                   : () => _patch('service_message', _messageController.text.trim()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _links(L10n l10n) {
+    final whatsapp = _settings['support_whatsapp_number']?.toString() ?? '';
+    final controller = TextEditingController(text: _whatsappController.text.isEmpty ? whatsapp : _whatsappController.text);
+    _whatsappController.value = controller.value;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.t('settings.website'), style: Type.bodyStrong),
+                    Text(
+                      'mashro3-saas.pages.dev',
+                      style: Type.caption.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SecondaryButton(
+                label: l10n.t('action.open'),
+                icon: Icons.open_in_new,
+                onPressed: () => launchUrl(Uri.parse('https://mashro3-saas.pages.dev'), mode: LaunchMode.externalApplication),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.md),
+          TextField(
+            controller: _whatsappController,
+            keyboardType: TextInputType.phone,
+            decoration: InputDecoration(
+              labelText: l10n.t('settings.whatsapp'),
+              hintText: '+20…',
+            ),
+            onSubmitted: (value) => _patch('support_whatsapp_number', value.trim()),
+          ),
+          const SizedBox(height: Space.sm),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SecondaryButton(
+              label: l10n.t('action.save'),
+              onPressed: _busyKey != null ? null : () => _patch('support_whatsapp_number', _whatsappController.text.trim()),
             ),
           ),
         ],

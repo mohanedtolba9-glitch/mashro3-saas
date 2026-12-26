@@ -97,6 +97,41 @@ class OverviewScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.xl),
+          SectionHeader(title: l10n.t('overview.quickActions')),
+          AppCard(
+            child: Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                SecondaryButton(
+                  label: l10n.t('nav.chats'),
+                  icon: Icons.forum_outlined,
+                  onPressed: () => onOpenSection(AdminSection.chats),
+                ),
+                SecondaryButton(
+                  label: l10n.t('nav.requests'),
+                  icon: Icons.receipt_long_outlined,
+                  onPressed: () => onOpenSection(AdminSection.requests),
+                ),
+                SecondaryButton(
+                  label: l10n.t('nav.customers'),
+                  icon: Icons.people_outline,
+                  onPressed: () => onOpenSection(AdminSection.customers),
+                ),
+                SecondaryButton(
+                  label: l10n.t('nav.stopped'),
+                  icon: Icons.pause_circle_outline,
+                  onPressed: () => onOpenSection(AdminSection.stopped),
+                ),
+                SecondaryButton(
+                  label: l10n.t('nav.support'),
+                  icon: Icons.support_agent_outlined,
+                  onPressed: () => onOpenSection(AdminSection.support),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.xl),
           _FreeTierCard(l10n: l10n, stats: snapshot.adminStats),
           const SizedBox(height: Space.xl),
           SectionHeader(title: l10n.t('overview.section.needsAttention')),

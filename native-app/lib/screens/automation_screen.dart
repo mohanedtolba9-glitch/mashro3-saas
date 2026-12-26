@@ -94,6 +94,9 @@ class _AutomationScreenState extends State<AutomationScreen> {
           SectionHeader(title: l10n.t('automation.atRisk')),
           _AtRisk(customers: widget.snapshot.healthCustomers, l10n: l10n),
           const SizedBox(height: Space.xl),
+          SectionHeader(title: l10n.t('automation.sla')),
+          _SlaTable(tickets: widget.snapshot.slaTickets, l10n: l10n),
+          const SizedBox(height: Space.xl),
           SectionHeader(title: l10n.t('automation.events')),
           _Events(events: widget.snapshot.automationEvents, l10n: l10n),
         ],
@@ -186,6 +189,52 @@ class _AtRisk extends StatelessWidget {
               style: Type.mono,
             ),
             Text(formatMoney(l10n, num.tryParse('${customer['orders_revenue_30d'] ?? 0}') ?? 0), style: Type.mono),
+          ],
+      ],
+    );
+  }
+}
+
+class _SlaTable extends StatelessWidget {
+  const _SlaTable({required this.tickets, required this.l10n});
+
+  final List<Map<String, dynamic>> tickets;
+  final L10n l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    if (tickets.isEmpty) {
+      return AppCard(child: EmptyState(title: l10n.t('automation.noSla'), icon: Icons.timer_off_outlined));
+    }
+    return DataTableCard(
+      columns: [
+        (label: l10n.t('support.tickets'), flex: 4, numeric: false),
+        (label: l10n.t('automation.waited'), flex: 2, numeric: true),
+        (label: l10n.t('automation.target'), flex: 2, numeric: true),
+        (label: l10n.t('customers.column.status'), flex: 2, numeric: false),
+      ],
+      rows: [
+        for (final ticket in tickets)
+          [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(ticket['subject']?.toString() ?? '', style: Type.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                MetaRow(parts: [ticket['store_name']?.toString()]),
+              ],
+            ),
+            Text(
+              l10n.f('automation.minutes', [formatCount(l10n, num.tryParse('${ticket['response_minutes'] ?? 0}') ?? 0)]),
+              style: Type.mono,
+            ),
+            Text(
+              l10n.f('automation.minutes', [formatCount(l10n, num.tryParse('${ticket['sla_minutes'] ?? 0}') ?? 0)]),
+              style: Type.mono,
+            ),
+            StatusPill(
+              label: l10n.t(ticket['sla_breached'] == 1 ? 'automation.overdue' : 'automation.onTime'),
+              tone: ticket['sla_breached'] == 1 ? StatusColors.danger : StatusColors.positive,
+            ),
           ],
       ],
     );

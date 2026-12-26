@@ -618,4 +618,16 @@ const Map<String, StringEntry> kStrings = {
   'settings.telegramDisconnect': StringEntry('فصل البوت', 'Disconnect bot'),
   'settings.telegramDisconnected': StringEntry('تم فصل البوت', 'Bot disconnected'),
   'settings.telegramConnected': StringEntry('البوت متصل: @{0}', 'Bot connected: @{0}'),
+
+  'automation.sla': StringEntry('وقت استجابة الدعم', 'Support response time'),
+  'automation.noSla': StringEntry('لا توجد تذاكر متأخرة', 'No late tickets'),
+  'automation.waited': StringEntry('الانتظار', 'Waited'),
+  'automation.target': StringEntry('الهدف', 'Target'),
+  'automation.minutes': StringEntry('{0} دقيقة', '{0} min'),
+  'automation.overdue': StringEntry('متأخر', 'Overdue'),
+  'automation.onTime': StringEntry('ضمن الوقت', 'On time'),
+
+  'settings.links': StringEntry('الموقع والتواصل', 'Website and contact'),
+  'settings.website': StringEntry('موقع العملاء الرئيسي', 'Main customer website'),
+  'settings.whatsapp': StringEntry('رقم واتساب الدعم', 'Support WhatsApp number'),
 };
