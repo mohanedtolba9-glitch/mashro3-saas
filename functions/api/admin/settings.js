@@ -1,16 +1,21 @@
 import {json,fail,body,requireAdmin,auditAdmin,SUPPORT_EMAIL} from "../_lib.js";
+import {DEFAULT_FREE_TIER_CAP,freeTierStatus} from "../_free-tier.js";
 import {seasonalThemeCatalog} from "../_seasonal-catalog.js";
 import {validateSeasonalSchedule} from "../_seasonal-schedule.js";
 const PAYMENT_KEYS=["payment_wallet_number","payment_instapay_username","payment_telda_username","support_email","payment_wallet_enabled","payment_instapay_enabled","payment_telda_enabled"];
 const CALL_KEYS=["call_mode","chat_availability","voice_calls_enabled","video_calls_enabled"];
 const SERVICE_KEYS=["service_status","service_message"];
 const SEASONAL_KEYS=["seasonal_theme_enabled","seasonal_theme","seasonal_theme_starts_at","seasonal_theme_ends_at","seasonal_offer_enabled","seasonal_offer_title","seasonal_offer_text"];
+const FREE_KEYS=["free_tier_cap"];
 const SEASONAL_THEMES=new Set(seasonalThemeCatalog.themes.map(theme=>theme.id));
 export async function onRequestGet({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
- let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619",support_email:SUPPORT_EMAIL,payment_wallet_enabled:"1",payment_instapay_enabled:"1",payment_telda_enabled:"1",call_mode:"off",chat_availability:"available",voice_calls_enabled:"0",video_calls_enabled:"0",service_status:"operational",service_message:"",seasonal_theme_enabled:"0",seasonal_theme:"none",seasonal_theme_starts_at:"",seasonal_theme_ends_at:"",seasonal_offer_enabled:"0",seasonal_offer_title:"",seasonal_offer_text:""};
- try{const keys=[...PAYMENT_KEYS,...CALL_KEYS,...SERVICE_KEYS,...SEASONAL_KEYS],marks=keys.map(()=>"?").join(",");const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ("+marks+")").bind(...keys).all();settings={...settings,...Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]))};}catch{}
- return json({settings,seasonal_theme_catalog:seasonalThemeCatalog});
+ let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619",support_email:SUPPORT_EMAIL,payment_wallet_enabled:"1",payment_instapay_enabled:"1",payment_telda_enabled:"1",call_mode:"off",chat_availability:"available",voice_calls_enabled:"0",video_calls_enabled:"0",service_status:"operational",service_message:"",seasonal_theme_enabled:"0",seasonal_theme:"none",seasonal_theme_starts_at:"",seasonal_theme_ends_at:"",seasonal_offer_enabled:"0",seasonal_offer_title:"",seasonal_offer_text:"",free_tier_cap:String(DEFAULT_FREE_TIER_CAP)};
+ try{const keys=[...PAYMENT_KEYS,...CALL_KEYS,...SERVICE_KEYS,...SEASONAL_KEYS,...FREE_KEYS],marks=keys.map(()=>"?").join(",");const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ("+marks+")").bind(...keys).all();settings={...settings,...Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]))};}catch{}
+ /* The free-tier card reads the live count too, so the console can show used and
+  * remaining against the cap the owner just set without a second request. */
+ const free=await freeTierStatus(env);
+ return json({settings:{...settings,free_tier_cap:String(free.cap)},free_tier:{cap:free.cap,used:free.count,remaining:free.remaining,open:free.open},seasonal_theme_catalog:seasonalThemeCatalog});
 }
 export async function onRequestPatch({request,env}){
  const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
@@ -78,6 +83,15 @@ export async function onRequestPatch({request,env}){
     statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(key,value));
    }
   }
+ }
+ if(Object.prototype.hasOwnProperty.call(d,"free_tier_cap")){
+  /* The free plan's seat cap. The signup gate reads this exact setting, so a save
+   * here is what closes or reopens the free tier for new merchants. A whole number
+   * from 0 (closed) to 1000, never a negative or a fraction. */
+  const raw=String(d.free_tier_cap??"").trim();
+  const cap=Number(raw);
+  if(!/^\d{1,4}$/.test(raw)||!Number.isInteger(cap)||cap<0||cap>1000)return fail("اكتب عدد أماكن صحيح للباقة المجانية، من 0 لـ 1000.",400);
+  statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('free_tier_cap',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(String(cap)));
  }
  if(!statements.length)return fail("No supported settings provided");
  await env.DB.batch(statements);

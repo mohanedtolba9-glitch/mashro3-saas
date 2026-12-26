@@ -51,11 +51,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String? _busyKey;
   final _messageController = TextEditingController();
   final _whatsappController = TextEditingController();
+  final _freeTierController = TextEditingController();
 
   @override
   void dispose() {
     _messageController.dispose();
     _whatsappController.dispose();
+    _freeTierController.dispose();
     super.dispose();
   }
 
@@ -77,6 +79,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _section(l10n.t('settings.appearance'), _appearance(context)),
+          const SizedBox(height: Space.xl),
+          _section(l10n.t('settings.freeTier'), _freeTier(l10n)),
           const SizedBox(height: Space.xl),
           _section(l10n.t('settings.language'), _language(l10n)),
           const SizedBox(height: Space.xl),
@@ -281,6 +285,81 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  /// The free plan's seat cap: how many stores may sit on it at once. The number
+  /// the owner saves here is the one the signup gate reads, so this card is the
+  /// control for whether the free tier is open and how wide. The used count is the
+  /// same counter the overview card and the gate use, so the two can never disagree.
+  Widget _freeTier(L10n l10n) {
+    final stats = widget.snapshot.adminStats;
+    final used = num.tryParse('${stats['free_tier_used'] ?? 0}') ?? 0;
+    final cap = num.tryParse('${_settings['free_tier_cap'] ?? stats['free_tier_cap'] ?? 20}') ?? 20;
+    final remaining = cap - used < 0 ? 0 : cap - used;
+    if (_freeTierController.text.isEmpty) _freeTierController.text = formatCount(l10n, cap);
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.t('settings.freeTierHint'), style: Type.caption.copyWith(color: muted)),
+          const SizedBox(height: Space.md),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _freeTierController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: l10n.t('settings.freeTierCap')),
+                ),
+              ),
+              const SizedBox(width: Space.md),
+              SecondaryButton(
+                label: l10n.t('action.save'),
+                onPressed: _busyKey != null ? null : _saveFreeTier,
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.md),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.t('settings.freeTierUsed'), style: Type.caption.copyWith(color: muted)),
+                    Text(formatCount(l10n, used), style: Type.bodyStrong),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.t('settings.freeTierRemaining'), style: Type.caption.copyWith(color: muted)),
+                    Text(formatCount(l10n, remaining), style: Type.bodyStrong),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _saveFreeTier() async {
+    final l10n = widget.l10n;
+    final raw = _freeTierController.text.replaceAll(RegExp(r'[^0-9]'), '').trim();
+    final value = int.tryParse(raw);
+    if (value == null || value < 0 || value > 1000) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.t('settings.freeTierInvalid'))));
+      return;
+    }
+    await _patch('free_tier_cap', '$value');
+    if (!mounted) return;
+    setState(() => _freeTierController.text = formatCount(l10n, value));
   }
 
   Widget _service(L10n l10n) {
