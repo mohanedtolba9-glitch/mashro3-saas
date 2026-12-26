@@ -27,6 +27,11 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: npm run build
+      - name: Refuse a migration the deploy would not apply
+        # Runs before the migration step and before the publish step: a build that needs a column
+        # the ledger manifest does not deliver must stop here, not after it is live. 0045 shipped
+        # that way once, and every storefront order answered 500 until the column was added by hand.
+        run: node scripts/check-migration-coverage.mjs
       - name: Apply D1 migrations that have not run yet
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -41,10 +46,8 @@ jobs:
           node scripts/ensure-one-time-plans.mjs
           node scripts/ensure-suspension-schema.mjs
           # Then the raw .sql files, each applied once and recorded in schema_migrations.
-          # The list lives in migrations/ledger-manifest.txt, and the coverage check fails this
-          # step when a migration file on disk is not in it: a hand-edited list in this file is
-          # what let 0045 ship without its column.
-          node scripts/check-migration-coverage.mjs
+          # The list lives in migrations/ledger-manifest.txt. The coverage step above this one
+          # refuses a migration file that is not in it, before anything is published.
           node scripts/apply-migrations.mjs $(grep -v '^#' migrations/ledger-manifest.txt | tr '\n' ' ')
       - name: Set up Flutter for the admin web preview
         uses: subosito/flutter-action@v2
