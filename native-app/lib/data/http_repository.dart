@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'admin_repository.dart';
@@ -16,7 +17,9 @@ class HttpAdminRepository implements AdminRepository {
   Map<String, String> get _headers => {
     'Accept': 'application/json',
     'Content-Type': 'application/json',
-    'Cookie': cookie,
+    // On the web the session is an HttpOnly cookie the browser attaches itself: a Cookie header
+    // set from Dart is ignored there, and the marker is meaningless to the server.
+    if (!kIsWeb) 'Cookie': cookie,
   };
 
   Future<Map<String, dynamic>> _send(String path, String method, Map<String, dynamic>? body) async {
