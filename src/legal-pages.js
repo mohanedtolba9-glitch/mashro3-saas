@@ -60,12 +60,12 @@ function sectionHtml(section, isAr) {
 }
 
 function contactChannels(isAr, contact) {
+  /* The owner asked for one public contact route on the policy pages: the
+   * support email. His phone and WhatsApp number are not published here, so no
+   * number is rendered even when platform settings hold one. */
   const email = contact?.support_email || SUPPORT_EMAIL_FALLBACK;
-  const wa = whatsappLink(contact?.support_whatsapp);
-  const waText = whatsappDisplay(contact?.support_whatsapp);
   const rows = [
     `<a class="contact-channel" href="mailto:${esc(email)}"><span class="contact-channel-icon" aria-hidden="true">✉</span><span><b>${isAr ? "البريد الإلكتروني" : "Email"}</b><small dir="ltr">${esc(email)}</small></span></a>`,
-    wa ? `<a class="contact-channel" href="${esc(wa)}" rel="noopener"><span class="contact-channel-icon" aria-hidden="true">✆</span><span><b>WhatsApp</b><small dir="ltr">${esc(waText)}</small></span></a>` : "",
     `<a class="contact-channel" href="/dashboard"><span class="contact-channel-icon" aria-hidden="true">▤</span><span><b>${isAr ? "مركز المساعدة" : "Help centre"}</b><small>${isAr ? "من لوحة التحكم، لتذاكر الدعم ومتابعتها" : "In your dashboard, for support tickets"}</small></span></a>`,
     `<a class="contact-channel" href="/track"><span class="contact-channel-icon" aria-hidden="true">◎</span><span><b>${isAr ? "تتبع طلب" : "Order tracking"}</b><small>${isAr ? "لعملاء المتاجر: رقم الطلب ورقم الهاتف" : "For store customers: order number and phone"}</small></span></a>`
   ].filter(Boolean).join("");
@@ -110,7 +110,7 @@ export function legalPageHtml(kind, options = {}) {
  ${kind === "contact" ? "" : updated}
  ${body}
 </main>
-${siteFooter(lang, { email: contact.support_email, whatsapp: contact.support_whatsapp })}
+${siteFooter(lang, { email: contact.support_email })}
 </div>`;
 }
 
