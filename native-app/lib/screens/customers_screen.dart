@@ -222,7 +222,7 @@ class _AccountDetailState extends State<_AccountDetail> {
               DetailRow(label: l10n.t('customers.slug'), value: _store['slug']?.toString() ?? '—'),
               DetailRow(label: l10n.t('customers.created'), value: formatDateTime(l10n, _store['created_at']?.toString())),
               const Divider(height: Space.xl),
-              DetailRow(label: l10n.t('customers.plan'), value: _store['plan']?.toString() ?? '—'),
+              DetailRow(label: l10n.t('customers.plan'), value: planName(l10n, _store['plan']?.toString())),
               DetailRow(
                 label: l10n.t('customers.cycle'),
                 value: l10n.t(_store['subscription_cycle'] == 'yearly' ? 'customers.cycle.yearly' : 'customers.cycle.monthly'),

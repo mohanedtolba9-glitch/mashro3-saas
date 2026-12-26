@@ -57,6 +57,16 @@ void main() {
     expect(formatDeviceName(ar, 'Mohaned laptop'), 'Mohaned laptop');
   });
 
+  test('a plan code is shown in the words the plans panel uses', () {
+    expect(planName(ar, 'free'), 'مجانية');
+    expect(planName(ar, 'starter'), 'البداية');
+    expect(planName(ar, 'pro'), 'النمو');
+    expect(planName(ar, 'business'), 'أعمال');
+    expect(planName(en, 'pro'), 'Growth');
+    // An unknown code keeps the name it came with instead of losing it.
+    expect(planName(ar, 'enterprise', fallback: 'Enterprise'), 'Enterprise');
+  });
+
   test('the sign-out label has a translation', () {
     expect(ar.t('action.logout'), 'تسجيل الخروج');
     expect(en.t('action.logout'), 'Sign out');

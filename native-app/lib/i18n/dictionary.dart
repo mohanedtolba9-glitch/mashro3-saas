@@ -838,7 +838,14 @@ const Map<String, StringEntry> kStrings = {
   'devices.platform.unknown': StringEntry('غير معروف', 'Unknown'),
   'devices.name.browser': StringEntry('متصفح', 'Browser'),
   'devices.name.adminDevice': StringEntry('جهاز إداري', 'Admin device'),
-  'devices.name.windowsPc': StringEntry('كمبيوتر ويندوز', 'Windows PC'),
+  'devices.name.windowsPc': StringEntry('كمبيوتر', 'Windows'),
+
+  // The four plan names, in the words the merchant plans panel already uses on
+  // the public site, so the console and the page it describes say the same thing.
+  'plan.name.free': StringEntry('مجانية', 'Free'),
+  'plan.name.starter': StringEntry('البداية', 'Start'),
+  'plan.name.pro': StringEntry('النمو', 'Growth'),
+  'plan.name.business': StringEntry('أعمال', 'Business'),
 
   // A field with no value says so, instead of leaving a bare label.
   'customers.phoneMissing': StringEntry('غير مسجل', 'Not set'),
