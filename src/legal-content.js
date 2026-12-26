@@ -170,4 +170,4 @@ export const LEGAL_PAGES = {
   }
 };
 
-export const LAST_UPDATED = {ar: "٢٦ ديسمبر ٢٠٢٦", en: "26 December 2026"};
+export const LAST_UPDATED = {ar: "26 ديسمبر 2026", en: "26 December 2026"};

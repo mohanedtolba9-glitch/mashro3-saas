@@ -101,7 +101,7 @@ export function legalPageHtml(kind, options = {}) {
     ? contactChannels(isAr, contact) + contactForm(isAr)
     : page.sections.map(s => sectionHtml(s, isAr)).join("");
   const updated = `<p class="legal-updated">${isAr ? "آخر تحديث" : "Last updated"}: ${isAr ? LAST_UPDATED.ar : LAST_UPDATED.en}</p>`;
-  return `<div id="publicSite" data-site-theme="none">
+  return `<div class="legal-shell">
 <header class="top wrap landing-top"><a class="brand baynzo-brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO"><span class="brand-word">BAYNZO</span></a><nav class="nav legal-nav"><a href="/">${isAr ? "الرئيسية" : "Home"}</a><a href="/terms">${isAr ? "الشروط" : "Terms"}</a><a href="/privacy">${isAr ? "الخصوصية" : "Privacy"}</a><a href="/contact">${isAr ? "تواصل" : "Contact"}</a><a class="btn" href="/register">${isAr ? "ابدأ مجانًا" : "Start for free"}</a></nav></header>
 <main class="wrap legal-page">
  <div class="eyebrow">${esc(eyebrow)}</div>
