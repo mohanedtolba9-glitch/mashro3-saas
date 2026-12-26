@@ -2,7 +2,7 @@ import { mkdir, cp, rm, writeFile, readFile } from "node:fs/promises";
 import { seasonalAccentCss } from "../src/seasonal-palette.js";
 await rm("public", { recursive: true, force: true });
 await mkdir("public", { recursive: true });
-for (const file of ["index.html", "app.js", "pricing-page.js", "share.js", "ui-translate.js", "ui-strings.js", "owner-recovery.js", "seasonal-palette.js", "style.css", "_routes.json", "_headers", "admin-app-update.json"]) await cp(`src/${file}`, `public/${file}`);
+for (const file of ["index.html", "app.js", "pricing-page.js", "share.js", "ui-translate.js", "ui-strings.js", "legal-pages.js", "legal-content.js", "owner-recovery.js", "seasonal-palette.js", "style.css", "_routes.json", "_headers", "admin-app-update.json"]) await cp(`src/${file}`, `public/${file}`);
 await cp("assets/khofash-admin-icon.png", "public/khofash-admin-icon.png");
 /* Stamp every ?v= in the shipped index with this build's identity.
    The tag used to be a literal nobody bumped, so it stayed 20261226-dashrace across every deploy
