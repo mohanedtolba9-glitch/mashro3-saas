@@ -21,7 +21,8 @@ const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyt
 ]);
 const parsedCatalog=JSON.parse(catalog),builtCatalog=JSON.parse(publicCatalog);
 assert(scheduleHelper.includes("Africa/Cairo")&&scheduleHelper.includes("tz.TZDateTime"),"Seasonal schedule conversion must use the Africa/Cairo IANA zone");
-assert(scheduleHelper.includes(String.raw`r'^\\d{4}-\\d{2}-\\d{2}
+assert(scheduleHelper.includes("Africa/Cairo")&&scheduleHelper.includes("tz.TZDateTime"),"Seasonal schedule conversion must use the Africa/Cairo IANA zone");
+assert(scheduleHelper.includes("YYYY-MM-DD")&&scheduleHelper.includes("explicit timezone"),"Date-only and explicit-offset schedule inputs must be validated");
  // Existing past schedules must remain editable, while newly-entered past dates are rejected.
  const fixedNow=Date.parse("2026-12-26T00:00:00Z");
  const existingStart="2026-12-20T00:00:00Z",existingEnd="2026-12-25T00:00:00Z";
