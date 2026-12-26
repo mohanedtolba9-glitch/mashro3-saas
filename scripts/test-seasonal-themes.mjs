@@ -72,7 +72,7 @@ assert(adminSettings.includes("SEASONAL_KEYS")&&adminSettings.includes("SEASONAL
 assert(publicSettings.includes("seasonal_theme_enabled")&&publicSettings.includes("seasonal_offer_text"),"Public theme settings endpoint missing");
 assert(adminSettings.includes("seasonal_theme_starts_at")&&adminSettings.includes("seasonal_theme_ends_at"),"Seasonal schedule settings missing");
 assert(publicSettings.includes("active_theme")&&publicSettings.includes("Cache-Control"),"Server-side active theme resolution and no-store response missing");
-assert(app.includes("path!==\"/\""),"Seasonal themes must be isolated to the public landing page");
+assert(app.includes('if(location.pathname!=="/")return'),"Seasonal themes must be isolated to the public landing page");
 assert(!app.includes('const theme="christmas"'),"Hard-coded Christmas theme must not override admin settings");
 assert(css.includes(".pricing-grid{display:grid;grid-template-columns:1fr;overflow:visible"),"Mobile pricing cards must stack without horizontal scrolling");
 assert(app.includes('id="landingNav"')&&app.includes('aria-controls="landingNav"')&&app.includes("mountLandingNavigation()"),"Accessible mobile landing navigation missing");
