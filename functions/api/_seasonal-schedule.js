@@ -1,19 +1,36 @@
-const SCHEDULE_PATTERN = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.(\\d{1,3}))?)?(Z|([+-])(\\d{2}):(\\d{2}))$/i;
+const SCHEDULE_PATTERN = /^(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})T(?<hour>\\d{2}):(?<minute>\\d{2})(?::(?<second>\\d{2})(?:\\.(?<fraction>\\d{1,3}))?)?(?<zone>Z|(?<sign>[+-])(?<offsetHour>\\d{2}):(?<offsetMinute>\\d{2}))$/i;
 
 function parseSchedule(value) {
   const input = String(value ?? "").trim();
   if (!input) return { value: "", time: null };
+
   const match = input.match(SCHEDULE_PATTERN);
   if (!match) return null;
+  const parts = match.groups;
+  const year = Number(parts.year);
+  const month = Number(parts.month);
+  const day = Number(parts.day);
+  const hour = Number(parts.hour);
+  const minute = Number(parts.minute);
+  const second = Number(parts.second ?? "0");
 
-  const [, year, month, day, hour, minute, second = "0", , zone, sign, offsetHour, offsetMinute] = match;
-  const y = Number(year), m = Number(month), d = Number(day);
-  const hh = Number(hour), mm = Number(minute), ss = Number(second);
-  const calendarDate = new Date(Date.UTC(y, m - 1, d));
-  if (calendarDate.getUTCFullYear() !== y || calendarDate.getUTCMonth() !== m - 1 ||
-      calendarDate.getUTCDate() !== d || hh > 23 || mm > 59 || ss > 59) return null;
+  // Validate the calendar and clock before Date.parse, which may normalize
+  // malformed dates differently across runtimes.
+  const calendarDate = new Date(0);
+  calendarDate.setUTCFullYear(year, month - 1, day);
+  calendarDate.setUTCHours(0, 0, 0, 0);
+  if (calendarDate.getUTCFullYear() !== year ||
+      calendarDate.getUTCMonth() !== month - 1 ||
+      calendarDate.getUTCDate() !== day ||
+      hour > 23 || minute > 59 || second > 59) return null;
 
-  if (sign && (Number(offsetHour) > 23 || Number(offsetMinute) > 59)) return null;
+  if (parts.sign) {
+    const offsetHour = Number(parts.offsetHour);
+    const offsetMinute = Number(parts.offsetMinute);
+    if (offsetHour > 14 || offsetMinute > 59 ||
+        (offsetHour === 14 && offsetMinute !== 0)) return null;
+  }
+
   const time = Date.parse(input);
   return Number.isFinite(time) ? { value: new Date(time).toISOString(), time } : null;
 }
