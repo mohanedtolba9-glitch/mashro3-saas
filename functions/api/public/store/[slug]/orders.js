@@ -1,6 +1,8 @@
 import {json,fail,body,clean,id,token,getPublicStore,getPlan,notifyCustomer} from "../../../_lib.js";
 import {normalizeEgyptianMobile} from "../../../_phone.js";
 import {queueNewOrderEmail,orderLink} from "../../../_order-email.js";
+const AR_D=new Intl.NumberFormat("ar-EG");
+function arabicDigits(n){return AR_D.format(Number(n)||0)}
 export async function onRequestPost({request,env,params,waitUntil}) {
  const d=await body(request);if(!d)return fail("بيانات الطلب غير صحيحة");
  const store=await getPublicStore(env,params.slug);
@@ -107,7 +109,7 @@ export async function onRequestPost({request,env,params,waitUntil}) {
  });
  if(typeof waitUntil==="function")waitUntil(emailTask);else await emailTask;
  // Notify the merchant in the dashboard immediately after a new order is committed.
- await notifyCustomer(env,store.owner_id,store.id,"new_order","طلب جديد",`وصلك طلب جديد رقم ${orderId} بإجمالي ${total} جنيه. افتح الطلب لمراجعة التفاصيل.`,orderId);
+ await notifyCustomer(env,store.owner_id,store.id,"new_order","طلب جديد",`وصلك طلب جديد رقم #${nextNumber} بإجمالي ${arabicDigits(total)} ج.م. افتح الطلب من صفحة الطلبات.`,orderId);
  // Notify the merchant automatically when a purchase moves a product into low-stock territory.
  for(const p of lines){if(Number(p.stock)>5&&Number(p.stock)-Number(p.quantity)<=5){
   const label=p.variant_label?" ("+p.variant_label+")":"";
