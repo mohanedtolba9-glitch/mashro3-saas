@@ -51,6 +51,9 @@ class HttpAdminRepository implements AdminRepository {
   Future<Map<String, dynamic>> patch(String path, {Map<String, dynamic>? body}) => _send(path, 'PATCH', body);
 
   @override
+  String seasonalArtwork(String themeId) => '$baseUrl/seasonal-artwork/$themeId.svg';
+
+  @override
   Future<Map<String, dynamic>> delete(String path) => _send(path, 'DELETE', null);
 
   /// Loads every dashboard endpoint in parallel; a failing secondary endpoint
@@ -132,6 +135,7 @@ class HttpAdminRepository implements AdminRepository {
       financeSummary: Map<String, dynamic>.from(finance['summary'] ?? const {}),
       automationSummary: Map<String, dynamic>.from(insights['summary'] ?? const {}),
       settings: Map<String, dynamic>.from(settings['settings'] ?? const {}),
+      seasonalCatalog: Map<String, dynamic>.from(settings['seasonal_theme_catalog'] ?? const {}),
       acquisition: acquisition,
       plans: list(results[19], 'plans'),
     );

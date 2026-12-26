@@ -35,6 +35,7 @@ class AdminSnapshot {
     this.settings = const {},
     this.acquisition = const {},
     this.plans = const [],
+    this.seasonalCatalog = const {},
   });
 
   final List<Map<String, dynamic>> stores;
@@ -66,6 +67,10 @@ class AdminSnapshot {
   final Map<String, dynamic> acquisition;
   final List<Map<String, dynamic>> plans;
 
+  /// `seasonal_theme_catalog` from the settings endpoint: the seasons the public
+  /// site can dress itself in. Empty when an older server does not send it.
+  final Map<String, dynamic> seasonalCatalog;
+
   List<Map<String, dynamic>> get activeStores => stores.where((s) => s['status'] == 'active').toList();
   List<Map<String, dynamic>> get openTickets => tickets.where((t) => t['status'] != 'resolved').toList();
 }
@@ -84,6 +89,9 @@ abstract class AdminRepository {
 
   /// Removes a platform-level integration (for example the Telegram bot).
   Future<Map<String, dynamic>> delete(String path);
+
+  /// Absolute URL of a season's artwork on the public site.
+  String seasonalArtwork(String themeId);
 }
 
 /// Chat endpoints, kept next to the dashboard ones so a rename stays one line.

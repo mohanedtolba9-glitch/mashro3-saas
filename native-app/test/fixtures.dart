@@ -26,6 +26,9 @@ class FixtureAdminRepository implements AdminRepository {
   };
 
   @override
+  String seasonalArtwork(String themeId) => 'https://mashro3-saas.pages.dev/seasonal-artwork/$themeId.svg';
+
+  @override
   Future<AdminSnapshot> load() async {
     if (empty) return AdminSnapshot();
     return AdminSnapshot(
@@ -88,6 +91,31 @@ class FixtureAdminRepository implements AdminRepository {
         'support_whatsapp_number': '+201013424033',
         'service_status': 'operational',
         'service_message': '',
+        'seasonal_theme_enabled': '1',
+        'seasonal_theme': 'ramadan',
+        'seasonal_theme_starts_at': '2027-02-10T00:00:00+02:00',
+        'seasonal_theme_ends_at': '2027-03-12T00:00:00+02:00',
+        'seasonal_offer_enabled': '1',
+        'seasonal_offer_title': 'خصم رمضان',
+        'seasonal_offer_text': 'خصم 20% على باقة النمو طوال الشهر.',
+      },
+      seasonalCatalog: const {
+        'themes': [
+          {'id': 'none', 'name_ar': 'الهوية الأساسية', 'name_en': 'Original black and gold'},
+          {'id': 'ramadan', 'name_ar': 'رمضان', 'name_en': 'Ramadan'},
+          {'id': 'eid_fitr', 'name_ar': 'عيد الفطر', 'name_en': 'Eid al-Fitr'},
+          {'id': 'eid_adha', 'name_ar': 'عيد الأضحى', 'name_en': 'Eid al-Adha'},
+          {'id': 'mawlid', 'name_ar': 'المولد النبوي', 'name_en': 'Mawlid'},
+          {'id': 'christmas', 'name_ar': 'الكريسماس', 'name_en': 'Christmas'},
+          {'id': 'new_year', 'name_ar': 'رأس السنة', 'name_en': 'New Year'},
+          {'id': 'mothers_day', 'name_ar': 'عيد الأم', 'name_en': 'Mother’s Day'},
+          {'id': 'sham_el_nessim', 'name_ar': 'شم النسيم', 'name_en': 'Sham el-Nessim'},
+          {'id': 'national_holidays', 'name_ar': 'المناسبات الوطنية المصرية', 'name_en': 'Egyptian national occasions'},
+          {'id': 'summer', 'name_ar': 'الصيف', 'name_en': 'Summer'},
+          {'id': 'back_to_school', 'name_ar': 'العودة للمدارس', 'name_en': 'Back to school'},
+          {'id': 'black_friday', 'name_ar': 'الجمعة السوداء', 'name_en': 'Black Friday'},
+          {'id': 'valentines', 'name_ar': 'عيد الحب', 'name_en': 'Valentine’s Day'},
+        ],
       },
       acquisition: const {
         'funnel': {'visitors': 4210, 'signup_views': 1860, 'signup_clicks': 940, 'signups': 61},

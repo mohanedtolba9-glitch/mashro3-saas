@@ -249,8 +249,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _switchRow(
             l10n.t('settings.seasonal'),
             l10n.t('settings.seasonalHint'),
-            _flag('seasonal_enabled'),
-            (value) => _patch('seasonal_enabled', value ? '1' : '0'),
+            _flag('seasonal_theme_enabled'),
+            (value) => _patch('seasonal_theme_enabled', value ? '1' : '0'),
           ),
         ],
       ),

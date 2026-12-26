@@ -5,7 +5,7 @@ const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyt
  readFile("src/style.css","utf8"),
  readFile("functions/api/admin/settings.js","utf8"),
  readFile("functions/api/public/seasonal-theme.js","utf8"),
- readFile("native-app/lib/main.dart","utf8"),
+ readFile("native-app/lib/screens/website_screen.dart","utf8"),
  readFile("src/seasonal-themes.json","utf8"),
  readFile("public/seasonal-themes.json","utf8"),
  readFile("functions/api/_analytics.js","utf8"),

@@ -19,6 +19,7 @@ import '../screens/requests_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/stopped_accounts_screen.dart';
 import '../screens/support_screen.dart';
+import '../screens/website_screen.dart';
 
 enum AdminSectionGroup {
   operations('nav.section.operations'),
@@ -41,6 +42,7 @@ enum AdminSection {
   acquisition('nav.acquisition', Icons.troubleshoot_outlined, AdminSectionGroup.customers),
   automation('nav.automation', Icons.auto_awesome_outlined, AdminSectionGroup.platform),
   assistant('nav.assistant', Icons.smart_toy_outlined, AdminSectionGroup.platform),
+  website('nav.website', Icons.public_outlined, AdminSectionGroup.platform),
   settings('nav.settings', Icons.settings_outlined, AdminSectionGroup.platform);
 
   const AdminSection(this.labelKey, this.icon, this.group);
@@ -139,6 +141,12 @@ class SectionBody extends StatelessWidget {
     ),
     AdminSection.acquisition => AcquisitionScreen(snapshot: snapshot, l10n: l10n, onRefresh: onRefresh),
     AdminSection.assistant => AssistantScreen(snapshot: snapshot, l10n: l10n, repository: repository),
+    AdminSection.website => WebsiteScreen(
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: onRefresh,
+      repository: repository,
+    ),
     AdminSection.settings => SettingsScreen(
       snapshot: snapshot,
       l10n: l10n,

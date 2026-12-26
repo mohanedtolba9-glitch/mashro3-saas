@@ -94,6 +94,7 @@ void main() {
                   'acquisition': 'تحويل الزوار',
                   'automation': 'الأتمتة',
                   'assistant': 'مساعد AI',
+                  'website': 'الموقع',
                   'settings': 'الإعدادات',
                 }
               : {
@@ -107,6 +108,7 @@ void main() {
                   'acquisition': 'Acquisition',
                   'automation': 'Automation',
                   'assistant': 'AI assistant',
+                  'website': 'Website',
                   'settings': 'Settings',
                 };
           final label = l10n[section.name]!;
