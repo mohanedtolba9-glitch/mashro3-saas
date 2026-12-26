@@ -11,7 +11,6 @@ import * as supportAgents from "../functions/api/admin/support/agents.js";
 import * as supportAgentStatus from "../functions/api/admin/support/agents/[id].js";
 import * as supportAgentMe from "../functions/api/support/auth/me.js";
 import * as supportAgentLogin from "../functions/api/support/auth/login.js";
-import { passwordRecord } from "../functions/api/_lib.js";
 import * as supportCalls from "../functions/api/admin/support/[id]/call.js";
 import * as supportAudit from "../functions/api/admin/support/audit.js";
 import * as adminStore from "../functions/api/admin/[id].js";
@@ -77,7 +76,6 @@ const listedAgents=await json(await call(supportAgents.onRequestGet,adminToken))
 assert.equal(listedAgents.status,200);
 assert.ok(listedAgents.body.agents.some(agent=>agent.id===createdAgentId&&agent.email==="lifecycle@example.test"),"created agent must appear in the admin list");
 const lifecyclePassword="temporary-password-123";
-await sqlite.prepare("UPDATE support_agents SET password_hash=? WHERE id=?").run(await passwordRecord(lifecyclePassword),createdAgentId);
 const loginResponse=await supportAgentLogin.onRequestPost({request:new Request("https://baynzo.test/api/support/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"lifecycle@example.test",password:lifecyclePassword})}),env});
 assert.equal(loginResponse.status,200,"newly created support agent must sign in through the real login endpoint");
 const setCookie=loginResponse.headers.get("Set-Cookie")||"";
