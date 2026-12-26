@@ -11,7 +11,7 @@ export async function onRequestPost({request,env}){
  if(!["suspend_account","renew_subscription"].includes(requestType))return fail("نوع الطلب غير مسموح",400);
  if(reason.length<5)return fail("اكتب سببًا واضحًا للطلب (5 أحرف على الأقل)",400);
  if(!storeId)return fail("الحساب المستهدف مطلوب",400);
- const store=await env.DB.prepare("SELECT s.id,s.owner_id,s.name,u.name owner_name,u.email owner_email FROM stores s JOIN users u ON u.id=s.owner_id WHERE s.id=? AND EXISTS(SELECT 1 FROM support_tickets t WHERE t.store_id=s.id AND t.status!='resolved' AND NOT EXISTS(SELECT 1 FROM support_ticket_trash x WHERE x.ticket_id=t.id))").bind(storeId).first();
+ const store=await env.DB.prepare("SELECT s.id,s.owner_id,s.name,u.name owner_name,u.email owner_email FROM stores s JOIN users u ON u.id=s.owner_id WHERE s.id=? AND EXISTS(SELECT 1 FROM support_tickets t WHERE t.store_id=s.id AND NOT EXISTS(SELECT 1 FROM support_ticket_trash x WHERE x.ticket_id=t.id))").bind(storeId).first();
  if(!store)return fail("الحساب المستهدف غير موجود",404);
  const pending=await env.DB.prepare("SELECT id FROM support_owner_action_requests WHERE store_id=? AND request_type=? AND status='pending'").bind(storeId,requestType).first();
  if(pending)return fail("يوجد طلب معلق من نفس النوع لهذا الحساب بالفعل",409);
