@@ -1,4 +1,5 @@
 import {json,fail,userFrom,getStore,getPlan,subscriptionState,notifyCustomer} from "./_lib.js";
+import {planAllows} from "./_plan-catalog.js";
 export async function onRequestGet({request,env}){
  const u=await userFrom(request,env);if(!u)return fail("Please sign in",401);
  const store=await getStore(env,u.id);
@@ -52,8 +53,8 @@ export async function onRequestGet({request,env}){
   if(!prior)await notifyCustomer(env,u.id,store.id,"activity",threshold===7?"خلّي متجرك يبدأ يستقبل طلبات":"متجرك محتاج شوية نشاط",lastOrder?(threshold===14?"بقالك فترة من غير طلبات جديدة. راجع المنتجات والأسعار وشارك رابط متجرك لجذب عملاء جدد.":"مرّ شهر تقريبًا من غير طلبات. جرّب تحديث العروض وإعادة مشاركة رابط المتجر."):"متجرك اتجهز من فترة ولسه مفيش طلبات. ابدأ بإضافة منتجات واضحة وشارك رابط متجرك مع عملائك.",marker+":"+threshold);
  }
  const plan=await getPlan(env,store.plan);
- const advancedAnalytics=plan?.analytics_level==="advanced";
- const advancedInventory=plan?.inventory_level==="advanced";
+ const advancedAnalytics=planAllows(plan,"analytics-advanced");
+ const advancedInventory=planAllows(plan,"inventory-advanced");
  const [p,archived,o,daily,top,low,forecast]=await Promise.all([
   env.DB.prepare("SELECT * FROM products WHERE store_id=? AND active=1 ORDER BY created_at DESC").bind(store.id).all(),
   env.DB.prepare("SELECT id,name,price,stock,created_at FROM products WHERE store_id=? AND active=0 ORDER BY created_at DESC LIMIT 100").bind(store.id).all(),

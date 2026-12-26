@@ -11,16 +11,16 @@ CREATE TABLE platform_settings(setting_key TEXT PRIMARY KEY,setting_value TEXT,u
 CREATE TABLE plans(
  code TEXT PRIMARY KEY,name TEXT,monthly_price INTEGER,description TEXT,is_active INTEGER DEFAULT 1,sort_order INTEGER DEFAULT 0,
  products_limit INTEGER,monthly_orders_limit INTEGER,inventory_level TEXT,analytics_level TEXT,customization_level TEXT,
- priority_support INTEGER DEFAULT 0,theme_count INTEGER DEFAULT 3,updated_at TEXT
+ priority_support INTEGER DEFAULT 0,theme_count INTEGER DEFAULT 3,updated_at TEXT,one_time_price INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE stores(id TEXT PRIMARY KEY,plan TEXT);
 CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 INSERT INTO admin_accounts(id,email) VALUES('primary','admin@example.test');
-INSERT INTO plans(code,name,monthly_price,description,is_active,sort_order,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count)
- VALUES('free','Free trial',0,'30 day trial',1,1,10,30,'basic','basic','limited',0,3),
-       ('starter','Starter',299,'Starter plan',1,2,50,200,'basic','basic','enhanced',0,5),
-       ('pro','Pro',599,'Pro plan',1,3,200,1000,'advanced','advanced','full',1,7),
-       ('business','Business',999,'Business plan',1,4,-1,-1,'advanced','advanced','full',2,10);
+INSERT INTO plans(code,name,monthly_price,description,is_active,sort_order,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count,one_time_price)
+ VALUES('free','Free trial',0,'30 day trial',1,1,10,30,'basic','basic','limited',0,3,0),
+       ('starter','Starter',299,'Starter plan',1,2,50,200,'basic','basic','enhanced',0,5,1490),
+       ('pro','Pro',599,'Pro plan',1,3,200,1000,'advanced','advanced','full',1,7,2990),
+       ('business','Business',999,'Business plan',1,4,-1,-1,'advanced','advanced','full',2,10,5990);
 INSERT INTO stores(id,plan) VALUES('store-free-1','free'),('store-free-2','free'),('store-pro-1','pro');
 INSERT INTO orders(id,store_id,created_at) VALUES('o1','store-free-1',datetime('now')),('o2','store-free-1',datetime('now')),('o3','store-free-2',datetime('now'));
 INSERT INTO orders(id,store_id,created_at) VALUES('o-old','store-free-1',datetime('now','start of month','-1 day'));

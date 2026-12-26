@@ -102,7 +102,8 @@ async function resolveStorePause(env,store){
   store.status="active";store.subscription_ends_at=Number(store.subscription_ends_at||now)+pausedDuration;store.subscription_paused_at=null;store.subscription_pause_until=null;
  }
  const end=Number(store.subscription_ends_at||0);
- if(end&&now>end+5*24*60*60*1000){
+ // The free plan is permanent: it has no end date and is never suspended for expiry.
+ if(String(store.plan||"")!=="free"&&end&&now>end+5*24*60*60*1000){
   await env.DB.prepare("UPDATE stores SET status='suspended' WHERE id=? AND status='active'").bind(store.id).run();
   return null;
  }
@@ -121,6 +122,7 @@ export async function getPlan(env,code){
  catch{const p=await env.DB.prepare("SELECT code,name,monthly_price,description,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support FROM plans WHERE code=?").bind(code).first();return p?{...p,theme_count:({free:3,starter:5,pro:7,business:10}[p.code]||3)}:null;}
 }
 export function subscriptionState(store){
+ if(String(store?.plan||"")==="free")return {state:"active",days_remaining:null,grace_days_remaining:0,permanent:true};
  const end=Number(store?.subscription_ends_at||0),now=Date.now();
  if(!end)return {state:"active",days_remaining:30,grace_days_remaining:5};
  const graceEnd=end+5*24*60*60*1000;

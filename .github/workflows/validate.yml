@@ -53,6 +53,14 @@ jobs:
         run: node scripts/test-seasonal-themes.mjs
       - name: Test the Arabic/English UI translation toggle
         run: node scripts/test-ui-translation.mjs
+      - name: Test the pricing page against the plan catalogue
+        run: node scripts/test-plan-pricing.mjs
+      - name: Test the one-time upgrade difference and double-payment guards
+        run: node scripts/test-plan-upgrade.mjs
+      - name: Test every path that quotes or grants a one-time price
+        run: node scripts/test-one-time-pricing-paths.mjs
+      - name: Test the free tier cap and its refusal message
+        run: node scripts/test-free-tier-cap.mjs
       - name: Test support owner approvals and least-privilege boundaries
         run: node scripts/test-support-owner-approvals.mjs
       - name: Exercise support agent and admin API permissions
@@ -134,6 +142,7 @@ jobs:
           db.execute("PRAGMA foreign_keys=ON")
           db.executescript(open('migrations/0038_correct_legacy_support_message.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0040_store_suspension_reason.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0041_one_time_plans.sql', encoding='utf-8').read())
           assert db.execute("SELECT message FROM support_messages WHERE id='legacy-dezl'").fetchone()[0] == 'طلبك قيد المراجعة.'
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id', 'suspension_reason', 'suspended_at'},
@@ -152,7 +161,7 @@ jobs:
               'support_agent_audit_logs': {'agent_id','agent_email','action','store_id','ticket_id','request_id','details_json','created_at'},
               'plan_change_requests': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'status', 'customer_note', 'admin_note', 'billing_cycle', 'duration_months'},
               'plan_payment_intents': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'amount_egp', 'status', 'billing_cycle', 'duration_months'},
-              'plans': {'products_limit', 'monthly_orders_limit', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support', 'theme_count'},
+              'plans': {'products_limit', 'monthly_orders_limit', 'one_time_price', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support', 'theme_count'},
               'subscription_coupons': {'code','discount_percent','max_uses','is_active'},
               'coupon_redemptions': {'coupon_id','store_id','reference_id','reference_type','status'},
               'admin_audit_logs': {'actor_email','action','entity_type','entity_id','details_json','created_at'},
@@ -177,10 +186,13 @@ jobs:
               if missing:
                   raise SystemExit(f'{table} missing columns: {sorted(missing)}')
           # Subscription and quota regression checks.
+          # One-time model (migration 0040): the free tier is 20 products with no
+          # monthly order cap, and only products, themes, analytics, inventory and
+          # support priority separate the paid tiers.
           expected = {
-              'free': (10, 30, 'basic', 'basic', 'limited', 0),
-              'starter': (50, 200, 'basic', 'basic', 'enhanced', 0),
-              'pro': (200, 1000, 'advanced', 'advanced', 'full', 1),
+              'free': (20, -1, 'basic', 'basic', 'limited', 0),
+              'starter': (100, -1, 'basic', 'basic', 'enhanced', 0),
+              'pro': (-1, -1, 'advanced', 'advanced', 'full', 1),
               'business': (-1, -1, 'advanced', 'advanced', 'full', 2),
           }
           for code, values in expected.items():
@@ -203,8 +215,8 @@ jobs:
           assert grace_end + 1 > grace_end
           assert db.execute("SELECT monthly_price_egp FROM stores WHERE id='s-test'").fetchone()[0] == 99
           assert db.execute("SELECT theme_count FROM plans WHERE code='free'").fetchone()[0] == 3
-          assert db.execute("SELECT theme_count FROM plans WHERE code='starter'").fetchone()[0] == 5
-          assert db.execute("SELECT theme_count FROM plans WHERE code='pro'").fetchone()[0] == 7
+          assert db.execute("SELECT theme_count FROM plans WHERE code='starter'").fetchone()[0] == 10
+          assert db.execute("SELECT theme_count FROM plans WHERE code='pro'").fetchone()[0] == 10
           assert db.execute("SELECT theme_count FROM plans WHERE code='business'").fetchone()[0] == 10
           assert db.execute("SELECT setting_value FROM platform_settings WHERE setting_key='payment_wallet_number'").fetchone()[0] == '01013424033'
           assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('support_tickets','support_messages')").fetchone()[0] == 2
