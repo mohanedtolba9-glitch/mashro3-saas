@@ -53,7 +53,7 @@ void main() {
   test('a generic English device name is translated and a typed one is kept', () {
     expect(formatDeviceName(ar, 'Admin device'), 'جهاز إداري');
     expect(formatDeviceName(ar, 'Browser'), 'متصفح');
-    expect(formatDeviceName(ar, 'Windows PC'), 'كمبيوتر ويندوز');
+    expect(formatDeviceName(ar, 'Windows PC'), 'كمبيوتر');
     expect(formatDeviceName(ar, 'Mohaned laptop'), 'Mohaned laptop');
   });
 
