@@ -1,6 +1,6 @@
 {
   "latest_version": "1.2.0",
-  "windows_sha256": "3f8ba12598a2c523f0776c6a47a97cf4dcad4b73c354f1be695d2edd9db45759",
+  "windows_sha256": "2a396657a05b0d6a07248060d9a56941d6154e809b6ce8884f34cd176917e254",
   "release_notes": "شاشة فريق الدعم في التطبيق: إدارة موظفي الدعم وإنشاء حساباتهم وتعطيلها، ومراجعة طلبات موافقة الدعم، وسجل التدقيق الموحد. وإضافة عدادات الطلبات وتذاكر الدعم والإيرادات المحصلة والمدفوعات المعلقة إلى النظرة العامة.",
   "windows_url": "https://mashro3-saas.pages.dev/api/admin-app-update/download",
   "ios_url": ""
