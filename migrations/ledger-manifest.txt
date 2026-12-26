@@ -1,0 +1,16 @@
+0008_customer_support.sql
+0009_renewal_requests.sql
+0010_support_agents.sql
+0011_plan_change_requests.sql
+0012_plan_payment_intents.sql
+0015_platform_pricing_controls.sql
+0020_support_messenger_controls.sql
+0021_support_calls.sql
+0029_account_moderation_archive.sql
+0030_customer_account_archive.sql
+0031_support_conversation_blocks.sql
+0032_customer_device_bans.sql
+0033_support_recycle_bin.sql
+0036_email_auth_and_customer_quick_login.sql
+0044_email_accounts_and_code_limits.sql
+0045_order_numbers.sql
