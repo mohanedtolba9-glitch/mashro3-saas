@@ -1632,3 +1632,9 @@ body[data-store-theme] .modal-back .btn.wa-order-btn,
 .low-stock-list li small{color:#8a5a55;font-size:11px;white-space:nowrap}
 body.customer-dashboard .pill.red{background:#fdeaea;color:#a02b2b;border:1px solid #f2c4c4;white-space:nowrap;line-height:1.5;text-align:center;font-size:9px}
 @media (max-width:640px){.low-stock-notice .content-head{flex-direction:column;align-items:flex-start}.low-stock-list li{flex-direction:column;align-items:flex-start;gap:4px}}
+
+/* The orders screen gained a date range next to its status filter, and an export button.
+   Both follow the merchant dashboard's light palette rather than the dark admin shell. */
+body.customer-dashboard .orders-filter{flex-wrap:wrap}
+body.customer-dashboard .orders-filter input[type=date]{background:#fff;border:1px solid #d5dfeb;color:#172334;padding:9px 11px;border-radius:8px;font:inherit}
+body.customer-dashboard .orders-filter label{color:#42536a;font-size:12px}
