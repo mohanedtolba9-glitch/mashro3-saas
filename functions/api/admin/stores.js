@@ -1,4 +1,5 @@
 import {json,fail,body,clean,id,slugify,passwordRecord,requireAdmin,isAdminEmail} from "../_lib.js";
+import {freeTierStatus} from "../_free-tier.js";
 const plans=["free","starter","pro","business"];
 export async function onRequestGet({request,env}) {
  if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
@@ -9,7 +10,12 @@ export async function onRequestGet({request,env}) {
  let planRows;
  try{planRows=await env.DB.prepare("SELECT code,name,monthly_price,description,is_active,sort_order,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count FROM plans ORDER BY sort_order ASC").all();}
  catch{planRows=await env.DB.prepare("SELECT code,name,monthly_price,description,is_active,sort_order,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support FROM plans ORDER BY sort_order ASC").all();planRows.results=(planRows.results||[]).map(p=>({...p,theme_count:({free:3,starter:5,pro:7,business:10}[p.code]||3)}));}
- return json({stores:r.results||[],stats:stats||{},plans:planRows.results||[]});
+ // The console's free-tier card reads these two fields off this response. Without them the
+ // card fell back to zero used and a cap of twenty, so it told the owner "20 seats left" on
+ // a screen where eight stores were on the free plan. One counter, the same one the plans
+ // endpoint and the registration gate use, so the number cannot disagree with itself.
+ const free=await freeTierStatus(env);
+ return json({stores:r.results||[],stats:{...(stats||{}),free_tier_used:free.count,free_tier_cap:free.cap,free_tier_remaining:free.remaining},plans:planRows.results||[]});
 }
 export async function onRequestPost({request,env}) {
  if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
