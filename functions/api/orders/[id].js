@@ -3,7 +3,11 @@ const allowedStatus=["new","confirmed","preparing","shipped","completed","cancel
 const allowedPayment=["unpaid","awaiting_transfer","paid","refunded"];
 export async function onRequestPatch({request,env,params}){
  const u=await userFrom(request,env);if(!u)return fail("Please sign in",401);
- const s=await getStore(env,u.id),d=await body(request);if(!s||!d)return fail("Invalid request");
+ const activeStore=await getStore(env,u.id);
+ // A suspended or paused store still has orders to fulfil. The owner keeps the right to
+ // update the status of orders that already exist; only the storefront is closed.
+ const s=activeStore||await env.DB.prepare("SELECT * FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(u.id).first();
+ const d=await body(request);if(!s||!d)return fail("Invalid request");
  const status=d.status===undefined?null:String(d.status),payment=d.payment_status===undefined?null:String(d.payment_status);
  if((status===null&&payment===null)||(status!==null&&!allowedStatus.includes(status))||(payment!==null&&!allowedPayment.includes(payment)))return fail("Invalid order or payment status");
  const previous=await env.DB.prepare("SELECT id,status,payment_status FROM orders WHERE id=? AND store_id=?").bind(params.id,s.id).first();
