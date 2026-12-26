@@ -8,3 +8,6 @@ native-app/build/
 native-app/test/shots/
 native-app/test/shots_new/
 native-app/pubspec.lock
+
+# The site is built into public/ by scripts/build.js; nothing there is source.
+public/

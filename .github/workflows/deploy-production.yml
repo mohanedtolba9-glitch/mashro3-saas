@@ -63,8 +63,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: b9cccb500e7a0af2b097266c4511c1d6
         run: |
           set -euo pipefail
-          EMAIL="mashro3-smoke-${GITHUB_RUN_ID}@example.invalid"
-          REFERRAL_EMAIL="ci-referral-${GITHUB_RUN_NUMBER}@example.com"
+          # The smoke account has to be an address that really receives mail: registration now
+          # mails a verification code and answers 503 when the send fails, which example.invalid
+          # guarantees. Plus-addressing keeps every run separate in the same mailbox, and the
+          # cleanup trap below deletes whatever address was used.
+          EMAIL="baynzo.team+smoke-${GITHUB_RUN_ID}@gmail.com"
+          REFERRAL_EMAIL="baynzo.team+ci-referral-${GITHUB_RUN_NUMBER}@gmail.com"
           ADMIN_TEST_TOKEN="$(openssl rand -hex 32)"
           ADMIN_TEST_HASH="$(printf '%s' "$ADMIN_TEST_TOKEN" | sha256sum | cut -d ' ' -f1)"
           ADMIN_TEST_EXPIRY="$(( $(date +%s) * 1000 + 600000 ))"
@@ -231,6 +235,13 @@ jobs:
           const referralAfter = await referralAfterResponse.json();
           if(!referralAfter.referrals?.some(x=>x.referred_email===referredEmail && x.status==='pending')) throw new Error('Referral attribution was not recorded');
           console.log('PASS: customer referral code, referred signup attribution, loyalty wallet, and invoice history endpoint');
+          /* Put the store back on the free plan: the paid checkout checks below buy a paid plan
+           * and would be refused with "This is already your current plan" while it stays on starter. */
+          const restoreFree = await fetch(base+'/api/admin/'+encodeURIComponent(ownStore.store_id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({plan:'free'})});
+          if(!restoreFree.ok) throw new Error('Could not return the smoke store to the free plan after the referral check: '+await restoreFree.text());
+          const afterReferralLogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
+          if(!afterReferralLogin.ok) throw new Error('Customer could not sign in after returning to the free plan');
+          cookie = afterReferralLogin.headers.get('set-cookie')?.split(';')[0];
 
           const storesAfterReferral = await (await fetch(base+'/api/admin/stores',{headers:{cookie:adminCookie}})).json();
           const referredStore = storesAfterReferral.stores?.find(s=>s.owner_email===referredEmail);
@@ -275,8 +286,9 @@ jobs:
           const intent = await intentResponse.json();
           const expectedAnnualAmount=Math.round(Number(paidPlan.monthly_price)*12*0.6);
           if(!intentResponse.ok || !intent.intent_id || Number(intent.amount_egp)!==expectedAnnualAmount || intent.billing_cycle!=='yearly' || Number(intent.duration_months)!==12 || Number(intent.discount_percent)!==40) throw new Error('Annual plan intent or 40% discount calculation failed: '+JSON.stringify(intent));
-          const checkout = new URL(intent.payment_url);
-          if(checkout.searchParams.get('order')!==intent.intent_id || Number(checkout.hash.slice(1))!==expectedAnnualAmount) throw new Error('Annual plan redirect amount/order mismatch');
+          /* In-app payment replaced the redirect to a gateway: the intent now carries the payment
+           * screen's own payload instead of a payment_url with an order id and a hash amount. */
+          if(!intent.payment || intent.payment.intent_id!==intent.intent_id || Number(intent.payment.amount_egp)!==expectedAnnualAmount || intent.payment.billing_cycle!=='yearly' || intent.payment.plan_code!==paidPlan.code) throw new Error('Annual plan payment payload amount/plan mismatch: '+JSON.stringify(intent.payment));
 
           const bypassResponse = await fetch(base+'/api/plan-requests',{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({requested_plan:paidPlan.code,note:'must not bypass payment'})});
           if(bypassResponse.status!==400) throw new Error('Paid plan request bypass was not blocked: HTTP '+bypassResponse.status);

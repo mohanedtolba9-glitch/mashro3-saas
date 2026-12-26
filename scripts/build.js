@@ -4,6 +4,7 @@ await rm("public", { recursive: true, force: true });
 await mkdir("public", { recursive: true });
 for (const file of ["index.html", "app.js", "pricing-page.js", "share.js", "ui-translate.js", "owner-recovery.js", "seasonal-palette.js", "style.css", "_routes.json", "_headers", "admin-app-update.json"]) await cp(`src/${file}`, `public/${file}`);
 await cp("assets/khofash-admin-icon.png", "public/khofash-admin-icon.png");
+await cp("assets/khofash-city-bg.webp", "public/khofash-city-bg.webp");
 await cp("src/baynzo-mark.svg", "public/baynzo-mark.svg");
 await writeFile("public/baynzo-mark.png", Buffer.from((await readFile("src/baynzo-mark.png.b64", "utf8")).trim(), "base64"));
 await cp("public/baynzo-mark.png", "public/favicon.png");
