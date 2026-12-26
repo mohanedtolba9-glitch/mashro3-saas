@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS support_owner_action_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_support_owner_requests_status ON support_owner_action_requests(status,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_support_owner_requests_store ON support_owner_action_requests(store_id,created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_support_owner_pending_unique ON support_owner_action_requests(store_id,request_type) WHERE status='pending';
 CREATE TABLE IF NOT EXISTS support_agent_audit_logs (
  id TEXT PRIMARY KEY,
  agent_id TEXT NOT NULL REFERENCES support_agents(id) ON DELETE RESTRICT,
