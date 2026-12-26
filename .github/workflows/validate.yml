@@ -101,6 +101,8 @@ jobs:
         run: node scripts/test-order-cancel-stock.mjs
       - name: Test admin plan limits reject a kill switch and need a confirmed impact preview
         run: node scripts/test-admin-plan-limits.mjs
+      - name: Test the admin console can reply to a customer and the customer reads it back
+        run: node scripts/test-admin-chat-reply.mjs
       - name: Test new-order merchant notification and WhatsApp URL
         run: node scripts/test-new-order-notification.mjs
       - name: Test the new-order merchant email, its dashboard link and its failure paths
