@@ -2,6 +2,10 @@ import { emailConfigured, sendEmail, senderIdentity, SUPPORT_EMAIL } from "./_em
 export const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 export const fail=(message,status=400,code="")=>json(code?{error:message,code}:{error:message},status);
 export const id=()=>crypto.randomUUID();
+/* An unguessable reference for a link that has to work without a session.
+   16 random bytes: 32 hex characters, far beyond guessing, and no pattern a
+   customer could walk from one order to the next. */
+export const token=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");
 export async function body(request){try{return await request.json()}catch{return null}}
 export const clean=(v,max=500)=>String(v??"").trim().slice(0,max);
 export function classifySupportPriority(subject,message,category="general"){

@@ -1,4 +1,4 @@
-import {json,fail,body,clean,id,getPublicStore,getPlan,notifyCustomer} from "../../../_lib.js";
+import {json,fail,body,clean,id,token,getPublicStore,getPlan,notifyCustomer} from "../../../_lib.js";
 import {queueNewOrderEmail,orderLink} from "../../../_order-email.js";
 const phoneOK=v=>/^\+?[0-9\s()-]{8,20}$/.test(v);
 export async function onRequestPost({request,env,params,waitUntil}) {
@@ -46,6 +46,9 @@ export async function onRequestPost({request,env,params,waitUntil}) {
   subtotal+=unitPrice*qty;
  }
  const deliveryFee=Math.max(0,Number(store.delivery_fee)||0),total=subtotal+deliveryFee,orderId=id();
+ // The customer's tracking link. The token is minted here, on the server, so the
+ // browser can never choose one, and the order number is never the key.
+ const trackToken=token();
  // The number a customer reads out loud: one sequence per store. The UUID stays the id.
  const nextNumber=Number((await env.DB.prepare("SELECT COALESCE(MAX(order_number),0)+1 AS n FROM orders WHERE store_id=?").bind(store.id).first())?.n)||1;
  const lat=d.latitude!==null&&d.latitude!==undefined&&d.latitude!==""?Number(d.latitude):null;
@@ -69,9 +72,8 @@ export async function onRequestPost({request,env,params,waitUntil}) {
   );
   const statements=[
    ...variantDecrements,
-   env.DB.prepare("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,note,total,status,customer_phone_alt,governorate,district,latitude,longitude,payment_method,payment_status,loyalty_consent,order_number) VALUES(?,?,?,?,?,?,?,'new',?,?,?,?,?,?,?,?,?)").bind(orderId,store.id,customer,phone,address,note,total,phoneAlt,gov,district,lat,lon,payment,payment==="cod"?"unpaid":"awaiting_transfer",d.loyalty_consent===true?1:0,nextNumber),
-   ...lines.map(p=>env.DB.prepare("INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,variant_id,variant_label) VALUES(?,?,?,?,?,?,?,?)").bind(id(),orderId,p.id,p.name,p.unit_price,p.quantity,p.variant_id,p.variant_label))
-  ];
+   env.DB.prepare("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,note,total,status,customer_phone_alt,governorate,district,latitude,longitude,payment_method,payment_status,loyalty_consent,order_number,track_token) VALUES(?,?,?,?,?,?,?,'new',?,?,?,?,?,?,?,?,?,?)").bind(orderId,store.id,customer,phone,address,note,total,phoneAlt,gov,district,lat,lon,payment,payment==="cod"?"unpaid":"awaiting_transfer",d.loyalty_consent===true?1:0,nextNumber,trackToken),
+   ...lines.map(p=>env.DB.prepare("INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,variant_id,variant_label) VALUES(?,?,?,?,?,?,?,?)").bind(id(),orderId,p.id,p.name,p.unit_price,p.quantity,p.variant_id,p.variant_label))  ];
   await env.DB.batch(statements);
   const marketingCode=clean(d.marketing_code,24).toUpperCase();
   if(marketingCode){try{
@@ -125,5 +127,8 @@ export async function onRequestPost({request,env,params,waitUntil}) {
   }catch(error){console.error("Store Telegram order notification failed",store.id,error?.message||"network error");}
  }
  const whatsappUrl=payment==="whatsapp"?"https://wa.me/"+wa+"?text="+encodeURIComponent("مرحبًا، أنا صاحب الطلب رقم "+orderId+" بإجمالي "+total+" جنيه. أريد تأكيد طريقة التحويل."):null;
- return json({ok:true,order_id:orderId,order_number:nextNumber,total,whatsapp_url:whatsappUrl,payment_instructions:store.payment_instructions||""},201);
+ // The link works without an account, so the customer can check on the order
+ // themselves instead of messaging the merchant.
+ const trackingUrl=new URL(request.url).origin+"/track?t="+trackToken;
+ return json({ok:true,order_id:orderId,order_number:nextNumber,total,tracking_url:trackingUrl,whatsapp_url:whatsappUrl,payment_instructions:store.payment_instructions||""},201);
 }

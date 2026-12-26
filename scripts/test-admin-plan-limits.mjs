@@ -14,7 +14,7 @@ CREATE TABLE plans(
  priority_support INTEGER DEFAULT 0,theme_count INTEGER DEFAULT 3,updated_at TEXT,one_time_price INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE stores(id TEXT PRIMARY KEY,plan TEXT);
-CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,track_token TEXT NOT NULL DEFAULT '',updated_at TEXT);
 INSERT INTO admin_accounts(id,email) VALUES('primary','admin@example.test');
 INSERT INTO plans(code,name,monthly_price,description,is_active,sort_order,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count,one_time_price)
  VALUES('free','Free trial',0,'30 day trial',1,1,10,30,'basic','basic','limited',0,3,0),

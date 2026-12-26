@@ -1544,3 +1544,18 @@ body[data-store-theme] .modal-back .btn.wa-order-btn,
 .field .checkline input{flex:0 0 auto;width:16px;height:16px;margin-top:2px}
 .field .checkline span{flex:1 1 auto;min-width:0;line-height:1.65}
 .field-hint[hidden]{display:none}
+/* The customer's four-step progress. The list follows the document direction, so it
+   reads right to left in Arabic and left to right in English without a mirrored copy. */
+.order-steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:20px 0 6px;padding:0}
+.order-step{display:grid;justify-items:center;gap:7px;text-align:center;position:relative;font-size:11px;color:var(--muted)}
+.order-step::before{content:"";position:absolute;top:13px;inset-inline-start:-50%;width:100%;height:2px;background:#2a2620;z-index:0}
+.order-step:first-child::before{display:none}
+.order-step-mark{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid #3a3327;background:#111;color:var(--muted);font-weight:800;z-index:1;font-size:12px}
+.order-step.done .order-step-mark{background:#163322;border-color:#2c6a48;color:#9be0b5}
+.order-step.done::before,.order-step.current::before{background:#2c6a48}
+.order-step.current .order-step-mark{background:linear-gradient(135deg,#e7c779,#b88731);border-color:#e7c779;color:#17120a}
+.order-step.current .order-step-label{color:var(--text);font-weight:800}
+.order-track-status{margin:6px 0 0;font-size:15px}
+.order-cancelled{display:grid;gap:4px;margin:18px 0;padding:12px 14px;border:1px solid #6e3434;border-radius:10px;background:#351919;color:#ffb1b1}
+.order-cancelled small{color:#ffb1b1;opacity:.9;line-height:1.6}
+@media(max-width:520px){.order-step{font-size:10px}.order-step-mark{width:26px;height:26px;font-size:11px}.order-step-label{line-height:1.4}}

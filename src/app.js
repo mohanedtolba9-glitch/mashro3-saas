@@ -1502,7 +1502,7 @@ function checkout(){
    const result=await api("/api/public/store/"+encodeURIComponent(store.slug)+"/orders",{method:"POST",body:JSON.stringify(data)});
    const productSubtotal=cartTotal(),deliveryFee=Number(store.delivery_fee||0);
    cart={};updateCart();
-   back.innerHTML='<div class="modal commerce-modal success-order"><div class="success-mark">✓</div><div class="eyebrow">تم استلام طلبك</div><h2>طلبك وصل للمتجر بنجاح</h2><p class="muted">رقم الطلب: <b>'+bdi('#'+(result.order_number||""))+'</b></p><button type="button" class="btn secondary small" id="copyOrderId">نسخ رقم الطلب</button><div class="success-order-summary"><div><span>قيمة المنتجات</span><b>'+money(productSubtotal)+'</b></div><div><span>رسوم التوصيل</span><b>'+money(deliveryFee)+'</b></div><div class="summary-total"><span>الإجمالي شامل التوصيل</span><b>'+money(result.total)+'</b></div></div><p class="muted">حالة الدفع: <b>'+(data.payment_method==="whatsapp"?"بانتظار تأكيد التحويل":"الدفع عند الاستلام — غير مدفوع") +'</b></p>'+(data.payment_method==="whatsapp"?('<p class="muted">'+esc(result.payment_instructions||"تواصل مع المتجر لتأكيد التحويل.")+'</p>'+(result.whatsapp_url?'<a class="btn full" href="'+esc(result.whatsapp_url)+'" target="_blank" rel="noopener">تواصل مع المتجر على واتساب لإتمام الدفع</a>':'<p class="muted small">تواصل مع المتجر باستخدام بيانات التواصل الموجودة في واجهة المتجر.</p>')):'<p class="muted">اختارت الدفع عند الاستلام. المتجر هيتواصل معاك لتأكيد التفاصيل.</p>')+'<a class="btn secondary full" href="/track?order='+encodeURIComponent(result.order_id)+'">تتبع حالة الطلب</a><button class="btn ghost full" id="doneOrder">العودة للمتجر</button></div>';
+   back.innerHTML='<div class="modal commerce-modal success-order"><div class="success-mark">✓</div><div class="eyebrow">تم استلام طلبك</div><h2>طلبك وصل للمتجر بنجاح</h2><p class="muted">رقم الطلب: <b>'+bdi('#'+(result.order_number||""))+'</b></p><button type="button" class="btn secondary small" id="copyOrderId">نسخ رقم الطلب</button><div class="success-order-summary"><div><span>قيمة المنتجات</span><b>'+money(productSubtotal)+'</b></div><div><span>رسوم التوصيل</span><b>'+money(deliveryFee)+'</b></div><div class="summary-total"><span>الإجمالي شامل التوصيل</span><b>'+money(result.total)+'</b></div></div><p class="muted">حالة الدفع: <b>'+(data.payment_method==="whatsapp"?"بانتظار تأكيد التحويل":"الدفع عند الاستلام — غير مدفوع") +'</b></p>'+(data.payment_method==="whatsapp"?('<p class="muted">'+esc(result.payment_instructions||"تواصل مع المتجر لتأكيد التحويل.")+'</p>'+(result.whatsapp_url?'<a class="btn full" href="'+esc(result.whatsapp_url)+'" target="_blank" rel="noopener">تواصل مع المتجر على واتساب لإتمام الدفع</a>':'<p class="muted small">تواصل مع المتجر باستخدام بيانات التواصل الموجودة في واجهة المتجر.</p>')):'<p class="muted">اختارت الدفع عند الاستلام. المتجر هيتواصل معاك لتأكيد التفاصيل.</p>')+'<a class="btn secondary full" href="'+esc(result.tracking_url||("/track?order="+encodeURIComponent(result.order_id)))+'">تتبع حالة الطلب</a><button class="btn ghost full" id="doneOrder">العودة للمتجر</button></div>';
    back.querySelector("#copyOrderId").onclick=async()=>{try{await navigator.clipboard.writeText(result.order_number?('#'+result.order_number):result.order_id);back.querySelector("#copyOrderId").textContent="تم النسخ"}catch{back.querySelector("#copyOrderId").textContent="تعذر النسخ"}};
    back.querySelector("#doneOrder").onclick=()=>back.remove();
   }catch(err){msg.className="error";msg.textContent=serverMessage(err);btn.disabled=false;btn.textContent="تأكيد الطلب"};
@@ -2006,19 +2006,55 @@ async function openAdminTicket(ticketId,overlay){
 }
 function addOwner(plans=[]){let b=document.createElement("div");b.className="modal-back";b.innerHTML=`<div class="modal"><h2>Create store owner</h2><p class="muted small">Create the login and choose the owner's plan.</p><form id="newOwner">${[["owner_name","Owner full name","text"],["email","Email address","email"],["store_name","Store name","text"],["slug","Store URL slug (optional)","text"],["password","Temporary password (10+ characters)","password"]].map(([n,l,t])=>`<div class="field"><label>${l}</label><input name="${n}" type="${t}" ${n==="password"?"minlength=10":""} ${n!=="slug"?"required":""}></div>`).join("")}<div class="field"><label>Subscription plan</label><select name="plan">${plans.filter(p=>p.is_active).map(p=>`<option value="${esc(p.code)}">${esc(p.code==="free"?"free plan":p.name)}</option>`).join("")}</select></div><div class="actions"><button class="btn">Create account</button><button type="button" class="btn ghost" id="cancel">Cancel</button></div><div id="msg"></div></form></div>`;document.body.append(b);$("#cancel").onclick=()=>b.remove();$("#newOwner").onsubmit=async e=>{e.preventDefault();try{await api("/api/admin/stores",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});b.remove();admin()}catch(x){$("#msg").className="error";$("#msg").textContent=x.message}}}
 
+/* The four steps a customer reads, in the order they happen. The merchant picks a
+   status from the orders screen; this maps it onto the step the customer is on, so the
+   page never shows a status name the customer has to decode. */
+const ORDER_STEPS=[
+ {ar:"تم الاستلام",en:"Received"},
+ {ar:"قيد التجهيز",en:"Preparing"},
+ {ar:"تم الشحن",en:"Shipped"},
+ {ar:"تم التسليم",en:"Delivered"}
+];
+function orderStepIndex(status){
+ return ({new:0,confirmed:0,preparing:1,shipped:2,completed:3})[status]??-1;
+}
+function orderStepsHtml(status){
+ const current=orderStepIndex(status),ar=getLanguage()!=="en";
+ if(status==="cancelled")return '<div class="order-cancelled" role="status"><b>'+(ar?"الطلب اتلغى":"This order was cancelled")+'</b><small>'+(ar?"لو محتاج تعرف السبب كلّم المتجر. الطلب ده مش هيتشحن.":"Ask the store if you need the reason. This order will not ship.")+'</small></div>';
+ return '<ol class="order-steps">'+ORDER_STEPS.map((step,index)=>{
+  const state=index<current?"done":index===current?"current":"todo";
+  return '<li class="order-step '+state+'"'+(index===current?' aria-current="step"':'')+'><span class="order-step-mark">'+(index<current?"✓":String(index+1))+'</span><span class="order-step-label">'+(ar?step.ar:step.en)+'</span></li>';
+ }).join("")+'</ol>';
+}
+/* One order, the customer's own: number, items, total and where it is. Nothing else
+   comes back from the server, so nothing else can be shown here. */
+function orderTrackingHtml(data){
+ const o=data.order||{},items=data.items||[],ar=getLanguage()!=="en";
+ const statusLabels={new:"تم استلام الطلب",confirmed:"تم تأكيد الطلب",preparing:"الطلب قيد التجهيز",shipped:"الطلب خرج للشحن",completed:"تم إكمال الطلب",cancelled:"تم إلغاء الطلب"};
+ const paymentLabels={unpaid:"غير مدفوع",awaiting_transfer:"بانتظار تأكيد التحويل",paid:"تم تأكيد الدفع",refunded:"استرداد مسجل (بدون تحويل)"};
+ const headline=ar?statusLabels[o.status]||o.status:({new:"Order received",confirmed:"Order confirmed",preparing:"Being prepared",shipped:"On its way",completed:"Delivered",cancelled:"Cancelled"})[o.status]||o.status;
+ const payment=ar?paymentLabels[o.payment_status]||o.payment_status||"غير محددة":({unpaid:"Not paid",awaiting_transfer:"Waiting for the transfer to be confirmed",paid:"Paid",refunded:"Refund recorded"})[o.payment_status]||"Not set";
+ return '<section class="card order-track-card" style="margin-top:16px"><div class="eyebrow">'+esc(o.store_name||"")+'</div><h3>'+(ar?"طلب رقم ":"Order ")+bdi(o.order_number?('#'+o.order_number):"")+'</h3><p class="order-track-status"><b>'+esc(headline)+'</b></p>'+orderStepsHtml(o.status)+'<div class="support-ticket-list">'+items.map(x=>'<div class="row" style="justify-content:space-between;gap:12px"><span>'+esc(x.product_name)+' × '+Number(x.quantity)+'</span><b>'+money(Number(x.unit_price)*Number(x.quantity))+'</b></div>').join("")+'</div><hr><div class="row" style="justify-content:space-between"><b>'+(ar?"الإجمالي":"Total")+'</b><b>'+money(o.total)+'</b></div><p class="muted small">'+(ar?"حالة الدفع: ":"Payment: ")+esc(payment)+'</p><p class="muted small">'+(ar?"آخر تحديث: ":"Last update: ")+esc(new Date(o.updated_at||o.created_at).toLocaleString(ar?"ar-EG":"en-GB"))+'</p></section>';
+}
 async function orderTrackingPage(){
- const initialOrder=new URLSearchParams(location.search).get("order")||"";
- shell('<div class="auth"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO emblem">BAYNZO<span>.</span></a><section class="card" style="margin-top:18px"><div class="eyebrow">ORDER TRACKING</div><h2>تتبع طلبك</h2><p class="muted small">اكتب رقم الطلب ورقم الهاتف المستخدم عند الشراء لمتابعة آخر تحديث.</p><form id="orderTrackForm"><div class="field"><label>رقم الطلب بالكامل</label><input name="order_id" required maxlength="80" value="'+esc(initialOrder)+'" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" dir="ltr"></div><div class="field"><label>رقم الهاتف المستخدم في الطلب</label><input name="phone" required type="tel" maxlength="24" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr"></div><button class="btn full" id="trackSubmit">عرض حالة الطلب</button><div id="orderTrackResult" aria-live="polite"></div></form><p class="muted small"><a class="gold" href="/">العودة إلى BAYNZO</a></p></section></div>');
- const form=document.querySelector("#orderTrackForm"),result=document.querySelector("#orderTrackResult"),button=document.querySelector("#trackSubmit");
+ const params=new URLSearchParams(location.search);
+ const trackToken=params.get("t")||"";
+ const initialOrder=params.get("order")||"";
+ const ar=getLanguage()!=="en";
+ shell('<div class="auth"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO emblem">BAYNZO<span>.</span></a><section class="card" style="margin-top:18px"><div class="eyebrow">ORDER TRACKING</div><h2>'+(ar?"تتبع طلبك":"Track your order")+'</h2><p class="muted small">'+(ar?"افتح الرابط اللي وصلك مع الطلب، أو اكتب رقم الطلب ورقم الهاتف المستخدم عند الشراء.":"Open the link you got with the order, or enter the order number and the phone you used.")+'</p><div id="orderTrackResult" aria-live="polite">'+(trackToken?'<p class="muted small">'+(ar?"جاري تحميل حالة الطلب...":"Loading your order...")+'</p>':'')+'</div>'+(trackToken?"":'<form id="orderTrackForm"><div class="field"><label>رقم الطلب بالكامل</label><input name="order_id" required maxlength="80" value="'+esc(initialOrder)+'" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" dir="ltr"></div><div class="field"><label>رقم الهاتف المستخدم في الطلب</label><input name="phone" required type="tel" maxlength="24" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr"></div><button class="btn full" id="trackSubmit">عرض حالة الطلب</button></form>')+'<p class="muted small"><a class="gold" href="/">العودة إلى BAYNZO</a></p></section></div>');
+ const result=document.querySelector("#orderTrackResult");
+ /* A link from the order confirmation opens the order straight away: no form, nothing
+    to retype, and the token in the address is the only thing that grants access. */
+ if(trackToken){
+  try{result.innerHTML=orderTrackingHtml(await api("/api/public/orders/track?token="+encodeURIComponent(trackToken)));}
+  catch(err){result.innerHTML='<p class="error" role="alert">'+esc(err.message)+'</p><p class="muted small">'+(ar?"لو الرابط مش شغال، كلّم المتجر اللي اشتريت منه.":"If the link does not work, contact the store you bought from.")+'</p>';}
+  return;
+ }
+ const form=document.querySelector("#orderTrackForm"),button=document.querySelector("#trackSubmit");
  form.onsubmit=async e=>{
   e.preventDefault();button.disabled=true;button.textContent="جاري البحث عن الطلب...";result.innerHTML="";
-  try{
-   const data=await api("/api/public/orders/track",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(form)))});
-   const o=data.order,items=data.items||[];
-   const statusLabels={new:"تم استلام الطلب",confirmed:"تم تأكيد الطلب",preparing:"الطلب قيد التجهيز",shipped:"الطلب خرج للشحن",completed:"تم إكمال الطلب",cancelled:"تم إلغاء الطلب"};
-   const paymentLabels={unpaid:"غير مدفوع",awaiting_transfer:"بانتظار تأكيد التحويل",paid:"تم تأكيد الدفع",refunded:"استرداد مسجل (بدون تحويل)"};
-   result.innerHTML='<section class="card" style="margin-top:16px"><div class="eyebrow">'+esc(o.store_name)+'</div><h3>طلب رقم '+bdi(o.order_number?('#'+o.order_number):o.id.slice(0,8))+'</h3><p><b>'+esc(statusLabels[o.status]||o.status)+'</b></p><p class="muted small">حالة الدفع: '+esc(paymentLabels[o.payment_status]||o.payment_status||"غير محددة")+'</p><div class="support-ticket-list">'+items.map(x=>'<div class="row" style="justify-content:space-between;gap:12px"><span>'+esc(x.product_name)+' × '+Number(x.quantity)+'</span><b>'+money(Number(x.unit_price)*Number(x.quantity))+'</b></div>').join("")+'</div><hr><div class="row" style="justify-content:space-between"><b>الإجمالي</b><b>'+money(o.total)+'</b></div><p class="muted small">آخر تحديث: '+esc(new Date(o.updated_at||o.created_at).toLocaleString(getLanguage()==="ar"?"ar-EG":"en-GB"))+'</p></section>';
-  }catch(err){result.innerHTML='<p class="error" role="alert">'+esc(err.message)+'</p>'}
+  try{result.innerHTML=orderTrackingHtml(await api("/api/public/orders/track",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(form)))}));}
+  catch(err){result.innerHTML='<p class="error" role="alert">'+esc(err.message)+'</p>'}
   finally{button.disabled=false;button.textContent="عرض حالة الطلب"}
  };
 }
