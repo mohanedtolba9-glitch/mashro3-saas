@@ -97,6 +97,8 @@ jobs:
         run: node scripts/test-admin-plan-limits.mjs
       - name: Test new-order merchant notification and WhatsApp URL
         run: node scripts/test-new-order-notification.mjs
+      - name: Test the new-order merchant email, its dashboard link and its failure paths
+        run: node scripts/test-new-order-email.mjs
       - name: Test admin store counts exclude archived accounts
         run: node scripts/test-admin-store-counts.mjs
       - name: Test archiving pauses the store and restoring brings it back
