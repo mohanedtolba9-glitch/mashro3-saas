@@ -24,6 +24,8 @@ class AdminApp extends StatefulWidget {
     this.onLanguageChanged,
     this.onBrandChanged,
     this.version = '',
+    this.onCheckUpdates,
+    this.onSignOut,
   });
 
   final AdminRepository repository;
@@ -33,6 +35,8 @@ class AdminApp extends StatefulWidget {
   final ValueChanged<String>? onLanguageChanged;
   final ValueChanged<String>? onBrandChanged;
   final String version;
+  final VoidCallback? onCheckUpdates;
+  final VoidCallback? onSignOut;
 
   @override
   State<AdminApp> createState() => _AdminAppState();
@@ -72,6 +76,8 @@ class _AdminAppState extends State<AdminApp> {
         onBrandChanged: _setBrand,
         showBackdrop: widget.showBackdrop,
         version: widget.version,
+        onCheckUpdates: widget.onCheckUpdates,
+        onSignOut: widget.onSignOut,
       ),
     );
   }
@@ -87,6 +93,8 @@ class AdminShell extends StatefulWidget {
     required this.onBrandChanged,
     required this.showBackdrop,
     required this.version,
+    this.onCheckUpdates,
+    this.onSignOut,
   });
 
   final AdminRepository repository;
@@ -96,6 +104,8 @@ class AdminShell extends StatefulWidget {
   final ValueChanged<String> onBrandChanged;
   final bool showBackdrop;
   final String version;
+  final VoidCallback? onCheckUpdates;
+  final VoidCallback? onSignOut;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -205,6 +215,9 @@ class _AdminShellState extends State<AdminShell> {
       onLanguageChanged: widget.onLanguageChanged,
       brandId: widget.brandId,
       onBrandChanged: widget.onBrandChanged,
+      version: widget.version,
+      onCheckUpdates: widget.onCheckUpdates,
+      onSignOut: widget.onSignOut,
     );
   }
 }

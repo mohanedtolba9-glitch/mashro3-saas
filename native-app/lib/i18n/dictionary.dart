@@ -400,4 +400,21 @@ const Map<String, StringEntry> kStrings = {
   'chats.voiceCall': StringEntry('مكالمة صوتية', 'Voice call'),
   'chats.videoCall': StringEntry('مكالمة فيديو', 'Video call'),
   'chats.callPending': StringEntry('مكالمات الدعم تُفتح من تذكرة الدعم في قسم فريق الدعم.', 'Support calls open from a support ticket in the support team section.'),
+
+  // Sign in and PIN.
+  'login.email': StringEntry('البريد الإلكتروني', 'Email address'),
+  'login.password': StringEntry('كلمة المرور', 'Password'),
+  'login.remember': StringEntry('حفظ تسجيل الدخول على هذا الجهاز', 'Keep me signed in on this device'),
+  'login.submit': StringEntry('تسجيل الدخول', 'Sign in'),
+  'login.failed': StringEntry('تعذر تسجيل الدخول', 'Unable to sign in'),
+  'login.noSession': StringEntry('الخادم لم يُرجع جلسة دخول', 'The server did not return a login session'),
+  'login.recovery': StringEntry('نسيت كلمة المرور؟', 'Forgot your password?'),
+  'login.recoveryHint': StringEntry(
+    'سيُرسل كود صالح لخمس دقائق إلى شات الإدارة على تيليجرام.',
+    'A code valid for five minutes is sent to the admin Telegram chat.',
+  ),
+  'login.recoverySent': StringEntry('تم إرسال كود التحقق إلى تيليجرام.', 'A verification code was sent to Telegram.'),
+  'pin.title': StringEntry('أدخل رمز الدخول', 'Enter your PIN'),
+  'pin.hint': StringEntry('الرمز يحمي التطبيق عند تركه مفتوحًا.', 'The PIN protects the app while it stays open.'),
+  'pin.wrong': StringEntry('رمز غير صحيح', 'Wrong PIN'),
 };

@@ -59,6 +59,9 @@ class SectionBody extends StatelessWidget {
     required this.onBrandChanged,
     required this.repository,
     required this.onOpenSection,
+    this.version = '',
+    this.onCheckUpdates,
+    this.onSignOut,
   });
 
   final AdminSection section;
@@ -70,6 +73,9 @@ class SectionBody extends StatelessWidget {
   final ValueChanged<String> onBrandChanged;
   final AdminRepository repository;
   final ValueChanged<AdminSection> onOpenSection;
+  final String version;
+  final VoidCallback? onCheckUpdates;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) => switch (section) {
@@ -130,6 +136,9 @@ class SectionBody extends StatelessWidget {
       brandId: brandId,
       onBrandChanged: onBrandChanged,
       onLanguageChanged: onLanguageChanged,
+      version: version,
+      onCheckUpdates: onCheckUpdates,
+      onSignOut: onSignOut,
     ),
   };
 }
