@@ -2,13 +2,15 @@
 library;
 
 // ignore: deprecated_member_use
+<<<<<<< HEAD
 
 // ignore: deprecated_member_use
+=======
+>>>>>>> 803a9ef (Sign-in works without dart:io, errors read as sentences, device pickers stay on desktop)
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/admin_auth.dart';
-import '../services/device_platform.dart';
 import '../i18n/l10n.dart';
 import '../ui/brand.dart';
 import '../ui/tokens.dart';
@@ -96,7 +98,11 @@ class _PinScreenState extends State<PinScreen> {
     );
     if (submitted != true) return;
     try {
-      final device = AdminLoginRequest.deviceFor(devicePlatformLabel());
+<<<<<<< HEAD
+      final device = AdminLoginRequest.currentDevice();
+=======
+      final device = AdminLoginRequest.currentDevice();
+>>>>>>> 803a9ef (Sign-in works without dart:io, errors read as sentences, device pickers stay on desktop)
       final response = await http.post(
         AdminLoginRequest.uri(baseUrl),
         headers: AdminLoginRequest.headers,

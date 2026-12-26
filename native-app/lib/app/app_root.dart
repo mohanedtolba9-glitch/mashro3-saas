@@ -6,6 +6,8 @@ library;
 import 'dart:convert';
 
 // ignore: deprecated_member_use
+import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -237,7 +239,9 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
         version: widget.version,
         onLanguageChanged: _setLanguage,
         onBrandChanged: _setBrand,
-        onCheckUpdates: () => runUpdateFlow(context, _updates, l10n),
+        // The updater installs a Windows executable; in a browser there is
+        // nothing to install, so the action is simply absent there.
+        onCheckUpdates: kIsWeb ? null : () => runUpdateFlow(context, _updates, l10n),
         onSignOut: _signOut,
         updates: _updates,
         services: _services,

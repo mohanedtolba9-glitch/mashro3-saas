@@ -10,6 +10,7 @@ library;
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -286,6 +287,11 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                   ],
                 ),
                 const SizedBox(height: Space.md),
+                // A browser cannot read a file path from the picker, so the
+                // device-local pickers stay on the desktop builds.
+                if (kIsWeb)
+                  Text(l10n.t('appearance.deviceOnly'), style: Type.caption)
+                else
                 Row(
                   children: [
                     SecondaryButton(
@@ -358,7 +364,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
           Expanded(child: Text(label, style: Type.bodyStrong)),
           Text('${(value * 100).round()}%', style: Type.mono),
           const SizedBox(width: Space.sm),
-          SecondaryButton(label: widget.l10n.t('appearance.pickSound'), onPressed: () => _pickSound(key)),
+          if (!kIsWeb) SecondaryButton(label: widget.l10n.t('appearance.pickSound'), onPressed: () => _pickSound(key)),
           if (widget.services.audio.customPaths.containsKey(key)) ...[
             const SizedBox(width: Space.xs),
             SecondaryButton(label: widget.l10n.t('appearance.resetSound'), onPressed: () => _clearSound(key)),
