@@ -1,13 +1,22 @@
 import {json,fail,body,clean,id,token,getPublicStore,getPlan,notifyCustomer} from "../../../_lib.js";
+import {normalizeEgyptianMobile} from "../../../_phone.js";
 import {queueNewOrderEmail,orderLink} from "../../../_order-email.js";
-const phoneOK=v=>/^\+?[0-9\s()-]{8,20}$/.test(v);
 export async function onRequestPost({request,env,params,waitUntil}) {
  const d=await body(request);if(!d)return fail("بيانات الطلب غير صحيحة");
  const store=await getPublicStore(env,params.slug);
  if(!store)return fail("المتجر غير متاح",404);
  const plan=await getPlan(env,store.plan);if(plan&&Number(plan.monthly_orders_limit)>=0){const count=await env.DB.prepare("SELECT COUNT(*) total FROM orders WHERE store_id=? AND created_at>=date('now','start of month')").bind(store.id).first();if(Number(count?.total||0)>=Number(plan.monthly_orders_limit))return fail("This store has reached its monthly order limit. Please contact the store owner.",403)}
- const customer=clean(d.customer_name,100),phone=clean(d.customer_phone,24),phoneAlt=clean(d.customer_phone_alt,24),address=clean(d.customer_address,500),gov=clean(d.governorate,80),district=clean(d.district,100),note=clean(d.note,500),payment=String(d.payment_method||"cod");
- if(customer.length<2||!phoneOK(phone)||(phoneAlt&&!phoneOK(phoneAlt))||address.length<5||!gov||!district)return fail("راجع الاسم ورقم الهاتف والمحافظة والمنطقة والعنوان");
+ const customer=clean(d.customer_name,100),address=clean(d.customer_address,500),gov=clean(d.governorate,80),district=clean(d.district,100),note=clean(d.note,500),payment=String(d.payment_method||"cod");
+ /* The customer types the mobile number twice, and only the server decides what is
+    stored: one canonical Egyptian mobile shape, whatever the keyboard produced. */
+ const phoneRaw=clean(d.customer_phone,24),phoneConfirm=clean(d.customer_phone_confirm,24),phoneAltRaw=clean(d.customer_phone_alt,24);
+ const phone=normalizeEgyptianMobile(phoneRaw);
+ const phoneAlt=normalizeEgyptianMobile(phoneAltRaw)||phoneAltRaw;
+ /* Absent means an older bundle that has not reloaded yet: the order is still taken,
+    and the merchant sees that this number was never confirmed. */
+ const phoneConfirmed=phoneConfirm?1:0;
+ if(customer.length<2||!phone||address.length<5||!gov||!district)return fail("راجع الاسم ورقم الموبايل والمحافظة والمنطقة والعنوان. رقم الموبايل لازم يكون رقم مصري صحيح زي 01012345678.");
+ if(phoneConfirm&&normalizeEgyptianMobile(phoneConfirm)!==phone)return fail("الرقمين مش زي بعض. اكتب نفس رقم الموبايل في الخانتين عشان نتأكد إنه صح.");
  if(!["cod","whatsapp"].includes(payment))return fail("طريقة الدفع غير متاحة");
  let wa=String(store.whatsapp_phone||"").replace(/\D/g,"");
  if(wa.startsWith("0"))wa="20"+wa.slice(1);
@@ -72,9 +81,8 @@ export async function onRequestPost({request,env,params,waitUntil}) {
   );
   const statements=[
    ...variantDecrements,
-   env.DB.prepare("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,note,total,status,customer_phone_alt,governorate,district,latitude,longitude,payment_method,payment_status,loyalty_consent,order_number,track_token) VALUES(?,?,?,?,?,?,?,'new',?,?,?,?,?,?,?,?,?,?)").bind(orderId,store.id,customer,phone,address,note,total,phoneAlt,gov,district,lat,lon,payment,payment==="cod"?"unpaid":"awaiting_transfer",d.loyalty_consent===true?1:0,nextNumber,trackToken),
-   ...lines.map(p=>env.DB.prepare("INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,variant_id,variant_label) VALUES(?,?,?,?,?,?,?,?)").bind(id(),orderId,p.id,p.name,p.unit_price,p.quantity,p.variant_id,p.variant_label))  ];
-  await env.DB.batch(statements);
+   env.DB.prepare("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,note,total,status,customer_phone_alt,governorate,district,latitude,longitude,payment_method,payment_status,loyalty_consent,order_number,track_token,customer_phone_confirmed) VALUES(?,?,?,?,?,?,?,'new',?,?,?,?,?,?,?,?,?,?,?)").bind(orderId,store.id,customer,phone,address,note,total,phoneAlt,gov,district,lat,lon,payment,payment==="cod"?"unpaid":"awaiting_transfer",d.loyalty_consent===true?1:0,nextNumber,trackToken,phoneConfirmed),
+   ...lines.map(p=>env.DB.prepare("INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,variant_id,variant_label) VALUES(?,?,?,?,?,?,?,?)").bind(id(),orderId,p.id,p.name,p.unit_price,p.quantity,p.variant_id,p.variant_label))  ];  await env.DB.batch(statements);
   const marketingCode=clean(d.marketing_code,24).toUpperCase();
   if(marketingCode){try{
    const link=await env.DB.prepare("SELECT id FROM marketing_links WHERE store_id=? AND code=? AND is_active=1").bind(store.id,marketingCode).first();
@@ -112,7 +120,7 @@ export async function onRequestPost({request,env,params,waitUntil}) {
    "🛍️ طلب جديد في "+store.name,
    "رقم الطلب: "+orderId,
    "العميل: "+customer,
-   "الهاتف: "+phone,
+   "الهاتف: "+phone+(phoneConfirmed?" (العميل أكده)":" (غير مؤكد)"),
    "العنوان: "+gov+" · "+district+" · "+address,
    "المنتجات: "+lines.map(p=>p.name+(p.variant_label?" ("+p.variant_label+")":"")+" × "+p.quantity).join("، "),
    "الإجمالي: "+total+" جنيه",

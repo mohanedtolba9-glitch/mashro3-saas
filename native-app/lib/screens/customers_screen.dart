@@ -496,7 +496,22 @@ class _StoreFileDialogState extends State<_StoreFileDialog> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: Space.sm),
-            child: Text('${l10n.t('common.error')}: $_error', style: Type.caption.copyWith(color: StatusColors.warning)),
+            child: Container(
+              padding: const EdgeInsets.all(Space.md),
+              decoration: BoxDecoration(
+                color: StatusColors.danger.withValues(alpha: 0.12),
+                borderRadius: Radii.controlR,
+                border: Border.all(color: StatusColors.danger.withValues(alpha: 0.5)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.error_outline, size: Sizes.iconSm, color: StatusColors.danger),
+                  const SizedBox(width: Space.sm),
+                  Expanded(child: Text(_error!, style: Type.body.copyWith(color: StatusColors.danger))),
+                ],
+              ),
+            ),
           ),
         _sectionTitle(l10n.t('customers.recentOrders')),
         if (_orders.isEmpty)
@@ -817,11 +832,18 @@ class _StoreFileDialogState extends State<_StoreFileDialog> {
       return;
     }
     await _run(() async {
-      await widget.repository.patch(AdminEndpoints.user((_store['owner_id'] ?? '').toString()), body: {
+      final result = await widget.repository.patch(AdminEndpoints.user((_store['owner_id'] ?? '').toString()), body: {
         'action': 'suspend',
         'reason': reason.text.trim(),
         'days': duration,
       });
+      // The API answers what it actually did. A reply that confirms nothing (or says the
+      // account was not stopped) is reported as a failure here instead of a success
+      // message over an account that is still running.
+      final applied = result['banned'] ?? result['ok'];
+      if (applied != true) {
+        throw Exception(l10n.t('customers.suspendNotApplied'));
+      }
       _snack(l10n.t('customers.suspended'));
     });
     await _load();
@@ -837,7 +859,11 @@ class _StoreFileDialogState extends State<_StoreFileDialog> {
 
   Future<void> _restore() async {
     await _run(() async {
-      await widget.repository.post(AdminEndpoints.restore(_storeId));
+      final result = await widget.repository.post(AdminEndpoints.restore(_storeId));
+      final applied = result['restored'] ?? result['ok'];
+      if (applied != true) {
+        throw Exception(widget.l10n.t('stopped.restoreNotApplied'));
+      }
       _snack(widget.l10n.t('stopped.restored'));
     });
     await _load();
@@ -861,7 +887,10 @@ class _StoreFileDialogState extends State<_StoreFileDialog> {
   }
 
   Future<bool> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     var ok = false;
     try {
       await action();

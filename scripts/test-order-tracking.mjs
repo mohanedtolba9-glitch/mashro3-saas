@@ -60,7 +60,8 @@ const MIGRATIONS = [
   "0045_order_numbers.sql",
   "0047_product_options.sql",
   "0050_whatsapp_order_button.sql",
-  "0051_order_track_token.sql"
+  "0051_order_track_token.sql",
+  "0052_order_phone_confirmation.sql"
 ];
 
 const db = new DatabaseSync(":memory:");
@@ -180,6 +181,17 @@ const legacyShape = await postTrack(first.body.order_id, "+20 101 234 5678");
 assert.equal(legacyShape.status, 200, "the same number typed another way still opens it");
 const wrongPhone = await postTrack(first.body.order_id, "01099999999");
 assert.equal(wrongPhone.status, 404, "a wrong phone is refused");
+/* The confirmation screen shows "#1", so that is what the customer has to be able to
+   type: the number on its own and the number with its hash both open the order. */
+const byNumber = await postTrack(String(first.body.order_number), "01012345678");
+assert.equal(byNumber.status, 200, "the order number alone opens the order");
+assert.equal(byNumber.body.order.order_number, first.body.order_number);
+const byHashNumber = await postTrack("#" + first.body.order_number, "01012345678");
+assert.equal(byHashNumber.status, 200, "the number as the confirmation writes it, #1, opens the order");
+const numberWrongPhone = await postTrack(String(first.body.order_number), "01099999999");
+assert.equal(numberWrongPhone.status, 404, "the order number with a wrong phone is refused");
+const notANumber = await postTrack("hello", "01012345678");
+assert.equal(notANumber.status, 400, "something that is neither an order number nor an id is refused as input");
 
 /* ---- 7. The page: four steps, current one marked ------------------------- */
 const app = await read("src/app.js");

@@ -5,7 +5,7 @@
  *      difference per combination, and re-saving keeps the stock of every
  *      combination whose values did not change;
  *   2. the storefront receives the options and the combinations, and a product
- *      whose combinations are all sold out drops off the shelf;
+ *      whose combinations are all sold out stays on the shelf marked sold out;
  *   3. an order names a combination, the server prices it from the product plus
  *      that combination's difference, and the combination's stock comes down;
  *   4. a product with options cannot be bought without a combination, and a
@@ -28,7 +28,7 @@ CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,name TEXT,description TE
 CREATE TABLE product_options(id TEXT PRIMARY KEY,product_id TEXT,store_id TEXT,name TEXT,position INTEGER);
 CREATE TABLE product_option_values(id TEXT PRIMARY KEY,option_id TEXT,product_id TEXT,store_id TEXT,value TEXT,position INTEGER);
 CREATE TABLE product_variants(id TEXT PRIMARY KEY,product_id TEXT,store_id TEXT,combination TEXT,label TEXT,stock INTEGER CHECK(stock>=0),price_delta INTEGER,active INTEGER,created_at TEXT,updated_at TEXT,UNIQUE(product_id,combination));
-CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,customer_name TEXT,customer_phone TEXT,customer_address TEXT,note TEXT,total INTEGER,status TEXT,customer_phone_alt TEXT,governorate TEXT,district TEXT,latitude REAL,longitude REAL,payment_method TEXT,payment_status TEXT,loyalty_consent INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP,order_number INTEGER,track_token TEXT NOT NULL DEFAULT '',updated_at TEXT);
+CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,customer_name TEXT,customer_phone TEXT,customer_address TEXT,note TEXT,total INTEGER,status TEXT,customer_phone_alt TEXT,governorate TEXT,district TEXT,latitude REAL,longitude REAL,payment_method TEXT,payment_status TEXT,loyalty_consent INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP,order_number INTEGER,track_token TEXT NOT NULL DEFAULT '',updated_at TEXT,customer_phone_confirmed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE order_items(id TEXT PRIMARY KEY,order_id TEXT,product_id TEXT,product_name TEXT,unit_price INTEGER,quantity INTEGER,variant_id TEXT,variant_label TEXT);
 CREATE TABLE marketing_links(id TEXT PRIMARY KEY,store_id TEXT,code TEXT,is_active INTEGER);
 CREATE TABLE marketing_events(id TEXT PRIMARY KEY,store_id TEXT,link_id TEXT,event_type TEXT,order_id TEXT,session_key TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,UNIQUE(link_id,event_type,session_key));
@@ -133,13 +133,18 @@ assert.equal(db.prepare("SELECT COUNT(*) n FROM product_variants WHERE product_i
   assert.equal(data.products.find(product => product.id === "mug").stock, 4);
 }
 
-/* A product whose every combination is sold out drops off the storefront. */
+/* A product whose every combination is sold out stays on the shelf, marked sold
+   out: a customer holding its link or its cart line finds the product, not a
+   blank page. The card itself is covered by test-storefront-sold-out.mjs. */
 {
   const empty = freshDb();
   const emptyEnv = fakeEnv(empty);
   await saveProductOptions(emptyEnv, { storeId: "store-1", productId: "shirt", price: 300, options: [{ name: "المقاس", values: ["S"] }], variants: [{ values: ["S"], stock: 0, price_delta: 0 }] });
   const data = await (await storefront({ env: emptyEnv, params: { slug: "huda-store" } })).json();
-  assert.ok(!data.products.some(product => product.id === "shirt"), "a fully sold-out combination set is not offered");
+  const soldOut = data.products.find(product => product.id === "shirt");
+  assert.ok(soldOut, "a fully sold-out combination set is still listed");
+  assert.equal(soldOut.sold_out, true);
+  assert.equal(soldOut.stock, 0);
 }
 
 /* 3. An order names a combination: priced from the server, stock comes down. */
@@ -211,6 +216,6 @@ const orderBody = (items) => new Request("https://baynzo.test/api/public/store/h
 /* 7. Both product endpoints write the options. */
 const createApi = await readFile(new URL("../functions/api/products.js", import.meta.url), "utf8");
 const updateApi = await readFile(new URL("../functions/api/products/[id].js", import.meta.url), "utf8");
-assert.ok(createApi.includes("saveProductOptions") && updateApi.includes("saveProductOptions"), "creating and editing a product both persist its options");
+assert.ok(createApi.includes("saveProduct(") && updateApi.includes("saveProduct("), "creating and editing a product both persist its options");
 
 console.log("Product options, per-combination stock and the oversell guard passed.");

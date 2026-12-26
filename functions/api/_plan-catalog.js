@@ -90,7 +90,7 @@ export const FEATURES = [
     id: "product-management", group: "store", tier: "free",
     ar: "إضافة وتعديل المنتجات: الاسم والوصف والسعر والكمية وصورة المنتج",
     en: "Add and edit products: name, description, price, stock and product image",
-    proof: {file: "functions/api/products.js", pattern: "INSERT INTO products"}
+    proof: {file: "functions/api/products.js", pattern: "product:{created:true"}
   },
   {
     id: "product-archive", group: "store", tier: "free",
