@@ -125,6 +125,8 @@ jobs:
         run: node scripts/test-stopped-accounts.mjs
       - name: Test a ban suspends the storefront and delete never destroys data
         run: node scripts/test-admin-moderation.mjs
+      - name: Test every admin console write action is handled and changes what it claims
+        run: node scripts/test-admin-console-writes.mjs
       - name: Test an approved ban appeal and an unban reopen the storefront
         run: node scripts/test-ban-appeal-reactivation.mjs
       - name: Test pause, resume, activation and plan changes

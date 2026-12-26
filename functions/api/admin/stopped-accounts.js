@@ -10,6 +10,11 @@ import {json,fail,requireAdmin} from "../_lib.js";
  * single restore action can bring it back.
  */
 
+/* The console labels each row with stop_reason (suspend, ban, pause, archive) and shows
+ * reason_text under it. This route used to answer only `state` and `reason`, so every row
+ * rendered as the default «إيقاف» pill and the counters on the screen stayed at zero. */
+const STOP_REASON={suspended:"suspend",banned:"ban",paused:"pause",archived:"archive"};
+
 function snapshotCount(path){
  return `CASE WHEN json_valid(ar.snapshot_json) AND json_type(ar.snapshot_json,'$.${path}')='array' THEN json_array_length(ar.snapshot_json,'$.${path}') ELSE 0 END`;
 }
@@ -41,7 +46,9 @@ export async function onRequestGet({request,env}){
  const accounts=(rows.results||[]).map(row=>({
   ...row,
   stopped_at:row.stopped_at??row.archived_at??row.ban_at??null,
-  stopped_by:row.stopped_by||"platform-admin"
+  stopped_by:row.stopped_by||"platform-admin",
+  stop_reason:STOP_REASON[row.state]||"suspend",
+  reason_text:row.reason||""
  }));
  return json({accounts,counts:accounts.reduce((total,row)=>{total[row.state]=(total[row.state]||0)+1;return total;},{})});
 }

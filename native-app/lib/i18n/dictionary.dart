@@ -291,6 +291,10 @@ const Map<String, StringEntry> kStrings = {
     'The store goes live again for customers, and all its products and orders stay as they are.',
   ),
   'stopped.restored': StringEntry('تمت استعادة الحساب', 'Account restored'),
+  'stopped.restoreNotApplied': StringEntry(
+    'الحساب لسه موقوف: السيرفر مردّش إن الاستعادة اتطبقت',
+    'The account is still stopped: the server did not confirm the restore',
+  ),
 
   // Automation.
   'automation.title': StringEntry('الأتمتة وصحة العملاء', 'Automation and customer health'),
@@ -491,6 +495,10 @@ const Map<String, StringEntry> kStrings = {
   'customers.suspendConfirm': StringEntry('تأكيد الإيقاف', 'Confirm suspension'),
   'customers.suspendInvalid': StringEntry('اكتب سببًا ومدة من 1 إلى 3650 يومًا.', 'Enter a reason and a duration from 1 to 3650 days.'),
   'customers.suspended': StringEntry('تم إيقاف الحساب', 'Account suspended'),
+  'customers.suspendNotApplied': StringEntry(
+    'الحساب لسه شغال: السيرفر مردّش إن الإيقاف اتطبق',
+    'The account is still running: the server did not confirm the suspension',
+  ),
   'customers.unbanned': StringEntry('تم فك حظر الحساب', 'Account unbanned'),
   'customers.archived': StringEntry('تمت أرشفة الحساب مع الاحتفاظ بسجلاته', 'Account archived with its records preserved'),
   'customers.archiveTitle': StringEntry('أرشفة حساب العميل', 'Archive customer account'),

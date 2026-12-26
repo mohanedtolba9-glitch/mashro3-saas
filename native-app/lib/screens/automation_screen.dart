@@ -105,10 +105,10 @@ class _AutomationScreenState extends State<AutomationScreen> {
   }
 
   Future<void> _toggle(Map<String, dynamic> rule, bool enabled) async {
-    setState(() => _busyRule = rule['rule_key']?.toString());
+    setState(() => _busyRule = (rule['rule_key'] ?? rule['key'])?.toString());
     try {
       await widget.repository.patch(AdminEndpoints.automation, body: {
-        'rule_key': rule['rule_key'],
+        'rule_key': rule['rule_key'] ?? rule['key'],
         'enabled': enabled ? 1 : 0,
       });
       await widget.onRefresh();
@@ -134,7 +134,7 @@ class _RuleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = rule['enabled'] == 1 || rule['enabled'] == true || rule['enabled'] == '1';
-    final key = rule['rule_key']?.toString() ?? '';
+    final key = (rule['rule_key'] ?? rule['key'])?.toString() ?? '';
     final label = kRuleKeys.contains(key) ? l10n.t('automation.rule.$key') : (rule['label']?.toString() ?? key);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.sm),

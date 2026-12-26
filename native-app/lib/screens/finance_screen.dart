@@ -160,11 +160,18 @@ class _FinanceScreenState extends State<FinanceScreen> {
     try {
       await widget.repository.post(AdminEndpoints.finance, body: {
         'type': 'expense',
-        'amount': value,
+        'amount_egp': value,
         'description': description.text.trim(),
         'category': category.value,
       });
       await widget.onRefresh();
+    } catch (error) {
+      // The dialog is already closed at this point, so the failure has to be said here:
+      // without this the form closed and the expense silently never appeared.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.t('common.error')}: ${error.toString().replaceFirst('Exception: ', '')}')),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
