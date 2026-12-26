@@ -488,7 +488,13 @@ function mountPublicChat(){
  refreshAvailability();
 }
 
-function shell(content){app.innerHTML=content;addLanguageControl();mountAnalyticsConsent();if(!location.pathname.startsWith('/admin')&&!location.pathname.startsWith('/support-agent'))mountPublicChat()}
+function shell(content){
+ // A merchant storefront themes its own cart and checkout modals too, and those
+ // are appended to <body>, outside .store-shell. Record the merchant's theme on
+ // <body> so the shared modal surface can pick it up, and clear it elsewhere.
+ const storeTheme=/class="store-shell theme-([a-z0-9-]+)"/.exec(content);
+ if(storeTheme)document.body.dataset.storeTheme=storeTheme[1];else delete document.body.dataset.storeTheme;
+ app.innerHTML=content;addLanguageControl();mountAnalyticsConsent();if(!location.pathname.startsWith('/admin')&&!location.pathname.startsWith('/support-agent'))mountPublicChat()}
 function header(){const ar=getLanguage()==="ar";return `<header class="top wrap landing-top"><a class="brand baynzo-brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO"><span class="brand-word">BAYNZO</span></a><button class="landing-menu-toggle" id="landingMenuToggle" type="button" aria-controls="landingNav" aria-expanded="false">${ar?"القائمة":"Menu"}</button><nav class="nav landing-nav" id="landingNav"><a href="#features">${ar?"المميزات":"Features"}</a><a href="#order-flow">${ar?"طريقة الطلب":"How it works"}</a><a href="#pricing">${ar?"الأسعار":"Pricing"}</a><a href="/login">${ar?"تسجيل الدخول":"Sign in"}</a><a class="btn" href="/register">${ar?"ابدأ مجانًا":"Start for free"}</a></nav></header>`}
 function mountLandingNavigation(){
  const button=$("#landingMenuToggle"),nav=$("#landingNav");if(!button||!nav)return;
