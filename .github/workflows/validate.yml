@@ -153,3 +153,22 @@ jobs:
           assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('support_tickets','support_messages')").fetchone()[0] == 2
           print('D1 schema, plan entitlements, pricing, payment settings, themes, support inbox, monthly quota and grace boundaries validated')
           PY
+
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native-app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install Flutter dependencies
+        run: flutter pub get
+      - name: Analyze native admin app
+        run: flutter analyze --no-pub
+      - name: Run native admin app tests
+        run: flutter test --no-pub
