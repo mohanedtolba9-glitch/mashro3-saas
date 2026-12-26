@@ -1,6 +1,14 @@
 import { emailConfigured, sendEmail, senderIdentity, SUPPORT_EMAIL } from "./_email.js";
+import { capabilityDenial } from "./_plan-catalog.js";
 export const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 export const fail=(message,status=400,code="")=>json(code?{error:message,code}:{error:message},status);
+/* One refusal for every plan-gated endpoint: 403, a stable `plan_feature_required`
+ * code, and the capability, current plan and first plan that includes it. */
+export function planRefused(store,featureId,message){
+ const denial=capabilityDenial(store,featureId,message);
+ if(denial)return json(denial.body,denial.status);
+ return json({error:message||"This feature is not included in your plan.",code:"plan_feature_required",feature:featureId,required_plan:null,current_plan:store?.plan||null},403);
+}
 export const id=()=>crypto.randomUUID();
 /* An unguessable reference for a link that has to work without a session.
    16 random bytes: 32 hex characters, far beyond guessing, and no pattern a
@@ -271,3 +279,11 @@ export async function checkAdminPassword(email,password,env){
  return verifyPassword(String(password||""),account.password_hash);
 }
 export async function recordAdminAttempt(request,env,success=false){const ip=request.headers.get("CF-Connecting-IP")||"unknown";const ipHash=await digest(ip);const now=Date.now();if(success==="check"){const current=await env.DB.prepare("SELECT blocked_until FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).first();return {allowed:!(current?.blocked_until>now)}}if(success===true){await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).run();return {allowed:true}}const row=await env.DB.prepare("SELECT attempts,window_started_at,blocked_until FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).first();if(row?.blocked_until>now)return {allowed:false};if(!row||now-Number(row.window_started_at)>15*60*1000){await env.DB.prepare("INSERT INTO admin_login_attempts(ip_hash,attempts,window_started_at,blocked_until) VALUES(?,1,?,0) ON CONFLICT(ip_hash) DO UPDATE SET attempts=1,window_started_at=excluded.window_started_at,blocked_until=0").bind(ipHash,now).run();return {allowed:true}}const attempts=Number(row.attempts||0)+1;const blocked=attempts>=5?now+15*60*1000:0;await env.DB.prepare("UPDATE admin_login_attempts SET attempts=?,blocked_until=? WHERE ip_hash=?").bind(attempts,blocked,ipHash).run();return {allowed:!blocked}}
+
+/* A store link has to come from what the merchant typed. An Arabic name used to
+   slugify to nothing and every such store landed on my-store-2, my-store-3 ... */
+const AR_TO_LATIN={ا:"a",أ:"a",إ:"a",آ:"a",ب:"b",ت:"t",ث:"th",ج:"j",ح:"h",خ:"kh",د:"d",ذ:"dh",ر:"r",ز:"z",س:"s",ش:"sh",ص:"s",ض:"d",ط:"t",ظ:"z",ع:"a",غ:"gh",ف:"f",ق:"q",ك:"k",ل:"l",م:"m",ن:"n",ه:"h",و:"w",ي:"y",ى:"a",ة:"a",ء:"",ئ:"y",ؤ:"w","٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9"};
+export function transliterateSlug(value){
+ return String(value||"").split("").map(c=>Object.prototype.hasOwnProperty.call(AR_TO_LATIN,c)?AR_TO_LATIN[c]:c).join("")
+  .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
+}

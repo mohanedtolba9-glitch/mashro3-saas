@@ -1,4 +1,4 @@
-import {json,fail,body,clean,id,slugify,passwordRecord,createSession,isAdminEmail,notifyCustomer,activeDeviceBan,emailConfigured} from "../_lib.js";
+import {json,fail,body,clean,id,slugify,transliterateSlug,passwordRecord,createSession,isAdminEmail,notifyCustomer,activeDeviceBan,emailConfigured} from "../_lib.js";
 import {recordAcquisitionEvent} from "../_analytics.js";
 import {freeTierStatus,freeTierClosedMessage} from "../_free-tier.js";
 import {validEmail} from "../_email.js";
@@ -31,6 +31,9 @@ async function issueVerificationCode(env,userId,email,name,defer){
 function storeName(value){
  const name=String(value||"").trim();
  if(!name)return "My Store";
+ /* An Arabic name is the name. Appending an English "Store" to it produced
+    "متجر فحص ٢٦ Store" on the storefront and in every notification. */
+ if(/[\u0600-\u06FF]/.test(name))return name;
  return /(^|\s)store$/i.test(name)?name:(name+" Store");
 }
 export async function onRequestPost({request,env,waitUntil}) {
@@ -65,7 +68,7 @@ export async function onRequestPost({request,env,waitUntil}) {
   }
 
   const referralCode=clean(data.referral_code,32).toUpperCase().replace(/\s+/g,"");
-  const userId=id(),storeId=id(),now=Date.now();let base=slugify(name)||"my-store";let slug=base;
+  const userId=id(),storeId=id(),now=Date.now();let base=slugify(name)||transliterateSlug(name)||("store-"+storeId.replace(/-/g,"").slice(0,6));let slug=base;
   const freeTier=await freeTierStatus(env);
   if(!freeTier.open){
     const paid=await env.DB.prepare("SELECT code,name,is_active,sort_order,one_time_price FROM plans WHERE is_active=1 ORDER BY sort_order ASC").all().catch(()=>({results:[]}));

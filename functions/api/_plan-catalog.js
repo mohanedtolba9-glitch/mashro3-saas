@@ -62,11 +62,11 @@ export const THEME_ACCESS = {
   "clean-blue": "free",
   "urban-dark": "starter",
   "botanical": "starter",
-  "royal-gold": "starter",
-  "ocean-glass": "starter",
-  "obsidian-luxe": "starter",
-  "midnight-violet": "starter",
-  "emerald-elite": "starter"
+  "royal-gold": "pro",
+  "ocean-glass": "pro",
+  "obsidian-luxe": "business",
+  "midnight-violet": "business",
+  "emerald-elite": "business"
 };
 
 /* tier = first plan that includes the feature.
@@ -163,6 +163,12 @@ export const FEATURES = [
     ar: "صفحة تتبع للعميل برقم الطلب ورقم الموبايل",
     en: "A customer tracking page using the order number and phone",
     proof: {file: "functions/api/public/orders/track.js", pattern: "order_id"}
+  },
+  {
+    id: "share-store", group: "growth", tier: "free",
+    ar: "مشاركة المتجر: لينك جاهز للواتساب، كارت مشاركة، وكود QR تطبعه وتحطه في المحل",
+    en: "Share the store: a ready WhatsApp link, a share card and a QR code you can print for the shop",
+    proof: {file: "src/share.js", pattern: "export function shareMessage"}
   },
   {
     id: "campaigns", group: "growth", tier: "pro",
@@ -284,6 +290,88 @@ export const FEATURES = [
   }
 ];
 
+/* Capabilities that are sold on a tier but are not in this build yet.
+ *
+ * These are the features the merchant is buying next, with the tier each one is
+ * sold on. They live here so the split has one home and wiring one of them later
+ * is a move of its entry into FEATURES, not a second decision about price.
+ *
+ * Nothing here reaches the public page and nothing here gates an endpoint until
+ * its code is on main: publicFeatures() reads FEATURES only, and the pricing test
+ * fails if a planned capability is ever advertised or gated before it is shipped.
+ *
+ * The split follows what the merchant was told and what the live plans already
+ * say: بداية gets the work that makes a product look right and be found; نمو gets
+ * the work that brings customers back and tells the merchant about it; أعمال gets
+ * the work a shop with real volume needs. Two items of that split are deliberately
+ * absent because they already exist and are already sold: customer order tracking
+ * and the dashboard's core numbers are free today, and unlimited products is
+ * already pro, so none of them may be moved without taking something away from a
+ * store that is on a plan now.
+ */
+export const PLANNED_CAPABILITIES = [
+  {
+    id: "product-options", group: "store", tier: "starter",
+    ar: "خيارات المنتج: المقاس واللون وكل اختيار بيغيّر السعر أو الكمية",
+    en: "Product options: size, colour and any choice that changes the price or the stock"
+  },
+  {
+    id: "product-images-multiple", group: "store", tier: "starter",
+    ar: "أكتر من صورة للمنتج بدل صورة واحدة",
+    en: "More than one photo per product instead of a single image"
+  },
+  {
+    id: "storefront-search-sort", group: "store", tier: "starter",
+    ar: "بحث وترتيب في واجهة المتجر: العميل يلاقي المنتج بدل ما يقلّب",
+    en: "Storefront search and sort, so a customer finds a product instead of scrolling"
+  },
+  {
+    id: "customer-coupons", group: "growth", tier: "starter",
+    ar: "كوبونات خصم لعملاء المتجر، بيتكتب في السلة وبينقص من الإجمالي",
+    en: "Discount coupons for the store's customers, typed at the cart and taken off the total"
+  },
+  {
+    id: "product-reviews", group: "store", tier: "pro",
+    ar: "تقييمات العملاء على المنتج، تظهر في صفحة المنتج",
+    en: "Customer reviews on a product, shown on the product page"
+  },
+  {
+    id: "merchant-order-email", group: "orders", tier: "pro",
+    ar: "إيميل لصاحب المتجر أول ما يجيله طلب (تليجرام موجود في كل الباقات)",
+    en: "An email to the merchant the moment an order lands (Telegram already covers every plan)"
+  },
+  {
+    id: "excel-export", group: "insight", tier: "business",
+    ar: "تصدير الطلبات والمنتجات كملف Excel، فوق تصدير CSV الموجود في بداية",
+    en: "Export orders and products as Excel, on top of the CSV export the Start plan already has"
+  },
+  {
+    id: "whatsapp-order-button", group: "orders", tier: "business",
+    ar: "زرار واتساب على المنتج والطلب: العميل يكمّل معاك على واتساب من غير ما يكتب رقمك",
+    en: "A WhatsApp button on the product and the order, so the customer continues with you there"
+  },
+  {
+    id: "phone-confirmation", group: "orders", tier: "business",
+    ar: "تأكيد الطلب بالتليفون: خطوة تأكيد للعميل قبل ما الطلب يتحرك",
+    en: "Phone confirmation: the customer confirms the order by phone before it moves"
+  }
+];
+
+/* Every capability, shipped or planned. planAllows() answers for both, so an
+ * endpoint that gates a planned capability starts refusing at the right tier the
+ * moment it is wired, without a second list to keep in step. */
+const CAPABILITIES = [...FEATURES, ...PLANNED_CAPABILITIES];
+
+export function plannedFeatures() {
+  return PLANNED_CAPABILITIES.map(({id, group, tier, ar, en}) => ({id, group, tier, ar, en}));
+}
+
+/* The tier a capability is sold on, shipped or planned; null when unknown. */
+export function capabilityTier(featureId) {
+  const feature = CAPABILITIES.find(item => item.id === featureId);
+  return feature ? feature.tier : null;
+}
+
 export function planRank(plan) {
   const code = typeof plan === "string" ? plan : plan?.code;
   const index = PLAN_ORDER.indexOf(code);
@@ -292,7 +380,7 @@ export function planRank(plan) {
 
 /* Does this plan (a plan row from D1, or a plan code) include the feature? */
 export function planAllows(plan, featureId) {
-  const feature = FEATURES.find(item => item.id === featureId);
+  const feature = CAPABILITIES.find(item => item.id === featureId);
   if (!feature) return false;
   const rank = planRank(plan);
   if (rank < 0) return false;
@@ -335,6 +423,31 @@ export function firstPlanFor(featureId, plans) {
     .sort((a, b) => planRank(a) - planRank(b));
   const match = ordered.find(plan => planAllows(plan, featureId));
   return match ? (typeof match === "string" ? match : match.code) : null;
+}
+
+/* The refusal an endpoint returns when a store is on a plan that does not include
+ * the capability it just called. One shape for every gated endpoint, so a client
+ * (and a test) can tell a plan refusal from a validation error: `code` is always
+ * `plan_feature_required`, and the body names the capability, the plan the store
+ * is on and the first plan that includes it. Returns null when the store is
+ * allowed, so a handler reads as `if (denial) return ...`.
+ *
+ * The store is read through storeAllows(), which means the grandfather flag
+ * (legacy_access=1) is honoured here too: a store that existed before the
+ * one-time switch keeps what it had.
+ */
+export function capabilityDenial(store, featureId, message) {
+  if (storeAllows(store, featureId)) return null;
+  return {
+    status: 403,
+    body: {
+      error: message || "This feature is not included in your plan.",
+      code: "plan_feature_required",
+      feature: featureId,
+      required_plan: firstPlanFor(featureId),
+      current_plan: store?.plan || null
+    }
+  };
 }
 
 /* Trimmed catalogue for the public pricing page. Internal anchors and gates stay server-side. */

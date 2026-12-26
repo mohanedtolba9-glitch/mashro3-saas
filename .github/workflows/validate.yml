@@ -61,6 +61,8 @@ jobs:
         run: node scripts/test-legal-pages.mjs
       - name: Test the pricing page against the plan catalogue
         run: node scripts/test-plan-pricing.mjs
+      - name: Test the plan-capability layer and the API refusal behind a plan
+        run: node scripts/test-plan-capabilities.mjs
       - name: Test the one-time upgrade difference and double-payment guards
         run: node scripts/test-plan-upgrade.mjs
       - name: Test every path that quotes or grants a one-time price
@@ -71,6 +73,8 @@ jobs:
         run: node scripts/test-plan-payments.mjs
       - name: Test the discount code on the plan payment screen
         run: node scripts/test-plan-payment-coupon.mjs
+      - name: Test the administrator's coupon editing (use limit, percentage, end date, delete)
+        run: node scripts/test-admin-coupon-editing.mjs
       - name: Test support owner approvals and least-privilege boundaries
         run: node scripts/test-support-owner-approvals.mjs
       - name: Exercise support agent and admin API permissions
