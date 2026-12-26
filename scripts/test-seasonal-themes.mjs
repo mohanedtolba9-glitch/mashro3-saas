@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyticsHelper,acquisitionApi,registerApi,verifyApi,productsApi,analyticsApi,build]=await Promise.all([
+const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyticsHelper,acquisitionApi,registerApi,verifyApi,productsApi,analyticsApi,build,validateSchedule]=await Promise.all([
  readFile("src/app.js","utf8"),
  readFile("src/style.css","utf8"),
  readFile("functions/api/admin/settings.js","utf8"),
@@ -14,9 +14,19 @@ const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyt
  readFile("functions/api/auth/verify-email.js","utf8"),
  readFile("functions/api/products.js","utf8"),
  readFile("functions/api/analytics/event.js","utf8"),
- readFile("scripts/build.js","utf8")
+ readFile("scripts/build.js","utf8"),
+ import("../functions/api/_seasonal-schedule.js").then(m=>m.validateSeasonalSchedule)
 ]);
 const parsedCatalog=JSON.parse(catalog),builtCatalog=JSON.parse(publicCatalog);
+ // Existing past schedules must remain editable, while newly-entered past dates are rejected.
+ const fixedNow=Date.parse("2026-12-26T00:00:00Z");
+ const existingStart="2026-12-20T00:00:00Z",existingEnd="2026-12-25T00:00:00Z";
+ assert.equal(validateSchedule({startValue:"2027-01-07T00:00:00+02:00",endValue:"2027-01-08T00:00:00+02:00",enabled:true,theme:"christmas",now:fixedNow}).ok,true,"Future seasonal schedule should be accepted");
+ assert.equal(validateSchedule({startValue:existingStart,endValue:existingEnd,currentStartValue:existingStart,currentEndValue:existingEnd,enabled:true,theme:"christmas",now:fixedNow}).ok,true,"Unchanged expired schedule should remain editable");
+ assert.match(validateSchedule({startValue:"2026-12-25T00:00:00Z",endValue:"",enabled:true,theme:"christmas",now:fixedNow}).error,/future/,"New past start date should be rejected");
+ assert.match(validateSchedule({startValue:"2027-01-07T00:00:00Z",endValue:"2027-01-06T00:00:00Z",enabled:true,theme:"christmas",now:fixedNow}).error,/later than the start/,"End date must follow start date");
+ assert.match(validateSchedule({startValue:"2027-01-07T00:00:00Z",endValue:"2026-12-25T00:00:00Z",enabled:true,theme:"christmas",now:fixedNow}).error,/later than the start/,"Expired end date cannot precede a future start");
+
 assert(parsedCatalog.themes.length===14&&builtCatalog.themes.length===14,"Source and built seasonal catalog must contain 14 complete themes");
 assert(parsedCatalog.default==="none","The default public theme must be original black and gold");
 const serverCatalog=(await import("../functions/api/_seasonal-catalog.js")).seasonalThemeCatalog;
