@@ -23,13 +23,13 @@ class Statement {
  bind(...args){this.args=args;return this}
  first(){return db.prepare(this.sql).get(...this.args)||null}
  all(){return {results:db.prepare(this.sql).all(...this.args)}}
- run(){const result=db.prepare(this.sql).run(...this.args);return {meta:{changes:Number(result.changes)}}}
+ async run(){const result=db.prepare(this.sql).run(...this.args);return {meta:{changes:Number(result.changes)}}}
 }
-const DB={prepare(sql){return new Statement(sql)},batch(statements){return statements.map(s=>s.run())}};
+const DB={prepare(sql){return new Statement(sql)},async batch(statements){const results=[];for(const statement of statements)results.push(await statement.run());return results}};
 const env={DB};
 const request=new Request("https://baynzo.test/api/public/store/test-store/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_name:"Test Customer",customer_phone:"01012345678",customer_address:"12 Test Street",governorate:"Cairo",district:"Nasr City",payment_method:"whatsapp",items:[{product_id:"product-1",quantity:1}]})});
 const response=await onRequestPost({request,env,params:{slug:"test-store"}});
-assert.equal(response.status,200);
+assert.equal(response.status,201);
 const result=await response.json();
 assert.equal(result.whatsapp_url.startsWith("https://wa.me/201012345678?text="),true,"Egyptian local mobile number must be normalized to E.164 country-code form");
 const notification=db.prepare("SELECT kind,title,entity_id FROM customer_notifications WHERE user_id='owner-1' AND store_id='store-1'").get();
