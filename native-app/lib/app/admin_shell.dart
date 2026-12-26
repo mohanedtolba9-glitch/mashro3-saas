@@ -13,6 +13,7 @@ import '../ui/components.dart';
 import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import 'sections.dart';
+import 'app_services.dart';
 import 'update_coordinator.dart';
 
 class AdminApp extends StatefulWidget {
@@ -28,6 +29,7 @@ class AdminApp extends StatefulWidget {
     this.onCheckUpdates,
     this.onSignOut,
     this.updates,
+    this.services,
   });
 
   final AdminRepository repository;
@@ -40,6 +42,7 @@ class AdminApp extends StatefulWidget {
   final VoidCallback? onCheckUpdates;
   final VoidCallback? onSignOut;
   final UpdateController? updates;
+  final AppServices? services;
 
   @override
   State<AdminApp> createState() => _AdminAppState();
@@ -62,6 +65,18 @@ class _AdminAppState extends State<AdminApp> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n(_language);
+    // Transparency is user-controlled, so the theme rebuilds when it changes.
+    final opacity = widget.services?.surfaceOpacity;
+    if (opacity != null) {
+      return ValueListenableBuilder<double>(
+        valueListenable: opacity,
+        builder: (context, _, __) => _buildApp(l10n),
+      );
+    }
+    return _buildApp(l10n);
+  }
+
+  Widget _buildApp(L10n l10n) {
     final brand = Brand.byId(_brandId);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -82,6 +97,7 @@ class _AdminAppState extends State<AdminApp> {
         onCheckUpdates: widget.onCheckUpdates,
         onSignOut: widget.onSignOut,
         updates: widget.updates,
+        services: widget.services,
       ),
     );
   }
@@ -100,6 +116,7 @@ class AdminShell extends StatefulWidget {
     this.onCheckUpdates,
     this.onSignOut,
     this.updates,
+    this.services,
   });
 
   final AdminRepository repository;
@@ -112,6 +129,7 @@ class AdminShell extends StatefulWidget {
   final VoidCallback? onCheckUpdates;
   final VoidCallback? onSignOut;
   final UpdateController? updates;
+  final AppServices? services;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -225,6 +243,7 @@ class _AdminShellState extends State<AdminShell> {
       version: widget.version,
       onCheckUpdates: widget.onCheckUpdates,
       onSignOut: widget.onSignOut,
+      services: widget.services,
     );
   }
 }

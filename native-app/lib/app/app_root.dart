@@ -13,11 +13,13 @@ import '../data/http_repository.dart';
 import '../i18n/l10n.dart';
 import '../screens/login_screen.dart';
 import '../screens/pin_screen.dart';
+import '../services/audio.dart';
 import '../services/session.dart';
 import '../services/updater.dart';
 import '../ui/brand.dart';
 import '../ui/theme.dart';
 import 'admin_shell.dart';
+import 'app_services.dart';
 import 'update_coordinator.dart';
 
 class AppRoot extends StatefulWidget {
@@ -43,6 +45,21 @@ class AppRoot extends StatefulWidget {
 class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   String _language = 'ar';
   String _brandId = 'gold';
+  final _audio = AudioFeedback();
+  final _surfaceOpacity = ValueNotifier<double>(0.78);
+  late AppServices _services = AppServices(
+    audio: _audio,
+    store: widget.store,
+    surfaceOpacity: _surfaceOpacity,
+    onPinChanged: (pin) {
+      setState(() => _pin = pin);
+      if (pin == null) {
+        widget.store.clearPin();
+      } else {
+        widget.store.writePin(pin);
+      }
+    },
+  );
   late final UpdateController _updates = UpdateController(
     service: UpdateService(baseUrl: widget.baseUrl, currentVersion: widget.version),
     currentVersion: widget.version,
@@ -56,6 +73,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _audio.initialize();
     _restore();
     // Silent check at start-up: the top bar shows a badge only when there is
     // something to install.
@@ -78,6 +96,8 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   Future<void> _restore() async {
     final language = await widget.store.readLanguage();
     final brandId = await widget.store.readBrandId();
+    final opacity = await widget.store.readSurfaceOpacity();
+    _surfaceOpacity.value = opacity;
     final pin = await widget.store.readPin();
     final saved = await widget.store.readCookie();
     var cookie = saved;
@@ -177,6 +197,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
         onCheckUpdates: () => runUpdateFlow(context, _updates, l10n),
         onSignOut: _signOut,
         updates: _updates,
+        services: _services,
       );
     }
     return MaterialApp(

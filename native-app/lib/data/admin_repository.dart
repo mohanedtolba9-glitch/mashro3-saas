@@ -81,9 +81,10 @@ abstract class AdminRepository {
 
 /// Chat endpoints, kept next to the dashboard ones so a rename stays one line.
 abstract final class AdminChatEndpoints {
+  /// One endpoint carries the whole conversation: reading it, sending a
+  /// message, and the per-conversation actions (pin, mute, archive, block,
+  /// trash, resolve).
   static String thread(String id) => '/api/admin/chat/${Uri.encodeComponent(id)}';
-  static String messages(String id) => '/api/admin/chat/${Uri.encodeComponent(id)}/messages';
-  static String close(String id) => '/api/admin/chat/${Uri.encodeComponent(id)}/close';
   static String call(String ticketId) => '/api/admin/support/${Uri.encodeComponent(ticketId)}/call';
 }
 

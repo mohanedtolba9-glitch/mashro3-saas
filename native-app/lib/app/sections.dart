@@ -9,6 +9,7 @@ import '../i18n/l10n.dart';
 import '../screens/acquisition_screen.dart';
 import '../screens/assistant_screen.dart';
 import '../screens/automation_screen.dart';
+import 'app_services.dart';
 import '../screens/chats_screen.dart';
 import '../screens/customers_screen.dart';
 import '../screens/finance_screen.dart';
@@ -64,6 +65,7 @@ class SectionBody extends StatelessWidget {
     this.version = '',
     this.onCheckUpdates,
     this.onSignOut,
+    this.services,
   });
 
   final AdminSection section;
@@ -78,6 +80,7 @@ class SectionBody extends StatelessWidget {
   final String version;
   final VoidCallback? onCheckUpdates;
   final VoidCallback? onSignOut;
+  final AppServices? services;
 
   @override
   Widget build(BuildContext context) => switch (section) {
@@ -147,6 +150,7 @@ class SectionBody extends StatelessWidget {
       version: version,
       onCheckUpdates: onCheckUpdates,
       onSignOut: onSignOut,
+      services: services,
     ),
   };
 }

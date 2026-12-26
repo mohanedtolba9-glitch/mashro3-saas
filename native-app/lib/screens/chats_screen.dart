@@ -105,7 +105,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
     if (id == null || text.isEmpty || _sending) return;
     setState(() => _sending = true);
     try {
-      await widget.repository.post(AdminChatEndpoints.messages(id), body: {'message': text});
+      await widget.repository.patch(AdminChatEndpoints.thread(id), body: {'message': text});
       _input.clear();
       await _loadThread();
     } catch (error) {
@@ -115,6 +115,37 @@ class _ChatsScreenState extends State<ChatsScreen> {
       );
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  bool get _isPinned => _selected?['is_pinned'] == 1;
+  bool get _isMuted => _selected?['is_muted'] == 1;
+
+  Future<void> _conversationAction(String action) async {
+    final id = _selectedId;
+    if (id == null) return;
+    final l10n = widget.l10n;
+    if (action == 'trash' || action == 'block') {
+      final confirmed = await confirmDestructive(
+        context,
+        title: l10n.t(action == 'trash' ? 'chats.trashTitle' : 'chats.blockTitle'),
+        message: l10n.t(action == 'trash' ? 'chats.trashMessage' : 'chats.blockMessage'),
+        confirmLabel: l10n.t(action == 'trash' ? 'chats.trash' : 'chats.block'),
+        cancelLabel: l10n.t('action.cancel'),
+      );
+      if (!confirmed) return;
+    }
+    try {
+      await widget.repository.patch(AdminChatEndpoints.thread(id), body: {
+        'action': action,
+        'enabled': action == 'pin' ? !_isPinned : (action == 'mute' ? !_isMuted : true),
+      });
+      await widget.onRefresh();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.t('common.error')}: ${error.toString().replaceFirst('Exception: ', '')}')),
+      );
     }
   }
 
@@ -139,7 +170,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
     );
     if (confirmed != true) return;
     try {
-      await widget.repository.post(AdminChatEndpoints.close(id));
+      await widget.repository.patch(AdminChatEndpoints.thread(id), body: {'status': 'resolved'});
       await widget.onRefresh();
       if (!mounted) return;
       setState(() => _selectedId = null);
@@ -223,6 +254,18 @@ class _ChatsScreenState extends State<ChatsScreen> {
                 SecondaryButton(
                   label: l10n.t('chats.close'),
                   onPressed: _closeChat,
+                ),
+                const SizedBox(width: Space.sm),
+                PopupMenuButton<String>(
+                  tooltip: l10n.t('chats.options'),
+                  onSelected: (value) => _conversationAction(value),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(value: 'pin', child: Text(l10n.t(_isPinned ? 'chats.unpin' : 'chats.pin'))),
+                    PopupMenuItem(value: 'mute', child: Text(l10n.t(_isMuted ? 'chats.unmute' : 'chats.mute'))),
+                    PopupMenuItem(value: 'archive', child: Text(l10n.t('chats.archive'))),
+                    PopupMenuItem(value: 'block', child: Text(l10n.t('chats.block'))),
+                    PopupMenuItem(value: 'trash', child: Text(l10n.t('chats.trash'))),
+                  ],
                 ),
                 const SizedBox(width: Space.sm),
                 IconButton(

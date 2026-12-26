@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../data/admin_repository.dart';
 import '../i18n/l10n.dart';
+import '../app/app_services.dart';
 import '../ui/brand.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
@@ -25,6 +26,7 @@ class SettingsScreen extends StatefulWidget {
     this.version = '',
     this.onCheckUpdates,
     this.onSignOut,
+    this.services,
   });
 
   final AdminSnapshot snapshot;
@@ -37,6 +39,7 @@ class SettingsScreen extends StatefulWidget {
   final String version;
   final VoidCallback? onCheckUpdates;
   final VoidCallback? onSignOut;
+  final AppServices? services;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -44,6 +47,13 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   String? _busyKey;
+  final _messageController = TextEditingController();
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    super.dispose();
+  }
 
   Map<String, dynamic> get _settings => widget.snapshot.settings;
 
@@ -68,7 +78,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: Space.xl),
           _section(l10n.t('settings.platform'), _platform(l10n)),
           const SizedBox(height: Space.xl),
+          _section(l10n.t('settings.service'), _service(l10n)),
+          const SizedBox(height: Space.xl),
           _section(l10n.t('settings.plans'), _plans(l10n)),
+          const SizedBox(height: Space.xl),
+          _section(l10n.t('settings.sounds'), _sounds(l10n)),
           const SizedBox(height: Space.xl),
           _section(l10n.t('settings.security'), _security(l10n)),
           const SizedBox(height: Space.xl),
@@ -85,8 +99,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _appearance(BuildContext context) {
     final brand = Theme.of(context).extension<Brand>()!;
-    return AppCard(
-      child: Wrap(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppCard(
+          child: Wrap(
         spacing: Space.sm,
         runSpacing: Space.sm,
         children: [
@@ -95,7 +112,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               borderRadius: Radii.controlR,
               onTap: () => widget.onBrandChanged(preset.id),
               child: Container(
-                width: 150,
+                width: 168,
                 padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.sm),
                 decoration: BoxDecoration(
                   color: preset.id == brand.id ? preset.accent.withValues(alpha: 0.16) : Colors.transparent,
@@ -126,8 +143,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
             ),
+          ],
+        ),
+        ),
+        if (widget.services != null) ...[
+          const SizedBox(height: Space.md),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(widget.l10n.t('settings.opacity'), style: Type.bodyStrong),
+                Text(
+                  widget.l10n.t('settings.opacityHint'),
+                  style: Type.caption.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+                ValueListenableBuilder<double>(
+                  valueListenable: widget.services!.surfaceOpacity,
+                  builder: (context, value, _) => Row(
+                    children: [
+                      Expanded(
+                        child: Slider(
+                          value: value,
+                          min: 0.4,
+                          max: 1,
+                          divisions: 12,
+                          onChanged: (next) {
+                            widget.services!.surfaceOpacity.value = next;
+                            widget.services!.store.writeSurfaceOpacity(next);
+                          },
+                        ),
+                      ),
+                      SizedBox(width: 48, child: Text('${(value * 100).round()}%', style: Type.mono)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 
@@ -219,6 +275,114 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _service(L10n l10n) {
+    final status = _settings['service_status']?.toString() ?? 'operational';
+    final message = _settings['service_message']?.toString() ?? '';
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: status,
+            decoration: InputDecoration(labelText: l10n.t('settings.serviceStatus')),
+            items: [
+              for (final key in const ['operational', 'degraded', 'maintenance'])
+                DropdownMenuItem(value: key, child: Text(l10n.t('settings.service.$key'))),
+            ],
+            onChanged: _busyKey != null ? null : (value) => _patch('service_status', value),
+          ),
+          const SizedBox(height: Space.md),
+          TextFormField(
+            controller: _messageController..text = _messageController.text.isEmpty ? message : _messageController.text,
+            minLines: 2,
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: l10n.t('settings.serviceMessage'),
+              hintText: l10n.t('settings.serviceMessageHint'),
+            ),
+            onFieldSubmitted: (value) => _patch('service_message', value.trim()),
+          ),
+          const SizedBox(height: Space.sm),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SecondaryButton(
+              label: l10n.t('settings.serviceSave'),
+              onPressed: _busyKey != null
+                  ? null
+                  : () => _patch('service_message', _messageController.text.trim()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sounds(L10n l10n) {
+    final audio = widget.services?.audio;
+    if (audio == null) {
+      return AppCard(child: EmptyState(title: l10n.t('settings.soundsUnavailable'), icon: Icons.volume_off_outlined));
+    }
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _soundSlider(l10n.t('settings.soundMenu'), audio.menuVolume, (value) {
+            audio.menuVolume = value;
+            audio.menuClick();
+          }),
+          _soundSlider(l10n.t('settings.soundSuccess'), audio.successVolume, (value) {
+            audio.successVolume = value;
+            audio.feedback(true);
+          }),
+          _soundSlider(l10n.t('settings.soundError'), audio.errorVolume, (value) {
+            audio.errorVolume = value;
+            audio.feedback(false);
+          }),
+          _soundSlider(l10n.t('settings.soundNotification'), audio.notificationVolume, (value) {
+            audio.notificationVolume = value;
+            audio.notification();
+          }),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () {
+                audio
+                  ..menuVolume = 0.18
+                  ..successVolume = 0.62
+                  ..errorVolume = 0.82
+                  ..notificationVolume = 0.24;
+                setState(() {});
+              },
+              child: Text(l10n.t('settings.soundsReset')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _soundSlider(String label, double value, ValueChanged<double> onChanged) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Space.xs),
+    child: Row(
+      children: [
+        SizedBox(width: 140, child: Text(label, style: Type.body)),
+        Expanded(
+          child: Slider(
+            value: value,
+            min: 0,
+            max: 1,
+            divisions: 20,
+            onChanged: (next) {
+              onChanged(next);
+              setState(() {});
+            },
+          ),
+        ),
+        SizedBox(width: 48, child: Text('${(value * 100).round()}%', style: Type.mono)),
+      ],
+    ),
+  );
+
   Widget _plans(L10n l10n) {
     final plans = widget.snapshot.plans;
     if (plans.isEmpty) {
@@ -289,6 +453,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ]),
             ),
           const Divider(height: 1),
+          if (widget.services != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.sm),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.t('settings.pin'), style: Type.bodyStrong),
+                        Text(
+                          l10n.t('settings.pinHint'),
+                          style: Type.caption.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SecondaryButton(label: l10n.t('settings.pinSet'), onPressed: _setPin),
+                  const SizedBox(width: Space.sm),
+                  SecondaryButton(label: l10n.t('settings.pinClear'), onPressed: _clearPin),
+                ],
+              ),
+            ),
+          const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.all(Space.md),
             child: Align(
@@ -325,6 +515,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _setPin() async {
+    final l10n = widget.l10n;
+    final controller = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.t('settings.pinSet')),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Sizes.dialogMaxWidth),
+          child: TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            maxLength: 8,
+            obscureText: true,
+            decoration: InputDecoration(labelText: l10n.t('settings.pin'), helperText: l10n.t('settings.pinHint')),
+          ),
+        ),
+        actions: [
+          SecondaryButton(label: l10n.t('action.cancel'), onPressed: () => Navigator.of(context).pop(false)),
+          const SizedBox(width: Space.sm),
+          PrimaryButton(label: l10n.t('action.save'), onPressed: () => Navigator.of(context).pop(true)),
+        ],
+      ),
+    );
+    if (saved != true) return;
+    final pin = controller.text.trim();
+    if (pin.length != 4 && pin.length != 6 && pin.length != 8) return;
+    widget.services!.onPinChanged(pin);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.t('settings.pinSaved'))));
+  }
+
+  void _clearPin() {
+    widget.services!.onPinChanged(null);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(widget.l10n.t('settings.pinCleared'))),
     );
   }
 
