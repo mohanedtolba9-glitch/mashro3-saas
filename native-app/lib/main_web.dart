@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import 'app/app_root.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.3.0';
+const appVersion = '1.3.1';
 
 /// Overrides the API base URL at build time:
 /// `flutter build web --dart-define=API_BASE=https://mashro3-saas.pages.dev`.
