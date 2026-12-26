@@ -84,61 +84,100 @@ export function normalizeVariants(raw, options, price) {
   });
 }
 
-/* Write the options and their combinations for one product.
+/* One transaction, one product.
 
-   Variants are matched by combination, so a merchant who fixes a typo in one
-   value keeps the stock of every other combination and only the edited one is
-   replaced. Combinations that are no longer offered are deactivated, not
-   deleted: an old order still points at them. */
-export async function saveProductOptions(env, { storeId, productId, price, options, variants }) {
-  const statements = [];
-  for (const option of options) {
+   The save used to run in three separate writes - the option rows, then the
+   combination rows, then the product's own stock - with a read in the middle.
+   That left two ways for a merchant to see «حدث خطأ غير متوقع» on a save that
+   worked a moment later:
+
+   - the read-then-insert on product_variants was not atomic. Two saves in
+     flight at once (a second tab, or a retry after the browser gave up on a
+     slow request - the client stops waiting after 20s, the worker does not)
+     both saw no row for a combination, both inserted it, and the second one hit
+     UNIQUE(product_id, combination) and died as an unhandled 500;
+   - a failure in any of the three writes left the product half-saved.
+
+   Now every statement for one save is in a single batch, which D1 runs as one
+   transaction, and a combination is written with an upsert, so a save no longer
+   depends on what it read first. A transient failure rolls the whole save back
+   and the merchant's retry starts from the same place.
+
+   Variants are keyed by combination, so a merchant who fixes a typo in one
+   value keeps the stock of every other combination. Combinations that are no
+   longer offered are deactivated, not deleted: an old order still points at
+   them. */
+
+/* A transient D1 failure - a locked database, a dropped connection - can fail
+   one attempt and not the next. The batch is a single transaction and every
+   statement in it is idempotent (deletes, then upserts), so one retry cannot
+   apply anything twice. Anything else is a real error and is raised. */
+const TRANSIENT_DB_ERROR = /database is locked|SQLITE_BUSY|SQLITE_IOERR|network connection lost|connection (reset|closed)|timed? ?out/i;
+
+export async function runWriteBatch(env, statements) {
+  try {
+    return await env.DB.batch(statements);
+  } catch (error) {
+    if (!TRANSIENT_DB_ERROR.test(String(error?.message || error))) throw error;
+    return env.DB.batch(statements);
+  }
+}
+
+/* Every statement one save needs, except the product row itself.
+   `options` undefined means "this request says nothing about options", and then
+   nothing about the combinations is touched: a stock fix or a price change from
+   another screen must not wipe them. */
+function optionStatements(env, { storeId, productId, price, options, variants }) {
+  if (options === undefined) return { statements: [], rows: null };
+  const rows = options.length ? normalizeVariants(variants, options, price) : [];
+  const statements = [
+    env.DB.prepare("DELETE FROM product_option_values WHERE product_id=?").bind(productId),
+    env.DB.prepare("DELETE FROM product_options WHERE product_id=?").bind(productId),
+  ];
+  for (const [position, option] of options.entries()) {
     const optionId = id();
-    statements.push(env.DB.prepare("INSERT INTO product_options(id,product_id,store_id,name,position) VALUES(?,?,?,?,?)").bind(optionId, productId, storeId, option.name, options.indexOf(option)));
+    statements.push(env.DB.prepare("INSERT INTO product_options(id,product_id,store_id,name,position) VALUES(?,?,?,?,?)").bind(optionId, productId, storeId, option.name, position));
     option.values.forEach((value, index) => {
       statements.push(env.DB.prepare("INSERT INTO product_option_values(id,option_id,product_id,store_id,value,position) VALUES(?,?,?,?,?,?)").bind(id(), optionId, productId, storeId, value, index));
     });
   }
-  if (statements.length) {
-    // The old rows go in the same batch that writes the new ones, so a product
-    // never sits half-edited with two sets of options.
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM product_option_values WHERE product_id=?").bind(productId),
-      env.DB.prepare("DELETE FROM product_options WHERE product_id=?").bind(productId),
-      ...statements,
-    ]);
+  if (!rows.length) {
+    // No options left: every combination the product used to have is retired.
+    statements.push(env.DB.prepare("UPDATE product_variants SET active=0,updated_at=CURRENT_TIMESTAMP WHERE product_id=? AND active=1").bind(productId));
+    return { statements, rows };
   }
-
-  const existing = await env.DB.prepare("SELECT id,combination FROM product_variants WHERE product_id=?").bind(productId).all();
-  const byCombination = new Map((existing.results || []).map(row => [row.combination, row.id]));
-  const keep = new Set();
-
-  if (options.length) {
-    const rows = normalizeVariants(variants, options, price);
-    const writes = [];
-    for (const row of rows) {
-      keep.add(row.combination);
-      const variantId = byCombination.get(row.combination);
-      if (variantId) {
-        writes.push(env.DB.prepare("UPDATE product_variants SET label=?,stock=?,price_delta=?,active=1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND product_id=?").bind(row.label, row.stock, row.price_delta, variantId, productId));
-      } else {
-        writes.push(env.DB.prepare("INSERT INTO product_variants(id,product_id,store_id,combination,label,stock,price_delta,active) VALUES(?,?,?,?,?,?,?,1)").bind(id(), productId, storeId, row.combination, row.label, row.stock, row.price_delta));
-      }
-    }
-    const retired = [...byCombination.keys()].filter(combination => !keep.has(combination));
-    for (const combination of retired) {
-      writes.push(env.DB.prepare("UPDATE product_variants SET active=0,updated_at=CURRENT_TIMESTAMP WHERE product_id=? AND combination=?").bind(productId, combination));
-    }
-    if (writes.length) await env.DB.batch(writes);
-    // A product's own stock is the sum of what can actually be sold.
-    const total = rows.reduce((sum, row) => sum + row.stock, 0);
-    await env.DB.prepare("UPDATE products SET stock=? WHERE id=? AND store_id=?").bind(total, productId, storeId).run();
-    return rows;
+  for (const row of rows) {
+    statements.push(env.DB.prepare(
+      "INSERT INTO product_variants(id,product_id,store_id,combination,label,stock,price_delta,active) VALUES(?,?,?,?,?,?,?,1) " +
+      "ON CONFLICT(product_id,combination) DO UPDATE SET label=excluded.label,stock=excluded.stock,price_delta=excluded.price_delta,active=1,updated_at=CURRENT_TIMESTAMP"
+    ).bind(id(), productId, storeId, row.combination, row.label, row.stock, row.price_delta));
   }
+  const kept = rows.map(row => row.combination);
+  statements.push(env.DB.prepare(
+    "UPDATE product_variants SET active=0,updated_at=CURRENT_TIMESTAMP WHERE product_id=? AND active=1 AND combination NOT IN (" + kept.map(() => "?").join(",") + ")"
+  ).bind(productId, ...kept));
+  // A product's own stock is the sum of what can actually be sold.
+  statements.push(env.DB.prepare("UPDATE products SET stock=? WHERE id=? AND store_id=?").bind(rows.reduce((sum, row) => sum + row.stock, 0), productId, storeId));
+  return { statements, rows };
+}
 
-  // No options left: every combination the product used to have is retired.
-  await env.DB.prepare("UPDATE product_variants SET active=0,updated_at=CURRENT_TIMESTAMP WHERE product_id=? AND active=1").bind(productId).run();
-  return [];
+/* Write the options and their combinations for one product. */
+export async function saveProductOptions(env, args) {
+  const { statements, rows } = optionStatements(env, args);
+  if (statements.length) await runWriteBatch(env, statements);
+  return rows || [];
+}
+
+/* Write one product and its options in one transaction, so a save either lands
+   whole or not at all. `product.created` picks an insert over an update; the
+   caller reads productChanges to tell "saved" from "no such product". */
+export async function saveProduct(env, { storeId, productId, product, options, variants }) {
+  const { statements, rows } = optionStatements(env, { storeId, productId, price: product.price, options, variants });
+  const write = product.created
+    ? env.DB.prepare("INSERT INTO products(id,store_id,name,description,price,stock,image_url) VALUES(?,?,?,?,?,?,?)").bind(productId, storeId, product.name, product.description, product.price, product.stock, product.image_url)
+    : env.DB.prepare("UPDATE products SET name=?,description=?,price=?,stock=?,image_url=? WHERE id=? AND store_id=?").bind(product.name, product.description, product.price, product.stock, product.image_url, productId, storeId);
+  const results = await runWriteBatch(env, [write, ...statements]);
+  return { variants: rows, productChanges: Number(results?.[0]?.meta?.changes || 0) };
 }
 
 /* Load the options and variants of many products at once, grouped by product. */

@@ -135,6 +135,8 @@ jobs:
         run: node scripts/test-product-restore.mjs
       - name: Test product reviews, purchase proof, one per customer, hide never delete
         run: node scripts/test-product-reviews.mjs
+      - name: Test a combination-stock save is one transaction, ten in a row, and fails with a message
+        run: node scripts/test-variant-stock-save.mjs
       - name: Test payment-test store cleanup
         run: node scripts/test-plan-request-cleanup.mjs
       - name: Test the admin finance ledger on a fresh database

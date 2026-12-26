@@ -216,6 +216,6 @@ const orderBody = (items) => new Request("https://baynzo.test/api/public/store/h
 /* 7. Both product endpoints write the options. */
 const createApi = await readFile(new URL("../functions/api/products.js", import.meta.url), "utf8");
 const updateApi = await readFile(new URL("../functions/api/products/[id].js", import.meta.url), "utf8");
-assert.ok(createApi.includes("saveProductOptions") && updateApi.includes("saveProductOptions"), "creating and editing a product both persist its options");
+assert.ok(createApi.includes("saveProduct(") && updateApi.includes("saveProduct("), "creating and editing a product both persist its options");
 
 console.log("Product options, per-combination stock and the oversell guard passed.");
