@@ -18,7 +18,10 @@ void main() {
     final manifest = jsonDecode(await File('../src/admin-app-update.json').readAsString()) as Map<String, dynamic>;
     final notes = (manifest['release_notes'] ?? '').toString().trim();
     expect(notes, isNotEmpty, reason: 'the update manifest must describe the release');
-    expect(notes, contains('فريق الدعم'), reason: 'the release notes must mention this release');
+    // The notes must name the release they belong to, rather than one release's
+    // wording being frozen into the test: that check broke on every new version.
+    expect(notes.length, greaterThan(40), reason: 'the release notes must actually describe the release');
+    expect(notes, contains(version.group(1)!), reason: 'the release notes must name this version');
 
     // public/ is build output now, not a tracked copy: scripts/build.js copies
     // this same src/admin-app-update.json into public/, so the published
