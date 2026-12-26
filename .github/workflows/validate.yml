@@ -53,6 +53,8 @@ jobs:
         run: npm run build
       - name: Test seasonal website themes and admin controls
         run: node scripts/test-seasonal-themes.mjs
+      - name: Test support owner approvals and least-privilege boundaries
+        run: node scripts/test-support-owner-approvals.mjs
       - name: Verify native app update manifest is deployed with static assets
         run: node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('public/admin-app-update.json','utf8'));if(!m.latest_version||!m.windows_url)process.exit(1);console.log('Native update manifest:',m.latest_version)"
       - name: Validate D1 schema and commerce migration
@@ -82,6 +84,7 @@ jobs:
           db.executescript(open('migrations/0022_customer_success_automation.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0023_customer_success_idempotency.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0036_email_auth_and_customer_quick_login.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0037_support_owner_approvals_and_audit.sql', encoding='utf-8').read())
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
@@ -95,6 +98,8 @@ jobs:
               'renewal_requests': {'store_id', 'owner_id', 'amount_egp', 'payment_method', 'transaction_reference', 'status', 'applied_at', 'billing_cycle', 'duration_months'},
               'support_agents': {'name', 'email', 'password_hash', 'is_active'},
               'support_agent_sessions': {'agent_id', 'token_hash', 'expires_at'},
+              'support_owner_action_requests': {'request_type','store_id','owner_id','reason','requested_by_agent_id','requested_by_email','status','created_at','decided_by_email','decided_at','applied_at'},
+              'support_agent_audit_logs': {'agent_id','agent_email','action','store_id','ticket_id','request_id','details_json','created_at'},
               'plan_change_requests': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'status', 'customer_note', 'admin_note', 'billing_cycle', 'duration_months'},
               'plan_payment_intents': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'amount_egp', 'status', 'billing_cycle', 'duration_months'},
               'plans': {'products_limit', 'monthly_orders_limit', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support', 'theme_count'},
