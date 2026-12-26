@@ -109,6 +109,8 @@ jobs:
         run: node scripts/test-whatsapp-order-button.mjs
       - name: Test order tracking (unguessable link, that order only, four steps)
         run: node scripts/test-order-tracking.mjs
+      - name: Test phone confirmation at checkout (typed twice, one canonical shape)
+        run: node scripts/test-phone-confirmation.mjs
       - name: Test admin store counts exclude archived accounts
         run: node scripts/test-admin-store-counts.mjs
       - name: Test archiving pauses the store and restoring brings it back
@@ -181,10 +183,11 @@ jobs:
           db.executescript(open('migrations/0045_order_numbers.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0050_whatsapp_order_button.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0051_order_track_token.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0052_order_phone_confirmation.sql', encoding='utf-8').read())
           assert db.execute("SELECT message FROM support_messages WHERE id='legacy-dezl'").fetchone()[0] == 'طلبك قيد المراجعة.'
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id', 'suspension_reason', 'suspended_at', 'whatsapp_order_enabled'},
-              'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status', 'order_number', 'track_token', 'updated_at'},
+              'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status', 'order_number', 'track_token', 'updated_at', 'customer_phone_confirmed'},
               'owner_recovery_codes': {'user_id', 'code_hash', 'expires_at', 'attempts', 'created_at'},
               'pending_email_verifications': {'user_id','code_hash','expires_at','attempts','created_at'},
               'verified_email_accounts': {'user_id','verified_at'},
