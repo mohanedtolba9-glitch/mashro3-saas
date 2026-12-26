@@ -16,7 +16,9 @@ export async function onRequestPost({request,env}){
  const pending=await env.DB.prepare("SELECT id FROM support_owner_action_requests WHERE store_id=? AND request_type=? AND status='pending'").bind(storeId,requestType).first();
  if(pending)return fail("يوجد طلب معلق من نفس النوع لهذا الحساب بالفعل",409);
  const requestId=id();
- try{await env.DB.prepare("INSERT INTO support_owner_action_requests(id,request_type,store_id,owner_id,reason,requested_by_agent_id,requested_by_email) VALUES(?,?,?,?,?,?,?)").bind(requestId,requestType,store.id,store.owner_id,reason,agent.id,agent.email).run()}catch(error){return fail("يوجد طلب معلق من نفس النوع لهذا الحساب بالفعل",409)}
- await env.DB.prepare("INSERT INTO support_agent_audit_logs(id,agent_id,agent_email,action,store_id,request_id,details_json) VALUES(?,?,?,?,?,?,?)").bind(id(),agent.id,agent.email,"approval_request_created",store.id,requestId,JSON.stringify({request_type:requestType,reason}).slice(0,4000)).run();
+ try{await env.DB.batch([
+  env.DB.prepare("INSERT INTO support_owner_action_requests(id,request_type,store_id,owner_id,reason,requested_by_agent_id,requested_by_email) VALUES(?,?,?,?,?,?,?)").bind(requestId,requestType,store.id,store.owner_id,reason,agent.id,agent.email),
+  env.DB.prepare("INSERT INTO support_agent_audit_logs(id,agent_id,agent_email,action,store_id,request_id,details_json) VALUES(?,?,?,?,?,?,?)").bind(id(),agent.id,agent.email,"approval_request_created",store.id,requestId,JSON.stringify({request_type:requestType,reason}).slice(0,4000))
+ ])}catch(error){if(String(error?.message||error).toLowerCase().includes("unique"))return fail("يوجد طلب معلق من نفس النوع لهذا الحساب بالفعل",409);console.error("Support request audit transaction failed",error?.message||error);return fail("تعذر حفظ الطلب وسجل التدقيق",500)}
  return json({ok:true,request:{id:requestId,request_type:requestType,status:"pending",created_at:new Date().toISOString()}},201);
 }
