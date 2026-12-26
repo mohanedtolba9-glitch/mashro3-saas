@@ -117,6 +117,8 @@ jobs:
         run: node scripts/test-low-stock-threshold.mjs
       - name: Test the orders Excel export, its filters and its store isolation
         run: node scripts/test-orders-xlsx-export.mjs
+      - name: Test the merchant stats window, revenue and unsold products
+        run: node scripts/test-merchant-stats.mjs
       - name: Test the new-order merchant email, its dashboard link and its failure paths
         run: node scripts/test-new-order-email.mjs
       - name: Test the optional WhatsApp order button (off by default, the store's own number)

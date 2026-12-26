@@ -1,6 +1,7 @@
 import {json,fail,userFrom,getStore,getPlan,subscriptionState,notifyCustomer} from "./_lib.js";
 import {planAllows} from "./_plan-catalog.js";
 import {isLowStock,lowStockThreshold} from "./_stock.js";
+import {merchantWindow,statText} from "./_stats.js";
 import {imagesByProduct} from "./_product-images.js";
 import {loadProductOptions} from "./_variants.js";
 export async function onRequestGet({request,env}){
@@ -91,5 +92,18 @@ export async function onRequestGet({request,env}){
     (the sum of a product's combinations when it has options). */
  const marked=productList.map(product=>({...product,threshold:lowStockThreshold(product),is_low_stock:isLowStock(product)}));
  const lowStock=advancedInventory?marked.filter(product=>product.is_low_stock).sort((a,b)=>Number(a.stock)-Number(b.stock)||String(a.name).localeCompare(String(b.name))).slice(0,20).map(product=>({id:product.id,name:product.name,stock:Number(product.stock),threshold:product.threshold})):[];
- return json({store,plan,subscription:subState,products:marked,archived_products:archived.results||[],orders:o.results||[],analytics:{daily:daily.results||[],top_products:top.results||[]},low_stock:lowStock,stock_forecast:stockForecast});
+ /* A small, honest set of numbers for the merchant, counted by the database rather
+    than from the hundred orders this screen happens to load. "Today" and "this week"
+    are the merchant's own days: the browser sends its offset, and the week starts on
+    Saturday, which is how the week is counted here. */
+ const window=merchantWindow(new URL(request.url).searchParams.get("tz"));
+ const [todayRow,weekRow,weekRevenue,unsold] = await Promise.all([
+  env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE store_id=? AND created_at>=? AND created_at<?").bind(store.id,statText(window.dayStart),statText(window.dayEnd)).first(),
+  env.DB.prepare("SELECT COUNT(*) n FROM orders WHERE store_id=? AND created_at>=? AND created_at<?").bind(store.id,statText(window.weekStart),statText(window.weekEnd)).first(),
+  env.DB.prepare("SELECT COALESCE(SUM(total),0) s FROM orders WHERE store_id=? AND status<>'cancelled' AND created_at>=? AND created_at<?").bind(store.id,statText(window.weekStart),statText(window.weekEnd)).first(),
+  env.DB.prepare("SELECT id,name FROM products p WHERE p.store_id=? AND p.active=1 AND NOT EXISTS (SELECT 1 FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND o.store_id=p.store_id) ORDER BY p.created_at DESC LIMIT 50").bind(store.id).all()
+ ]);
+ const unsoldRows=unsold.results||[];
+ const stats={orders_today:Number(todayRow?.n||0),orders_week:Number(weekRow?.n||0),revenue_week:Number(weekRevenue?.s||0),products_without_sales:unsoldRows.length,products_without_sales_names:unsoldRows.slice(0,5).map(row=>row.name),week_starts_on:"saturday",timezone_offset_minutes:window.offset};
+ return json({store,plan,subscription:subState,stats,products:marked,archived_products:archived.results||[],orders:o.results||[],analytics:{daily:daily.results||[],top_products:top.results||[]},low_stock:lowStock,stock_forecast:stockForecast});
 }
