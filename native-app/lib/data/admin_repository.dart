@@ -137,6 +137,9 @@ abstract final class AdminEndpoints {
   static String paymentIntent(String id) => '/api/admin/payment-intents/${Uri.encodeComponent(id)}';
   static String store(String id) => '/api/admin/${Uri.encodeComponent(id)}';
   static String user(String ownerId) => '/api/admin/users/${Uri.encodeComponent(ownerId)}';
+  static String userDevices(String ownerId) => '/api/admin/users/${Uri.encodeComponent(ownerId)}/devices';
+  static String customerTimeline(String ownerId) =>
+      '/api/admin/customers/${Uri.encodeComponent(ownerId)}/timeline';
   static String supportTicket(String id) => '/api/admin/support/${Uri.encodeComponent(id)}';
   static String supportRequest(String id) => '/api/admin/support/requests/${Uri.encodeComponent(id)}';
 }

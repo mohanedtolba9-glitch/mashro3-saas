@@ -16,6 +16,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khofash_admin/app/admin_shell.dart';
 import 'package:khofash_admin/app/sections.dart';
+import 'package:khofash_admin/i18n/l10n.dart';
+import 'package:khofash_admin/screens/customer_devices_dialog.dart';
+import 'package:khofash_admin/screens/customer_timeline_dialog.dart';
 
 import 'fixtures.dart';
 
@@ -147,4 +150,40 @@ void main() {
     await tester.pumpWidget(AdminApp(repository: FixtureAdminRepository(empty: true), initialLanguage: 'ar'));
     await _shot(tester, 'empty_ar');
   });
+
+  for (final lang in ['ar', 'en']) {
+    testWidgets('customer_devices_$lang', (tester) async {
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final repository = FixtureAdminRepository();
+      await tester.pumpWidget(AdminApp(repository: repository, initialLanguage: lang));
+      await tester.pump(const Duration(milliseconds: 300));
+      showCustomerDevicesDialog(
+        tester.element(find.byType(AdminSidebar)),
+        repository: repository,
+        l10n: L10n(lang),
+        ownerId: 'u1',
+      );
+      await tester.pumpAndSettle();
+      await _shot(tester, 'customer_devices_$lang');
+    });
+
+    testWidgets('customer_timeline_$lang', (tester) async {
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final repository = FixtureAdminRepository();
+      await tester.pumpWidget(AdminApp(repository: repository, initialLanguage: lang));
+      await tester.pump(const Duration(milliseconds: 300));
+      showCustomerTimelineDialog(
+        tester.element(find.byType(AdminSidebar)),
+        repository: repository,
+        l10n: L10n(lang),
+        ownerId: 'u1',
+      );
+      await tester.pumpAndSettle();
+      await _shot(tester, 'customer_timeline_$lang');
+    });
+  }
 }

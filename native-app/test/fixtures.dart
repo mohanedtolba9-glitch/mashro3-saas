@@ -21,6 +21,38 @@ class FixtureAdminRepository implements AdminRepository {
 
   @override
   Future<Map<String, dynamic>> get(String path) async {
+    if (path.contains('/devices')) {
+      return {
+        'devices': empty
+            ? const []
+            : [
+                {
+                  'device_hash': 'dh1',
+                  'device_label': 'iPhone · Safari',
+                  'last_seen_at': '2026-12-25 21:14:00',
+                  'ban_reason': null,
+                },
+                {
+                  'device_hash': 'dh2',
+                  'device_label': 'Windows PC · Chrome',
+                  'last_seen_at': '2026-12-24 09:02:00',
+                  'ban_reason': 'Device blocked by platform administration',
+                },
+              ],
+      };
+    }
+    if (path.contains('/timeline')) {
+      return {
+        'events': empty
+            ? const []
+            : [
+                {'type': 'order', 'title': 'طلب جديد #4821', 'detail': 'باقة النمو · 349 ج.م', 'created_at': '2026-12-25 20:40:00'},
+                {'type': 'support', 'title': 'محادثة دعم', 'detail': 'استفسار عن ربط الدومين', 'created_at': '2026-12-24 14:05:00'},
+                {'type': 'invoice', 'title': 'فاتورة مدفوعة', 'detail': 'INV-2026-0912', 'created_at': '2026-12-01 10:12:00'},
+                {'type': 'feedback', 'title': 'تقييم 5 نجوم', 'detail': 'سرعة التجهيز', 'created_at': '2026-11-28 18:30:00'},
+              ],
+      };
+    }
     if (path.contains('/coupons')) {
       return {
         'coupons': empty

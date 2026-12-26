@@ -729,4 +729,33 @@ const Map<String, StringEntry> kStrings = {
     'أنشئ أول كود من الكارت اللي فوق.',
     'Create the first code from the card above.',
   ),
+  'customers.devices': StringEntry('أجهزة العميل', 'Customer devices'),
+  'customers.timeline': StringEntry('السجل الزمني', 'Timeline'),
+
+  'devices.title': StringEntry('أجهزة العميل المسجلة', 'Customer registered devices'),
+  'devices.empty': StringEntry('لم يتم تسجيل أجهزة بعد', 'No devices registered yet'),
+  'devices.emptyHint': StringEntry(
+    'بتظهر الأجهزة بعد ما العميل يسجل دخول من نسخة الموقع المحدّثة.',
+    'Devices appear after the customer signs in from the updated website.',
+  ),
+  'devices.browserDevice': StringEntry('جهاز متصفح', 'Browser device'),
+  'devices.lastSeen': StringEntry('آخر ظهور', 'Last seen'),
+  'devices.blocked': StringEntry('محظور', 'Blocked'),
+  'devices.block': StringEntry('حظر الجهاز', 'Block device'),
+  'devices.unblock': StringEntry('فك الحظر', 'Unblock'),
+  'devices.reason': StringEntry('السبب', 'Reason'),
+  'devices.defaultReason': StringEntry('حظر الجهاز بقرار من الإدارة', 'Device blocked by platform administration'),
+  'devices.days': StringEntry('المدة بالأيام', 'Duration in days'),
+  'devices.permanent': StringEntry('دائم', 'Permanent'),
+  'devices.invalid': StringEntry(
+    'اكتب سببًا من 3 حروف على الأقل، ومدة من 1 إلى 3650 يومًا أو حظرًا دائمًا.',
+    'Write a reason of at least 3 characters, and 1 to 3650 days or a permanent block.',
+  ),
+
+  'timeline.title': StringEntry('السجل الزمني الموحد للعميل', 'Unified customer timeline'),
+  'timeline.empty': StringEntry('لا يوجد نشاط مسجل بعد', 'No activity recorded yet'),
+  'timeline.emptyHint': StringEntry(
+    'الطلبات والمحادثات والفواتير والتقييمات بتظهر هنا أول ما تبدأ.',
+    'Orders, conversations, invoices and feedback appear here as soon as they start.',
+  ),
 };

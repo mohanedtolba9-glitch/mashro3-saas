@@ -7,6 +7,8 @@ library;
 import 'package:flutter/material.dart';
 
 import '../data/admin_repository.dart';
+import 'customer_devices_dialog.dart';
+import 'customer_timeline_dialog.dart';
 import '../i18n/l10n.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
@@ -259,6 +261,26 @@ class _AccountDetailState extends State<_AccountDetail> {
                       icon: Icons.lock_open,
                       onPressed: _busy ? null : _unban,
                     ),
+                  SecondaryButton(
+                    label: l10n.t('customers.devices'),
+                    icon: Icons.devices_other,
+                    onPressed: () => showCustomerDevicesDialog(
+                      context,
+                      repository: widget.repository,
+                      l10n: l10n,
+                      ownerId: _store['owner_id']?.toString() ?? '',
+                    ),
+                  ),
+                  SecondaryButton(
+                    label: l10n.t('customers.timeline'),
+                    icon: Icons.timeline,
+                    onPressed: () => showCustomerTimelineDialog(
+                      context,
+                      repository: widget.repository,
+                      l10n: l10n,
+                      ownerId: _store['owner_id']?.toString() ?? '',
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: Space.lg),
