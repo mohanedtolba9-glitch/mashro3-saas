@@ -178,7 +178,9 @@ export async function drawShareCard(canvas,{name,product,url,priceText="",footer
  productLines.forEach((line,index)=>ctx.fillText(line,layout.product.x,layout.product.y+layout.product.fontSize+index*layout.product.lineHeight));
  if(priceText){
   ctx.direction="ltr";ctx.textAlign="left";ctx.fillStyle="#d7ad55";ctx.font=font(layout.price.fontSize);
-  ctx.fillText(priceText,layout.price.x,layout.price.y+layout.price.fontSize);
+  // Drop the bidi control marks a formatted price can carry: drawn inside a
+  // left-to-right box they flip the currency and the amount around.
+  ctx.fillText(String(priceText).replace(/[\u200e\u200f\u202a-\u202e]/g,""),layout.price.x,layout.price.y+layout.price.fontSize);
  }
 
  const band=layout.url;
