@@ -1175,3 +1175,21 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
  .admin-top .nav>span{max-width:100%;overflow-wrap:anywhere}
  .admin-top .nav .btn{min-height:38px;padding:7px 10px;font-size:11px}
 }
+
+/* --- Share your store: QR code, WhatsApp share and the story share card --- */
+.share-block{margin-bottom:16px}
+.share-block h3{margin:2px 0 8px}
+.share-link-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.share-link-row code{flex:1 1 260px;min-width:0;overflow-wrap:anywhere;background:#090909;border:1px solid #383126;border-radius:8px;padding:10px 12px;color:var(--gold);font-size:12px}
+.share-actions{margin-top:12px}
+.share-qr-block{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:18px;align-items:center}
+.share-qr-figure{display:grid;justify-items:center;gap:8px;text-align:center}
+.share-qr-image{width:220px;height:220px;padding:10px;background:#fff;border-radius:14px;border:1px solid var(--line)}
+.share-card-block{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.share-card-preview{margin:0;justify-self:center;width:100%;max-width:300px}
+.share-card-preview canvas{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--line);background:#08131e}
+.share-product-list{display:grid;gap:10px;margin-top:12px}
+.share-product-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.share-product-row small{display:block;margin-top:4px}
+.product-share-actions{margin-top:12px}
+@media(max-width:800px){.share-qr-block,.share-card-block{grid-template-columns:1fr}.share-card-preview{max-width:260px;justify-self:center}.share-qr-image{width:200px;height:200px}}

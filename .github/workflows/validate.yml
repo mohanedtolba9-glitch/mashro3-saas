@@ -61,6 +61,14 @@ jobs:
         run: node scripts/test-password-reset-validation.mjs
       - name: Test the merchant recovery-code entry on /login
         run: node scripts/test-owner-recovery-code.mjs
+      - name: Test storefront preview meta tags in raw HTML
+        run: node scripts/test-share-preview-meta.mjs
+      - name: Test the storefront QR code
+        run: node scripts/test-share-qr.mjs
+      - name: Test the share links and the share card layout
+        run: node scripts/test-share-links.mjs
+      - name: Test the share-card product image proxy
+        run: node scripts/test-share-card-image.mjs
       - name: Test order cancellation stock restoration and the refused reopen
         run: node scripts/test-order-cancel-stock.mjs
       - name: Test admin plan limits reject a kill switch and need a confirmed impact preview
