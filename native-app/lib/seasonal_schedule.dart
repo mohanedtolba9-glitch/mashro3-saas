@@ -18,6 +18,12 @@ String normalizeSeasonalScheduleValue(String value) {
 
   if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(input)) {
     final parts = input.split('-').map(int.parse).toList();
+    final calendarDate = DateTime.utc(parts[0], parts[1], parts[2]);
+    if (calendarDate.year != parts[0] ||
+        calendarDate.month != parts[1] ||
+        calendarDate.day != parts[2]) {
+      throw const FormatException('Invalid calendar date.');
+    }
     final cairoMidnight = tz.TZDateTime(
       _cairoLocation,
       parts[0],
