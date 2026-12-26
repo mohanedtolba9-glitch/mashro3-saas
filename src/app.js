@@ -4,6 +4,7 @@ import {drawShareCard,productUrl,qrImageUrl,shareCardFileName,shareMessage,store
 import {recoveryCodeToggleHtml,recoveryCodePanelHtml,readRecoveryCodeForm,validateRecoveryCodeForm,submitRecoveryCode} from "./owner-recovery.js";
 import {renderPricingSection,planMark} from "./pricing-page.js";
 import {resolveSeasonalView} from "./seasonal-palette.js";
+import {legalPageHtml,mountContactForm,siteFooter,SUPPORT_EMAIL_FALLBACK} from "./legal-pages.js";
 const app=document.querySelector("#app");
 let customerCallPollTimer=null;
 const $=s=>document.querySelector(s);
@@ -516,7 +517,24 @@ function shell(content){
  // <body> so the shared modal surface can pick it up, and clear it elsewhere.
  const storeTheme=/class="store-shell theme-([a-z0-9-]+)"/.exec(content);
  if(storeTheme)document.body.dataset.storeTheme=storeTheme[1];else delete document.body.dataset.storeTheme;
- app.innerHTML=content;addLanguageControl();mountAnalyticsConsent();if(!location.pathname.startsWith('/admin')&&!location.pathname.startsWith('/support-agent'))mountPublicChat()}
+ app.innerHTML=content;addLanguageControl();mountAnalyticsConsent();if(!location.pathname.startsWith('/admin')&&!location.pathname.startsWith('/support-agent'))mountPublicChat();mountSiteFooter()}
+/* Every public page carries the policy links. The footer is mounted here rather than
+   repeated in each template, so a new public screen cannot ship without them. Pages
+   that already render their own footer (the policy pages, and a merchant's themed
+   storefront) are left alone. */
+let supportContactCache=null;
+async function getSupportContact(){
+ if(supportContactCache)return supportContactCache;
+ try{supportContactCache=await api("/api/public/support-contact")}catch{supportContactCache={support_email:SUPPORT_EMAIL_FALLBACK}}
+ return supportContactCache;
+}
+async function mountSiteFooter(){
+ const publicPage=!location.pathname.startsWith("/admin")&&!location.pathname.startsWith("/support-agent")&&!location.pathname.startsWith("/dashboard")&&!location.pathname.startsWith("/s/");
+ if(!publicPage||document.querySelector(".site-footer"))return;
+ const contact=await getSupportContact();
+ const holder=document.createElement("div");holder.innerHTML=siteFooter(getLanguage(),{email:contact.support_email,whatsapp:contact.support_whatsapp});
+ app.append(holder.firstElementChild);
+}
 function header(){const ar=getLanguage()==="ar";return `<header class="top wrap landing-top"><a class="brand baynzo-brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO"><span class="brand-word">BAYNZO</span></a><button class="landing-menu-toggle" id="landingMenuToggle" type="button" aria-controls="landingNav" aria-expanded="false">${ar?"القائمة":"Menu"}</button><nav class="nav landing-nav" id="landingNav"><a href="#features">${ar?"المميزات":"Features"}</a><a href="#order-flow">${ar?"طريقة الطلب":"How it works"}</a><a href="#pricing">${ar?"الأسعار":"Pricing"}</a><a href="/login">${ar?"تسجيل الدخول":"Sign in"}</a><a class="btn" href="/register">${ar?"ابدأ مجانًا":"Start for free"}</a></nav></header>`}
 function mountLandingNavigation(){
  const button=$("#landingMenuToggle"),nav=$("#landingNav");if(!button||!nav)return;
@@ -633,7 +651,7 @@ function landing(){
  <section class="section" id="pricing"><div class="eyebrow">${copy.pricingEyebrow}</div><h2>${copy.pricingTitle}</h2><div class="pricing-grid">${pricingHtml}</div><p class="plan-model-note">${ar?"دفعة واحدة ومفيش اشتراك شهري: بتدفع مرة واحدة والمتجر بيفضل بتاعك. إحنا شايلين الاستضافة والتحديثات؛ ولو حصل أي تغيير في الاستضافة أو الأسعار هنبلّغك قبلها، وبياناتك (المنتجات والطلبات) تقدر تصدّرها CSV في أي وقت.":"One payment, no monthly subscription: you pay once and the store stays yours. We carry hosting and updates. If hosting or pricing ever changes we will tell you first, and you can export your products and orders as CSV at any time."}</p></section>
  <section class="section baynzo-faq"><div class="eyebrow">${ar?"محتاج تعرف إيه كمان؟":"GOOD TO KNOW"}</div><h2>${copy.faqTitle}</h2><div class="baynzo-faq-list">${faqHtml}</div></section>
  <section class="baynzo-final-cta"><div><div class="eyebrow">BAYNZO</div><h2>${ar?"ابدأ بخطوة صغيرة. وخلي مشروعك يكبر.":"Start with one simple step. Give your business room to grow."}</h2><p>${ar?"باقة مجانية دائمة، ومن غير بطاقة دفع.":"A permanent free plan. No card needed."}</p></div><a class="btn" href="/register">${copy.cta} →</a></section>
- </main><footer class="footer"><div class="wrap">© ${new Date().getFullYear()} BAYNZO. ${copy.foot}</div></footer></div>`);
+ </main></div>`);
  mountLandingNavigation();
  pricingPromise.then(result=>{const grid=document.querySelector("#pricing .pricing-grid");if(grid)grid.innerHTML=renderPricingHtml(result.plans,result)||'<p class="muted small">تعذر تحميل أسعار الباقات حاليًا. جرّب تحديث الصفحة.</p>';const heroNote=document.querySelector("#heroPriceNote");if(heroNote)heroNote.textContent=heroPriceNote(result.plans)});
 }
@@ -773,7 +791,7 @@ async function showPlanPayment(payment,options={}){
     '<div id="planPayMsg" role="status" aria-live="polite"></div>'+
    '</section>'
    :'<section class="card plan-pay-card plan-coupon-card"><h3>كود الخصم</h3>'+
-    '<p class="muted small">لو معاك كود خصم، اكتبه هنا واضغط تطبيق قبل ما تحوّل. الخصم بيتحسب على السيرفر والملغ الجديد يظهر في المبلغ المطلوب.</p>'+
+    '<p class="muted small">لو معاك كود خصم، اكتبه هنا واضغط تطبيق قبل ما تحوّل. الخصم بيتحسب على السيرفر والمبلغ الجديد يظهر في المبلغ المطلوب.</p>'+
     '<div class="actions"><input id="planCouponInput" maxlength="32" placeholder="اكتب كود الخصم" style="flex:1;min-width:0" value="'+esc(coupon.code)+'"><button type="button" class="btn secondary" id="planCouponApply">تطبيق</button><button type="button" class="btn ghost" id="planCouponRemove" style="'+(coupon.code?'':'display:none')+'">إزالة</button></div>'+
     '<div id="planCouponMsg" role="status" aria-live="polite">'+(coupon.code?'<span class="pill green">تم تطبيق '+esc(coupon.code)+' · خصم '+coupon.percent+'%</span>':'')+'</div>'+
    '</section>'+
@@ -1249,7 +1267,7 @@ function cartTotal(){return Object.values(cart).reduce((n,x)=>n+x.price*x.quanti
 function renderStore(){
  const campaignRef=new URLSearchParams(location.search).get("ref");if(campaignRef&&/^[A-F0-9]{12}$/i.test(campaignRef)){fetch("/api/public/marketing-visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:campaignRef,session_key:crypto.randomUUID()})}).catch(()=>{})}
  const cards=products.map(x=>`<article class="store-product"><div class="store-product-image">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.name)}">`:'<div class="product-placeholder"><span>M</span></div>'}<span class="product-stock">متاح · ${x.stock}</span></div><div class="store-product-info"><h3>${esc(x.name)}</h3><p>${esc(x.description||"")}</p><div class="product-buy"><strong>${money(x.price)}</strong><div class="actions"><button class="btn secondary" data-details="${esc(x.id)}">تفاصيل المنتج</button><button class="btn" data-add="${esc(x.id)}" ${Number(x.stock)<=0?"disabled":""}>أضف للسلة +</button></div></div></div></article>`).join("");
- shell(`<div class="store-shell theme-${esc(store.theme_id||"classic-white")}"><header class="store-nav"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO crowned bat">BAYNZO<span>.</span></a><span class="store-nav-label">تسوق سهل وآمن</span><a class="btn secondary" href="/track">تتبع طلب</a><button class="btn secondary" id="cartOpen">السلة · <b id="cartCount">0</b></button></header><main class="store-wrap"><section class="store-hero"><div><div class="eyebrow">المتجر الرسمي</div><h1>${esc(store.name)}</h1><p>${esc(store.description||"اكتشف المنتجات واطلب بسهولة لحد باب البيت.")}</p><div class="store-trust"><span>✓ طلب مباشر</span><span>✓ دفع عند الاستلام</span><span>✓ متابعة عبر واتساب</span></div></div><div class="store-hero-art"><span>SHOP</span><b>01</b><i>CURATED FOR YOU</i></div></section><section class="store-section"><div class="section-heading"><div><div class="eyebrow">تشكيلة المتجر</div><h2>اختار اللي محتاجه</h2></div><span class="muted">${products.length} منتج متاح</span></div><div class="store-products">${cards||'<div class="empty">لا توجد منتجات متاحة حاليًا.</div>'}</div></section></main><footer class="store-footer"><span>${esc(store.name)}</span><a class="store-footer-credit" href="/" target="_blank" rel="noopener">اتعمل بـ BAYNZO</a></footer><div class="cart-dock" id="cartDock" hidden><div><b id="dockCount">0 منتجات</b><span id="dockTotal"></span></div><button class="btn" id="checkoutOpen">متابعة الطلب</button></div></div>`);
+ shell(`<div class="store-shell theme-${esc(store.theme_id||"classic-white")}"><header class="store-nav"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO crowned bat">BAYNZO<span>.</span></a><span class="store-nav-label">تسوق سهل وآمن</span><a class="btn secondary" href="/track">تتبع طلب</a><button class="btn secondary" id="cartOpen">السلة · <b id="cartCount">0</b></button></header><main class="store-wrap"><section class="store-hero"><div><div class="eyebrow">المتجر الرسمي</div><h1>${esc(store.name)}</h1><p>${esc(store.description||"اكتشف المنتجات واطلب بسهولة لحد باب البيت.")}</p><div class="store-trust"><span>✓ طلب مباشر</span><span>✓ دفع عند الاستلام</span><span>✓ متابعة عبر واتساب</span></div></div><div class="store-hero-art"><span>SHOP</span><b>01</b><i>CURATED FOR YOU</i></div></section><section class="store-section"><div class="section-heading"><div><div class="eyebrow">تشكيلة المتجر</div><h2>اختار اللي محتاجه</h2></div><span class="muted">${products.length} منتج متاح</span></div><div class="store-products">${cards||'<div class="empty">لا توجد منتجات متاحة حاليًا.</div>'}</div></section></main><footer class="store-footer"><span>${esc(store.name)}</span><nav class="store-footer-links"><a href="/terms">الشروط</a><a href="/privacy">الخصوصية</a><a href="/contact">تواصل معنا</a></nav><a class="store-footer-credit" href="/" target="_blank" rel="noopener">اتعمل بـ BAYNZO</a></footer><div class="cart-dock" id="cartDock" hidden><div><b id="dockCount">0 منتجات</b><span id="dockTotal"></span></div><button class="btn" id="checkoutOpen">متابعة الطلب</button></div></div>`);
  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const p=products.find(x=>x.id===b.dataset.add);if(!p)return;const row=cart[p.id]||{id:p.id,name:p.name,price:p.price,stock:p.stock,quantity:0};if(row.quantity>=p.stock){alert("وصلت للكمية المتاحة من المنتج");return}row.quantity++;cart[p.id]=row;updateCart()});
  document.querySelectorAll("[data-details]").forEach(b=>b.onclick=()=>{const p=products.find(x=>x.id===b.dataset.details);if(p)showProductDetails(p,b)});
  document.querySelector("#cartOpen").onclick=showCart;
@@ -1821,6 +1839,16 @@ async function orderTrackingPage(){
  };
 }
 
+async function policyPage(kind){
+ const contact=await getSupportContact();
+ const lang=getLanguage()==="en"?"en":"ar";
+ shell(legalPageHtml(kind,{lang,contact}));
+ const titles={terms:["شروط الاستخدام | BAYNZO","Terms of use | BAYNZO"],privacy:["سياسة الخصوصية | BAYNZO","Privacy policy | BAYNZO"],contact:["تواصل معنا | BAYNZO","Contact us | BAYNZO"]}[kind];
+ if(titles)document.title=lang==="en"?titles[1]:titles[0];
+ if(kind==="contact")mountContactForm(api,lang);
+ window.scrollTo(0,0);
+}
+
 async function trackStorefrontCampaign(slug,eventType){
  const code=sessionStorage.getItem("mashro3_campaign_"+slug)||"";
  if(!code)return;
@@ -1898,6 +1926,9 @@ else if(path==="/dashboard")dashboard();
 else if(path==="/admin")admin();
 else if(path==="/support-agent")supportAgentPortal();
 else if(path==="/track")orderTrackingPage();
+else if(path==="/terms")policyPage("terms");
+else if(path==="/privacy")policyPage("privacy");
+else if(path==="/contact")policyPage("contact");
 else if(path.startsWith("/s/")){const storePath=decodeURIComponent(path.slice(3)).split("/").filter(Boolean);storefront(storePath[0]||"",storePath[1]==="p"?(storePath[2]||""):"");}
 else landing();
 
