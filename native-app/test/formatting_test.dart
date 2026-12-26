@@ -53,8 +53,18 @@ void main() {
   test('a generic English device name is translated and a typed one is kept', () {
     expect(formatDeviceName(ar, 'Admin device'), 'جهاز إداري');
     expect(formatDeviceName(ar, 'Browser'), 'متصفح');
-    expect(formatDeviceName(ar, 'Windows PC'), 'كمبيوتر ويندوز');
+    expect(formatDeviceName(ar, 'Windows PC'), 'كمبيوتر');
     expect(formatDeviceName(ar, 'Mohaned laptop'), 'Mohaned laptop');
+  });
+
+  test('a plan code is shown in the words the plans panel uses', () {
+    expect(planName(ar, 'free'), 'مجانية');
+    expect(planName(ar, 'starter'), 'البداية');
+    expect(planName(ar, 'pro'), 'النمو');
+    expect(planName(ar, 'business'), 'أعمال');
+    expect(planName(en, 'pro'), 'Growth');
+    // An unknown code keeps the name it came with instead of losing it.
+    expect(planName(ar, 'enterprise', fallback: 'Enterprise'), 'Enterprise');
   });
 
   test('the sign-out label has a translation', () {

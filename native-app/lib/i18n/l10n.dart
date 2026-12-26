@@ -129,6 +129,26 @@ String formatDevicePlatform(L10n l10n, String? platform) {
   }
 }
 
+/// A plan is stored under a code (`free`, `starter`, `pro`, `business`) and
+/// carries a name the server was given years ago (`Free`, `Start`, `Growth`,
+/// `Business`). The console shows the Arabic the merchant plans panel already
+/// uses; an unknown code keeps whatever name came with it.
+String planName(L10n l10n, String? code, {String? fallback}) {
+  switch ((code ?? '').trim().toLowerCase()) {
+    case 'free':
+      return l10n.t('plan.name.free');
+    case 'starter':
+      return l10n.t('plan.name.starter');
+    case 'pro':
+      return l10n.t('plan.name.pro');
+    case 'business':
+      return l10n.t('plan.name.business');
+    default:
+      final name = (fallback ?? '').trim();
+      return name.isEmpty ? (code ?? '').trim() : name;
+  }
+}
+
 /// A device name is written by whichever build signed in, and older ones wrote a
 /// generic English name. Those are translated; a name a person typed is kept.
 String formatDeviceName(L10n l10n, String? name) {

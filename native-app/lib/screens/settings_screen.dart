@@ -551,7 +551,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(plans[i]['name']?.toString() ?? '', style: Type.subtitle)),
+                      Expanded(
+                        child: Text(
+                          planName(l10n, plans[i]['code']?.toString(), fallback: plans[i]['name']?.toString()),
+                          style: Type.subtitle,
+                        ),
+                      ),
                       StatusPill(
                         label: plans[i]['kind'] == 'free'
                             ? l10n.t('settings.planFree')
