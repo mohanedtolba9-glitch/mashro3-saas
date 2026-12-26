@@ -28,8 +28,8 @@ CREATE TABLE customer_notifications(id TEXT PRIMARY KEY,user_id TEXT,store_id TE
 CREATE TABLE automation_events(id TEXT PRIMARY KEY,rule_key TEXT,entity_type TEXT,entity_id TEXT,status TEXT,details_json TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE platform_settings(setting_key TEXT PRIMARY KEY,setting_value TEXT);
 INSERT INTO users VALUES('owner-1','Store Owner','owner@example.com');
-INSERT INTO stores VALUES('store-1','owner-1','متجر هدى','huda-store','starter','active',NULL,NULL,0,'01012345678','',25,'تحويل فودافون كاش');
-INSERT INTO plans VALUES('starter','Starter',99,'Test',50,200,'basic','basic','enhanced',0,5);
+INSERT INTO stores VALUES('store-1','owner-1','متجر هدى','huda-store','pro','active',NULL,NULL,0,'01012345678','',25,'تحويل فودافون كاش');
+INSERT INTO plans VALUES('pro','Growth',99,'Test',-1,200,'advanced','advanced','full',1,10);
 INSERT INTO products VALUES('product-1','store-1','تيشيرت قطن',100,5,1);
 `);
   return db;
@@ -129,3 +129,21 @@ function orderRequest() {
 }
 
 console.log("New-order merchant email checks passed.");
+
+/* 4. The email is sold on نمو: a store on a lower plan still takes the order, and
+ * the merchant still gets the dashboard notice, but no email. */
+{
+  const db = freshDb();
+  db.prepare("UPDATE stores SET plan='starter' WHERE id='store-1'").run();
+  db.prepare("INSERT OR REPLACE INTO plans VALUES('starter','Start',99,'Test',100,200,'basic','basic','enhanced',0,10)").run();
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => { sent.push({ url: String(url), body: JSON.parse(options.body) }); return new Response(JSON.stringify({ messageId: "brevo-2" }), { status: 201 }); };
+  const env = fakeEnv(db, { EMAIL_DRIVER: "brevo", BREVO_API_KEY: "test-key" });
+  const response = await onRequestPost({ request: orderRequest(), env, params: { slug: "huda-store" } });
+  globalThis.fetch = realFetch;
+  assert.equal(response.status, 201, "the order must still be created on a plan without the email");
+  assert.equal(sent.length, 0, "a store on بداية must not receive the order email");
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM customer_notifications WHERE kind='new_order'").get().n, 1, "the dashboard notice must still be written");
+}
+console.log("merchant order email: نمو only, and the order never depends on it");

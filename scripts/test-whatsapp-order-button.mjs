@@ -100,13 +100,13 @@ const uuid = () => {
   return `cccccccc-cccc-4ccc-8ccc-${String(counter).padStart(12, "0")}`;
 };
 
-function seedStore({whatsappPhone = "", enabled = null, slug = null} = {}) {
+function seedStore({whatsappPhone = "", enabled = null, slug = null, plan = "business"} = {}) {
   const userId = uuid(), storeId = uuid(), token = "token-" + userId;
   const storeSlug = slug || "store-" + storeId.slice(-8);
   db.prepare("INSERT INTO users(id,name,email,password_hash,is_active) VALUES(?,?,?,?,1)")
     .run(userId, "Owner", `owner-${userId}@example.invalid`, "x");
-  db.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,status,whatsapp_phone) VALUES(?,?,?,?, 'free','active',?)")
-    .run(storeId, userId, "متجر هنودي", storeSlug, whatsappPhone);
+  db.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,status,whatsapp_phone) VALUES(?,?,?,?,?,'active',?)")
+    .run(storeId, userId, "متجر هنودي", storeSlug, plan, whatsappPhone);
   /* null means "never touched the setting": the column keeps the migration default. */
   if (enabled !== null) db.prepare("UPDATE stores SET whatsapp_order_enabled=? WHERE id=?").run(enabled, storeId);
   const hash = createHash("sha256").update(token).digest("hex");
@@ -230,3 +230,26 @@ const stored = id => db.prepare("SELECT whatsapp_phone,whatsapp_order_enabled FR
 }
 
 console.log("WhatsApp order button verified: off by default, the store's own number, no button without one, checkout untouched.");
+
+/* ---- 6. The button is sold on أعمال -------------------------------------- */
+{
+  /* A store on a lower plan is refused by the API, and the refusal names the
+     capability and the plan that includes it instead of hiding a control. */
+  const free = seedStore({whatsappPhone: "01012345678", plan: "free"});
+  const refused = await saveSettings(free, {whatsapp_phone: "01012345678", whatsapp_order_enabled: "on"});
+  assert.equal(refused.status, 403, "a free store was allowed to switch the button on");
+  assert.equal(refused.body.code, "plan_feature_required", "the refusal carries the stable plan code");
+  assert.equal(refused.body.feature, "whatsapp-order-button", "the refusal names the capability");
+  assert.equal(refused.body.required_plan, "business", "the refusal names the plan that includes it");
+  assert.equal(stored(free.storeId).whatsapp_order_enabled, 0, "the refused save changed nothing");
+
+  const business = seedStore({whatsappPhone: "01012345678", plan: "business"});
+  const allowed = await saveSettings(business, {whatsapp_phone: "01012345678", whatsapp_order_enabled: "on"});
+  assert.equal(allowed.status, 200, "a store on أعمال was refused the button");
+  assert.equal(stored(business.storeId).whatsapp_order_enabled, 1, "the button is on for the plan that includes it");
+
+  /* Turning it off stays allowed on any plan, so a store can always undo it. */
+  const off = await saveSettings(free, {whatsapp_phone: "01012345678", whatsapp_order_enabled: false});
+  assert.equal(off.status, 200, "turning the button off must never be refused");
+}
+console.log("whatsapp order button: أعمال only, and turning it off is always allowed");

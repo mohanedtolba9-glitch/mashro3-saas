@@ -1,6 +1,7 @@
 import {json,fail,body,clean,id,token,getPublicStore,getPlan,notifyCustomer} from "../../../_lib.js";
 import {normalizeEgyptianMobile} from "../../../_phone.js";
 import {queueNewOrderEmail,orderLink} from "../../../_order-email.js";
+import {storeAllows} from "../../../_plan-catalog.js";
 const AR_D=new Intl.NumberFormat("ar-EG");
 function arabicDigits(n){return AR_D.format(Number(n)||0)}
 export async function onRequestPost({request,env,params,waitUntil}) {
@@ -98,7 +99,10 @@ export async function onRequestPost({request,env,params,waitUntil}) {
  // Email the merchant the same order. The order is already committed above, so this
  // runs after the response when the runtime supports it, and a mail failure is logged
  // and dropped rather than turning a saved order into a failed checkout.
- const emailTask=queueNewOrderEmail(env,{
+ // The merchant's order email is a نمو capability. Telegram and the dashboard
+ // notice below cover every plan, so a store without it still learns about the
+ // order; nothing here may fail the checkout.
+ const emailTask=storeAllows(store,"merchant-order-email")?queueNewOrderEmail(env,{
   store,
   order:{
    id:orderId,number:nextNumber,total,customer,phone,phone_alt:phoneAlt,
@@ -106,7 +110,7 @@ export async function onRequestPost({request,env,params,waitUntil}) {
    items:lines.map(p=>({name:p.name,quantity:p.quantity,unit_price:p.unit_price,variant_label:p.variant_label})),
    link:orderLink(new URL(request.url).origin,orderId)
   }
- });
+ }):Promise.resolve();
  if(typeof waitUntil==="function")waitUntil(emailTask);else await emailTask;
  // Notify the merchant in the dashboard immediately after a new order is committed.
  await notifyCustomer(env,store.owner_id,store.id,"new_order","طلب جديد",`وصلك طلب جديد رقم #${nextNumber} بإجمالي ${arabicDigits(total)} ج.م. افتح الطلب من صفحة الطلبات.`,orderId);

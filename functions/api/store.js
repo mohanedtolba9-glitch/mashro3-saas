@@ -1,6 +1,6 @@
-import {json,fail,body,clean,slugify,transliterateSlug,userFrom,getStore} from "./_lib.js";
+import {json,fail,body,clean,slugify,transliterateSlug,userFrom,getStore,planRefused} from "./_lib.js";
 import {whatsappNumber} from "./_phone.js";
-import {THEME_ACCESS,canUseTheme} from "./_plan-catalog.js";
+import {THEME_ACCESS,canUseTheme,storeAllows} from "./_plan-catalog.js";
 export async function onRequestPut({request,env}){
  const u=await userFrom(request,env);if(!u)return fail("Please sign in",401);const activeStore=await getStore(env,u.id);if(!activeStore)return fail("Store subscription is inactive",403);
  const d=await body(request);if(!d)return fail("Invalid data");
@@ -11,6 +11,9 @@ export async function onRequestPut({request,env}){
  // instead of silently switching the button off.
  const whatsappOrderRaw=d.whatsapp_order_enabled;
  const whatsappOrderEnabled=whatsappOrderRaw===undefined||whatsappOrderRaw===null?null:(whatsappOrderRaw===true||whatsappOrderRaw==="true"||whatsappOrderRaw==="on"||whatsappOrderRaw==="1"||whatsappOrderRaw===1?1:0);
+ // Turning the WhatsApp order button on is a business-plan capability; turning it
+ // off is always allowed, and leaving the field out changes nothing.
+ if(whatsappOrderEnabled===1&&!storeAllows(activeStore,"whatsapp-order-button"))return planRefused(activeStore,"whatsapp-order-button","زر «اطلب على واتساب» متاح في باقة أعمال.");
  const delivery=Number(d.delivery_fee);
  const themeId=String(d.theme_id||activeStore.theme_id||"classic-white");
  if(!Object.prototype.hasOwnProperty.call(THEME_ACCESS,themeId)||!canUseTheme(activeStore.plan,themeId))return fail("This theme requires a higher subscription plan",403);
