@@ -12,6 +12,12 @@ void main() {
     expect(normalizeSeasonalScheduleValue('2026-05-01'), '2026-04-30T21:00:00.000Z');
   });
 
+  test('invalid calendar dates are rejected instead of rolling into next month', () {
+    expect(() => normalizeSeasonalScheduleValue('2027-02-29'), throwsFormatException);
+    expect(() => normalizeSeasonalScheduleValue('2028-02-30'), throwsFormatException);
+    expect(() => normalizeSeasonalScheduleValue('2028-02-29'), returnsNormally);
+  });
+
   test('RFC3339 offsets are normalized to UTC', () {
     expect(normalizeSeasonalScheduleValue('2027-01-07T00:00:00+02:00'), '2027-01-06T22:00:00.000Z');
   });
