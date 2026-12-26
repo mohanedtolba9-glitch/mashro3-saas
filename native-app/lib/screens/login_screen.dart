@@ -3,7 +3,6 @@
 library;
 
 // ignore: deprecated_member_use
-import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -11,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 import '../data/admin_auth.dart';
+import '../services/device_platform.dart';
 import '../i18n/l10n.dart';
 import '../ui/brand.dart';
 import '../ui/components.dart';
@@ -58,9 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final device = AdminLoginRequest.deviceFor(
-        Platform.isWindows ? 'windows' : (Platform.isIOS ? 'ios' : 'other'),
-      );
+      final device = AdminLoginRequest.deviceFor(devicePlatformLabel());
       final response = await http.post(
         AdminLoginRequest.uri(widget.baseUrl),
         headers: AdminLoginRequest.headers,

@@ -5,6 +5,8 @@ library;
 // ignore: deprecated_member_use
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -53,7 +55,8 @@ Future<void> runUpdateFlow(BuildContext context, UpdateController controller, L1
     return;
   }
   final info = controller.info!;
-  if (!Platform.isWindows) {
+  // kIsWeb first: Platform.isWindows throws in a browser.
+  if (kIsWeb || !Platform.isWindows) {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
