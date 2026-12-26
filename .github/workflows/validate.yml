@@ -97,6 +97,9 @@ jobs:
           db.executescript(open('migrations/0023_customer_success_idempotency.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0036_email_auth_and_customer_quick_login.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0037_support_owner_approvals_and_audit.sql', encoding='utf-8').read())
+          db.execute("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message) VALUES('legacy-dezl','ticket-dezl','admin','admin','أنتr request is being reviewed.')")
+          db.executescript(open('migrations/0038_correct_legacy_support_message.sql', encoding='utf-8').read())
+          assert db.execute("SELECT message FROM support_messages WHERE id='legacy-dezl'").fetchone()[0] == 'طلبك قيد المراجعة.'
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
