@@ -1,0 +1,417 @@
+/// Chats: the customer conversation inbox with a live conversation pane.
+library;
+
+// ignore: deprecated_member_use
+import 'dart:async';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../data/admin_repository.dart';
+import '../i18n/l10n.dart';
+import '../ui/brand.dart';
+import '../ui/components.dart';
+import '../ui/tokens.dart';
+
+class ChatsScreen extends StatefulWidget {
+  const ChatsScreen({
+    super.key,
+    required this.snapshot,
+    required this.l10n,
+    required this.onRefresh,
+    required this.repository,
+  });
+
+  final AdminSnapshot snapshot;
+  final L10n l10n;
+  final Future<void> Function() onRefresh;
+  final AdminRepository repository;
+
+  @override
+  State<ChatsScreen> createState() => _ChatsScreenState();
+}
+
+class _ChatsScreenState extends State<ChatsScreen> {
+  String? _selectedId;
+  List<Map<String, dynamic>> _messages = const [];
+  bool _loadingThread = false;
+  bool _sending = false;
+  String? _error;
+  Timer? _poll;
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Map<String, dynamic>? get _selected {
+    for (final chat in widget.snapshot.chats) {
+      if (chat['id']?.toString() == _selectedId) return chat;
+    }
+    return null;
+  }
+
+  Future<void> _open(String id) async {
+    _poll?.cancel();
+    setState(() {
+      _selectedId = id;
+      _loadingThread = true;
+      _error = null;
+      _messages = const [];
+    });
+    await _loadThread();
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _loadThread(silent: true));
+  }
+
+  Future<void> _loadThread({bool silent = false}) async {
+    final id = _selectedId;
+    if (id == null) return;
+    try {
+      final data = await widget.repository.get(AdminChatEndpoints.thread(id));
+      if (!mounted || _selectedId != id) return;
+      final messages = (data['messages'] as List? ?? const [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      final atBottom = !_scroll.hasClients || _scroll.position.maxScrollExtent - _scroll.position.pixels < 120;
+      setState(() {
+        _messages = messages;
+        _loadingThread = false;
+      });
+      if (atBottom) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_scroll.hasClients) {
+            _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Motion.fast, curve: Curves.easeOut);
+          }
+        });
+      }
+    } catch (error) {
+      if (!mounted || silent) return;
+      setState(() {
+        _loadingThread = false;
+        _error = error.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _send() async {
+    final id = _selectedId;
+    final text = _input.text.trim();
+    if (id == null || text.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await widget.repository.post(AdminChatEndpoints.messages(id), body: {'message': text});
+      _input.clear();
+      await _loadThread();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${widget.l10n.t('common.error')}: ${error.toString().replaceFirst('Exception: ', '')}')),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _closeChat() async {
+    final id = _selectedId;
+    if (id == null) return;
+    final l10n = widget.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.t('chats.closeTitle')),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Sizes.dialogMaxWidth),
+          child: Text(l10n.t('chats.closeMessage')),
+        ),
+        actions: [
+          SecondaryButton(label: l10n.t('action.cancel'), onPressed: () => Navigator.of(context).pop(false)),
+          const SizedBox(width: Space.sm),
+          PrimaryButton(label: l10n.t('chats.close'), onPressed: () => Navigator.of(context).pop(true)),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await widget.repository.post(AdminChatEndpoints.close(id));
+      await widget.onRefresh();
+      if (!mounted) return;
+      setState(() => _selectedId = null);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.t('common.error')}: ${error.toString().replaceFirst('Exception: ', '')}')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return PageScaffold(
+      title: l10n.t('chats.title'),
+      subtitle: l10n.t('chats.subtitle'),
+      onRefresh: widget.onRefresh,
+      fill: true,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= Breakpoints.narrow;
+          final list = _ChatList(
+            chats: widget.snapshot.chats,
+            l10n: l10n,
+            selectedId: _selectedId,
+            onSelect: _open,
+          );
+          if (!wide) {
+            return _selectedId == null ? list : _thread(l10n);
+          }
+          return SizedBox(
+            height: double.infinity,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: 300, child: list),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: _selectedId == null
+                      ? AppCard(
+                          child: EmptyState(
+                            title: l10n.t('chats.pickOne'),
+                            hint: l10n.t('chats.pickOneHint'),
+                            icon: Icons.forum_outlined,
+                          ),
+                        )
+                      : _thread(l10n),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _thread(L10n l10n) {
+    final chat = _selected;
+    final brand = Theme.of(context).extension<Brand>()!;
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(chat?['store_name']?.toString() ?? '', style: Type.subtitle),
+                      MetaRow(parts: [
+                        chat?['owner_email']?.toString(),
+                        l10n.f('chats.messagesCount', [formatCount(l10n, num.tryParse('${chat?['message_count'] ?? 0}') ?? 0)]),
+                      ]),
+                    ],
+                  ),
+                ),
+                SecondaryButton(
+                  label: l10n.t('chats.close'),
+                  onPressed: _closeChat,
+                ),
+                const SizedBox(width: Space.sm),
+                IconButton(
+                  tooltip: l10n.t('chats.voiceCall'),
+                  onPressed: () => _call(l10n, video: false),
+                  icon: const Icon(Icons.call_outlined),
+                ),
+                IconButton(
+                  tooltip: l10n.t('chats.videoCall'),
+                  onPressed: () => _call(l10n, video: true),
+                  icon: const Icon(Icons.videocam_outlined),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: _loadingThread && _messages.isEmpty
+                ? LoadingState(label: l10n.t('common.loading'))
+                : _error != null
+                ? ErrorState(message: _error!, onRetry: () => _loadThread())
+                : _messages.isEmpty
+                ? EmptyState(title: l10n.t('chats.noMessages'), icon: Icons.chat_bubble_outline)
+                : ListView.separated(
+                    controller: _scroll,
+                    padding: const EdgeInsets.all(Space.lg),
+                    itemCount: _messages.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: Space.sm),
+                    itemBuilder: (context, index) {
+                      final message = _messages[index];
+                      final fromAdmin = message['sender_type'] == 'admin' || message['sender_type'] == 'assistant';
+                      return Align(
+                        alignment: fromAdmin ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.sm),
+                          decoration: BoxDecoration(
+                            color: fromAdmin ? brand.accentSoft : brand.panelRaised,
+                            borderRadius: Radii.controlR,
+                            border: Border.all(color: fromAdmin ? brand.accent.withValues(alpha: 0.3) : brand.hairline),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(message['message']?.toString() ?? '', style: Type.body),
+                              const SizedBox(height: 2),
+                              Text(
+                                formatDateTime(l10n, message['created_at']?.toString()),
+                                style: Type.caption.copyWith(
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(Space.md),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    minLines: 1,
+                    maxLines: 3,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _send(),
+                    decoration: InputDecoration(hintText: l10n.t('chats.replyHint')),
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                PrimaryButton(
+                  label: l10n.t('action.send'),
+                  icon: Icons.send_outlined,
+                  onPressed: _sending ? null : _send,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _call(L10n l10n, {required bool video}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.t('chats.callPending'))),
+    );
+  }
+}
+
+class _ChatList extends StatelessWidget {
+  const _ChatList({required this.chats, required this.l10n, required this.selectedId, required this.onSelect});
+
+  final List<Map<String, dynamic>> chats;
+  final L10n l10n;
+  final String? selectedId;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = Theme.of(context).extension<Brand>()!;
+    if (chats.isEmpty) {
+      return AppCard(child: EmptyState(title: l10n.t('chats.empty'), icon: Icons.forum_outlined));
+    }
+    // A plain Material surface rather than AppCard: the list needs a bounded
+    // height for its own scroll, and AppCard sizes to its content.
+    return Material(
+      color: brand.panel,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.cardR,
+        side: BorderSide(color: brand.hairline),
+      ),
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(vertical: Space.sm),
+        itemCount: chats.length,
+        separatorBuilder: (_, __) => const Divider(height: 1),
+        itemBuilder: (context, index) {
+          final chat = chats[index];
+          final id = chat['id']?.toString() ?? '';
+          final selected = id == selectedId;
+          final needsHuman = chat['needs_human'] == 1 || chat['needs_human'] == true;
+          return InkWell(
+            onTap: () => onSelect(id),
+            child: Container(
+              color: selected ? brand.accentSoft : Colors.transparent,
+              padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.sm),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            if (needsHuman) ...[
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: const BoxDecoration(
+                                  color: StatusColors.danger,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: Space.xs),
+                            ],
+                            Expanded(
+                              child: Text(
+                                chat['store_name']?.toString() ?? '',
+                                style: Type.bodyStrong,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (chat['is_pinned'] == 1)
+                              Icon(Icons.push_pin_outlined, size: 14, color: brand.accent),
+                            if (chat['is_muted'] == 1)
+                              Icon(Icons.notifications_off_outlined, size: 14, color: brand.accent),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          chat['last_message']?.toString() ?? '',
+                          style: Type.caption.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: Space.sm),
+                  Text(
+                    formatCount(l10n, num.tryParse('${chat['message_count'] ?? 0}') ?? 0),
+                    style: Type.caption.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

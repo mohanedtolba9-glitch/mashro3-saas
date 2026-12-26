@@ -79,6 +79,14 @@ abstract class AdminRepository {
   Future<Map<String, dynamic>> get(String path);
 }
 
+/// Chat endpoints, kept next to the dashboard ones so a rename stays one line.
+abstract final class AdminChatEndpoints {
+  static String thread(String id) => '/api/admin/chat/${Uri.encodeComponent(id)}';
+  static String messages(String id) => '/api/admin/chat/${Uri.encodeComponent(id)}/messages';
+  static String close(String id) => '/api/admin/chat/${Uri.encodeComponent(id)}/close';
+  static String call(String ticketId) => '/api/admin/support/${Uri.encodeComponent(ticketId)}/call';
+}
+
 /// Every admin endpoint the app uses, in one place.
 abstract final class AdminEndpoints {
   static const stores = '/api/admin/stores';

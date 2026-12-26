@@ -20,6 +20,7 @@ class PageScaffold extends StatelessWidget {
     this.onRefresh,
     this.maxWidth = Sizes.contentMaxWidth,
     this.padding = Space.page,
+    this.fill = false,
   });
 
   final String title;
@@ -30,8 +31,30 @@ class PageScaffold extends StatelessWidget {
   final double maxWidth;
   final EdgeInsets padding;
 
+  /// When true the body fills the window instead of scrolling as one page.
+  /// Used by screens with their own panes (chats, assistant).
+  final bool fill;
+
   @override
   Widget build(BuildContext context) {
+    if (fill) {
+      return Padding(
+        padding: padding,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PageHeader(title: title, subtitle: subtitle, actions: actions),
+                const SizedBox(height: Space.lg),
+                Expanded(child: child),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final body = ListView(
       padding: padding,
       children: [

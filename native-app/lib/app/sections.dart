@@ -9,6 +9,7 @@ import '../i18n/l10n.dart';
 import '../screens/acquisition_screen.dart';
 import '../screens/assistant_screen.dart';
 import '../screens/automation_screen.dart';
+import '../screens/chats_screen.dart';
 import '../screens/finance_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/overview_screen.dart';
@@ -16,7 +17,6 @@ import '../screens/requests_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/stopped_accounts_screen.dart';
 import '../screens/support_screen.dart';
-import '../screens/section_placeholder.dart';
 
 enum AdminSectionGroup {
   operations('nav.section.operations'),
@@ -79,6 +79,12 @@ class SectionBody extends StatelessWidget {
       onRefresh: onRefresh,
       onOpenSection: onOpenSection,
     ),
+    AdminSection.chats => ChatsScreen(
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: onRefresh,
+      repository: repository,
+    ),
     AdminSection.finance => FinanceScreen(
       snapshot: snapshot,
       l10n: l10n,
@@ -125,6 +131,5 @@ class SectionBody extends StatelessWidget {
       onBrandChanged: onBrandChanged,
       onLanguageChanged: onLanguageChanged,
     ),
-    _ => SectionPlaceholder(title: l10n.t(section.labelKey), l10n: l10n),
   };
 }

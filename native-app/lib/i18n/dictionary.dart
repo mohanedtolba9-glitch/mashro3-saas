@@ -381,4 +381,23 @@ const Map<String, StringEntry> kStrings = {
   'brand.green': StringEntry('الأخضر', 'Green'),
   'brand.ice': StringEntry('الأزرق الجليدي', 'Ice blue'),
   'brand.rose': StringEntry('الوردي', 'Rose'),
+
+  // Chats.
+  'chats.title': StringEntry('المحادثات', 'Chats'),
+  'chats.subtitle': StringEntry('محادثات العملاء مع المنصة والدعم.', 'Customer conversations with the platform and support.'),
+  'chats.empty': StringEntry('لا توجد محادثات مفتوحة', 'No open conversations'),
+  'chats.pickOne': StringEntry('اختر محادثة', 'Pick a conversation'),
+  'chats.pickOneHint': StringEntry('اختر محادثة من القائمة لعرض الرسائل والرد.', 'Choose a conversation on the list to read and reply.'),
+  'chats.noMessages': StringEntry('لا توجد رسائل بعد', 'No messages yet'),
+  'chats.messagesCount': StringEntry('{0} رسالة', '{0} messages'),
+  'chats.replyHint': StringEntry('اكتب رد الإدارة', 'Write an admin reply'),
+  'chats.close': StringEntry('إنهاء المحادثة', 'Close conversation'),
+  'chats.closeTitle': StringEntry('إنهاء المحادثة', 'Close this conversation'),
+  'chats.closeMessage': StringEntry(
+    'ستنتهي المحادثة ولن يستطيع العميل إرسال رسائل جديدة عليها.',
+    'The conversation ends and the customer can no longer send messages on it.',
+  ),
+  'chats.voiceCall': StringEntry('مكالمة صوتية', 'Voice call'),
+  'chats.videoCall': StringEntry('مكالمة فيديو', 'Video call'),
+  'chats.callPending': StringEntry('مكالمات الدعم تُفتح من تذكرة الدعم في قسم فريق الدعم.', 'Support calls open from a support ticket in the support team section.'),
 };
