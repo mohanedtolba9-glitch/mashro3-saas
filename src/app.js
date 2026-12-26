@@ -627,6 +627,7 @@ async function showPlanPayment(payment,options={}){
  const amount=Number(payment.amount_egp||0);
  const shortRef=planPaymentShortRef(payment.intent_id);
  const submittedLabel=payment.submitted_at?new Date(Number(payment.submitted_at)).toLocaleString(getLanguage()==="ar"?"ar-EG":"en-GB"):"";
+ const methodLabel=id=>{const found=methods.find(x=>x.id===id);return found?(found.label_ar||found.label_en||id):(id||"—")};
  const previousNotice=previous&&previous.stage==="rejected"
   ?'<div class="notice warn"><b>الدفع السابق مرفوض</b><br>'+esc(previous.review_note||"لم نقبل الدفعة السابقة.")+'<br><span class="muted small">تقدر تبدأ دفع جديد من تحت.</span></div>'
   :(previous&&previous.stage==="expired"?'<div class="notice warn"><b>الدفع السابق لم يكتمل</b><br>المحاولة السابقة انتهت من غير تحويل. ابدأ من جديد من تحت.</div>':'');
@@ -644,7 +645,7 @@ async function showPlanPayment(payment,options={}){
    ?'<section class="card plan-pay-card"><h3>الدفعة بانتظار مراجعة الإدارة</h3>'+
     '<p class="muted">وصلنا إثبات التحويل'+(payment.amount_matches===false?' <b class="plan-pay-warn">والمبلغ اللي كتبته مختلف عن المطلوب، فهيتراجع يدويًا.</b>':'')+'</p>'+
     '<div class="plan-pay-summary">'+
-     '<div><small class="muted">طريقة الدفع</small><b>'+esc(payment.payment_method||"—")+'</b></div>'+
+     '<div><small class="muted">طريقة الدفع</small><b>'+esc(methodLabel(payment.payment_method))+'</b></div>'+
      '<div><small class="muted">المبلغ اللي حوّلته</small><b>'+(payment.reported_amount_egp?money(payment.reported_amount_egp):"—")+'</b></div>'+
      '<div><small class="muted">وقت الإرسال</small><b>'+esc(submittedLabel||"—")+'</b></div>'+
     '</div>'+
