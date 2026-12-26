@@ -791,7 +791,7 @@ async function showPlanPayment(payment,options={}){
     '<div id="planPayMsg" role="status" aria-live="polite"></div>'+
    '</section>'
    :'<section class="card plan-pay-card plan-coupon-card"><h3>كود الخصم</h3>'+
-    '<p class="muted small">لو معاك كود خصم، اكتبه هنا واضغط تطبيق قبل ما تحوّل. الخصم بيتحسب على السيرفر والملغ الجديد يظهر في المبلغ المطلوب.</p>'+
+    '<p class="muted small">لو معاك كود خصم، اكتبه هنا واضغط تطبيق قبل ما تحوّل. الخصم بيتحسب على السيرفر والمبلغ الجديد يظهر في المبلغ المطلوب.</p>'+
     '<div class="actions"><input id="planCouponInput" maxlength="32" placeholder="اكتب كود الخصم" style="flex:1;min-width:0" value="'+esc(coupon.code)+'"><button type="button" class="btn secondary" id="planCouponApply">تطبيق</button><button type="button" class="btn ghost" id="planCouponRemove" style="'+(coupon.code?'':'display:none')+'">إزالة</button></div>'+
     '<div id="planCouponMsg" role="status" aria-live="polite">'+(coupon.code?'<span class="pill green">تم تطبيق '+esc(coupon.code)+' · خصم '+coupon.percent+'%</span>':'')+'</div>'+
    '</section>'+
