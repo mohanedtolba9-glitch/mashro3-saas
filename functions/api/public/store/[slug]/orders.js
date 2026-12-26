@@ -50,6 +50,8 @@ export async function onRequestPost({request,env,params}) {
   for(const p of reserved){try{await env.DB.prepare("UPDATE products SET stock=stock+? WHERE id=? AND store_id=?").bind(p.quantity,p.id,store.id).run()}catch{}}
   return fail(e?.message==="STOCK_CHANGED"?"المخزون اتغير أثناء الطلب. حدّث الصفحة وحاول تاني.":"تعذر حفظ الطلب، حاول مرة أخرى",e?.message==="STOCK_CHANGED"?409:500);
  }
+ // Notify the merchant in the dashboard immediately after a new order is committed.
+ await notifyCustomer(env,store.owner_id,store.id,"new_order","طلب جديد",`وصلك طلب جديد رقم ${orderId} بإجمالي ${total} جنيه. افتح الطلب لمراجعة التفاصيل.`,orderId);
  // Notify the merchant automatically when a purchase moves a product into low-stock territory.
  for(const p of lines){if(Number(p.stock)>5&&Number(p.stock)-Number(p.quantity)<=5){
   await notifyCustomer(env,store.owner_id,store.id,"low_stock","مخزون منتج على وشك النفاد",`متبقي ${Math.max(0,Number(p.stock)-Number(p.quantity))} من منتج ${p.name}. راجع المخزون لتجنب توقف البيع.`,p.id);
