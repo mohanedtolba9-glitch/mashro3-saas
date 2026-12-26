@@ -5,7 +5,7 @@
  *      difference per combination, and re-saving keeps the stock of every
  *      combination whose values did not change;
  *   2. the storefront receives the options and the combinations, and a product
- *      whose combinations are all sold out drops off the shelf;
+ *      whose combinations are all sold out stays on the shelf marked sold out;
  *   3. an order names a combination, the server prices it from the product plus
  *      that combination's difference, and the combination's stock comes down;
  *   4. a product with options cannot be bought without a combination, and a
@@ -133,13 +133,18 @@ assert.equal(db.prepare("SELECT COUNT(*) n FROM product_variants WHERE product_i
   assert.equal(data.products.find(product => product.id === "mug").stock, 4);
 }
 
-/* A product whose every combination is sold out drops off the storefront. */
+/* A product whose every combination is sold out stays on the shelf, marked sold
+   out: a customer holding its link or its cart line finds the product, not a
+   blank page. The card itself is covered by test-storefront-sold-out.mjs. */
 {
   const empty = freshDb();
   const emptyEnv = fakeEnv(empty);
   await saveProductOptions(emptyEnv, { storeId: "store-1", productId: "shirt", price: 300, options: [{ name: "المقاس", values: ["S"] }], variants: [{ values: ["S"], stock: 0, price_delta: 0 }] });
   const data = await (await storefront({ env: emptyEnv, params: { slug: "huda-store" } })).json();
-  assert.ok(!data.products.some(product => product.id === "shirt"), "a fully sold-out combination set is not offered");
+  const soldOut = data.products.find(product => product.id === "shirt");
+  assert.ok(soldOut, "a fully sold-out combination set is still listed");
+  assert.equal(soldOut.sold_out, true);
+  assert.equal(soldOut.stock, 0);
 }
 
 /* 3. An order names a combination: priced from the server, stock comes down. */

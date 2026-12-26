@@ -223,6 +223,7 @@ const rows = {
   /* Dashboard tabs: products, orders, settings, notifications, campaigns, feedback, help */
   "كل المنتجات": "All products",
   "نفد المخزون": "Out of stock",
+  "نفدت الكمية": "Sold out",
   "المخزون: {count}": "Stock: {count}",
   "فلترة حسب الحالة": "Filter by status",
   "كل الحالات": "All statuses",
