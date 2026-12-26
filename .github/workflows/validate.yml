@@ -63,6 +63,8 @@ jobs:
         run: node scripts/test-new-order-notification.mjs
       - name: Test admin store counts exclude archived accounts
         run: node scripts/test-admin-store-counts.mjs
+      - name: Test support migration guard responses
+        run: node scripts/test-support-migration-guard.mjs
       - name: Test support approval schema and one-time execution
         run: python3 scripts/test-support-owner-approvals.py
       - name: Verify native app update manifest is deployed with static assets
