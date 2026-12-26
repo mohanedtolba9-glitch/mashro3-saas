@@ -1,5 +1,6 @@
 import {json,fail,body,requireAdmin,auditAdmin} from "../_lib.js";
 import {seasonalThemeCatalog} from "../_seasonal-catalog.js";
+import {validateSeasonalSchedule} from "../_seasonal-schedule.js";
 const PAYMENT_KEYS=["payment_wallet_number","payment_instapay_username","payment_telda_username","support_whatsapp_number","payment_wallet_enabled","payment_instapay_enabled","payment_telda_enabled"];
 const CALL_KEYS=["call_mode","chat_availability","voice_calls_enabled","video_calls_enabled"];
 const SERVICE_KEYS=["service_status","service_message"];
@@ -56,21 +57,17 @@ export async function onRequestPatch({request,env}){
    const theme=String(merged.seasonal_theme||"none");
    const enabled=merged.seasonal_theme_enabled===true||merged.seasonal_theme_enabled===1||merged.seasonal_theme_enabled==="1";
    if(!SEASONAL_THEMES.has(theme))return fail("Invalid seasonal theme");
-   const parseSchedule=(key)=>{
-    const value=String(merged[key]??"").trim();
-    if(!value)return {value:"",time:null};
-    if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value))return null;
-    const time=Date.parse(value);
-    return Number.isFinite(time)?{value:new Date(time).toISOString(),time}:null;
-   };
-   const start=parseSchedule("seasonal_theme_starts_at"),end=parseSchedule("seasonal_theme_ends_at");
-   if(!start||!end)return fail("Schedule dates must use RFC3339 with an explicit timezone, for example 2027-01-07T00:00:00+02:00");
-   const now=Date.now(),effectiveStart=start.time??now;
-   if(start.time!==null&&start.time<=now)return fail("Scheduled start must be in the future; leave it blank to publish now");
-   if(end.time!==null&&end.time<=effectiveStart)return fail("The end date must be later than the start date");
-   if(enabled&&theme!=="none"&&end.time!==null&&end.time<=now)return fail("The end date must be in the future");
+   const schedule=validateSeasonalSchedule({
+    startValue:merged.seasonal_theme_starts_at,
+    endValue:merged.seasonal_theme_ends_at,
+    currentStartValue:current.seasonal_theme_starts_at,
+    currentEndValue:current.seasonal_theme_ends_at,
+    enabled,
+    theme,
+   });
+   if(!schedule.ok)return fail(schedule.error);
    statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES('seasonal_theme',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(theme));
-   for(const [key,value] of [["seasonal_theme_enabled",enabled?"1":"0"],["seasonal_theme_starts_at",start.value],["seasonal_theme_ends_at",end.value]]){
+   for(const [key,value] of [["seasonal_theme_enabled",enabled?"1":"0"],["seasonal_theme_starts_at",schedule.startValue],["seasonal_theme_ends_at",schedule.endValue]]){
     statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(key,value));
    }
   }
