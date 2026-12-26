@@ -141,4 +141,6 @@ assert.equal(audit.status,200);
 assert.ok(audit.body.events.some(x=>x.action==="ticket_opened"));
 assert.ok(audit.body.events.some(x=>x.action==="ticket_reply_sent"));
 assert.ok(audit.body.events.some(x=>x.action==="approval_request_created"));
+assert.ok(audit.body.events.some(x=>x.actor_type==="admin"&&x.action==="support_owner_request_approved"),"unified audit must include admin approval decisions");
+assert.ok(audit.body.events.some(x=>x.actor_type==="admin"&&x.action==="support_owner_request_rejected"),"unified audit must include admin rejection decisions");
 console.log("Support role integration checks passed: request-only behavior, admin approvals, one-time execution, audit events, and denied privileged routes.");
