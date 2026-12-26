@@ -1014,6 +1014,16 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
 #publicSite .price-old{color:#FFB4AA}
 #publicSite .baynzo-announcement.seasonal-offer-banner{background:var(--site-surface);border:1px solid var(--site-accent);color:var(--text)}
 #publicSite .baynzo-announcement a{color:var(--site-accent)}
+/* Seasonal accents are opt-in decoration: they tint the seasonal artwork and the
+   offer badge only. Brand tokens are never rewritten, so BAYNZO keeps looking
+   like BAYNZO and a merchant storefront keeps its own theme. */
+#publicSite[data-seasonal-accent] .seasonal-artwork-panel{border:1px solid var(--seasonal-accent,var(--site-accent));border-radius:12px;box-shadow:inset 0 0 34px var(--seasonal-glow,var(--site-glow))}
+#publicSite[data-seasonal-accent] .baynzo-announcement.seasonal-offer-banner{border-color:var(--seasonal-accent,var(--site-accent))}
+#publicSite[data-seasonal-accent] .baynzo-announcement-icon{color:var(--seasonal-accent,var(--site-accent))}
+.seasonal-accent-slot{margin:14px 0 0}.seasonal-accent-slot[hidden]{display:none}
+.seasonal-accent-toggle{display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px dashed var(--site-border,#8F887C);color:var(--text,#F8F5EF);padding:8px 13px;border-radius:30px;font-size:12px;line-height:1.4;text-align:right}
+.seasonal-accent-toggle:hover,.seasonal-accent-toggle:focus-visible{border-color:var(--site-accent,#F2CA78);color:var(--site-accent,#F2CA78)}
+.seasonal-accent-dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--seasonal-accent,var(--site-accent,#F2CA78))}
 .seasonal-artwork-panel{display:flex;align-items:center;justify-content:center;min-height:104px;margin:5px auto 13px;pointer-events:none}
 .seasonal-artwork-panel img{display:block;width:min(36vw,320px);height:auto;max-height:120px;object-fit:contain;pointer-events:none}
 @media(max-width:520px){.seasonal-artwork-panel{min-height:120px;margin:2px auto 10px}.seasonal-artwork-panel img{width:84px;height:120px;object-fit:contain}}

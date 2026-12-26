@@ -2,6 +2,7 @@ import {buildDictionary,createTranslator} from "./ui-translate.js";
 import {drawShareCard,productUrl,qrImageUrl,shareCardFileName,shareMessage,storeUrl,whatsappShareUrl} from "./share.js";
 import {recoveryCodeToggleHtml,recoveryCodePanelHtml,readRecoveryCodeForm,validateRecoveryCodeForm,submitRecoveryCode} from "./owner-recovery.js";
 import {renderPricingSection,planMark} from "./pricing-page.js";
+import {resolveSeasonalView} from "./seasonal-palette.js";
 const app=document.querySelector("#app");
 let customerCallPollTimer=null;
 const $=s=>document.querySelector(s);
@@ -70,22 +71,39 @@ async function getSeasonalSettings(){
  }catch{seasonalSettingsCache={seasonal_theme_enabled:"0",seasonal_theme:"none",seasonal_offer_enabled:"0"};}
  return seasonalSettingsCache;
 }
+const SEASONAL_OPT_IN_KEY="baynzo_seasonal_accent";
+function seasonalOptIn(){try{return localStorage.getItem(SEASONAL_OPT_IN_KEY)==="1"}catch{return false}}
+function setSeasonalOptIn(on){try{localStorage.setItem(SEASONAL_OPT_IN_KEY,on?"1":"0")}catch{}}
 async function applySeasonalTheme(force=false){
  if(location.pathname!=="/")return;
  if(force)seasonalSettingsCache=null;
  const settings=await getSeasonalSettings();
  const root=document.querySelector("#publicSite");
  if(!root)return;
- const theme=seasonalThemeIds.includes(settings.active_theme)?settings.active_theme:"none";
- root.dataset.siteTheme=theme;
+ const view=resolveSeasonalView({settings,now:Date.now(),optedIn:seasonalOptIn(),themeIds:seasonalThemeIds});
+ // The brand palette is the default on every visit; a seasonal accent is opt-in only.
+ root.dataset.siteTheme="none";
+ if(view.accentTheme==="none")delete root.dataset.seasonalAccent;
+ else root.dataset.seasonalAccent=view.accentTheme;
  const artwork=root.querySelector("#seasonalArtwork");
- if(artwork)artwork.src="/seasonal-artwork/"+theme+".svg";
+ if(artwork)artwork.src="/seasonal-artwork/"+view.artworkTheme+".svg";
+ renderSeasonalAccentToggle(view);
  if(window.__baynzoSeasonalTimer)clearTimeout(window.__baynzoSeasonalTimer);
- const nextChange=Date.parse(settings.next_change_at||"");
+ const nextChange=Date.parse(view.nextChangeAt||"");
  if(Number.isFinite(nextChange)&&nextChange>Date.now()+250){
   const delay=Math.max(0,nextChange-Date.now()+50);
   window.__baynzoSeasonalTimer=setTimeout(()=>applySeasonalTheme(true),Math.min(delay,2147483000));
  }
+}
+function renderSeasonalAccentToggle(view){
+ const slot=document.querySelector("#seasonalAccentSlot");
+ if(!slot)return;
+ if(!view.active){slot.hidden=true;slot.innerHTML="";return}
+ const ar=getLanguage()==="ar",on=view.accentTheme!=="none";
+ slot.hidden=false;
+ slot.innerHTML='<button type="button" class="seasonal-accent-toggle" id="seasonalAccentToggle" aria-pressed="'+(on?"true":"false")+'"><span class="seasonal-accent-dot" aria-hidden="true"></span>'+(on?(ar?"المظهر الموسمي مفعّل · رجّع ألوان BAYNZO":"Seasonal accent on · back to BAYNZO colours"):(ar?"مظهر موسمي اختياري · ألوان BAYNZO هي الأساس":"Optional seasonal accent · BAYNZO colours stay default"))+'</button>';
+ const button=slot.querySelector("#seasonalAccentToggle");
+ if(button)button.onclick=()=>{setSeasonalOptIn(!on);applySeasonalTheme(false)};
 }
 if(!window.__baynzoSeasonalVisibilityBound){
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&location.pathname==="/")applySeasonalTheme(true)});
@@ -567,7 +585,7 @@ function landing(){
  const renderPricingHtml=(plansList,catalogData)=>renderPricingSection({plans:plansList,features:catalogData.features||[],groups:catalogData.groups||[],planCopy:catalogData.plan_copy||{},planOrder:catalogData.plan_order||[],lang:ar?"ar":"en",formatPrice:money});
  const pricingHtml=renderPricingHtml(pricing,catalog)||'<p class="muted small">جاري تحميل أسعار الباقات الحالية...</p>';
  shell(`<div id="publicSite" data-site-theme="none">${header()}<main class="wrap baynzo-landing">
- <section class="hero baynzo-hero"><div class="baynzo-hero-copy"><div class="eyebrow">${copy.eyebrow}</div><h1>${copy.title} <span class="gold">${copy.accent}</span></h1><p>${copy.intro}</p><div class="hero-actions"><a class="btn" href="/register">${copy.cta} →</a><a class="btn ghost" href="#store-demo">${copy.secondary}</a></div><div class="baynzo-hero-note"><span>✓</span>${copy.note}</div><p class="baynzo-hero-price-note">${copy.priceNote}</p></div><div class="mock baynzo-preview" id="store-demo"><div class="mock-head"><span>BAYNZO STORE</span><span class="preview-live">● ${ar?"مثال توضيحي":"ILLUSTRATIVE DEMO"}</span></div><div class="seasonal-artwork-panel" aria-hidden="true"><img id="seasonalArtwork" src="/seasonal-artwork/none.svg" alt=""></div><div class="baynzo-preview-store"><div class="baynzo-preview-heading"><div><small>${ar?"متجر تجريبي":"SAMPLE STORE"}</small><b>${ar?"اختار اللي بتحبه":"Find your favourites"}</b></div><span class="baynzo-preview-bag">▢</span></div><div class="baynzo-preview-categories"><span>${ar?"الكل":"All"}</span><span>${ar?"ملابس":"Fashion"}</span><span>${ar?"إكسسوارات":"Accessories"}</span><span>${ar?"هدايا":"Gifts"}</span></div><div class="baynzo-preview-products"><div><i>✦</i><b>${ar?"حقيبة تجريبية":"Sample tote bag"}</b><small>${ar?"199 ج.م · متاح":"EGP 199 · In stock"}</small></div><div><i>◇</i><b>${ar?"إكسسوار تجريبي":"Sample accessory"}</b><small>${ar?"149 ج.م · متاح":"EGP 149 · In stock"}</small></div></div><div class="baynzo-preview-checkout"><span>${ar?"حالة الطلب: تم الاستلام":"Order status: Received"}</span><b>${ar?"السلة · 1 منتج":"Cart · 1 item"} ↗</b></div></div><p class="muted small">${copy.previewSub}</p></div></section>
+ <section class="hero baynzo-hero"><div class="baynzo-hero-copy"><div class="eyebrow">${copy.eyebrow}</div><h1>${copy.title} <span class="gold">${copy.accent}</span></h1><p>${copy.intro}</p><div class="hero-actions"><a class="btn" href="/register">${copy.cta} →</a><a class="btn ghost" href="#store-demo">${copy.secondary}</a></div><div id="seasonalAccentSlot" class="seasonal-accent-slot" hidden></div><div class="baynzo-hero-note"><span>✓</span>${copy.note}</div><p class="baynzo-hero-price-note">${copy.priceNote}</p></div><div class="mock baynzo-preview" id="store-demo"><div class="mock-head"><span>BAYNZO STORE</span><span class="preview-live">● ${ar?"مثال توضيحي":"ILLUSTRATIVE DEMO"}</span></div><div class="seasonal-artwork-panel" aria-hidden="true"><img id="seasonalArtwork" src="/seasonal-artwork/none.svg" alt=""></div><div class="baynzo-preview-store"><div class="baynzo-preview-heading"><div><small>${ar?"متجر تجريبي":"SAMPLE STORE"}</small><b>${ar?"اختار اللي بتحبه":"Find your favourites"}</b></div><span class="baynzo-preview-bag">▢</span></div><div class="baynzo-preview-categories"><span>${ar?"الكل":"All"}</span><span>${ar?"ملابس":"Fashion"}</span><span>${ar?"إكسسوارات":"Accessories"}</span><span>${ar?"هدايا":"Gifts"}</span></div><div class="baynzo-preview-products"><div><i>✦</i><b>${ar?"حقيبة تجريبية":"Sample tote bag"}</b><small>${ar?"199 ج.م · متاح":"EGP 199 · In stock"}</small></div><div><i>◇</i><b>${ar?"إكسسوار تجريبي":"Sample accessory"}</b><small>${ar?"149 ج.م · متاح":"EGP 149 · In stock"}</small></div></div><div class="baynzo-preview-checkout"><span>${ar?"حالة الطلب: تم الاستلام":"Order status: Received"}</span><b>${ar?"السلة · 1 منتج":"Cart · 1 item"} ↗</b></div></div><p class="muted small">${copy.previewSub}</p></div></section>
  ${seasonalOfferMarkup()}
  <section class="baynzo-benefit-strip"><span>✓ ${ar?"من غير برمجة":"No coding"}</span><span>✓ ${ar?"رابط خاص بمتجرك":"Your own store link"}</span><span>✓ ${ar?"باقة مجانية دائمة":"Free plan, no time limit"}</span></section>
  <section class="section" id="features"><div class="eyebrow">${copy.featuresEyebrow}</div><h2>${copy.featuresTitle}</h2><div class="features baynzo-features">${featureHtml}</div></section>
@@ -1477,7 +1495,7 @@ async function trackStorefrontCampaign(slug,eventType){
  try{await api("/api/public/marketing-event",{method:"POST",body:JSON.stringify({store_slug:slug,code,event_type:eventType,session_key:sessionKey})})}catch{}
 }
 async function storefront(slug,productId=""){
- await applySeasonalTheme();
+ // A storefront always keeps the merchant's own theme; seasonal styling never applies here.
  try{
   const data=await api("/api/public/store/"+encodeURIComponent(slug));
   store=data.store;products=data.products||[];cart={};
