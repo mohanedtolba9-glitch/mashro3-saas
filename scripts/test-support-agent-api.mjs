@@ -96,6 +96,9 @@ const reply=await json(await call(supportTicket.onRequestPatch,agentToken,"PATCH
 assert.equal(reply.status,200);
 assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM support_messages WHERE sender_type='admin'").get().n,1);
 assert.equal(sqlite.prepare("SELECT action FROM support_agent_audit_logs WHERE action='ticket_reply_sent'").get().action,"ticket_reply_sent");
+const priorityAttempt=await json(await call(supportTicket.onRequestPatch,agentToken,"PATCH",{priority:"urgent"}));
+assert.equal(priorityAttempt.status,403,"support agents must not change ticket priority");
+assert.equal(sqlite.prepare("SELECT priority FROM support_tickets WHERE id='ticket-1'").get().priority,"normal");
 
 for(const action of ["delete_conversation","restore_conversation","delete_message","restore_message","block","unblock","react","unreact","pin","mute","archive"]){
  const result=await json(await call(supportTicket.onRequestPatch,agentToken,"PATCH",{action,message_id:"message-1",emoji:"👍",enabled:true}));
