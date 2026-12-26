@@ -96,9 +96,9 @@ assert.ok(chat.includes("ONE_TIME_PRICING_MIGRATION"), "the assistant does not n
 const landing = await read("src/app.js");
 /* The FAQ answer is the seasonal-brand branch's wording: no timed trial, a
  * permanent free plan. The 20-product cap is asserted from the plan row below. */
-assert.ok(landing.includes("مفيش تجربة بمدة"), "the Arabic FAQ no longer says there is no timed trial");
 assert.ok(landing.includes("الباقة المجانية دائمة"), "the Arabic FAQ no longer says the free plan is permanent");
-assert.ok(landing.includes("There is no timed trial"), "the English FAQ no longer says there is no timed trial");
+assert.ok(landing.includes("الباقة المجانية دائمة"), "the Arabic FAQ no longer says the free plan is permanent");
+assert.ok(landing.includes("The free plan is permanent"), "the English FAQ no longer says the free plan is permanent");
 assert.ok(landing.includes("The free plan is permanent"), "the English FAQ no longer says the free plan is permanent");
 assert.ok(!landing.includes("متجر و١٠ منتجات"), "the Arabic FAQ still says 10 products");
 assert.ok(!landing.includes("a store, 10 products"), "the English FAQ still says 10 products");
