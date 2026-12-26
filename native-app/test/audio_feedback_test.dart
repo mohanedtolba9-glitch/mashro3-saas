@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:khofash_admin/main.dart';
+import 'package:khofash_admin/services/audio.dart';
 
 void verifyWave(Uint8List wave) {
   expect(wave.length, greaterThan(44));
