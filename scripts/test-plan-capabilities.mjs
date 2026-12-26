@@ -11,7 +11,8 @@
  *     the page cannot advertise a button that does not exist.
  *  3. planAllows() answers for a planned capability too, at the tier it is sold
  *     on, so wiring one later is a move of its entry and not a new decision.
- *  4. The three entitlements that already exist are not moved: unlimited products
+ *  4. Phone confirmation is never sold, and the three entitlements that already
+ *     exist are not moved: unlimited products
  *     stays on pro, customer order tracking and the dashboard's core numbers stay
  *     free. Moving any of them would take something away from a live store.
  *  5. A real API handler refuses a store on the free plan with a stable
@@ -55,8 +56,7 @@ const SHIPPED_SPLIT = {
 };
 const STILL_PLANNED = {
   "customer-coupons": "starter",
-  "excel-export": "business",
-  "phone-confirmation": "business"
+  "excel-export": "business"
 };
 const SPLIT = {...SHIPPED_SPLIT, ...STILL_PLANNED};
 
@@ -111,6 +111,13 @@ for (const [id, tier] of Object.entries(SPLIT)) {
   }
 }
 assert.equal(capabilityTier("no-such-capability"), null, "an unknown capability must not resolve to a tier");
+
+/* 3b. Phone confirmation is free for every store and sold on no plan: a mistyped
+ * number is an unreachable order, so the check cannot be a paid feature. */
+assert.ok(!FEATURES.some(feature => feature.id === "phone-confirmation"), "phone confirmation became a sold feature");
+assert.ok(!PLANNED_CAPABILITIES.some(feature => feature.id === "phone-confirmation"), "phone confirmation is queued to be sold");
+const orderSource = await read("functions/api/public/store/[slug]/orders.js");
+assert.ok(!/storeAllows\(\s*store\s*,\s*"phone-confirmation"/.test(orderSource), "the checkout phone check is gated by a plan");
 
 /* 4. The three entitlements that already exist are not moved. */
 const byId = id => FEATURES.find(feature => feature.id === id);

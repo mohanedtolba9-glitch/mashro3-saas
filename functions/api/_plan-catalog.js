@@ -355,12 +355,10 @@ export const PLANNED_CAPABILITIES = [
     id: "excel-export", group: "insight", tier: "business",
     ar: "تصدير الطلبات والمنتجات كملف Excel، فوق تصدير CSV الموجود في بداية",
     en: "Export orders and products as Excel, on top of the CSV export the Start plan already has"
-  },
-  {
-    id: "phone-confirmation", group: "orders", tier: "business",
-    ar: "تأكيد الطلب بالتليفون: خطوة تأكيد للعميل قبل ما الطلب يتحرك",
-    en: "Phone confirmation: the customer confirms the order by phone before it moves"
   }
+  /* Phone confirmation is not sold at all: the number is typed twice and stored
+   in one canonical shape for every store, because a mistyped number is an
+   unreachable order. Checkout safety is not something to charge for. */
 ];
 
 /* Every capability, shipped or planned. planAllows() answers for both, so an
