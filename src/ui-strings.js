@@ -484,6 +484,8 @@ const rows = {
   "زر «اطلب على واتساب» في صفحة المتجر": "The “Order on WhatsApp” button on the storefront",
   "اختياري. لما تفعّله يظهر للعميل زر يفتح محادثة واتساب معاك من صفحة المتجر وصفحة المنتج، والطلب من المتجر شغال عادي من غيره.":
     "Optional. When it is on, the customer sees a button that opens a WhatsApp chat with you from the store and product pages. Ordering from the store keeps working without it.",
+  "تم حفظ الإعدادات. زر واتساب محتاج رقم واتساب صحيح قبل ما يظهر للعملاء.":
+    "Settings saved. The WhatsApp button needs a valid WhatsApp number before it shows to customers.",
   "فعّلت زر واتساب، بس مفيش رقم واتساب صحيح محفوظ. اكتب الرقم في خانة «رقم واتساب» فوق واضغط «حفظ الإعدادات»، وبعدها الزر هيظهر للعملاء.":
     "You turned the WhatsApp button on, but there is no valid WhatsApp number saved. Add one in the WhatsApp number field above and save, and the button will show to customers.",
 };

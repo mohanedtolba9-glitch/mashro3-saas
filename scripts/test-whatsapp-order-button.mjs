@@ -210,6 +210,12 @@ const stored = id => db.prepare("SELECT whatsapp_phone,whatsapp_order_enabled FR
   assert.ok(/function checkout\(\)/.test(app), "the normal checkout stays");
   assert.ok(app.includes('"/api/public/store/"+encodeURIComponent(store.slug)+"/orders"'), "checkout still posts the order it always posted");
   assert.ok(app.includes('name="whatsapp_order_enabled"'), "the dashboard has the toggle");
+  /* The settings panel is one single-quoted template string. An escaped quote inside it is
+   * not a quote to the browser: it closes nothing, and the rest of the expression is printed
+   * on the page as source. That shipped once in this branch and showed the merchant a raw
+   * "+(Number(store.whatsapp_order_enabled)..." line under the toggle. */
+  assert.ok(!/\\'\+\(Number\(store\.whatsapp_order_enabled\)/.test(app), "the toggle markup closes its template string with a real quote, not an escape");
+  assert.ok(/\+\(Number\(store\.whatsapp_order_enabled\)===1&&!isEgyptianMobile\(store\.whatsapp_phone\)\?'<div class="notice"/.test(app), "the missing-number prompt is rendered by the condition, not printed as text");
   const css = await read("src/style.css");
   assert.match(css, /\.btn\.wa-order-btn\{/, "the button has its own style");
   assert.match(css, /@media\(max-width:520px\)\{\.store-wa-order\{display:grid/, "it goes full width on a phone");
