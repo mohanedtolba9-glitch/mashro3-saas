@@ -61,8 +61,10 @@ jobs:
         run: node scripts/test-password-reset-validation.mjs
       - name: Test the merchant recovery-code entry on /login
         run: node scripts/test-owner-recovery-code.mjs
-      - name: Test order cancellation stock restoration
+      - name: Test order cancellation stock restoration and the refused reopen
         run: node scripts/test-order-cancel-stock.mjs
+      - name: Test admin plan limits reject a kill switch and need a confirmed impact preview
+        run: node scripts/test-admin-plan-limits.mjs
       - name: Test new-order merchant notification and WhatsApp URL
         run: node scripts/test-new-order-notification.mjs
       - name: Test admin store counts exclude archived accounts
