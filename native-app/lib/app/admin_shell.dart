@@ -1,0 +1,416 @@
+/// The application shell: window chrome, navigation, language and brand, and
+/// the page area. Screens receive data and callbacks; they never talk to the
+/// API themselves.
+library;
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../data/admin_repository.dart';
+import '../i18n/l10n.dart';
+import '../ui/brand.dart';
+import '../ui/components.dart';
+import '../ui/theme.dart';
+import '../ui/tokens.dart';
+import 'sections.dart';
+
+class AdminApp extends StatefulWidget {
+  const AdminApp({
+    super.key,
+    required this.repository,
+    this.initialLanguage = 'ar',
+    this.initialBrandId = 'gold',
+    this.showBackdrop = true,
+    this.onLanguageChanged,
+    this.onBrandChanged,
+    this.version = '',
+  });
+
+  final AdminRepository repository;
+  final String initialLanguage;
+  final String initialBrandId;
+  final bool showBackdrop;
+  final ValueChanged<String>? onLanguageChanged;
+  final ValueChanged<String>? onBrandChanged;
+  final String version;
+
+  @override
+  State<AdminApp> createState() => _AdminAppState();
+}
+
+class _AdminAppState extends State<AdminApp> {
+  late String _language = widget.initialLanguage;
+  late String _brandId = widget.initialBrandId;
+
+  void _setLanguage(String value) {
+    setState(() => _language = value);
+    widget.onLanguageChanged?.call(value);
+  }
+
+  void _setBrand(String value) {
+    setState(() => _brandId = value);
+    widget.onBrandChanged?.call(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n(_language);
+    final brand = Brand.byId(_brandId);
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'BAYNZO ADMIN',
+      theme: buildAdminTheme(brand),
+      builder: (context, child) => Directionality(
+        textDirection: l10n.direction,
+        child: L10nScope(l10n: l10n, child: child ?? const SizedBox.shrink()),
+      ),
+      home: AdminShell(
+        repository: widget.repository,
+        language: _language,
+        onLanguageChanged: _setLanguage,
+        brandId: _brandId,
+        onBrandChanged: _setBrand,
+        showBackdrop: widget.showBackdrop,
+        version: widget.version,
+      ),
+    );
+  }
+}
+
+class AdminShell extends StatefulWidget {
+  const AdminShell({
+    super.key,
+    required this.repository,
+    required this.language,
+    required this.onLanguageChanged,
+    required this.brandId,
+    required this.onBrandChanged,
+    required this.showBackdrop,
+    required this.version,
+  });
+
+  final AdminRepository repository;
+  final String language;
+  final ValueChanged<String> onLanguageChanged;
+  final String brandId;
+  final ValueChanged<String> onBrandChanged;
+  final bool showBackdrop;
+  final String version;
+
+  @override
+  State<AdminShell> createState() => _AdminShellState();
+}
+
+class _AdminShellState extends State<AdminShell> {
+  AdminSection _section = AdminSection.overview;
+  AdminSnapshot? _snapshot;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final snapshot = await widget.repository.load();
+      if (!mounted) return;
+      setState(() {
+        _snapshot = snapshot;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.toString().replaceFirst('Exception: ', '');
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10nScope.of(context);
+    final brand = Theme.of(context).extension<Brand>()!;
+    return Scaffold(
+      backgroundColor: brand.background,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < Breakpoints.compact;
+            final content = _content(l10n);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!compact)
+                  AdminSidebar(
+                    section: _section,
+                    l10n: l10n,
+                    version: widget.version,
+                    onSelect: (value) => setState(() => _section = value),
+                  ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _TopBar(
+                        l10n: l10n,
+                        section: _section,
+                        onLanguageToggle: () => widget.onLanguageChanged(l10n.isArabic ? 'en' : 'ar'),
+                        onRefresh: _load,
+                        loading: _loading,
+                      ),
+                      Expanded(child: content),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+      bottomNavigationBar: MediaQuery.of(context).size.width < Breakpoints.compact
+          ? NavigationBar(
+              selectedIndex: AdminSection.values.indexOf(_section),
+              onDestinationSelected: (index) => setState(() => _section = AdminSection.values[index]),
+              destinations: [
+                for (final section in AdminSection.values)
+                  NavigationDestination(
+                    icon: Icon(section.icon),
+                    label: l10n.t(section.labelKey),
+                  ),
+              ],
+            )
+          : null,
+    );
+  }
+
+  Widget _content(L10n l10n) {
+    if (_loading && _snapshot == null) return LoadingState(label: l10n.t('common.loading'));
+    if (_error != null) {
+      return ErrorState(
+        message: '${l10n.t('common.error')}\n$_error',
+        onRetry: _load,
+        retryLabel: l10n.t('action.retry'),
+      );
+    }
+    final snapshot = _snapshot!;
+    return SectionBody(
+      repository: widget.repository,
+      section: _section,
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: _load,
+      onLanguageChanged: widget.onLanguageChanged,
+      brandId: widget.brandId,
+      onBrandChanged: widget.onBrandChanged,
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({
+    required this.l10n,
+    required this.section,
+    required this.onLanguageToggle,
+    required this.onRefresh,
+    required this.loading,
+  });
+
+  final L10n l10n;
+  final AdminSection section;
+  final VoidCallback onLanguageToggle;
+  final Future<void> Function() onRefresh;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = Theme.of(context).extension<Brand>()!;
+    return Container(
+      height: 60,
+      padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+      decoration: BoxDecoration(
+        color: brand.background,
+        border: Border(bottom: BorderSide(color: brand.hairline)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: brand.panel,
+              border: Border.all(color: brand.accent.withValues(alpha: 0.6)),
+            ),
+            alignment: Alignment.center,
+            child: Icon(section.icon, size: Sizes.iconSm, color: brand.accent),
+          ),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(l10n.t('app.name'), style: Type.bodyStrong.copyWith(letterSpacing: 0.4), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  l10n.t('app.tagline'),
+                  style: Type.caption.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.t('action.language'),
+            onPressed: onLanguageToggle,
+            icon: Text(l10n.isArabic ? 'EN' : 'ع', style: Type.bodyStrong.copyWith(color: brand.accent)),
+          ),
+          IconButton(
+            tooltip: l10n.t('action.refresh'),
+            onPressed: loading ? null : () => onRefresh(),
+            icon: loading
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Navigation. Grouped into named sections so eleven destinations stay
+/// readable, and ordered by how often they are used.
+class AdminSidebar extends StatelessWidget {
+  const AdminSidebar({
+    super.key,
+    required this.section,
+    required this.l10n,
+    required this.onSelect,
+    required this.version,
+  });
+
+  final AdminSection section;
+  final L10n l10n;
+  final ValueChanged<AdminSection> onSelect;
+  final String version;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = Theme.of(context).extension<Brand>()!;
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
+    return Container(
+      width: 232,
+      decoration: BoxDecoration(
+        color: brand.panel,
+        border: BorderDirectional(end: BorderSide(color: brand.hairline)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(Space.lg),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    borderRadius: Radii.controlR,
+                    color: brand.accentSoft,
+                    border: Border.all(color: brand.accent.withValues(alpha: 0.5)),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(Icons.shield_moon, size: Sizes.iconSm, color: brand.accent),
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    l10n.t('app.name'),
+                    style: Type.bodyStrong.copyWith(letterSpacing: 0.6),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: Space.sm),
+              children: [
+                for (final group in AdminSectionGroup.values) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(Space.md, Space.md, Space.md, Space.xs),
+                    child: Text(l10n.t(group.labelKey), style: Type.caption.copyWith(color: muted)),
+                  ),
+                  for (final item in AdminSection.values.where((s) => s.group == group))
+                    _SidebarItem(
+                      section: item,
+                      selected: item == section,
+                      l10n: l10n,
+                      onTap: () => onSelect(item),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          if (version.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.all(Space.md),
+              child: Text('v$version', style: Type.caption.copyWith(color: muted)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({required this.section, required this.selected, required this.l10n, required this.onTap});
+
+  final AdminSection section;
+  final bool selected;
+  final L10n l10n;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = Theme.of(context).extension<Brand>()!;
+    final color = selected ? brand.accent : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: selected ? brand.accentSoft : Colors.transparent,
+        borderRadius: Radii.controlR,
+        child: InkWell(
+          borderRadius: Radii.controlR,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.sm),
+            child: Row(
+              children: [
+                Icon(section.icon, size: Sizes.iconMd, color: color),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    l10n.t(section.labelKey),
+                    style: Type.body.copyWith(color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,65 @@
+/// Navigation model and the page router for the admin shell.
+library;
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../data/admin_repository.dart';
+import '../i18n/l10n.dart';
+import '../screens/section_placeholder.dart';
+
+enum AdminSectionGroup {
+  operations('nav.section.operations'),
+  customers('nav.section.customers'),
+  platform('nav.section.platform');
+
+  const AdminSectionGroup(this.labelKey);
+  final String labelKey;
+}
+
+enum AdminSection {
+  overview('nav.overview', Icons.dashboard_outlined, AdminSectionGroup.operations),
+  chats('nav.chats', Icons.forum_outlined, AdminSectionGroup.operations),
+  requests('nav.requests', Icons.receipt_long_outlined, AdminSectionGroup.operations),
+  notifications('nav.notifications', Icons.notifications_outlined, AdminSectionGroup.operations),
+  finance('nav.finance', Icons.insights_outlined, AdminSectionGroup.operations),
+  support('nav.support', Icons.support_agent_outlined, AdminSectionGroup.customers),
+  stopped('nav.stopped', Icons.pause_circle_outline, AdminSectionGroup.customers),
+  acquisition('nav.acquisition', Icons.troubleshoot_outlined, AdminSectionGroup.customers),
+  automation('nav.automation', Icons.auto_awesome_outlined, AdminSectionGroup.platform),
+  assistant('nav.assistant', Icons.smart_toy_outlined, AdminSectionGroup.platform),
+  settings('nav.settings', Icons.settings_outlined, AdminSectionGroup.platform);
+
+  const AdminSection(this.labelKey, this.icon, this.group);
+  final String labelKey;
+  final IconData icon;
+  final AdminSectionGroup group;
+}
+
+/// Renders the selected section. Each screen owns its own file and layout.
+class SectionBody extends StatelessWidget {
+  const SectionBody({
+    super.key,
+    required this.section,
+    required this.snapshot,
+    required this.l10n,
+    required this.onRefresh,
+    required this.onLanguageChanged,
+    required this.brandId,
+    required this.onBrandChanged,
+    required this.repository,
+  });
+
+  final AdminSection section;
+  final AdminSnapshot snapshot;
+  final L10n l10n;
+  final Future<void> Function() onRefresh;
+  final ValueChanged<String> onLanguageChanged;
+  final String brandId;
+  final ValueChanged<String> onBrandChanged;
+  final AdminRepository repository;
+
+  @override
+  Widget build(BuildContext context) =>
+      SectionPlaceholder(title: l10n.t(section.labelKey), l10n: l10n);
+}

@@ -20,6 +20,10 @@ import 'package:crypto/crypto.dart';
 import 'seasonal_schedule.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
+/// Overrides the API base URL. Empty in production; the design preview harness
+/// (test/design_preview.dart) answers API calls in memory instead.
+String apiBaseOverride='';
+String get _apiBase=>apiBaseOverride.isEmpty?apiBase:apiBaseOverride;
 const appVersion = '1.2.0';
 const storage = FlutterSecureStorage();
 
@@ -90,11 +94,16 @@ Future<void> _playAudio(
 }
 
 void _playMenuClick() {
+  // A failed audio init must never block a navigation tap.
+  try {
   unawaited(_playAudio(_menuPlayer, buildMenuClickWave(), _menuClickVolume, 'menu click', restart: true, customPath:_customSoundPaths['sound_menu_click']));
+  } catch (error) { debugPrint('KHOFASH menu click unavailable: $error'); }
 }
 
 void _playNotification() {
+  try {
   unawaited(_playAudio(_notificationPlayer, buildNotificationWave(), _notificationVolume, 'notification', customPath:_customSoundPaths['sound_notification']));
+  } catch (error) { debugPrint('KHOFASH notification sound unavailable: $error'); }
 }
 
 Uint8List buildFeedbackWave(bool success) {
@@ -151,6 +160,7 @@ Uint8List buildFeedbackWave(bool success) {
 }
 
 void _playFeedback(bool success) {
+  try {
   unawaited(_playAudio(
     _feedbackPlayer,
     buildFeedbackWave(success),
@@ -158,6 +168,7 @@ void _playFeedback(bool success) {
     success ? 'success feedback' : 'error feedback',
     customPath:_customSoundPaths[success?'sound_success':'sound_error'],
   ));
+  } catch (error) { debugPrint('KHOFASH feedback sound unavailable: $error'); }
 }
 
 Future<void> _toggleFullscreen() async {
@@ -247,9 +258,14 @@ class KhofashApp extends StatelessWidget {
   );
 }
 
+typedef ApiHandler=Future<Map<String,dynamic>> Function(String path,{String method,Map<String,dynamic>? body,String? cookie});
 class Api {
+  /// Test/preview seam: when set, API calls are answered in memory instead of over HTTP.
+  static ApiHandler? override;
   static Future<Map<String,dynamic>> request(String path, {String method='GET', Map<String,dynamic>? body, String? cookie}) async {
-    final uri = Uri.parse('$apiBase$path');
+    final handler=override;
+    if(handler!=null)return handler(path,method:method,body:body,cookie:cookie);
+    final uri = Uri.parse('$_apiBase$path');
     final headers = <String,String>{'Accept':'application/json','Content-Type':'application/json'};
     if (cookie != null && cookie.isNotEmpty) headers['Cookie'] = cookie;
     final response = method == 'POST' ? await http.post(uri, headers: headers, body: jsonEncode(body ?? {})) : method == 'PATCH' ? await http.patch(uri, headers: headers, body: jsonEncode(body ?? {})) : method == 'DELETE' ? await http.delete(uri, headers: headers) : await http.get(uri, headers: headers);
@@ -417,7 +433,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     if (mounted) setState(()=>loading=false);
   }
   Future<void> _login(String email, String password, bool remember) async {
-    final uri=Uri.parse('$apiBase/api/admin/auth/login');
+    final uri=Uri.parse('$_apiBase/api/admin/auth/login');
     final response=await http.post(uri,headers:{'Content-Type':'application/json'},body:jsonEncode({'email':email,'password':password,'device_name':Platform.isIOS?'iPhone':Platform.isWindows?'Windows PC':'Admin device','device_platform':Platform.isIOS?'ios':Platform.isWindows?'windows':'other','remember':remember}));
     final data=jsonDecode(response.body);
     if(response.statusCode<200||response.statusCode>=300) throw Exception(data['error']??'تعذر تسجيل الدخول');
@@ -574,7 +590,7 @@ class _PinGateState extends State<PinGate>{
     if(credentials==null||!mounted)return;
     setState(()=>checking=true);
     try{
-      final response=await http.post(Uri.parse('$apiBase/api/admin/auth/login'),
+      final response=await http.post(Uri.parse('$_apiBase/api/admin/auth/login'),
         headers:{'Content-Type':'application/json','Accept':'application/json'},
         body:jsonEncode({'email':credentials['email'],'password':credentials['password'],'device_name':'PIN recovery','device_platform':Platform.isWindows?'windows':Platform.isIOS?'ios':'other','remember':false})
       ).timeout(const Duration(seconds:20));
@@ -1362,7 +1378,7 @@ class _AdminHomeState extends State<AdminHome>{
     if(updateChecking)return;
     if(mounted)setState(()=>updateChecking=true);
     try{
-      final manifestUri=Uri.parse('$apiBase/admin-app-update.json').replace(queryParameters:{
+      final manifestUri=Uri.parse('$_apiBase/admin-app-update.json').replace(queryParameters:{
         'check':DateTime.now().millisecondsSinceEpoch.toString(),
       });
       final response=await http.get(manifestUri,headers:{
