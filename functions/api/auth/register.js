@@ -6,15 +6,25 @@ import {generateCode,hashCode,CODE_TTL_MS,enforceRateLimit,tooManyRequests,reque
 
 const CHECK_INBOX="اتعمل الحساب. بعتنالك كود تأكيد على البريد — اكتبه في الصفحة اللي جاية. الكود صالح 15 دقيقة.";
 
-async function issueVerificationCode(env,userId,email,name){
+/* The code is stored before the response goes out, and the mail leaves in the background when the
+ * runtime lets us defer it. A signup used to wait on the SMTP round trip - nineteen seconds on the
+ * live site - which is long enough to lose the person. When there is nothing to defer with (unit
+ * tests, or a runtime without waitUntil) the send is awaited so a failure is still reported. */
+async function issueVerificationCode(env,userId,email,name,defer){
   const code=generateCode();
   const expires=Date.now()+CODE_TTL_MS;
   await env.DB.prepare("INSERT INTO pending_email_verifications(user_id,code_hash,expires_at,attempts,created_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,created_at=excluded.created_at")
     .bind(userId,await hashCode(env,"verify",email,code),expires,0,Date.now()).run();
-  await deliver(env,email,verificationEmail({name,code,minutes:Math.round(CODE_TTL_MS/60000)}));
+  const message=verificationEmail({name,code,minutes:Math.round(CODE_TTL_MS/60000)});
+  if(typeof defer==="function"){
+    defer(deliver(env,email,message).catch(error=>console.error("BAYNZO verification mail failed:",error?.message||error)));
+    return {deferred:true};
+  }
+  await deliver(env,email,message);
+  return {deferred:false};
 }
 
-export async function onRequestPost({request,env}) {
+export async function onRequestPost({request,env,waitUntil}) {
   const data=await body(request);if(!data)return fail("بيانات غير صالحة");
   const name=clean(data.name,80),email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
   if(name.length<2)return fail("اكتب اسم المتجر أو اسمك (حرفين على الأقل).");
@@ -37,7 +47,7 @@ export async function onRequestPost({request,env}) {
     if(mail){
       try{
         const pending=await env.DB.prepare("SELECT user_id FROM pending_email_verifications WHERE user_id=?").bind(existing.id).first();
-        if(pending)await issueVerificationCode(env,existing.id,email,existing.name);
+        if(pending)await issueVerificationCode(env,existing.id,email,existing.name,waitUntil);
         else await deliver(env,email,existingAccountEmail({name:existing.name,origin}));
       }catch(error){console.error("BAYNZO signup notice failed:",error?.message||error);}
       return json({ok:true,verification_required:true,email,message:CHECK_INBOX});
@@ -68,7 +78,7 @@ export async function onRequestPost({request,env}) {
     const welcome=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_welcome_notification'").first().catch(()=>null);
     if(welcome?.setting_value!=="0")await notifyCustomer(env,userId,storeId,"welcome","أهلًا بيك في BAYNZO","حسابك جاهز! ابدأ بإضافة منتجاتك وتجهيز واجهة متجرك.","onboarding");
     if(mail){
-      try{await issueVerificationCode(env,userId,email,name);}
+      try{await issueVerificationCode(env,userId,email,name,waitUntil);}
       catch(error){
         console.error("BAYNZO verification mail failed:",error?.message||error);
         return fail("اتعمل الحساب بس مقدرناش نبعت الكود دلوقتي. جرّب «إعادة إرسال الكود» بعد شوية.",503,"email_send_failed");
