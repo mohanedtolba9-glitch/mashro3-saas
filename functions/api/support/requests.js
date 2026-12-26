@@ -11,12 +11,12 @@ export async function onRequestPost({request,env}){
  if(!["suspend_account","renew_subscription"].includes(requestType))return fail("نوع الطلب غير مسموح",400);
  if(reason.length<5)return fail("اكتب سببًا واضحًا للطلب (5 أحرف على الأقل)",400);
  if(!storeId)return fail("الحساب المستهدف مطلوب",400);
- const store=await env.DB.prepare("SELECT s.id,s.owner_id,s.name,u.name owner_name,u.email owner_email FROM stores s JOIN users u ON u.id=s.owner_id WHERE s.id=?").bind(storeId).first();
+ const store=await env.DB.prepare("SELECT s.id,s.owner_id,s.name,u.name owner_name,u.email owner_email FROM stores s JOIN users u ON u.id=s.owner_id WHERE s.id=? AND EXISTS(SELECT 1 FROM support_tickets t WHERE t.store_id=s.id AND t.status!='resolved' AND NOT EXISTS(SELECT 1 FROM support_ticket_trash x WHERE x.ticket_id=t.id))").bind(storeId).first();
  if(!store)return fail("الحساب المستهدف غير موجود",404);
  const pending=await env.DB.prepare("SELECT id FROM support_owner_action_requests WHERE store_id=? AND request_type=? AND status='pending'").bind(storeId,requestType).first();
  if(pending)return fail("يوجد طلب معلق من نفس النوع لهذا الحساب بالفعل",409);
  const requestId=id();
- await env.DB.prepare("INSERT INTO support_owner_action_requests(id,request_type,store_id,owner_id,reason,requested_by_agent_id,requested_by_email) VALUES(?,?,?,?,?,?,?)").bind(requestId,requestType,store.id,store.owner_id,reason,agent.id,agent.email).run();
+ try{await env.DB.prepare("INSERT INTO support_owner_action_requests(id,request_type,store_id,owner_id,reason,requested_by_agent_id,requested_by_email) VALUES(?,?,?,?,?,?,?)").bind(requestId,requestType,store.id,store.owner_id,reason,agent.id,agent.email).run()}catch(error){return fail("يوجد طلب معلق من نفس النوع لهذا الحساب بالفعل",409)}
  await env.DB.prepare("INSERT INTO support_agent_audit_logs(id,agent_id,agent_email,action,store_id,request_id,details_json) VALUES(?,?,?,?,?,?,?)").bind(id(),agent.id,agent.email,"approval_request_created",store.id,requestId,JSON.stringify({request_type:requestType,reason}).slice(0,4000)).run();
  return json({ok:true,request:{id:requestId,request_type:requestType,status:"pending",created_at:new Date().toISOString()}},201);
 }
