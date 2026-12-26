@@ -4,14 +4,29 @@ import { createHash } from 'node:crypto';
 const expectedVersion = JSON.parse(await readFile(new URL('../src/admin-app-update.json', import.meta.url), 'utf8')).latest_version;
 const base = 'https://mashro3-saas.pages.dev';
 const assetName = 'khofash-admin-windows-x64.zip';
-const manifestResponse = await fetch(base + '/admin-app-update.json', { cache: 'no-store' });
-if (!manifestResponse.ok) throw new Error('Updater manifest HTTP ' + manifestResponse.status);
-const manifest = await manifestResponse.json();
-if (manifest.latest_version !== expectedVersion) throw new Error('Updater version mismatch: deployed ' + manifest.latest_version + ', source ' + expectedVersion);
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// A deploy that started moments ago can still be serving the previous manifest, and a
+// deploy superseded by a newer push is not a failure as long as the live site reaches
+// the version this run published. Wait for that, then hold the bytes to it.
+let manifest;
+let deployedVersion = 'none';
+for (let attempt = 1; attempt <= 40; attempt++) {
+  const manifestResponse = await fetch(base + '/admin-app-update.json', { cache: 'no-store' });
+  if (manifestResponse.ok) {
+    manifest = await manifestResponse.json();
+    deployedVersion = manifest.latest_version;
+    if (manifest.latest_version === expectedVersion) break;
+  }
+  manifest = undefined;
+  if (attempt === 40) {
+    throw new Error('Deployed manifest did not reach ' + expectedVersion + ' within 10 minutes (last seen: ' + deployedVersion + ')');
+  }
+  console.log('Live manifest is at ' + deployedVersion + ', waiting for ' + expectedVersion + ' (attempt ' + attempt + '/40)');
+  await sleep(15000);
+}
 if (manifest.windows_url !== base + '/api/admin-app-update/download') throw new Error('Unexpected Windows download URL: ' + manifest.windows_url);
 if (!/^[a-f0-9]{64}$/i.test(manifest.windows_sha256 || '')) throw new Error('Manifest Windows SHA-256 is missing or malformed');
-
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function fetchWithRetry(url, options, label) {
   let lastError;
   for (let attempt = 1; attempt <= 40; attempt++) {

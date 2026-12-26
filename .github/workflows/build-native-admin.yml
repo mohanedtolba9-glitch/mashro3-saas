@@ -361,6 +361,10 @@ jobs:
           [System.IO.File]::WriteAllText((Resolve-Path $manifestPath).Path, $json, $utf8)
           [System.IO.File]::WriteAllText((Resolve-Path 'public/admin-app-update.json').Path, $json, $utf8)
           [System.IO.File]::WriteAllText((Resolve-Path 'functions/api/admin-app-update/release.js').Path, $pin, $utf8)
+          # PowerShell does not fail a step on a native command's exit code, so check
+          # every guard explicitly instead of letting a later success mask it.
+          node --check functions/api/admin-app-update/release.js
+          if ($LASTEXITCODE -ne 0) { throw 'RELEASE_PIN_INVALID: the generated release pin is not valid JavaScript' }
           node scripts/test-admin-update-manifest.mjs
           if ($LASTEXITCODE -ne 0) { throw 'UPDATE_MANIFEST_TEST_FAILED: release.js or the manifest is invalid; nothing was committed' }
           git config user.name 'github-actions[bot]'
@@ -386,16 +390,8 @@ jobs:
           # the live download endpoint agree.
           set -euo pipefail
           gh workflow run deploy-production.yml --ref main
-          run_id=""
-          for attempt in $(seq 1 30); do
-            run_id="$(gh run list --workflow=deploy-production.yml --limit 10 --json databaseId,event --jq 'map(select(.event == "workflow_dispatch")) | .[0].databaseId // empty' || true)"
-            if [ -n "$run_id" ]; then break; fi
-            sleep 10
-          done
-          if [ -z "$run_id" ]; then
-            echo "DEPLOY_DISPATCH_NOT_FOUND: no dispatched production deploy appeared"
-            exit 1
-          fi
-          echo "Waiting for production deploy run $run_id"
-          gh run watch "$run_id" --exit-status --interval 15
+          # The smoke test waits for the live manifest to reach the version published
+          # above and then hashes the bytes the endpoint actually serves, so a deploy
+          # that is still running - or one superseded by a newer push - is not a false
+          # failure, while a manifest whose bytes never arrive still fails the release.
           node scripts/smoke-khofash-updater.mjs
