@@ -60,7 +60,8 @@ const MIGRATIONS = [
   "0045_order_numbers.sql",
   "0047_product_options.sql",
   "0050_whatsapp_order_button.sql",
-  "0051_order_track_token.sql"
+  "0051_order_track_token.sql",
+  "0052_order_phone_confirmation.sql"
 ];
 
 const db = new DatabaseSync(":memory:");

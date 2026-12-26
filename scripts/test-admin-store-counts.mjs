@@ -12,7 +12,7 @@ CREATE TABLE users(id TEXT PRIMARY KEY,name TEXT,email TEXT,is_active INTEGER DE
 CREATE TABLE stores(id TEXT PRIMARY KEY,owner_id TEXT,name TEXT,slug TEXT,plan TEXT,status TEXT,subscription_cycle TEXT,subscription_ends_at INTEGER,monthly_price_egp INTEGER,subscription_amount_egp INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE customer_account_archive_state(user_id TEXT PRIMARY KEY,archived_at TEXT);
 CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,active INTEGER);
-CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,total INTEGER,payment_status TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,track_token TEXT NOT NULL DEFAULT '',updated_at TEXT);
+CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,total INTEGER,payment_status TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,track_token TEXT NOT NULL DEFAULT '',updated_at TEXT,customer_phone_confirmed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE support_tickets(id TEXT PRIMARY KEY,store_id TEXT,owner_id TEXT,status TEXT,priority TEXT,subject TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE support_messages(id TEXT PRIMARY KEY,ticket_id TEXT,sender_type TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 INSERT INTO admin_accounts(id,email) VALUES('primary','admin@example.test');

@@ -10,7 +10,7 @@ CREATE TABLE account_bans(user_id TEXT PRIMARY KEY,expires_at INTEGER);
 CREATE TABLE session_devices(session_hash TEXT PRIMARY KEY,device_hash TEXT);
 CREATE TABLE device_bans(device_hash TEXT PRIMARY KEY,reason TEXT,expires_at INTEGER);
 CREATE TABLE stores(id TEXT PRIMARY KEY,owner_id TEXT,status TEXT,subscription_ends_at INTEGER,subscription_paused_at INTEGER,subscription_pause_until INTEGER);
-CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,status TEXT,payment_status TEXT,customer_name TEXT,customer_phone TEXT,total INTEGER,loyalty_consent INTEGER DEFAULT 0,updated_at TEXT,track_token TEXT NOT NULL DEFAULT '');
+CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,status TEXT,payment_status TEXT,customer_name TEXT,customer_phone TEXT,total INTEGER,loyalty_consent INTEGER DEFAULT 0,updated_at TEXT,track_token TEXT NOT NULL DEFAULT '',customer_phone_confirmed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE order_items(id TEXT PRIMARY KEY,order_id TEXT,product_id TEXT,product_name TEXT,unit_price INTEGER,quantity INTEGER,variant_id TEXT,variant_label TEXT);CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,stock INTEGER,active INTEGER DEFAULT 1);
 CREATE TABLE product_options(id TEXT PRIMARY KEY,product_id TEXT,store_id TEXT,name TEXT,position INTEGER);
 CREATE TABLE product_option_values(id TEXT PRIMARY KEY,option_id TEXT,product_id TEXT,store_id TEXT,value TEXT,position INTEGER);
