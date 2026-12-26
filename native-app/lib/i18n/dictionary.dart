@@ -504,4 +504,22 @@ const Map<String, StringEntry> kStrings = {
   'customers.termHint': StringEntry('تعديل المدة يعيد حساب تاريخ النهاية.', 'Changing the duration recalculates the end date.'),
   'customers.termInvalid': StringEntry('راجع المدة والتواريخ.', 'Check the duration and dates.'),
   'customers.termSaved': StringEntry('تم تحديث الاشتراك', 'Subscription updated'),
+
+  // Support calls.
+  'call.voiceTitle': StringEntry('مكالمة صوتية', 'Voice call'),
+  'call.videoTitle': StringEntry('مكالمة فيديو', 'Video call'),
+  'call.preparing': StringEntry('جارٍ تجهيز المكالمة…', 'Preparing the call…'),
+  'call.incomingVoice': StringEntry('مكالمة واردة · صوت', 'Incoming call · voice'),
+  'call.incomingVideo': StringEntry('مكالمة واردة · فيديو', 'Incoming call · video'),
+  'call.ringing': StringEntry('جارٍ الاتصال…', 'Calling…'),
+  'call.connecting': StringEntry('جارٍ توصيل الصوت والصورة…', 'Connecting audio and video…'),
+  'call.connected': StringEntry('المكالمة متصلة', 'Call connected'),
+  'call.ended': StringEntry('انتهت المكالمة', 'Call ended'),
+  'call.gone': StringEntry('المكالمة لم تعد متاحة', 'The call is no longer available'),
+  'call.failed': StringEntry('تعذر بدء المكالمة.', 'The call could not start.'),
+  'call.mute': StringEntry('كتم الميكروفون', 'Mute microphone'),
+  'call.unmute': StringEntry('تشغيل الميكروفون', 'Unmute microphone'),
+  'call.cameraOn': StringEntry('تشغيل الكاميرا', 'Turn camera on'),
+  'call.cameraOff': StringEntry('إيقاف الكاميرا', 'Turn camera off'),
+  'call.end': StringEntry('إنهاء المكالمة', 'End call'),
 };

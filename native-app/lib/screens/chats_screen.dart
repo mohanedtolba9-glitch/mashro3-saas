@@ -12,6 +12,7 @@ import '../i18n/l10n.dart';
 import '../ui/brand.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'support_call_dialog.dart';
 
 class ChatsScreen extends StatefulWidget {
   const ChatsScreen({
@@ -310,9 +311,19 @@ class _ChatsScreenState extends State<ChatsScreen> {
     );
   }
 
-  void _call(L10n l10n, {required bool video}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.t('chats.callPending'))),
+  Future<void> _call(L10n l10n, {required bool video}) async {
+    final chat = _selected;
+    final ticketId = chat?['ticket_id'] ?? chat?['id'];
+    if (ticketId == null) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => SupportCallDialog(
+        ticketId: ticketId.toString(),
+        l10n: l10n,
+        repository: widget.repository,
+        mediaType: video ? 'video' : 'audio',
+      ),
     );
   }
 }

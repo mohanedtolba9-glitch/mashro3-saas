@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../data/admin_repository.dart';
 import '../i18n/l10n.dart';
 import '../ui/components.dart';
+import 'support_call_dialog.dart';
 import '../ui/tokens.dart';
 
 class SupportScreen extends StatefulWidget {
@@ -80,6 +81,7 @@ class _SupportScreenState extends State<SupportScreen> {
                       busy: _busyId != null,
                       onResolve: () => _resolve(tickets[i]),
                       onBlock: () => _block(tickets[i]),
+                      onCall: (video) => _call(tickets[i], video: video),
                     ),
                   ],
                 ],
@@ -145,6 +147,19 @@ class _SupportScreenState extends State<SupportScreen> {
     );
   }
 
+  Future<void> _call(Map<String, dynamic> ticket, {required bool video}) async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => SupportCallDialog(
+        ticketId: ticket['id'].toString(),
+        l10n: widget.l10n,
+        repository: widget.repository,
+        mediaType: video ? 'video' : 'audio',
+      ),
+    );
+  }
+
   Future<void> _resolve(Map<String, dynamic> ticket) async {
     await _patch(AdminEndpoints.supportTicket(ticket['id'].toString()), {'status': 'resolved'});
   }
@@ -189,6 +204,7 @@ class _TicketRow extends StatelessWidget {
     required this.l10n,
     required this.onResolve,
     required this.onBlock,
+    required this.onCall,
     required this.busy,
   });
 
@@ -196,6 +212,7 @@ class _TicketRow extends StatelessWidget {
   final L10n l10n;
   final VoidCallback onResolve;
   final VoidCallback onBlock;
+  final ValueChanged<bool> onCall;
   final bool busy;
 
   @override
@@ -240,6 +257,16 @@ class _TicketRow extends StatelessWidget {
             children: [
               SecondaryButton(label: l10n.t('support.resolve'), onPressed: busy ? null : onResolve),
               const SizedBox(width: Space.sm),
+              IconButton(
+                tooltip: l10n.t('chats.voiceCall'),
+                onPressed: busy ? null : () => onCall(false),
+                icon: const Icon(Icons.call_outlined),
+              ),
+              IconButton(
+                tooltip: l10n.t('chats.videoCall'),
+                onPressed: busy ? null : () => onCall(true),
+                icon: const Icon(Icons.videocam_outlined),
+              ),
               PopupMenuButton<String>(
                 tooltip: l10n.t('action.more'),
                 onSelected: (value) {
