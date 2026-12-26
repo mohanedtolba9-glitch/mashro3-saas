@@ -46,13 +46,42 @@ assert(build.includes("seasonal-artwork")&&build.includes("seasonal-theme-palett
 assert(flutter.includes("SvgPicture.network")&&flutter.includes("previewMobile")&&flutter.includes("previewEnglish"),"Admin theme preview must support local artwork, mobile/desktop and Arabic/English");
 function luminance(hex){const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];}
 function contrast(a,b){const values=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (values[0]+.05)/(values[1]+.05);}
+const {BRAND_PALETTE,brandPaletteCss,seasonalAccentCss,resolveSeasonalView}=await import("../src/seasonal-palette.js");
+const themeIds=parsedCatalog.themes.map(theme=>theme.id);
+const originalTheme=parsedCatalog.themes.find(theme=>theme.id==="none");
+assert(originalTheme,"The catalog must keep its original black-and-gold entry");
+assert.deepEqual([originalTheme.colors.B,originalTheme.colors.S,originalTheme.colors.G,originalTheme.colors.A,originalTheme.colors.D],[BRAND_PALETTE.bg,BRAND_PALETTE.panel,BRAND_PALETTE.glow,BRAND_PALETTE.accent,BRAND_PALETTE.decoration],"The brand palette must stay the catalog's original black-and-gold theme");
+assert.equal(paletteCss.trim(),seasonalAccentCss(parsedCatalog).trim(),"The built palette CSS must come from the shared palette module");
+assert(paletteCss.includes(brandPaletteCss()),"The built palette must pin the brand palette on #publicSite");
+// A seasonal theme may only add an accent; it must never rewrite a brand token.
+const brandTokens=["--bg:","--panel:","--line:","--gold:","--muted:","--text:","--site-accent:","--site-surface:","--site-glow:","--site-decoration:","--site-border:","background:"];
 for(const theme of parsedCatalog.themes){
- assert(paletteCss.includes('#publicSite[data-site-theme="'+theme.id+'"]'),"Missing root palette for "+theme.id);
- for(const color of [theme.colors.B,theme.colors.S,theme.colors.G,theme.colors.A,theme.colors.D])assert(paletteCss.includes(color),"Missing theme token "+color+" for "+theme.id);
  assert(contrast("#F8F5EF",theme.colors.B)>=4.5&&contrast("#F8F5EF",theme.colors.S)>=4.5,"Primary text contrast below 4.5:1 for "+theme.id);
  assert(contrast("#C9C1B3",theme.colors.S)>=4.5,"Secondary text contrast below 4.5:1 for "+theme.id);
  assert(contrast(theme.colors.A,theme.colors.B)>=4.5&&contrast("#161311",theme.colors.A)>=4.5,"Accent contrast below 4.5:1 for "+theme.id);
+ if(theme.id==="none")continue;
+ const selector='#publicSite[data-seasonal-accent="'+theme.id+'"]{';
+ const start=paletteCss.indexOf(selector);
+ assert(start>=0,"Missing opt-in seasonal accent for "+theme.id);
+ const rule=paletteCss.slice(start+selector.length,paletteCss.indexOf("}",start));
+ for(const token of brandTokens)assert(!rule.includes(token),"The "+theme.id+" seasonal accent must not override the brand token "+token);
+ assert(rule.includes("--seasonal-accent:"+theme.colors.A),"Missing seasonal accent colour for "+theme.id);
+ assert(contrast(theme.colors.A,BRAND_PALETTE.bg)>=4.5,"Seasonal accent contrast below 4.5:1 on the brand surface for "+theme.id);
 }
+// The default rendered palette must be the brand palette, December included.
+const december=Date.parse("2026-12-20T12:00:00+02:00");
+const decemberSettings={seasonal_theme_enabled:"1",seasonal_theme:"christmas",seasonal_theme_starts_at:"",seasonal_theme_ends_at:"",seasonal_offer_enabled:"1"};
+const decemberDefault=resolveSeasonalView({settings:decemberSettings,now:december,optedIn:false,themeIds});
+assert.equal(decemberDefault.active,true,"The December seasonal theme should still be active");
+assert.equal(decemberDefault.accentTheme,"none","The default December palette must be the brand palette");
+assert.equal(decemberDefault.artworkTheme,"none","December must not swap the brand artwork without an opt-in");
+const decemberOptIn=resolveSeasonalView({settings:decemberSettings,now:december,optedIn:true,themeIds});
+assert.equal(decemberOptIn.accentTheme,"christmas","An explicit opt-in may add the seasonal accent");
+const futureSchedule=resolveSeasonalView({settings:{...decemberSettings,seasonal_theme_starts_at:"2027-01-07T00:00:00+02:00"},now:december,optedIn:true,themeIds});
+assert.equal(futureSchedule.active,false,"A future schedule must not activate the accent early");
+assert.equal(futureSchedule.nextChangeAt,"2027-01-06T22:00:00.000Z","A future schedule must still report its next change");
+const disabledTheme=resolveSeasonalView({settings:{...decemberSettings,seasonal_theme_enabled:"0"},now:december,optedIn:true,themeIds});
+assert.equal(disabledTheme.active,false,"A disabled seasonal theme must stay off even when a visitor opted in");
 for(const theme of parsedCatalog.themes){
  const svg=await readFile("src/seasonal-artwork/"+theme.id+".svg","utf8");
  assert(svg.includes('viewBox="0 0 120 76"')&&svg.includes('stroke-width="1.6"'),"Artwork geometry/stroke mismatch for "+theme.id);
@@ -69,7 +98,7 @@ const themes=["christmas","new_year","valentines","ramadan","eid_fitr","eid_adha
 for(const id of themes){
  assert(app.includes('"'+id+'"'),"Missing public theme id: "+id);
 
- assert(paletteCss.includes('#publicSite[data-site-theme="'+id+'"]'),"Missing root-scoped CSS theme treatment: "+id);
+ assert(paletteCss.includes('#publicSite[data-seasonal-accent="'+id+'"]'),"Missing opt-in CSS seasonal accent: "+id);
 }
 assert(css.includes("prefers-reduced-motion:reduce"),"Reduced-motion support missing");
 assert(css.includes("pointer-events:none")&&!css.includes("@keyframes seasonalDriftA"),"Seasonal artwork must be static and not capture pointer input by default");
@@ -106,10 +135,14 @@ assert(app.includes("orderStatusFilter")&&app.includes("order-details-toggle")&&
 assert(app.includes("success-order-summary")&&app.includes("copyOrderId"),"Order confirmation cost breakdown and copy action missing");
 const storeRender=app.slice(app.indexOf("function renderStore(){"),app.indexOf("function updateCart()"));
 assert(!storeRender.includes("seasonalOfferMarkup()"),"Public website seasonal offers must not appear on customer storefronts");
+assert(!storeRender.includes("data-seasonal-accent")&&!storeRender.includes("seasonalAccent"),"Merchant storefronts must never receive seasonal styling");
+assert(app.includes('root.dataset.siteTheme="none"'),"The landing root must render the brand theme by default");
+assert(!app.includes("root.dataset.siteTheme=theme"),"A seasonal theme must never replace the landing brand theme");
+assert(app.includes("baynzo_seasonal_accent")&&app.includes("seasonalAccentSlot")&&app.includes("aria-pressed"),"The seasonal accent must be an explicit, labelled opt-in");
 assert(app.includes("storeLinkPreview"),"Store settings must preview the generated storefront link");
 
 
 
 assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save schedule")&&flutter.includes("seasonal_theme_catalog"),"Admin app controls must use the shared catalog and scheduling actions");
-assert(css.includes("#publicSite .discount-tag")&&paletteCss.includes('#publicSite[data-site-theme="christmas"]'),"Christmas offer badge styling missing");
-console.log("Seasonal theme checks passed:",themes.length,"themes; static SVG artwork; reduced motion; admin controls; root-scoped rendering; Cairo schedule validation.");
+assert(css.includes("#publicSite .discount-tag")&&paletteCss.includes('#publicSite[data-seasonal-accent="christmas"]'),"Christmas offer badge styling missing");
+console.log("Seasonal theme checks passed:",themes.length,"themes; brand palette by default; opt-in accents; static SVG artwork; reduced motion; admin controls; root-scoped rendering; Cairo schedule validation.");

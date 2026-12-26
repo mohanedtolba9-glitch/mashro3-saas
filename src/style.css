@@ -94,6 +94,34 @@
 .store-shell.theme-midnight-violet{background:radial-gradient(ellipse at 10% 0%,#4a2465 0,transparent 38%),#0b0812}.theme-midnight-violet .store-hero{background:linear-gradient(120deg,#30203f,#110e1b);border-color:#8054a1}.theme-midnight-violet .store-hero-art{background:linear-gradient(145deg,#633c80,#1d142b);border-color:#9a70b8;color:#f0d8ff}.theme-midnight-violet .store-product{background:linear-gradient(145deg,#24182f,#100d19);border-color:#62417b}
 .store-shell.theme-emerald-elite{background:radial-gradient(ellipse at 12% 0%,#175c49 0,transparent 38%),#06120f}.theme-emerald-elite .store-hero{background:linear-gradient(120deg,#123d31,#0a1713);border-color:#428a70}.theme-emerald-elite .store-hero-art{background:linear-gradient(145deg,#1e765a,#0d2b21);border-color:#54a98a;color:#d0ffeb}.theme-emerald-elite .store-product{background:linear-gradient(145deg,#123126,#091812);border-color:#33745c}
 
+/* A merchant's storefront follows the merchant's own theme.
+   The accent is a store-scoped token: the cart, the order-tracking button,
+   prices and the footer credit take the merchant's colour, and nothing from the
+   app or landing styles reaches in. The platform keeps only the "Powered by
+   BAYNZO" wordmark's own gold, which is the credit line, not the shop. */
+.store-shell{--store-accent:var(--gold);--store-accent-ink:#17120a}
+.store-shell.theme-classic-white,body[data-store-theme="classic-white"]{--store-accent:#315b91;--store-accent-ink:#ffffff}
+.store-shell.theme-minimal-sand,body[data-store-theme="minimal-sand"]{--store-accent:#8a6a3c;--store-accent-ink:#fffaf0}
+.store-shell.theme-clean-blue,body[data-store-theme="clean-blue"]{--store-accent:#15568a;--store-accent-ink:#ffffff}
+.store-shell.theme-urban-dark,body[data-store-theme="urban-dark"]{--store-accent:#9fd5e8;--store-accent-ink:#0b1218}
+.store-shell.theme-botanical,body[data-store-theme="botanical"]{--store-accent:#c5e4b6;--store-accent-ink:#12200f}
+.store-shell.theme-royal-gold,body[data-store-theme="royal-gold"]{--store-accent:#e8c27a;--store-accent-ink:#241704}
+.store-shell.theme-ocean-glass,body[data-store-theme="ocean-glass"]{--store-accent:#8fe0f2;--store-accent-ink:#06222c}
+.store-shell.theme-obsidian-luxe,body[data-store-theme="obsidian-luxe"]{--store-accent:#e6dcec;--store-accent-ink:#17131a}
+.store-shell.theme-midnight-violet,body[data-store-theme="midnight-violet"]{--store-accent:#cfa6ea;--store-accent-ink:#1c1024}
+.store-shell.theme-emerald-elite,body[data-store-theme="emerald-elite"]{--store-accent:#9fe8c6;--store-accent-ink:#08221a}
+.store-shell .btn{background:var(--store-accent);border-color:var(--store-accent);color:var(--store-accent-ink)}
+.store-shell .btn.secondary{background:transparent;color:var(--store-accent);border-color:var(--store-accent)}
+.store-shell .eyebrow,.store-shell .store-trust,.store-shell .product-buy strong,.store-shell .cart-dock b,.store-shell .cart-total b,.store-shell .summary-total,.store-shell .product-detail-meta b{color:var(--store-accent)}
+/* The cart and checkout modals are appended to <body>, so they carry the
+   merchant's accent through the theme recorded on <body> by the storefront. */
+body[data-store-theme] .modal-back .btn{background:var(--store-accent);border-color:var(--store-accent);color:var(--store-accent-ink)}
+body[data-store-theme] .modal-back .btn.secondary{background:transparent;color:var(--store-accent);border-color:var(--store-accent)}
+body[data-store-theme] .modal-back .eyebrow,body[data-store-theme] .modal-back .cart-total b,body[data-store-theme] .modal-back .summary-total,body[data-store-theme] .modal-back .qty-control button{color:var(--store-accent)}
+body[data-store-theme] .modal-back .qty-control button{border-color:var(--store-accent)}
+body[data-store-theme] .modal-back .modal{border-color:var(--store-accent)}
+body[data-store-theme] .modal-back input[type=radio],body[data-store-theme] .modal-back input[type=checkbox]{accent-color:var(--store-accent)}
+
 /* Customer support workspace and motion details */
 .support-ticket-list{display:grid;gap:10px}
 .support-ticket{display:grid;width:100%;gap:7px;text-align:start;cursor:pointer;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
@@ -899,76 +927,79 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 @media(max-width:600px){.khofash-ai-messages{min-height:240px;max-height:55vh;padding:12px}.khofash-ai-message{max-width:100%}}
 
 
-/* BAYNZO identity and conversion-focused storefront landing page */
-:root{--bg:#08131e;--panel:#101f2c;--line:#263b4a;--gold:#64dfc2;--muted:#a6b8c5;--text:#f3f8fb}
-body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),radial-gradient(ellipse at 8% 22%,#132c42 0,transparent 30%),var(--bg)}
-.brand{gap:10px;font-size:24px;letter-spacing:1.7px;color:#f4fbff}
-.brand span,.gold{color:#69e1c5}
-.brand-icon{width:38px;height:38px;border-radius:12px!important;padding:0!important;box-shadow:0 0 0 1px #65dfc255,0 8px 22px #4dd6b433!important;filter:drop-shadow(0 5px 12px #4dd6b344)!important}
+/* BAYNZO identity for the landing page.
+   The brand palette is black and gold and is declared once, in the :root at the
+   top of this file. Nothing below may re-declare a brand token, paint a body
+   background, or restyle a shared component (.btn, .brand, .top) unscoped: the
+   dashboard and a merchant's storefront read the same classes and tokens, and a
+   merchant's storefront must keep the theme that merchant chose. Landing-only
+   rules are therefore scoped to #publicSite. */
+#publicSite .brand{gap:10px;font-size:24px;letter-spacing:1.7px}
 .baynzo-brand .brand-word{font-weight:950;letter-spacing:2px}
-.top{border-bottom-color:#b5e9e01c}
-.nav{gap:19px}
-.btn{background:linear-gradient(135deg,#8af0d8,#43c3a6);border-color:#8af0d8;color:#09201e;box-shadow:0 9px 24px #45c7aa24}
-.btn.secondary{background:#102b31;color:#8cebd5;border-color:#397d76}
-.btn.ghost{background:#ffffff08;color:#e9f5f7;border-color:#ffffff24}
+#publicSite .brand-icon{width:38px;height:38px;border-radius:12px!important;padding:0!important;box-shadow:0 0 0 1px #d7ad5555,0 8px 22px #b8873133!important;filter:drop-shadow(0 5px 12px #b8873144)!important}
+#publicSite .top{border-bottom-color:var(--line)}
+#publicSite .nav{gap:19px}
+#publicSite .btn{background:linear-gradient(135deg,#e7c779,#b88731);border-color:#d7ad55;color:#17120a;box-shadow:0 9px 24px #b8873124}
+#publicSite .btn.secondary{background:#17140f;color:var(--gold);border-color:#6e5529}
+#publicSite .btn.ghost{background:#ffffff08;color:var(--text);border-color:#3b3528}
 .baynzo-landing{padding-bottom:8px}
-.baynzo-announcement{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px 0 0;padding:11px 16px;border:1px solid #6bdcc333;border-radius:14px;background:linear-gradient(100deg,#102b34,#132b31 55%,#1c2832);color:#d9f5ee;font-size:12px}
-.baynzo-announcement-icon{color:#ffbd91;font-size:17px}
-.baynzo-announcement a{color:#8af0d8;font-weight:900}
+.baynzo-announcement{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px 0 0;padding:11px 16px;border:1px solid #d7ad5533;border-radius:14px;background:linear-gradient(100deg,#17140f,#141210 55%,#1b160e);color:#f0e6cf;font-size:12px}
+.baynzo-announcement-icon{color:#f0c48a;font-size:17px}
+.baynzo-announcement a{color:#e7c779;font-weight:900}
 .baynzo-hero{padding:58px 0 42px;gap:46px}
 .baynzo-hero h1{max-width:680px;font-size:clamp(40px,6.2vw,70px);letter-spacing:-1.8px}
-.baynzo-hero-copy>p{max-width:600px;font-size:17px;line-height:1.9;color:#c1d0d9}
-.baynzo-hero-note{display:flex;align-items:center;gap:9px;margin-top:20px;color:#b7d8d1;font-size:12px;line-height:1.7}
-.baynzo-hero-note span{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;background:#163d36;color:#83f0d5;font-weight:900}
-.baynzo-preview{padding:17px;background:linear-gradient(150deg,#142a37,#0d1b27);border-color:#3a6870;box-shadow:0 26px 70px #0006,0 0 45px #43c3a61c}
-.baynzo-preview .mock-head{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:1.5px;color:#a9c7d1}
-.preview-live{color:#8de4c5}
-.baynzo-preview-store{margin-top:15px;padding:20px;border-radius:13px;background:linear-gradient(145deg,#f6faf9,#e5f1ee);color:#152b34}
+.baynzo-hero-copy>p{max-width:600px;font-size:17px;line-height:1.9;color:#cbc3b2}
+.baynzo-hero-note{display:flex;align-items:center;gap:9px;margin-top:20px;color:#d3c7ad;font-size:12px;line-height:1.7}
+.baynzo-hero-note span{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;background:#2b2314;color:#e7c779;font-weight:900}
+.baynzo-preview{padding:17px;background:linear-gradient(150deg,#17140f,#101010);border-color:#6b5128;box-shadow:0 26px 70px #0006,0 0 45px #b887311c}
+.baynzo-preview .mock-head{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:1.5px;color:#bfb6a4}
+.preview-live{color:#e7c779}
+.baynzo-preview-store{margin-top:15px;padding:20px;border-radius:13px;background:linear-gradient(145deg,#f7f4ef,#ece5d8);color:#17120a}
 .baynzo-preview-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .baynzo-preview-heading>div{display:grid;gap:7px}
-.baynzo-preview-heading small{font-size:9px;letter-spacing:1.5px;color:#66817e;font-weight:900}
+.baynzo-preview-heading small{font-size:9px;letter-spacing:1.5px;color:#8a8172;font-weight:900}
 .baynzo-preview-heading b{font-size:20px}
-.baynzo-preview-bag{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#d5f4e9;color:#16866d;font-size:22px}
+.baynzo-preview-bag{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#f1e5cb;color:#8a6a26;font-size:22px}
 .baynzo-preview-categories{display:flex;gap:7px;flex-wrap:wrap;margin:17px 0}
-.baynzo-preview-categories span{padding:6px 10px;border-radius:20px;background:#dce9e7;color:#47615e;font-size:10px}
-.baynzo-preview-categories span:first-child{background:#173b3b;color:#e6fff7}
+.baynzo-preview-categories span{padding:6px 10px;border-radius:20px;background:#e8e2d5;color:#6b6355;font-size:10px}
+.baynzo-preview-categories span:first-child{background:#2a2416;color:#f7f0dd}
 .baynzo-preview-products{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.baynzo-preview-products>div{display:grid;gap:5px;padding:13px;border:1px solid #d9e6e2;border-radius:11px;background:#fff}
-.baynzo-preview-products i{display:grid;place-items:center;width:100%;height:62px;border-radius:8px;background:linear-gradient(135deg,#dcece8,#f6e8db);color:#438d7e;font-size:24px;font-style:normal}
+.baynzo-preview-products>div{display:grid;gap:5px;padding:13px;border:1px solid #ded5c2;border-radius:11px;background:#fff}
+.baynzo-preview-products i{display:grid;place-items:center;width:100%;height:62px;border-radius:8px;background:linear-gradient(135deg,#efe8da,#f6eddc);color:#8a6a26;font-size:24px;font-style:normal}
 .baynzo-preview-products b{font-size:11px}
-.baynzo-preview-products small{font-size:9px;color:#71817e}
-.baynzo-preview-checkout{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:11px;padding:10px 12px;border-radius:9px;background:#e0f6ed;color:#24564a;font-size:10px}
-.baynzo-preview-checkout b{color:#087b64}
-.baynzo-preview>p{margin:12px 3px 0;text-align:center;color:#9bb6c2}
-.baynzo-benefit-strip{display:flex;justify-content:center;gap:clamp(15px,4vw,48px);flex-wrap:wrap;padding:16px 10px;border-top:1px solid #ffffff12;border-bottom:1px solid #ffffff12;color:#c2ddd8;font-size:12px}
+.baynzo-preview-products small{font-size:9px;color:#7d7568}
+.baynzo-preview-checkout{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:11px;padding:10px 12px;border-radius:9px;background:#f2e9d4;color:#5a4a26;font-size:10px}
+.baynzo-preview-checkout b{color:#8a6a26}
+.baynzo-preview>p{margin:12px 3px 0;text-align:center;color:#a9a094}
+.baynzo-benefit-strip{display:flex;justify-content:center;gap:clamp(15px,4vw,48px);flex-wrap:wrap;padding:16px 10px;border-top:1px solid #ffffff12;border-bottom:1px solid #ffffff12;color:#d3c9b4;font-size:12px}
 .baynzo-benefit-strip span{white-space:nowrap}
-.baynzo-benefit-strip span::first-letter{color:#75e5c9}
+.baynzo-benefit-strip span::first-letter{color:#e7c779}
 .baynzo-landing .section{padding:62px 0}
 .baynzo-landing .section>h2{font-size:clamp(27px,4vw,42px);line-height:1.3;margin:10px 0 25px;letter-spacing:-.5px}
 .baynzo-features{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.baynzo-feature{padding:22px;border-color:#294653;background:linear-gradient(145deg,#132634,#0e1b27);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
-.baynzo-feature:hover{transform:translateY(-4px);border-color:#4cbda6;box-shadow:0 18px 36px #0004}
-.baynzo-feature .ico{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#163d3c;color:#8cebd5;font-size:23px}
+.baynzo-feature{padding:22px;border-color:#3a3020;background:linear-gradient(145deg,#17140f,#101010);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.baynzo-feature:hover{transform:translateY(-4px);border-color:#d7ad55;box-shadow:0 18px 36px #0004}
+.baynzo-feature .ico{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#2b2314;color:#d7ad55;font-size:23px}
 .baynzo-feature h3{margin:17px 0 8px;font-size:17px}
-.baynzo-feature p{margin:0;color:#a9bdc8;font-size:13px;line-height:1.85}
-.baynzo-how{display:grid;grid-template-columns:.8fr 1.2fr;gap:34px;align-items:center;padding:38px!important;border:1px solid #2e5058;border-radius:22px;background:linear-gradient(120deg,#112a36,#10231f 65%,#13242e)}
+.baynzo-feature p{margin:0;color:#b3aa99;font-size:13px;line-height:1.85}
+.baynzo-how{display:grid;grid-template-columns:.8fr 1.2fr;gap:34px;align-items:center;padding:38px!important;border:1px solid #3a3020;border-radius:22px;background:linear-gradient(120deg,#17140f,#12110e 65%,#181410)}
 .baynzo-how h2{font-size:clamp(26px,3.5vw,38px);line-height:1.35;margin:10px 0}
 .baynzo-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.baynzo-step{padding:17px;border-color:#3b6667;background:#0c2028}
-.baynzo-step>span{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#17433d;color:#8cf0d7;font-weight:900}
+.baynzo-step{padding:17px;border-color:#4a3a20;background:#12100c}
+.baynzo-step>span{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#2b2314;color:#e7c779;font-weight:900}
 .baynzo-step h3{font-size:14px;margin:13px 0 7px}
-.baynzo-step p{font-size:11px;line-height:1.8;color:#a8bdc7;margin:0}
+.baynzo-step p{font-size:11px;line-height:1.8;color:#b3aa99;margin:0}
 .baynzo-faq-list{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-.baynzo-faq-item{padding:17px 19px;border:1px solid #2a4653;border-radius:13px;background:#10212c}
-.baynzo-faq-item summary{cursor:pointer;font-weight:800;font-size:14px;color:#eaf8f5}
-.baynzo-faq-item p{margin:12px 0 0;color:#a9bdc8;font-size:12px;line-height:1.8}
-.baynzo-final-cta{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:28px 32px;margin:14px 0 45px;border:1px solid #4cae9d66;border-radius:22px;background:radial-gradient(ellipse at 90% 0%,#26645688,transparent 42%),linear-gradient(110deg,#122b37,#102b2b)}
+.baynzo-faq-item{padding:17px 19px;border:1px solid #3a3020;border-radius:13px;background:#121212}
+.baynzo-faq-item summary{cursor:pointer;font-weight:800;font-size:14px;color:#f7f0dd}
+.baynzo-faq-item p{margin:12px 0 0;color:#b3aa99;font-size:12px;line-height:1.8}
+.baynzo-final-cta{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:28px 32px;margin:14px 0 45px;border:1px solid #d7ad5566;border-radius:22px;background:radial-gradient(ellipse at 90% 0%,#6b512888,transparent 42%),linear-gradient(110deg,#17140f,#141210)}
 .baynzo-final-cta h2{max-width:720px;font-size:clamp(23px,3.4vw,35px);line-height:1.4;margin:9px 0}
-.baynzo-final-cta p{color:#b2d2ca;margin:0;font-size:13px}
+.baynzo-final-cta p{color:#d3c7ad;margin:0;font-size:13px}
 .baynzo-final-cta .btn{white-space:nowrap}
-.store-nav .brand{color:var(--text)}
-.store-footer span:last-child{color:#75e5c9;font-weight:800}
-.footer{border-color:#ffffff18;color:#a8bec8}
+.store-nav .brand{color:inherit}
+.store-footer span:last-child{color:var(--store-accent,var(--gold));font-weight:800}
+.footer{border-color:#ffffff18;color:#b3aa99}
 @media(max-width:900px){.baynzo-how{grid-template-columns:1fr}.baynzo-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.baynzo-hero{padding:38px 0 30px;gap:25px}.baynzo-hero-copy>p{font-size:15px}.baynzo-preview{max-width:560px;width:100%;margin:auto}.baynzo-features{grid-template-columns:1fr 1fr}.baynzo-how{padding:24px!important}.baynzo-final-cta{align-items:flex-start;flex-direction:column;padding:24px}}
 @media(max-width:520px){.brand{font-size:20px}.brand-icon{width:32px;height:32px}.baynzo-announcement{justify-content:flex-start;font-size:10px;gap:7px}.baynzo-announcement span:nth-of-type(2){width:100%;padding-inline-start:25px}.baynzo-hero h1{font-size:42px}.baynzo-preview-store{padding:14px}.baynzo-preview-products{grid-template-columns:1fr 1fr}.baynzo-benefit-strip{justify-content:flex-start;gap:10px 18px;font-size:10px}.baynzo-features,.baynzo-faq-list,.baynzo-steps{grid-template-columns:1fr}.baynzo-step{display:grid;grid-template-columns:38px 1fr;column-gap:10px;align-items:center}.baynzo-step>span{grid-row:span 2}.baynzo-step h3{margin:0}.baynzo-step p{margin-top:4px}.baynzo-final-cta h2{font-size:25px}.baynzo-final-cta .btn{width:100%}}
@@ -978,16 +1009,16 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
 .baynzo-announcement.seasonal-offer-banner{position:relative;isolation:isolate;overflow:hidden;margin:18px auto 0;width:min(1180px,calc(100% - 32px));min-height:48px;box-shadow:0 8px 28px #0002}
 
 /* Conversion-focused storefront feature details */
-.baynzo-order-flow{padding:34px!important;border:1px solid #31545b;border-radius:22px;background:linear-gradient(135deg,#102a36,#10251f 72%,#122a32)}
+.baynzo-order-flow{padding:34px!important;border:1px solid #3a3020;border-radius:22px;background:linear-gradient(135deg,#17140f,#12110e 72%,#181410)}
 .baynzo-order-flow>h2{font-size:clamp(27px,4vw,42px);line-height:1.3;margin:10px 0}
-.baynzo-order-flow-intro{max-width:760px;color:#b8cbd0;font-size:14px;line-height:1.9;margin:0 0 22px}
+.baynzo-order-flow-intro{max-width:760px;color:#cbc3b2;font-size:14px;line-height:1.9;margin:0 0 22px}
 .baynzo-order-flow-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.baynzo-order-flow-grid article{padding:18px;border:1px solid #31505a;border-radius:15px;background:#0c202b}
-.baynzo-order-flow-grid article>span{display:grid;place-items:center;width:34px;height:34px;margin-bottom:13px;border-radius:10px;background:#173d3a;color:#8de8cf;font-size:12px;font-weight:900}
-.baynzo-order-flow-grid b{display:block;color:#f1f8f6;font-size:14px}
-.baynzo-order-flow-grid p{margin:8px 0 0;color:#a9bdc8;font-size:12px;line-height:1.8}
-.baynzo-payment-note{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:17px;padding:14px 16px;border:1px solid #3e6c5d;border-radius:12px;background:#173b32;color:#c8e8dd;font-size:12px}
-.baynzo-payment-note b{color:#8de8cf}
+.baynzo-order-flow-grid article{padding:18px;border:1px solid #3a3020;border-radius:15px;background:#12100c}
+.baynzo-order-flow-grid article>span{display:grid;place-items:center;width:34px;height:34px;margin-bottom:13px;border-radius:10px;background:#2b2314;color:#e7c779;font-size:12px;font-weight:900}
+.baynzo-order-flow-grid b{display:block;color:#f7f0dd;font-size:14px}
+.baynzo-order-flow-grid p{margin:8px 0 0;color:#b3aa99;font-size:12px;line-height:1.8}
+.baynzo-payment-note{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:17px;padding:14px 16px;border:1px solid #6b5128;border-radius:12px;background:#221c11;color:#eadfc4;font-size:12px}
+.baynzo-payment-note b{color:#e7c779}
 @media(max-width:800px){.baynzo-order-flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.baynzo-order-flow{padding:23px!important}.baynzo-order-flow-grid{grid-template-columns:1fr}.baynzo-order-flow-grid article{padding:15px}}
 
@@ -1014,6 +1045,16 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
 #publicSite .price-old{color:#FFB4AA}
 #publicSite .baynzo-announcement.seasonal-offer-banner{background:var(--site-surface);border:1px solid var(--site-accent);color:var(--text)}
 #publicSite .baynzo-announcement a{color:var(--site-accent)}
+/* Seasonal accents are opt-in decoration: they tint the seasonal artwork and the
+   offer badge only. Brand tokens are never rewritten, so BAYNZO keeps looking
+   like BAYNZO and a merchant storefront keeps its own theme. */
+#publicSite[data-seasonal-accent] .seasonal-artwork-panel{border:1px solid var(--seasonal-accent,var(--site-accent));border-radius:12px;box-shadow:inset 0 0 34px var(--seasonal-glow,var(--site-glow))}
+#publicSite[data-seasonal-accent] .baynzo-announcement.seasonal-offer-banner{border-color:var(--seasonal-accent,var(--site-accent))}
+#publicSite[data-seasonal-accent] .baynzo-announcement-icon{color:var(--seasonal-accent,var(--site-accent))}
+.seasonal-accent-slot{margin:14px 0 0}.seasonal-accent-slot[hidden]{display:none}
+.seasonal-accent-toggle{display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px dashed var(--site-border,#8F887C);color:var(--text,#F8F5EF);padding:8px 13px;border-radius:30px;font-size:12px;line-height:1.4;text-align:right}
+.seasonal-accent-toggle:hover,.seasonal-accent-toggle:focus-visible{border-color:var(--site-accent,#F2CA78);color:var(--site-accent,#F2CA78)}
+.seasonal-accent-dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--seasonal-accent,var(--site-accent,#F2CA78))}
 .seasonal-artwork-panel{display:flex;align-items:center;justify-content:center;min-height:104px;margin:5px auto 13px;pointer-events:none}
 .seasonal-artwork-panel img{display:block;width:min(36vw,320px);height:auto;max-height:120px;object-fit:contain;pointer-events:none}
 @media(max-width:520px){.seasonal-artwork-panel{min-height:120px;margin:2px auto 10px}.seasonal-artwork-panel img{width:84px;height:120px;object-fit:contain}}
