@@ -11,26 +11,26 @@ Legend: **done** = rebuilt on the new design system, **pending** = not ported ye
 | --- | --- |
 | Sign in with admin email and password, remember this device | done |
 | Send a recovery code to the admin Telegram chat | done |
-| Recover admin credentials with the Telegram code (new email + password) | pending |
+| Recover admin credentials with the Telegram code (new email + password) | done |
 | Device PIN lock on return to the app (4/6/8 digits) | done (verify + lock) |
-| PIN recovery with admin credentials | pending |
+| PIN recovery with admin credentials | done |
 | Change language (Arabic / English) with RTL | done |
 | Sign out | done |
 | Six brand themes | done |
-| Emblem next to the app name | pending |
-| Panel transparency control | pending |
+| Emblem next to the app name | pending (brand mark is fixed; no picker) |
+| Panel transparency control | done |
 | Background effects: rain, bats, lightning, speeds, reduce motion, performance saver, custom background file | pending |
 | Check for updates, download, verify, install, report the last result | done |
-| Notification toast for new platform activity | pending |
+| Notification toast for new platform activity | done |
 
 ## Overview
 | Capability | Status |
 | --- | --- |
 | Customer, plan, support and revenue summary tiles | done |
-| Quick actions | pending |
+| Quick actions | done |
 | Stores needing follow-up (open tickets) | done |
 | Latest activity | done |
-| Customer account list with per-store detail (orders, products, invoices, devices, tickets, timeline) | pending |
+| Customer account list with per-store detail (orders, products, invoices, devices, tickets, timeline) | done |
 | Free-tier seat cap (20 merchants) | done |
 
 ## Customer accounts
@@ -107,7 +107,7 @@ Legend: **done** = rebuilt on the new design system, **pending** = not ported ye
 | Automation rules with switches | done |
 | Customers at risk table | done |
 | Automation event log | done |
-| Support response SLA table | pending |
+| Support response SLA table | done |
 
 ## AI assistant
 | Capability | Status |
@@ -127,11 +127,17 @@ Legend: **done** = rebuilt on the new design system, **pending** = not ported ye
 | --- | --- |
 | Plan matrix with one-time prices and feature sets | done (read) |
 | Edit plans, prices, limits, feature matrix | pending |
-| Coupons | pending |
-| Service status and customer-facing maintenance message | pending |
-| Telegram bot connect, verify, webhook, disconnect | pending |
-| Seasonal site decoration panel with preview and scheduling | pending (switch only) |
-| Support WhatsApp number | pending |
-| Main customer website link | pending |
+| Coupons: create a code, cap its uses, see used/reserved, switch it off | done |
+| Service status and customer-facing maintenance message | done |
+| Telegram bot connect, verify, webhook, disconnect | done |
+| Seasonal site decoration panel with preview and scheduling | done |
+| Support WhatsApp number | done |
+| Main customer website link | done |
 | Sound feedback sliders and custom sounds | pending |
-| Signed-in devices and login history in settings | done (devices) / pending (history) |
+| Per-customer signed-in devices with block and unblock | done |
+| Customer login history | pending (devices carry last-seen; no separate login log) |
+| Customer timeline: orders, support, invoices, feedback, notifications | done |
+| Start a conversation with a merchant from chats | done |
+| Backdrop effects panel: rain, bats, lightning, scenes, speeds, reduced motion | pending |
+| Custom backdrop image picker with the 25 MB limit | pending |
+| Emblem picker | pending |
