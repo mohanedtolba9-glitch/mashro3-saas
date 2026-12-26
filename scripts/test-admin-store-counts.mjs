@@ -13,7 +13,7 @@ CREATE TABLE stores(id TEXT PRIMARY KEY,owner_id TEXT,name TEXT,slug TEXT,plan T
 CREATE TABLE customer_account_archive_state(user_id TEXT PRIMARY KEY,archived_at TEXT);
 CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,active INTEGER);
 CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,total INTEGER,payment_status TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE support_tickets(id TEXT PRIMARY KEY,store_id TEXT,status TEXT,priority TEXT,subject TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE support_tickets(id TEXT PRIMARY KEY,store_id TEXT,owner_id TEXT,status TEXT,priority TEXT,subject TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE support_messages(id TEXT PRIMARY KEY,ticket_id TEXT,sender_type TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 INSERT INTO admin_accounts(id,email) VALUES('primary','admin@example.test');
 INSERT INTO users(id,name,email) VALUES('owner-live','Live Owner','live@example.test');
