@@ -6,7 +6,7 @@
  * no way to reach a human. The contract now:
  *   1. three real routes, each rendering its own page in Arabic and English;
  *   2. a footer with links to all three on every public screen, including storefronts;
- *   3. facts only the owner can supply stay bracketed placeholders, never invented;
+ *   3. the operator is named as an individual and no entity or legal claim is invented;
  *   4. the contact page uses the email and WhatsApp number the platform is
  *      configured with, not literals baked into the page;
  *   5. the privacy page says plainly that there is no self-serve deletion.
@@ -57,13 +57,19 @@ assert.ok(legalPageHtml("terms", { lang: "ar" }).includes("شروط الاستخ
 assert.ok(legalPageHtml("terms", { lang: "en" }).includes("Terms of use"), "the English terms page is in English");
 assert.ok(legalPageHtml("terms", { lang: "en" }).includes("شروط") === false, "the English page does not mix in Arabic headings");
 
-/* 4. Placeholders instead of invented legal facts. */
+/* 4. An individual operator, and nothing left in brackets. The owner has no
+ * company, no commercial register and no company postal address, and cannot
+ * register one at his age in Egypt, so the pages name him as a person and invent
+ * no entity. A bracketed placeholder is the one thing a customer must never see. */
 const terms = legalPageHtml("terms", { lang: "ar" });
 const privacy = legalPageHtml("privacy", { lang: "ar" });
-assert.ok(terms.includes("[اسم الشركة المسجّلة]"), "the company name is a marked placeholder");
-assert.ok(terms.includes("[رقم السجل التجاري]"), "the commercial registration is a marked placeholder");
-assert.ok(terms.includes("[سياسة الاسترجاع"), "the refund policy is a marked placeholder, not an invented one");
-assert.ok(privacy.includes("[العنوان البريدي المسجّل]"), "the postal address is a marked placeholder");
+const termsEn = legalPageHtml("terms", { lang: "en" });
+const privacyEn = legalPageHtml("privacy", { lang: "en" });
+for (const [label, html] of [["terms ar", terms], ["terms en", termsEn], ["privacy ar", privacy], ["privacy en", privacyEn]]) {
+  assert.ok(!/\[[^\]]{2,}\]/.test(html), `${label} must not show a bracketed placeholder`);
+}
+for (const html of [terms, privacy]) assert.ok(html.includes("مهند طلبه"), "the operator is named as an individual");
+for (const html of [termsEn, privacyEn]) assert.ok(html.includes("Mohaned Talba"), "the English pages name the same operator");
 for (const invented of ["ش.م.م", "S.A.E", "شركة مساهمة", "LLC", "Inc."]) {
   assert.ok(!terms.includes(invented) && !privacy.includes(invented), `no invented legal entity form (${invented})`);
 }
@@ -73,6 +79,10 @@ assert.ok(!/القانون المصري|Egyptian law/.test(terms), "governing la
 assert.ok(terms.includes("دفعة واحدة"), "the one-time plan payment is described");
 assert.ok(terms.includes("تحويل يدوي"), "plan payment is described as a manual transfer");
 assert.ok(terms.includes("مفيش بوابة دفع بالبطاقة"), "the absence of card payments is stated");
+assert.ok(terms.includes("مفيش تجديد تلقائي"), "the one-time payment is stated to renew nothing");
+assert.ok(terms.includes("عمولة"), "no commission on a merchant's sales is stated");
+assert.ok(terms.includes("الاسترجاع") && terms.includes("7 أيام"), "the refund policy is written with its window");
+assert.ok(terms.includes("مسؤولية حضرتك"), "the merchant's own responsibility is stated plainly");
 assert.ok(privacy.includes("Cloudflare"), "the privacy page names where data is stored");
 assert.ok(privacy.includes("معرّف جلسة عشوائي"), "analytics are described as a random session id");
 assert.ok(privacy.includes("مفيش دلوقتي زر حذف ذاتي"), "the missing self-serve deletion is stated, not promised away");
