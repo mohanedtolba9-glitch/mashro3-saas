@@ -23,10 +23,10 @@ async function fallbackAssistantReply(env,message){
  if(/تجرب|مجاني|free|trial|30 يوم/.test(q))return {message:"مفيش فترة تجربة مؤقتة في BAYNZO: الباقة المجانية دائمة ومن غير مدة، وفيها متجر و20 منتج وطلبات غير محدودة. والباقات المدفوعة بتتاخد دفعة واحدة مرة واحدة، من غير تجديد شهري.",escalated:false};
  if(/مميزات|منتج|طلبات|مخزون|تحليلات|ثيم|تصميم|features/.test(q))return {message:"BAYNZO بيوفر إنشاء متجر إلكتروني، إدارة المنتجات والمخزون والطلبات، متابعة الاشتراك، وإعدادات شكل المتجر. حدود المنتجات والطلبات ومستوى التحليلات والتخصيص بتختلف حسب الباقة.",escalated:false};
  if(/دعم|موظف|خدمة العملاء|بشر|مسؤول|مشكلة في حساب|تحويل/.test(q))return {message:"تمام، سجلت طلبك وحولته لخدمة العملاء. هيراجعوا رسالتك ويردوا عليك في أقرب وقت.",escalated:true};
- return {message:"مش هقدر أأكدلك إجابة دقيقة من المعلومات المتاحة عندي. حولت رسالتك لخدمة العملاء، وهيتم الرد عليك في أقرب وقت.",escalated:true};
+ return {message:"مش هقدر أأكدلك إجابة دقيقة من المعلومات المتاحة عندي. حولت رسالتك لخدمة العملاء، وهيتم الرد على حضرتك في أقرب وقت.",escalated:true};
 }
 async function assistantReply(env,message,history=[]){
- if(/استرداد|استرجاع|ارجاع|خصم|اتخصم|دفع|فاتورة|تحويل|محفظة|instapay|تلدا|payment|billing|refund|chargeback|invoice|password|كلمة المرور|باسورد|تسجيل الدخول|اختراق|مخترق|خصوصية|privacy|security|عايز موظف|موظف بشري|شكوى|تصعيد/i.test(String(message||"")))return {message:"وصلت رسالتك، وحولتها لفريق خدمة العملاء لمراجعتها والرد عليك. مش هديك معلومة غير مؤكدة، وموظف الدعم هيتابع معاك.",escalated:true};
+ if(/استرداد|استرجاع|ارجاع|خصم|اتخصم|دفع|فاتورة|تحويل|محفظة|instapay|تلدا|payment|billing|refund|chargeback|invoice|password|كلمة المرور|باسورد|تسجيل الدخول|اختراق|مخترق|خصوصية|privacy|security|عايز موظف|موظف بشري|شكوى|تصعيد/i.test(String(message||"")))return {message:"وصلت رسالة حضرتك، وحوّلتها لفريق خدمة العملاء لمراجعتها والرد على حضرتك. مش هقدم لحضرتك معلومة غير مؤكدة، وموظف الدعم هيتابع مع حضرتك.",escalated:true};
  try{
   const [knowledgeResult,plansResult]=await Promise.all([
    env.DB.prepare("SELECT title,category,content FROM knowledge_articles WHERE is_published=1 ORDER BY sort_order,updated_at DESC LIMIT 12").all(),
@@ -37,6 +37,7 @@ async function assistantReply(env,message,history=[]){
   const system=[
    "أنت مساعد BAYNZO الذكي داخل محادثة دعم زوار الموقع.",
    "أجب بالعربية المصرية البسيطة وبأسلوب ودود ومختصر.",
+   "خاطب الزائر دائمًا بـ«حضرتك»: «متجر حضرتك» و«طلب حضرتك» بدل «متجرك» و«طلبك»، وابعد عن الاختصارات والكلام المبتسر. الأسلوب مصري مهذب ودافئ، مش فصحى متكلفة ومش جاف.",
    "أجب فقط عن المنصة وخصائصها والباقات والأسعار المنشورة وطريقة الاستخدام والدعم.",
    "اسم المنتج BAYNZO. الباقة المجانية دائمة ومن غير مدة، ومفيش فترة تجربة مجانية مؤقتة، ومفيش اشتراك شهري: الباقات المدفوعة بتتاخد دفعة واحدة.",
    "اعتمد حصريًا على قاعدة المعرفة والباقات المرفقة. لا تخترع سعرًا أو ميزة أو سياسة.",
@@ -50,7 +51,7 @@ async function assistantReply(env,message,history=[]){
   const messages=normalizeMessages(history.length?history:[{role:"user",content:message}],8,1200);
   if(!messages.length||messages[messages.length-1].role!=="user")messages.push({role:"user",content:clean(message,1200)});
   const result=await runKhofashAI({env,messages,system});
-  if(result.quota)return {message:"المساعد الآلي غير متاح مؤقتًا. رسالتك وصلت، وتقدر تتابع مع خدمة العملاء من نفس المحادثة.",escalated:true};
+  if(result.quota)return {message:"المساعد الآلي غير متاح مؤقتًا. رسالة حضرتك وصلت، ويمكن لحضرتك المتابعة مع خدمة العملاء من نفس المحادثة.",escalated:true};
   const payload=await result.response.json().catch(()=>({}));
   if(!result.response.ok||!payload.answer)throw new Error("AI response unavailable");
   let answer=clean(payload.answer,4000),escalated=false;
@@ -80,9 +81,9 @@ export async function onRequestGet({request,env}){
 export async function onRequestPost({request,env}){
  const d=await body(request);if(!d)return fail("Invalid request");
  if(d.action==="start"){
-  const state=await availability(env);if(!state.chat_available)return fail("الإدارة غير متاحة حاليًا. تقدر ترجع تبعت رسالتك لاحقًا.",503);
+  const state=await availability(env);if(!state.chat_available)return fail("الإدارة غير متاحة حاليًا. يمكن لحضرتك المحاولة مرة أخرى بعد قليل.",503);
   const name=clean(d.name,80)||"زائر الموقع",email=clean(d.email,160).toLowerCase(),message=clean(d.message,2000);
-  if(message.length<2)return fail("اكتب رسالتك أولًا");
+  if(message.length<2)return fail("اكتب رسالة حضرتك أولًا");
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail("البريد الإلكتروني غير صحيح");
   const chatId=id(),token=crypto.randomUUID()+crypto.randomUUID(),tokenHash=await hash(token);
   await env.DB.prepare("INSERT INTO guest_chats(id,guest_token_hash,guest_name,guest_email,status,needs_human) VALUES(?,?,?,?,'open',0)").bind(chatId,tokenHash,name,email).run();
@@ -97,7 +98,7 @@ export async function onRequestPost({request,env}){
  if(d.action==="reply"){
   const chatId=clean(d.chat_id,80),token=clean(d.token,100),message=clean(d.message,2000);
   if(!chatId||!token||message.length<2)return fail("رسالة أو جلسة المحادثة غير صالحة");
-  const state=await availability(env);if(!state.chat_available)return fail("الإدارة غير متاحة حاليًا. تقدر ترجع تبعت رسالتك لاحقًا.",503);
+  const state=await availability(env);if(!state.chat_available)return fail("الإدارة غير متاحة حاليًا. يمكن لحضرتك المحاولة مرة أخرى بعد قليل.",503);
   const chat=await env.DB.prepare("SELECT id FROM guest_chats WHERE id=? AND guest_token_hash=?").bind(chatId,await hash(token)).first();
   if(!chat)return fail("Chat session not found",404);
   await env.DB.prepare("INSERT INTO guest_chat_messages(id,chat_id,sender_type,message) VALUES(?,?,'customer',?)").bind(id(),chatId,message).run();
