@@ -68,8 +68,12 @@ const privacyEn = legalPageHtml("privacy", { lang: "en" });
 for (const [label, html] of [["terms ar", terms], ["terms en", termsEn], ["privacy ar", privacy], ["privacy en", privacyEn]]) {
   assert.ok(!/\[[^\]]{2,}\]/.test(html), `${label} must not show a bracketed placeholder`);
 }
-for (const html of [terms, privacy]) assert.ok(html.includes("مهند طلبه"), "the operator is named as an individual");
-for (const html of [termsEn, privacyEn]) assert.ok(html.includes("Mohaned Talba"), "the English pages name the same operator");
+for (const html of [terms, privacy]) assert.ok(html.includes("مهند"), "the operator is named as an individual");
+for (const html of [termsEn, privacyEn]) assert.ok(html.includes("Mohaned"), "the English pages name the same operator");
+/* The owner asked for his first name only on these pages. */
+for (const html of [terms, privacy, termsEn, privacyEn]) {
+  for (const fullName of ["مهند طلبه", "Mohaned Talba"]) assert.ok(!html.includes(fullName), `the operator's family name must not appear (${fullName})`);
+}
 for (const invented of ["ش.م.م", "S.A.E", "شركة مساهمة", "LLC", "Inc."]) {
   assert.ok(!terms.includes(invented) && !privacy.includes(invented), `no invented legal entity form (${invented})`);
 }
