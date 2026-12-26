@@ -11,3 +11,17 @@ database_id = "3dc4b119-974c-47f3-898d-b93e501931a5"
 
 [ai]
 binding = "AI"
+
+# Preview deployments get their own D1 database so preview data can never reach production.
+# d1_databases and ai are not inherited into an environment: once one of them is declared
+# here the other has to be declared too, otherwise preview builds lose the AI binding.
+[env.preview]
+name = "mashro3-saas"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "mashro3-db-preview"
+database_id = "b4512ee4-9dea-4e69-bd1e-695d1637173f"
+
+[env.preview.ai]
+binding = "AI"
