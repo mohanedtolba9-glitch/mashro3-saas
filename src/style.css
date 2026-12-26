@@ -1119,3 +1119,17 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
 .support-agent-login input{width:100%}
 @media(max-width:850px){.support-agent-layout{grid-template-columns:1fr}.support-agent-list-panel .support-ticket-list{max-height:38vh}.support-agent-conversation-panel .support-messages{max-height:48vh}}
 @media(max-width:560px){.support-agent-shell{width:calc(100% - 20px);margin-top:12px}.support-agent-header{align-items:flex-start}.support-agent-header>.btn{padding:8px 10px;font-size:12px}.support-agent-list-panel,.support-agent-conversation-panel{padding:13px}.support-agent-conversation-panel .content-head{align-items:flex-start;flex-wrap:wrap}}
+
+
+/* Support owner-approval workflow and admin-only audit views. */
+.support-agent-request{margin:16px 0;padding:16px;border-color:#6b5128;background:#15120d}
+.support-agent-request form{display:grid;gap:8px}
+.support-agent-request textarea{width:100%;resize:vertical}
+.support-agent-request .field{margin:4px 0}
+.support-admin-tools{margin:14px 0;align-items:center}
+.support-owner-request,.support-audit-event{margin:10px 0}
+.support-owner-request>p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+.support-owner-request .content-head{align-items:flex-start}
+.support-audit-event pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;color:var(--muted);background:#090909;padding:10px;border-radius:8px}
+.admin-support-modal{width:min(900px,100%)}
+@media(max-width:560px){.support-admin-tools{display:grid;grid-template-columns:1fr}.support-admin-tools .btn{width:100%}.support-owner-request .content-head{display:grid}}
