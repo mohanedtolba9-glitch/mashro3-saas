@@ -113,6 +113,8 @@ jobs:
         run: node scripts/test-admin-chat-reply.mjs
       - name: Test new-order merchant notification and WhatsApp URL
         run: node scripts/test-new-order-notification.mjs
+      - name: Test the per-product low-stock line, its notice and the order-time alert
+        run: node scripts/test-low-stock-threshold.mjs
       - name: Test the new-order merchant email, its dashboard link and its failure paths
         run: node scripts/test-new-order-email.mjs
       - name: Test the optional WhatsApp order button (off by default, the store's own number)

@@ -6,7 +6,7 @@ const db = new DatabaseSync(":memory:");
 db.exec(`
 CREATE TABLE stores(id TEXT PRIMARY KEY,owner_id TEXT,name TEXT,slug TEXT,plan TEXT,status TEXT,subscription_pause_until INTEGER,subscription_paused_at INTEGER,subscription_ends_at INTEGER,whatsapp_phone TEXT,telegram_chat_id TEXT,delivery_fee INTEGER,payment_instructions TEXT);
 CREATE TABLE plans(code TEXT PRIMARY KEY,name TEXT,monthly_price INTEGER,description TEXT,products_limit INTEGER,monthly_orders_limit INTEGER,inventory_level TEXT,analytics_level TEXT,customization_level TEXT,priority_support INTEGER,theme_count INTEGER);
-CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,name TEXT,price INTEGER,stock INTEGER,active INTEGER);
+CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,name TEXT,price INTEGER,stock INTEGER,active INTEGER,low_stock_threshold INTEGER);
 CREATE TABLE product_options(id TEXT PRIMARY KEY,product_id TEXT,store_id TEXT,name TEXT,position INTEGER);
 CREATE TABLE product_option_values(id TEXT PRIMARY KEY,option_id TEXT,product_id TEXT,store_id TEXT,value TEXT,position INTEGER);
 CREATE TABLE product_variants(id TEXT PRIMARY KEY,product_id TEXT,store_id TEXT,combination TEXT,label TEXT,stock INTEGER,price_delta INTEGER,active INTEGER,updated_at TEXT);
@@ -18,7 +18,7 @@ CREATE TABLE automation_events(id TEXT PRIMARY KEY,rule_key TEXT,entity_type TEX
 CREATE TABLE platform_settings(setting_key TEXT PRIMARY KEY,setting_value TEXT);
 INSERT INTO stores VALUES('store-1','owner-1','Test Store','test-store','starter','active',NULL,NULL,0,'01012345678','',25,'تحويل فودافون كاش');
 INSERT INTO plans VALUES('starter','Starter',99,'Test',50,200,'basic','basic','enhanced',0,5);
-INSERT INTO products VALUES('product-1','store-1','Test product',100,5,1);
+INSERT INTO products VALUES('product-1','store-1','Test product',100,5,1,5);
 `);
 class Statement {
  constructor(sql){this.sql=sql;this.args=[]}
