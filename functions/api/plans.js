@@ -2,7 +2,7 @@ import {json,fail} from "./_lib.js";
 import {FEATURE_GROUPS,PLAN_COPY,PLAN_ORDER,publicFeatures} from "./_plan-catalog.js";
 import {ONE_TIME_PRICING_MIGRATION,isMissingOneTimePriceColumn} from "./_plan-pricing.js";
 /* one_time_price is the only price this endpoint may quote, and it comes from the
- * plans table that migrations/0040_one_time_plans.sql fills in. If the column is
+ * plans table that migrations/0041_one_time_plans.sql fills in. If the column is
  * missing the migration has not run on this database: a fallback number here would
  * quote the merchant one price while the payment path charges another, so the
  * request fails loudly instead of answering with a different price. */

@@ -3,7 +3,7 @@
  *   node scripts/test-one-time-pricing-paths.mjs
  *
  * The quoted price and the charged price must never differ, so this proves:
- *  1. The prices the code knows are the prices migrations/0040_one_time_plans.sql writes.
+ *  1. The prices the code knows are the prices migrations/0041_one_time_plans.sql writes.
  *  2. GET /api/plans and the admin plans API read one_time_price and fail loudly
  *     when the column is missing, instead of answering with a different number.
  *  3. Approving a plan change from Telegram grants a one-time upgrade for good,
