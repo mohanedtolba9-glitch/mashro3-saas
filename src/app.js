@@ -1,4 +1,5 @@
 import {buildDictionary,translateDocument,translateWith} from "./ui-translate.js";
+import {filterStoreProducts} from "./storefront-filter.js";
 import {extraTranslations} from "./ui-strings.js";
 import {drawShareCard,productUrl,qrImageUrl,shareCardFileName,shareMessage,storeUrl,whatsappShareUrl} from "./share.js";
 import {recoveryCodeToggleHtml,recoveryCodePanelHtml,readRecoveryCodeForm,validateRecoveryCodeForm,submitRecoveryCode} from "./owner-recovery.js";
@@ -1264,12 +1265,42 @@ const egyptAreas={
 let cart={};
 function cartCount(){return Object.values(cart).reduce((n,x)=>n+x.quantity,0)}
 function cartTotal(){return Object.values(cart).reduce((n,x)=>n+x.price*x.quantity,0)}
-function renderStore(){
- const campaignRef=new URLSearchParams(location.search).get("ref");if(campaignRef&&/^[A-F0-9]{12}$/i.test(campaignRef)){fetch("/api/public/marketing-visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:campaignRef,session_key:crypto.randomUUID()})}).catch(()=>{})}
- const cards=products.map(x=>`<article class="store-product"><div class="store-product-image">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.name)}">`:'<div class="product-placeholder"><span>M</span></div>'}<span class="product-stock">متاح · ${x.stock}</span></div><div class="store-product-info"><h3>${esc(x.name)}</h3><p>${esc(x.description||"")}</p><div class="product-buy"><strong>${money(x.price)}</strong><div class="actions"><button class="btn secondary" data-details="${esc(x.id)}">تفاصيل المنتج</button><button class="btn" data-add="${esc(x.id)}" ${Number(x.stock)<=0?"disabled":""}>أضف للسلة +</button></div></div></div></article>`).join("");
- shell(`<div class="store-shell theme-${esc(store.theme_id||"classic-white")}"><header class="store-nav"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO crowned bat">BAYNZO<span>.</span></a><span class="store-nav-label">تسوق سهل وآمن</span><a class="btn secondary" href="/track">تتبع طلب</a><button class="btn secondary" id="cartOpen">السلة · <b id="cartCount">0</b></button></header><main class="store-wrap"><section class="store-hero"><div><div class="eyebrow">المتجر الرسمي</div><h1>${esc(store.name)}</h1><p>${esc(store.description||"اكتشف المنتجات واطلب بسهولة لحد باب البيت.")}</p><div class="store-trust"><span>✓ طلب مباشر</span><span>✓ دفع عند الاستلام</span><span>✓ متابعة عبر واتساب</span></div></div><div class="store-hero-art"><span>SHOP</span><b>01</b><i>CURATED FOR YOU</i></div></section><section class="store-section"><div class="section-heading"><div><div class="eyebrow">تشكيلة المتجر</div><h2>اختار اللي محتاجه</h2></div><span class="muted">${products.length} منتج متاح</span></div><div class="store-products">${cards||'<div class="empty">لا توجد منتجات متاحة حاليًا.</div>'}</div></section></main><footer class="store-footer"><span>${esc(store.name)}</span><nav class="store-footer-links"><a href="/terms">الشروط</a><a href="/privacy">الخصوصية</a><a href="/contact">تواصل معنا</a></nav><a class="store-footer-credit" href="/" target="_blank" rel="noopener">اتعمل بـ BAYNZO</a></footer><div class="cart-dock" id="cartDock" hidden><div><b id="dockCount">0 منتجات</b><span id="dockTotal"></span></div><button class="btn" id="checkoutOpen">متابعة الطلب</button></div></div>`);
+/* One product card, built in one place so the first paint and every filtered
+   redraw show the same thing. */
+/* The storefront's own search and sort: they work on the products already on the
+   page, so there is no request and no reload, and the cart keeps what the
+   customer picked while they narrow the list down. */
+function storeVisibleProducts(){
+ return filterStoreProducts(products,{
+  term:String(document.querySelector("#storeSearch")?.value||""),
+  sort:String(document.querySelector("#storeSort")?.value||"newest")
+ });
+}
+function renderStoreGrid(){
+ const box=document.querySelector("#storeProducts");if(!box)return;
+ const list=storeVisibleProducts();
+ box.innerHTML=list.map(storeProductCard).join("");
+ const count=document.querySelector("#storeProductCount");
+ if(count)count.textContent=list.length===products.length?products.length+" منتج متاح":list.length+" من "+products.length+" منتج";
+ const empty=document.querySelector("#storeSearchEmpty");
+ if(empty)empty.hidden=!products.length||list.length>0;
+ bindStoreCards();
+}
+function bindStoreCards(){
  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const p=products.find(x=>x.id===b.dataset.add);if(!p)return;const row=cart[p.id]||{id:p.id,name:p.name,price:p.price,stock:p.stock,quantity:0};if(row.quantity>=p.stock){alert("وصلت للكمية المتاحة من المنتج");return}row.quantity++;cart[p.id]=row;updateCart()});
  document.querySelectorAll("[data-details]").forEach(b=>b.onclick=()=>{const p=products.find(x=>x.id===b.dataset.details);if(p)showProductDetails(p,b)});
+}
+function storeProductCard(x){
+ return `<article class="store-product"><div class="store-product-image">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.name)}">`:'<div class="product-placeholder"><span>M</span></div>'}<span class="product-stock">متاح · ${x.stock}</span></div><div class="store-product-info"><h3>${esc(x.name)}</h3><p>${esc(x.description||"")}</p><div class="product-buy"><strong>${money(x.price)}</strong><div class="actions"><button class="btn secondary" data-details="${esc(x.id)}">تفاصيل المنتج</button><button class="btn" data-add="${esc(x.id)}" ${Number(x.stock)<=0?"disabled":""}>أضف للسلة +</button></div></div></div></article>`;
+}
+function renderStore(){
+ const campaignRef=new URLSearchParams(location.search).get("ref");if(campaignRef&&/^[A-F0-9]{12}$/i.test(campaignRef)){fetch("/api/public/marketing-visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:campaignRef,session_key:crypto.randomUUID()})}).catch(()=>{})}
+ const cards=products.map(storeProductCard).join("");
+ shell(`<div class="store-shell theme-${esc(store.theme_id||"classic-white")}"><header class="store-nav"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO crowned bat">BAYNZO<span>.</span></a><span class="store-nav-label">تسوق سهل وآمن</span><a class="btn secondary" href="/track">تتبع طلب</a><button class="btn secondary" id="cartOpen">السلة · <b id="cartCount">0</b></button></header><main class="store-wrap"><section class="store-hero"><div><div class="eyebrow">المتجر الرسمي</div><h1>${esc(store.name)}</h1><p>${esc(store.description||"اكتشف المنتجات واطلب بسهولة لحد باب البيت.")}</p><div class="store-trust"><span>✓ طلب مباشر</span><span>✓ دفع عند الاستلام</span><span>✓ متابعة عبر واتساب</span></div></div><div class="store-hero-art"><span>SHOP</span><b>01</b><i>CURATED FOR YOU</i></div></section><section class="store-section"><div class="section-heading"><div><div class="eyebrow">تشكيلة المتجر</div><h2>اختار اللي محتاجه</h2></div><span class="muted" id="storeProductCount">${products.length} منتج متاح</span></div><div class="product-tools store-tools"><input id="storeSearch" type="search" placeholder="ابحث باسم المنتج..." aria-label="البحث في منتجات المتجر"><select id="storeSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-asc">الأرخص أولًا</option><option value="price-desc">الأغلى أولًا</option></select></div><div class="store-products" id="storeProducts">${cards||'<div class="empty">لا توجد منتجات متاحة حاليًا.</div>'}</div><div id="storeSearchEmpty" class="empty" hidden>مفيش منتج بالاسم ده. جرّب كلمة تانية.</div></section></main><footer class="store-footer"><span>${esc(store.name)}</span><nav class="store-footer-links"><a href="/terms">الشروط</a><a href="/privacy">الخصوصية</a><a href="/contact">تواصل معنا</a></nav><a class="store-footer-credit" href="/" target="_blank" rel="noopener">اتعمل بـ BAYNZO</a></footer><div class="cart-dock" id="cartDock" hidden><div><b id="dockCount">0 منتجات</b><span id="dockTotal"></span></div><button class="btn" id="checkoutOpen">متابعة الطلب</button></div></div>`);
+ bindStoreCards();
+ const storeSearch=document.querySelector("#storeSearch"),storeSort=document.querySelector("#storeSort");
+ if(storeSearch)storeSearch.oninput=()=>renderStoreGrid();
+ if(storeSort)storeSort.onchange=()=>renderStoreGrid();
  document.querySelector("#cartOpen").onclick=showCart;
  document.querySelector("#checkoutOpen").onclick=checkout;
  updateCart();

@@ -10,6 +10,16 @@
  */
 
 const rows = {
+
+  /* Storefront search and sort */
+  "الأحدث": "Newest",
+  "الأرخص أولًا": "Cheapest first",
+  "الأغلى أولًا": "Most expensive first",
+  "ابحث باسم المنتج...": "Search by product name...",
+  "البحث في منتجات المتجر": "Search this store's products",
+  "ترتيب المنتجات": "Sort products",
+  "مفيش منتج بالاسم ده. جرّب كلمة تانية.": "No product matches that name. Try another word.",
+  "{count} من {total} منتج": "{count} of {total} products",
   /* Sign in and sign up */
   "Sign in to manage your store.": "سجّل الدخول لإدارة متجرك.",
   "Set up your store in a few steps.": "أنشئ متجرك في خطوات قليلة.",
