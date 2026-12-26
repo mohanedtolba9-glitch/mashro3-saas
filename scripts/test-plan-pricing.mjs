@@ -61,18 +61,41 @@ for (const lang of ["ar", "en"]) {
   const cards = cardsOf(html);
   assert.equal(Object.keys(cards).length, 4, `${lang}: expected four plan cards, got ${Object.keys(cards).length}`);
 
+  const firstPlanOf = id => (PLANS.find(plan => planAllows(plan, id)) || {}).code || null;
+  const advertised = new Set();
+
   for (const plan of PLANS) {
     const card = cards[plan.code];
     assert.ok(card, `${lang}: missing the ${plan.code} card`);
     const items = itemsOf(card);
+    const own = FEATURES.filter(feature => planAllows(plan, feature.id) && firstPlanOf(feature.id) === plan.code);
+    const inherited = FEATURES.filter(feature => planAllows(plan, feature.id)).length - own.length;
+    const locked = FEATURES.filter(feature => !planAllows(plan, feature.id)).length;
 
-    // 1. Every catalogue feature is on the card exactly once, in the right state.
-    assert.equal(Object.keys(items).length, FEATURES.length, `${lang}/${plan.code}: expected ${FEATURES.length} feature rows, got ${Object.keys(items).length}`);
-    for (const feature of FEATURES) {
-      const expected = planAllows(plan, feature.id) ? "has" : "missing";
-      assert.equal(items[feature.id], expected, `${lang}/${plan.code}: "${feature.id}" is rendered as ${items[feature.id]} but the code says ${expected}`);
+    // 1. A card lists exactly the features that first appear on this plan, and no others.
+    assert.deepEqual(Object.keys(items).sort(), own.map(feature => feature.id).sort(),
+      `${lang}/${plan.code}: the card does not list the features that start on this plan`);
+    for (const feature of own) {
+      assert.equal(items[feature.id], "has", `${lang}/${plan.code}: "${feature.id}" is listed but planAllows says the plan does not have it`);
       assert.ok(card.includes(esc(lang === "ar" ? feature.ar : feature.en)), `${lang}/${plan.code}: "${feature.id}" text is missing from the card`);
+      advertised.add(feature.id);
     }
+    for (const feature of FEATURES) {
+      if (planAllows(plan, feature.id)) continue;
+      assert.ok(!(feature.id in items), `${lang}/${plan.code}: "${feature.id}" is listed on a plan that does not include it`);
+    }
+
+    // 1b. The two summary lines carry the rest of the card honestly.
+    if (inherited > 0) {
+      assert.ok(card.includes("(" + inherited + " "), `${lang}/${plan.code}: the "everything in the plan below" line does not count ${inherited} features`);
+      assert.ok(plan.code !== "free", `${lang}/${plan.code}: the free plan cannot inherit from a plan below it`);
+    }
+    if (locked > 0) {
+      assert.ok(card.includes("+ " + locked + " "), `${lang}/${plan.code}: the locked line does not count ${locked} features`);
+    } else {
+      assert.ok(!card.includes('class="plan-locked-note"'), `${lang}/${plan.code}: the top plan still shows a locked line`);
+    }
+    assert.equal(Object.keys(items).length, own.length, `${lang}/${plan.code}: the card lists a feature twice`);
 
     // 2. The capacity strip shows what the plan really allows.
     const products = Number(plan.products_limit) < 0 ? (lang === "ar" ? "بلا حد" : "Unlimited") : String(plan.products_limit);
@@ -88,6 +111,10 @@ for (const lang of ["ar", "en"]) {
     }
     assert.ok(!/\/\s*(شهر|month)/i.test(card.replace(/مفيش اشتراك شهري|no monthly subscription/g, "")), `${lang}/${plan.code}: the card still shows a monthly price`);
   }
+
+  // 1c. Every feature in the catalogue is sold somewhere: none was dropped in the rewrite.
+  assert.deepEqual([...advertised].sort(), FEATURES.map(feature => feature.id).sort(),
+    `${lang}: the four cards together do not cover the catalogue`);
 
   // 6. English mode is fully English.
   if (lang === "en") {

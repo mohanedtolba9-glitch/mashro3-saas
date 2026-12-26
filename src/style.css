@@ -1239,6 +1239,13 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 .plan-new-badge{flex:0 0 auto;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.02em;color:#101b25;background:#f0d18d;border-radius:999px;padding:1px 6px;margin-inline-start:2px;align-self:flex-start;margin-top:2px}
 .plan-feature-target{flex:0 0 auto;font-size:9px;font-weight:800;color:#c9a86a;border:1px solid #6d5730;border-radius:999px;padding:1px 6px;white-space:nowrap;margin-top:1px}
 .plan-feature-group.is-locked{margin-top:4px;padding-top:12px;border-top:1px dashed #ffffff1a}
+/* A card lists only its own features, so the two summary lines carry the rest:
+   what it inherits from the plan below, and how many features stay locked. */
+.plan-inherits{margin:0;padding:9px 11px;border-radius:10px;background:#ffffff06;border:1px solid #ffffff10;font-size:11.5px;line-height:1.55;color:#c9c1b2}
+.plan-inherits b{color:#f0d18d;font-weight:800}
+.plan-inherits i{font-style:normal;color:#9d968a}
+.plan-locked-note{margin:0;font-size:11px;font-weight:700;line-height:1.5;color:#a99f8d}
+@media(max-width:640px){.plan-inherits{font-size:12.5px}.plan-locked-note{font-size:12px}}
 .plan-feature-group.is-locked h4{color:#c9a86a}
 .plan-model-note{margin:16px auto 0;max-width:760px;text-align:center;font-size:12.5px;line-height:1.9;color:var(--muted)}
 @media(max-width:1050px){.plan-feature-item{font-size:12px}}
