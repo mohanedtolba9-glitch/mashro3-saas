@@ -12,15 +12,20 @@ CREATE TABLE device_bans(device_hash TEXT PRIMARY KEY,reason TEXT,expires_at INT
 CREATE TABLE stores(id TEXT PRIMARY KEY,owner_id TEXT,status TEXT,subscription_ends_at INTEGER,subscription_paused_at INTEGER,subscription_pause_until INTEGER);
 CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,status TEXT,payment_status TEXT,customer_name TEXT,customer_phone TEXT,total INTEGER,loyalty_consent INTEGER DEFAULT 0);
 CREATE TABLE order_items(id TEXT PRIMARY KEY,order_id TEXT,product_id TEXT,product_name TEXT,unit_price INTEGER,quantity INTEGER);
-CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,stock INTEGER);
+CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,stock INTEGER,active INTEGER DEFAULT 1);
 CREATE TABLE customer_notifications(id TEXT PRIMARY KEY,user_id TEXT,store_id TEXT,kind TEXT,title TEXT,message TEXT,entity_id TEXT);
 CREATE TABLE automation_events(id TEXT PRIMARY KEY,rule_key TEXT,entity_type TEXT,entity_id TEXT,status TEXT,details_json TEXT);
 CREATE TABLE platform_settings(setting_key TEXT PRIMARY KEY,setting_value TEXT);
 INSERT INTO users(id,name,email,is_active) VALUES('owner-1','Owner','owner@example.test',1);
 INSERT INTO stores(id,owner_id,status,subscription_ends_at) VALUES('store-1','owner-1','active',0);
 INSERT INTO orders(id,store_id,status,payment_status,customer_name,customer_phone,total) VALUES('order-1','store-1','new','unpaid','Customer','01000000000',200);
-INSERT INTO products(id,store_id,stock) VALUES('product-1','store-1',5);
+INSERT INTO products(id,store_id,stock,active) VALUES('product-1','store-1',5,1);
 INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity) VALUES('item-1','order-1','product-1','Test product',100,2);
+-- Order 2 holds stock for a product that was soft-deleted after the order, and for a product row that is gone.
+INSERT INTO orders(id,store_id,status,payment_status,customer_name,customer_phone,total) VALUES('order-2','store-1','new','unpaid','Customer Two','01000000001',700);
+INSERT INTO products(id,store_id,stock,active) VALUES('product-2','store-1',0,0);
+INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity) VALUES('item-2','order-2','product-2','Deleted product',100,3);
+INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity) VALUES('item-3','order-2','product-gone','Removed product',100,4);
 `);
 class Statement {
  constructor(sql){this.sql=sql;this.args=[]}
@@ -34,12 +39,36 @@ const env={DB};
 const token="owner-session-token";
 const hash=async value=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 db.prepare("INSERT INTO sessions(id_hash,user_id,expires_at) VALUES(?,?,?)").run(await hash(token),"owner-1",Date.now()+3600000);
+const patch=(orderId,payload)=>onRequestPatch({request:new Request("https://baynzo.test/api/orders/"+orderId,{method:"PATCH",headers:{Cookie:"mashro3_session="+token,"Content-Type":"application/json"},body:JSON.stringify(payload)}),env,params:{id:orderId}});
 const request=()=>new Request("https://baynzo.test/api/orders/order-1",{method:"PATCH",headers:{Cookie:"mashro3_session="+token,"Content-Type":"application/json"},body:JSON.stringify({status:"cancelled"})});
 const first=await onRequestPatch({request:request(),env,params:{id:"order-1"}});
 assert.equal(first.status,200);
 assert.equal(db.prepare("SELECT status FROM orders WHERE id='order-1'").get().status,"cancelled");
 assert.equal(db.prepare("SELECT stock FROM products WHERE id='product-1'").get().stock,7,"cancelling an order must restore the reserved quantity");
+const firstBody=await first.json();
+assert.deepEqual(firstBody.stock_restored,[{product_id:"product-1",quantity:2}],"the cancel response must report the restored line");
 const second=await onRequestPatch({request:request(),env,params:{id:"order-1"}});
 assert.equal(second.status,200);
 assert.equal(db.prepare("SELECT stock FROM products WHERE id='product-1'").get().stock,7,"repeated cancellation must not restore inventory twice");
-console.log("Order cancellation restores stock exactly once.");
+
+// Reopening a cancelled order would sell the already released stock a second time, so it is refused.
+const reopen=await patch("order-1",{status:"new"});
+assert.equal(reopen.status,409,"moving a cancelled order back to an open status must be refused");
+assert.equal(db.prepare("SELECT status FROM orders WHERE id='order-1'").get().status,"cancelled","a refused reopen must leave the order cancelled");
+assert.equal(db.prepare("SELECT stock FROM products WHERE id='product-1'").get().stock,7,"a refused reopen must not touch stock");
+const reopenConfirmed=await patch("order-1",{status:"confirmed"});
+assert.equal(reopenConfirmed.status,409,"every open status must be refused on a cancelled order");
+
+// A cancelled order can still have its payment status recorded, because no stock or order state changes.
+const refund=await patch("order-1",{payment_status:"refunded"});
+assert.equal(refund.status,200,"recording a payment status on a cancelled order must stay allowed");
+assert.equal(db.prepare("SELECT status FROM orders WHERE id='order-1'").get().status,"cancelled");
+
+// Soft-deleted products keep their row, so the released quantity goes back to it and is reported.
+const cancel2=await patch("order-2",{status:"cancelled"});
+assert.equal(cancel2.status,200);
+const body2=await cancel2.json();
+assert.equal(db.prepare("SELECT stock FROM products WHERE id='product-2'").get().stock,3,"a soft-deleted product must get its reserved quantity back instead of being skipped");
+assert.deepEqual(body2.stock_restored_inactive_products,[{product_id:"product-2",quantity:3}],"stock restored to a soft-deleted product must be reported, not silent");
+assert.deepEqual(body2.stock_unrestored,[{product_id:"product-gone",quantity:4}],"a line whose product row is gone must be reported instead of dropped silently");
+console.log("Order cancellation restores stock exactly once, refuses reopen, and reports soft-deleted or missing products.");

@@ -53,26 +53,68 @@ jobs:
         run: node scripts/test-seasonal-themes.mjs
       - name: Test the Arabic/English UI translation toggle
         run: node scripts/test-ui-translation.mjs
+      - name: Test the pricing page against the plan catalogue
+        run: node scripts/test-plan-pricing.mjs
+      - name: Test the one-time upgrade difference and double-payment guards
+        run: node scripts/test-plan-upgrade.mjs
+      - name: Test every path that quotes or grants a one-time price
+        run: node scripts/test-one-time-pricing-paths.mjs
+      - name: Test the free tier cap and its refusal message
+        run: node scripts/test-free-tier-cap.mjs
+      - name: Test the in-app plan payment flow (expiry, approval, rejection, mismatch, single grant seam)
+        run: node scripts/test-plan-payments.mjs
       - name: Test support owner approvals and least-privilege boundaries
         run: node scripts/test-support-owner-approvals.mjs
       - name: Exercise support agent and admin API permissions
         run: node scripts/test-support-agent-api.mjs
       - name: Test password reset email validation
         run: node scripts/test-password-reset-validation.mjs
+      - name: Test the SMTP transport conversation
+        run: node scripts/test-smtp.mjs
+      - name: Test merchant email accounts end to end (signup, code, verify, reset)
+        run: node scripts/test-email-accounts.mjs
       - name: Test the merchant recovery-code entry on /login
         run: node scripts/test-owner-recovery-code.mjs
-      - name: Test order cancellation stock restoration
+      - name: Test storefront preview meta tags in raw HTML
+        run: node scripts/test-share-preview-meta.mjs
+      - name: Test the storefront QR code
+        run: node scripts/test-share-qr.mjs
+      - name: Test the share links and the share card layout
+        run: node scripts/test-share-links.mjs
+      - name: Test the share-card product image proxy
+        run: node scripts/test-share-card-image.mjs
+      - name: Test order cancellation stock restoration and the refused reopen
         run: node scripts/test-order-cancel-stock.mjs
+      - name: Test admin plan limits reject a kill switch and need a confirmed impact preview
+        run: node scripts/test-admin-plan-limits.mjs
       - name: Test new-order merchant notification and WhatsApp URL
         run: node scripts/test-new-order-notification.mjs
       - name: Test admin store counts exclude archived accounts
         run: node scripts/test-admin-store-counts.mjs
+      - name: Test archiving pauses the store and restoring brings it back
+        run: node scripts/test-archive-restore.mjs
+      - name: Test the stopped-account list and the four restore paths
+        run: node scripts/test-stopped-accounts.mjs
+      - name: Test a ban suspends the storefront and delete never destroys data
+        run: node scripts/test-admin-moderation.mjs
+      - name: Test an approved ban appeal and an unban reopen the storefront
+        run: node scripts/test-ban-appeal-reactivation.mjs
+      - name: Test pause, resume, activation and plan changes
+        run: node scripts/test-store-pause-resume.mjs
+      - name: Test the stopped-merchant dashboard reasons and open orders
+        run: node scripts/test-suspended-merchant-dashboard.mjs
+      - name: Test product restore after a soft delete
+        run: node scripts/test-product-restore.mjs
+      - name: Test payment-test store cleanup
+        run: node scripts/test-plan-request-cleanup.mjs
       - name: Test the admin finance ledger on a fresh database
         run: node scripts/test-admin-finance-fresh-schema.mjs
       - name: Test support migration guard responses
         run: node scripts/test-support-migration-guard.mjs
       - name: Test support approval schema and one-time execution
         run: python3 scripts/test-support-owner-approvals.py
+      - name: Test the permanent free plan copy and its migration
+        run: python3 scripts/test-free-plan-copy.py
       - name: Test the update manifest and the download endpoint name the same release
         run: node scripts/test-admin-update-manifest.mjs
       - name: Verify native app update manifest is deployed with static assets
@@ -109,15 +151,21 @@ jobs:
           db.execute("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message) VALUES('legacy-dezl','ticket-dezl','admin','admin','أنتr request is being reviewed.')")
           db.execute("PRAGMA foreign_keys=ON")
           db.executescript(open('migrations/0038_correct_legacy_support_message.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0040_store_suspension_reason.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0041_one_time_plans.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0042_plan_payment_review.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0043_free_plan_permanent_description.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0044_email_accounts_and_code_limits.sql', encoding='utf-8').read())
           assert db.execute("SELECT message FROM support_messages WHERE id='legacy-dezl'").fetchone()[0] == 'طلبك قيد المراجعة.'
           required = {
-              'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id'},
+              'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id', 'suspension_reason', 'suspended_at'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
               'owner_recovery_codes': {'user_id', 'code_hash', 'expires_at', 'attempts', 'created_at'},
               'pending_email_verifications': {'user_id','code_hash','expires_at','attempts','created_at'},
               'verified_email_accounts': {'user_id','verified_at'},
               'email_password_reset_codes': {'user_id','code_hash','expires_at','attempts','created_at'},
               'customer_login_pins': {'user_id','device_hash','pin_record','attempts','locked_until','expires_at'},
+              'email_code_requests': {'id','scope','key_hash','created_at'},
               'support_tickets': {'store_id', 'owner_id', 'subject', 'category', 'status', 'priority'},
               'support_messages': {'ticket_id', 'sender_type', 'sender_id', 'message', 'reply_to_id', 'read_at'},
               'renewal_requests': {'store_id', 'owner_id', 'amount_egp', 'payment_method', 'transaction_reference', 'status', 'applied_at', 'billing_cycle', 'duration_months'},
@@ -126,8 +174,9 @@ jobs:
               'support_owner_action_requests': {'request_type','store_id','owner_id','reason','requested_by_agent_id','requested_by_email','status','created_at','decided_by_email','decided_at','applied_at'},
               'support_agent_audit_logs': {'agent_id','agent_email','action','store_id','ticket_id','request_id','details_json','created_at'},
               'plan_change_requests': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'status', 'customer_note', 'admin_note', 'billing_cycle', 'duration_months'},
-              'plan_payment_intents': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'amount_egp', 'status', 'billing_cycle', 'duration_months'},
-              'plans': {'products_limit', 'monthly_orders_limit', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support', 'theme_count'},
+              'plan_payment_intents': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'amount_egp', 'status', 'billing_cycle', 'duration_months', 'stage', 'expires_at', 'submitted_at', 'reviewed_at', 'review_note', 'payment_method', 'reported_amount_egp', 'paid_amount_egp', 'proof_id', 'grant_kind'},
+              'plan_payment_proofs': {'intent_id', 'store_id', 'owner_id', 'method', 'mime_type', 'byte_size', 'image_base64', 'reported_amount_egp', 'merchant_note', 'created_at'},
+              'plans': {'products_limit', 'monthly_orders_limit', 'one_time_price', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support', 'theme_count'},
               'subscription_coupons': {'code','discount_percent','max_uses','is_active'},
               'coupon_redemptions': {'coupon_id','store_id','reference_id','reference_type','status'},
               'admin_audit_logs': {'actor_email','action','entity_type','entity_id','details_json','created_at'},
@@ -152,10 +201,13 @@ jobs:
               if missing:
                   raise SystemExit(f'{table} missing columns: {sorted(missing)}')
           # Subscription and quota regression checks.
+          # One-time model (migration 0040): the free tier is 20 products with no
+          # monthly order cap, and only products, themes, analytics, inventory and
+          # support priority separate the paid tiers.
           expected = {
-              'free': (10, 30, 'basic', 'basic', 'limited', 0),
-              'starter': (50, 200, 'basic', 'basic', 'enhanced', 0),
-              'pro': (200, 1000, 'advanced', 'advanced', 'full', 1),
+              'free': (20, -1, 'basic', 'basic', 'limited', 0),
+              'starter': (100, -1, 'basic', 'basic', 'enhanced', 0),
+              'pro': (-1, -1, 'advanced', 'advanced', 'full', 1),
               'business': (-1, -1, 'advanced', 'advanced', 'full', 2),
           }
           for code, values in expected.items():
@@ -178,8 +230,8 @@ jobs:
           assert grace_end + 1 > grace_end
           assert db.execute("SELECT monthly_price_egp FROM stores WHERE id='s-test'").fetchone()[0] == 99
           assert db.execute("SELECT theme_count FROM plans WHERE code='free'").fetchone()[0] == 3
-          assert db.execute("SELECT theme_count FROM plans WHERE code='starter'").fetchone()[0] == 5
-          assert db.execute("SELECT theme_count FROM plans WHERE code='pro'").fetchone()[0] == 7
+          assert db.execute("SELECT theme_count FROM plans WHERE code='starter'").fetchone()[0] == 10
+          assert db.execute("SELECT theme_count FROM plans WHERE code='pro'").fetchone()[0] == 10
           assert db.execute("SELECT theme_count FROM plans WHERE code='business'").fetchone()[0] == 10
           assert db.execute("SELECT setting_value FROM platform_settings WHERE setting_key='payment_wallet_number'").fetchone()[0] == '01013424033'
           assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('support_tickets','support_messages')").fetchone()[0] == 2

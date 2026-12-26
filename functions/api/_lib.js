@@ -1,5 +1,6 @@
+import { emailConfigured, sendEmail, senderIdentity, SUPPORT_EMAIL } from "./_email.js";
 export const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
-export const fail=(message,status=400)=>json({error:message},status);
+export const fail=(message,status=400,code="")=>json(code?{error:message,code}:{error:message},status);
 export const id=()=>crypto.randomUUID();
 export async function body(request){try{return await request.json()}catch{return null}}
 export const clean=(v,max=500)=>String(v??"").trim().slice(0,max);
@@ -102,7 +103,8 @@ async function resolveStorePause(env,store){
   store.status="active";store.subscription_ends_at=Number(store.subscription_ends_at||now)+pausedDuration;store.subscription_paused_at=null;store.subscription_pause_until=null;
  }
  const end=Number(store.subscription_ends_at||0);
- if(end&&now>end+5*24*60*60*1000){
+ // The free plan is permanent: it has no end date and is never suspended for expiry.
+ if(String(store.plan||"")!=="free"&&end&&now>end+5*24*60*60*1000){
   await env.DB.prepare("UPDATE stores SET status='suspended' WHERE id=? AND status='active'").bind(store.id).run();
   return null;
  }
@@ -120,7 +122,24 @@ export async function getPlan(env,code){
  try{return await env.DB.prepare("SELECT code,name,monthly_price,description,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count FROM plans WHERE code=?").bind(code).first();}
  catch{const p=await env.DB.prepare("SELECT code,name,monthly_price,description,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support FROM plans WHERE code=?").bind(code).first();return p?{...p,theme_count:({free:3,starter:5,pro:7,business:10}[p.code]||3)}:null;}
 }
+/* Lifting a ban has to reopen the storefront, not only the sign-in.
+ * A ban suspends the store (see the admin ban action), and both ways back - an admin
+ * unban and an approved ban appeal - used to restore the user row and leave the store
+ * suspended, so a merchant who was cleared came back to 403 on support, notifications,
+ * campaigns and export. A store whose paid period already ran out stays suspended. */
+export async function reinstateStoreAfterBan(env,userId){
+ const store=await env.DB.prepare("SELECT id,subscription_ends_at FROM stores WHERE owner_id=?").bind(userId).first();
+ if(!store)return null;
+ const end=store.subscription_ends_at===null||store.subscription_ends_at===undefined?null:Number(store.subscription_ends_at);
+ const expired=end!==null&&end+5*24*60*60*1000<Date.now();
+ const status=expired?"suspended":"active";
+ await env.DB.prepare("UPDATE stores SET status=?,subscription_paused_at=NULL,subscription_pause_until=NULL,suspension_reason=?,suspended_at=NULL,suspended_by='' WHERE id=?").bind(status,expired?"subscription_expired":"",store.id).run();
+ return {store_id:store.id,store_status:status};
+}
 export function subscriptionState(store){
+ if(String(store?.plan||"")==="free")return {state:"active",days_remaining:null,grace_days_remaining:0,permanent:true};
+ /* A one-time tier has no monthly price and no end date: it never expires. */
+ if(!Number(store?.subscription_ends_at||0)&&Number(store?.monthly_price_egp||0)===0&&String(store?.plan||"")!=="free")return {state:"active",days_remaining:null,grace_days_remaining:0,permanent:true,one_time:true};
  const end=Number(store?.subscription_ends_at||0),now=Date.now();
  if(!end)return {state:"active",days_remaining:30,grace_days_remaining:5};
  const graceEnd=end+5*24*60*60*1000;
@@ -161,14 +180,13 @@ export async function clearTelegramToken(env){
  return true;
 }
 
-export function baynzoMailerReady(env){return !!(env.BAYNZO_MAILER_URL&&env.BAYNZO_MAILER_SECRET)}
+/* Email delivery lives in _email.js so the transport is configuration. These
+   names stay for the callers that predate it. */
+export function baynzoMailerReady(env){return emailConfigured(env)}
 export async function sendBaynzoEmail(env,to,subject,textBody,htmlBody){
- if(!baynzoMailerReady(env))throw new Error("Email delivery is not configured.");
- const response=await fetch(String(env.BAYNZO_MAILER_URL),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret:String(env.BAYNZO_MAILER_SECRET),to:clean(to,190),subject:clean(subject,180),text:String(textBody||""),html:String(htmlBody||"")})});
- let data={};try{data=await response.json()}catch{}
- if(!response.ok||data.ok!==true)throw new Error("Email gateway rejected the message.");
- return true;
+ return sendEmail(env,{to,subject,text:String(textBody||""),html:String(htmlBody||"")});
 }
+export { emailConfigured, sendEmail, senderIdentity, SUPPORT_EMAIL };
 export async function telegram(env,text){const token=await getTelegramToken(env);if(!token||!env.TELEGRAM_CHAT_ID)return false;try{const r=await fetch("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text,disable_web_page_preview:true})});return r.ok}catch{return false}}
 function adminCookie(request){return cookie(request,"mashro3_admin")}
 export async function ensureAdminAccount(env){

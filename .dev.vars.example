@@ -1,3 +1,15 @@
 ADMIN_EMAIL=your-admin-email@example.com
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
+# Email transport: smtp | apps_script | brevo | sendgrid (see docs/BAYNZO_EMAIL_SETUP.md)
+EMAIL_DRIVER=
+MAIL_FROM_EMAIL=baynzo.team@gmail.com
+MAIL_FROM_NAME=BAYNZO
+MAIL_REPLY_TO=baynzo.team@gmail.com
+OTP_PEPPER=
+GMAIL_SMTP_USER=
+GMAIL_SMTP_APP_PASSWORD=
+BAYNZO_MAILER_URL=
+BAYNZO_MAILER_SECRET=
+BREVO_API_KEY=
+SENDGRID_API_KEY=

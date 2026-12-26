@@ -1,17 +1,29 @@
 import {json,fail,userFrom,getStore,getPlan,subscriptionState,notifyCustomer} from "./_lib.js";
+import {planAllows} from "./_plan-catalog.js";
 export async function onRequestGet({request,env}){
  const u=await userFrom(request,env);if(!u)return fail("Please sign in",401);
  const store=await getStore(env,u.id);
  if(!store){
   const suspended=await env.DB.prepare("SELECT * FROM stores WHERE owner_id=? AND status='suspended' ORDER BY created_at DESC LIMIT 1").bind(u.id).first();
   if(suspended){
-   const enabled=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_expiry_reminders'").first().catch(()=>null);
-   if(enabled?.setting_value!=="0"){
-    const expiryKey=String(suspended.subscription_ends_at||"unknown");
-    const prior=await env.DB.prepare("SELECT id FROM customer_notifications WHERE user_id=? AND store_id=? AND kind='subscription_expired' AND entity_id=? LIMIT 1").bind(u.id,suspended.id,expiryKey).first();
-    if(!prior)await notifyCustomer(env,u.id,suspended.id,"subscription_expired","انتهى اشتراك متجرك","متجرك متوقف مؤقتًا لحين مراجعة التجديد. تقدر تبعت طلب التجديد من لوحة التحكم.",expiryKey);
+   const pausedUntil=Number(suspended.subscription_pause_until||0),paused=pausedUntil>Date.now();
+   const subState=subscriptionState(suspended),expired=subState.state==="expired";
+   const ban=await env.DB.prepare("SELECT reason,expires_at FROM account_bans WHERE user_id=?").bind(u.id).first();
+   const code=String(suspended.suspension_reason||"");
+   const reason=paused?"paused":expired?"subscription_expired":ban?"account_banned":(code==="account_archived"?"account_archived":"admin_suspended");
+   const adminReason=code&&!["account_archived","account_banned","subscription_expired"].includes(code)?code:"";
+   if(expired){
+    const enabled=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_expiry_reminders'").first().catch(()=>null);
+    if(enabled?.setting_value!=="0"){
+     const expiryKey=String(suspended.subscription_ends_at||"unknown");
+     const prior=await env.DB.prepare("SELECT id FROM customer_notifications WHERE user_id=? AND store_id=? AND kind='subscription_expired' AND entity_id=? LIMIT 1").bind(u.id,suspended.id,expiryKey).first();
+     if(!prior)await notifyCustomer(env,u.id,suspended.id,"subscription_expired","انتهى اشتراك متجرك","متجرك متوقف مؤقتًا لحين مراجعة التجديد. تقدر تبعت طلب التجديد من لوحة التحكم.",expiryKey);
+    }
    }
-   return json({renewal_required:true,store:suspended,plan:null,subscription:{state:"expired",days_remaining:0,grace_days_remaining:0},products:[],orders:[],analytics:{daily:[],top_products:[]},low_stock:[]});
+   // A suspended store keeps its orders: the owner is still the merchant, so the open
+   // orders stay visible and can still be moved along while the storefront is closed.
+   const openOrders=await env.DB.prepare("SELECT o.*,(SELECT group_concat(product_name || ' × ' || quantity, ' | ') FROM order_items WHERE order_id=o.id) AS items_summary FROM orders o WHERE store_id=? AND status NOT IN ('completed','cancelled') ORDER BY created_at DESC LIMIT 100").bind(suspended.id).all();
+   return json({renewal_required:expired,suspended:true,suspension:{reason,paused_until:paused?pausedUntil:null,ban_reason:ban?.reason||"",admin_reason:adminReason,stopped_by:suspended.suspended_by||"",suspended_at:suspended.suspended_at||null,store_status:suspended.status,subscription_state:subState.state},store:suspended,plan:null,subscription:subState,products:[],orders:openOrders.results||[],analytics:{daily:[],top_products:[]},low_stock:[],stock_forecast:[]});
   }
   return fail("لم يتم العثور على المتجر",404);
  }
@@ -41,10 +53,11 @@ export async function onRequestGet({request,env}){
   if(!prior)await notifyCustomer(env,u.id,store.id,"activity",threshold===7?"خلّي متجرك يبدأ يستقبل طلبات":"متجرك محتاج شوية نشاط",lastOrder?(threshold===14?"بقالك فترة من غير طلبات جديدة. راجع المنتجات والأسعار وشارك رابط متجرك لجذب عملاء جدد.":"مرّ شهر تقريبًا من غير طلبات. جرّب تحديث العروض وإعادة مشاركة رابط المتجر."):"متجرك اتجهز من فترة ولسه مفيش طلبات. ابدأ بإضافة منتجات واضحة وشارك رابط متجرك مع عملائك.",marker+":"+threshold);
  }
  const plan=await getPlan(env,store.plan);
- const advancedAnalytics=plan?.analytics_level==="advanced";
- const advancedInventory=plan?.inventory_level==="advanced";
- const [p,o,daily,top,low,forecast]=await Promise.all([
+ const advancedAnalytics=planAllows(plan,"analytics-advanced");
+ const advancedInventory=planAllows(plan,"inventory-advanced");
+ const [p,archived,o,daily,top,low,forecast]=await Promise.all([
   env.DB.prepare("SELECT * FROM products WHERE store_id=? AND active=1 ORDER BY created_at DESC").bind(store.id).all(),
+  env.DB.prepare("SELECT id,name,price,stock,created_at FROM products WHERE store_id=? AND active=0 ORDER BY created_at DESC LIMIT 100").bind(store.id).all(),
   env.DB.prepare("SELECT o.*,(SELECT group_concat(product_name || ' × ' || quantity, ' | ') FROM order_items WHERE order_id=o.id) AS items_summary FROM orders o WHERE store_id=? ORDER BY created_at DESC LIMIT 100").bind(store.id).all(),
   advancedAnalytics?env.DB.prepare("SELECT date(created_at) day,COUNT(*) orders,SUM(total) revenue FROM orders WHERE store_id=? AND created_at>=datetime('now','-6 days') GROUP BY date(created_at) ORDER BY day ASC").bind(store.id).all():Promise.resolve({results:[]}),
   advancedAnalytics?env.DB.prepare("SELECT oi.product_name, SUM(oi.quantity) quantity, SUM(oi.quantity*oi.unit_price) revenue FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.store_id=? AND o.created_at>=datetime('now','-30 days') GROUP BY oi.product_id,oi.product_name ORDER BY quantity DESC LIMIT 5").bind(store.id).all():Promise.resolve({results:[]}),
@@ -52,5 +65,5 @@ export async function onRequestGet({request,env}){
   advancedInventory?env.DB.prepare("SELECT p.id,p.name,p.stock,COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.quantity ELSE 0 END),0) sold_30d FROM products p LEFT JOIN order_items oi ON oi.product_id=p.id LEFT JOIN orders o ON o.id=oi.order_id AND o.store_id=p.store_id AND o.created_at>=datetime('now','-30 days') WHERE p.store_id=? AND p.active=1 GROUP BY p.id HAVING sold_30d>0 ORDER BY (p.stock*1.0/sold_30d) ASC LIMIT 10").bind(store.id).all():Promise.resolve({results:[]})
  ]);
  const stockForecast=(forecast.results||[]).map(x=>{const sold=Number(x.sold_30d||0),avg=sold/30,days=avg>0?Math.floor(Number(x.stock||0)/avg):null;return {...x,sold_30d:sold,average_daily_sales:Number(avg.toFixed(2)),estimated_days_remaining:days,recommended_restock:Math.max(0,Math.ceil(avg*14-Number(x.stock||0)))};});
- return json({store,plan,subscription:subState,products:p.results||[],orders:o.results||[],analytics:{daily:daily.results||[],top_products:top.results||[]},low_stock:low.results||[],stock_forecast:stockForecast});
+ return json({store,plan,subscription:subState,products:p.results||[],archived_products:archived.results||[],orders:o.results||[],analytics:{daily:daily.results||[],top_products:top.results||[]},low_stock:low.results||[],stock_forecast:stockForecast});
 }

@@ -45,6 +45,9 @@ jobs:
             ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file="migrations/$migration" --config wrangler.toml
           done
           ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0036_email_auth_and_customer_quick_login.sql --config wrangler.toml
+          ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --file=migrations/0044_email_accounts_and_code_limits.sql --config wrangler.toml
+          node scripts/ensure-one-time-plans.mjs
+          node scripts/ensure-suspension-schema.mjs
       - name: Deploy production Pages project
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -72,6 +75,7 @@ jobs:
           trap cleanup EXIT
           ./node_modules/.bin/wrangler d1 execute mashro3-db --remote --command="INSERT INTO admin_sessions(token_hash,expires_at) VALUES('$ADMIN_TEST_HASH',$ADMIN_TEST_EXPIRY);" --config wrangler.toml
           node --input-type=module <<'NODE'
+          import { execSync } from 'node:child_process';
           const email = process.env.EMAIL;
           const base = 'https://mashro3-saas.pages.dev';
           const payload = {name:'MASHRO3 Smoke Test', email, password:'SmokeTest-Only-2026!'};
@@ -80,6 +84,18 @@ jobs:
           console.log('Registration HTTP:',register.status,'Response:',registerText);
           if(!register.ok) throw new Error('Customer registration smoke test failed');
           let cookie = register.headers.get('set-cookie')?.split(';')[0];
+          let registered = {};
+          try { registered = JSON.parse(registerText); } catch {}
+          if (!cookie && registered.verification_required) {
+            // Email delivery is live, so a new merchant must verify the mailbox first.
+            // CI cannot read that inbox, so it completes the same database step the
+            // verification endpoint performs, then signs in like a verified merchant.
+            execSync(`./node_modules/.bin/wrangler d1 execute mashro3-db --remote --command="DELETE FROM pending_email_verifications WHERE user_id IN (SELECT id FROM users WHERE email='${email}'); INSERT OR IGNORE INTO verified_email_accounts(user_id,verified_at) SELECT id, ${Date.now()} FROM users WHERE email='${email}';" --config wrangler.toml`, { stdio: 'inherit' });
+            const verifiedLogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
+            console.log('Verified-account login HTTP:', verifiedLogin.status);
+            cookie = verifiedLogin.headers.get('set-cookie')?.split(';')[0];
+            if (!verifiedLogin.ok) throw new Error('Verified merchant could not sign in: ' + await verifiedLogin.text());
+          }
           if(!cookie) throw new Error('Registration succeeded but session cookie is missing');
           const login = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
           const loginText = await login.text();
@@ -148,7 +164,7 @@ jobs:
           const restoreMessage = await fetch(supportPath,{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({action:'restore_message',message_id:messageId})});
           if(!restoreMessage.ok) throw new Error('Support message could not be restored');
           console.log('PASS: separate conversation block/unblock, message rejection while blocked, conversation and message recycle-bin restore');
-          if(Number(ownStore.monthly_price_egp)!==99) throw new Error('New free-trial account must carry the EGP 99 post-trial renewal price');
+          if(Number(ownStore.monthly_price_egp)!==0) throw new Error('A new free-plan account must carry no monthly price');
           const directPlanResponse = await fetch(base+'/api/admin/'+encodeURIComponent(ownStore.store_id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({plan:'starter'})});
           if(!directPlanResponse.ok) throw new Error('Administrator direct plan change failed: '+await directPlanResponse.text());
           const customerRelogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
@@ -171,7 +187,7 @@ jobs:
           cookie = finalLogin.headers.get('set-cookie')?.split(';')[0];
           const finalDashboard = await (await fetch(base+'/api/dashboard',{headers:{cookie}})).json();
           if(finalDashboard.store?.plan!=='free' || finalDashboard.store?.status!=='active') throw new Error('Approved plan change was not reflected in customer dashboard');
-          if(Number(finalDashboard.store?.monthly_price_egp)!==99) throw new Error('Approved free-trial plan did not restore the EGP 99 post-trial renewal price');
+          if(Number(finalDashboard.store?.monthly_price_egp)!==0) throw new Error('An approved free plan must carry no monthly price');
           console.log('PASS: admin direct plan change, automatic 30-day activation, customer plan request, admin approval, and refreshed customer plan');
 
           const dashboardResponse = await fetch(base+'/api/dashboard',{headers:{cookie}});
@@ -191,9 +207,20 @@ jobs:
           if(customerNotesDenied.status!==401) throw new Error('Customer session unexpectedly accessed private admin notes');
           console.log('PASS: stock forecast payload, daily operations report, private customer notes create/read, and admin-only authorization');
 
+          /* The referral programme is for paid plans. A free store must be refused, and the
+           * code has to come from a store that is actually paying - the free plan used to
+           * carry a fake monthly price, which is the only reason this ever passed here. */
+          const freeReferral = await fetch(base+'/api/referrals',{headers:{cookie}});
+          const freeReferralData = await freeReferral.json();
+          if(freeReferral.status!==403 || !freeReferralData.error) throw new Error('A free-plan store must be refused a referral code: HTTP '+freeReferral.status+' '+JSON.stringify(freeReferralData));
+          const referralUpgrade = await fetch(base+'/api/admin/'+encodeURIComponent(ownStore.store_id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({plan:'starter'})});
+          if(!referralUpgrade.ok) throw new Error('Could not put the smoke store on a paid plan for the referral check: '+await referralUpgrade.text());
+          const referralRelogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
+          if(!referralRelogin.ok) throw new Error('Customer could not sign in after the paid plan change for the referral check');
+          cookie = referralRelogin.headers.get('set-cookie')?.split(';')[0];
           const referralResponse = await fetch(base+'/api/referrals',{headers:{cookie}});
           const referralData = await referralResponse.json();
-          if(!referralResponse.ok || !referralData.code || Number(referralData.reward_points)<1) throw new Error('Customer referral code generation failed: '+JSON.stringify(referralData));
+          if(!referralResponse.ok || !referralData.code || Number(referralData.reward_points)<1) throw new Error('Customer referral code generation failed on a paid plan: '+JSON.stringify(referralData));
           const invoiceResponse = await fetch(base+'/api/invoices',{headers:{cookie}});
           const invoiceData = await invoiceResponse.json();
           if(!invoiceResponse.ok || !Array.isArray(invoiceData.invoices)) throw new Error('Customer invoice history endpoint failed: '+JSON.stringify(invoiceData));
