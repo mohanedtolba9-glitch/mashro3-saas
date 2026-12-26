@@ -673,7 +673,17 @@ async function showPlanPayment(payment,options={}){
   const refresh=panel.querySelector("#planPayRefresh");
   if(refresh)refresh.onclick=async()=>{refresh.disabled=true;try{const data=await api("/api/plan-payment-intents");if(data.intent)await showPlanPayment(data.intent,{previous:data.previous||null});else await showPlanComparison()}catch(error){refresh.disabled=false;msg.className="error";msg.textContent=error.message}};
   const cancel=panel.querySelector("#planPayCancel");
-  if(cancel)cancel.onclick=async()=>{if(!confirm("تلغي المحاولة الحالية وتبدأ من جديد؟"))return;cancel.disabled=true;try{await api("/api/plan-payment-intents",{method:"POST",body:JSON.stringify({action:"cancel"})});await showPlanComparison()}catch(error){cancel.disabled=false;msg.className="error";msg.textContent=error.message}};
+  if(cancel)cancel.onclick=()=>{
+   if(cancel.dataset.confirming!=="1"){
+    cancel.dataset.confirming="1";cancel.textContent="متأكد؟ اضغط تاني لإلغاء المحاولة";
+    setTimeout(()=>{if(cancel.dataset.confirming==="1"){cancel.dataset.confirming="";cancel.textContent="إلغاء المحاولة والبدء من جديد"}},6000);
+    return;
+   }
+   cancel.disabled=true;
+   api("/api/plan-payment-intents",{method:"POST",body:JSON.stringify({action:"cancel"})})
+    .then(()=>showPlanComparison())
+    .catch(error=>{cancel.disabled=false;cancel.dataset.confirming="";msg.className="error";msg.textContent=error.message});
+  };
   return;
  }
  const target=panel.querySelector("#planPayTarget");
@@ -738,16 +748,41 @@ async function showPlanComparison(){
    '<p class="muted small">تغيير الباقة لا يتم إلا بعد مراجعة الإدارة والموافقة على الطلب.</p>';
   const resumeButton=panel.querySelector("#resumePlanPayment");if(resumeButton)resumeButton.onclick=()=>showPlanPayment(pendingIntent,{previous:checkoutData.previous||null});
   panel.querySelectorAll("[data-request-plan]").forEach(b=>b.onclick=()=>openPlanChangeRequest(b.dataset.requestPlan,plans,b.dataset.cycle||"monthly"));
+  /* Two steps, inline: the quote is shown in the card, then a second click opens
+   * the in-app payment screen. No confirm() dialog, which is unreliable on mobile. */
   panel.querySelectorAll("[data-upgrade-plan]").forEach(b=>b.onclick=async()=>{
-   const target=b.dataset.upgradePlan,label=plans.find(x=>x.code===target)?.name||target;b.disabled=true;
-   try{
-    const quote=await api("/api/plan-upgrade?plan="+encodeURIComponent(target));
-    if(quote.blocked){alert(quote.blocked==="already_on_plan"?"دي باقتك الحالية بالفعل.":quote.blocked==="payment_in_progress"?"عندك عملية دفع شغالة. كمّلها الأول.":"عندك طلب باقة قيد المراجعة.");b.disabled=false;return}
-    if(!confirm("الترقية لـ "+label+" هتكلّف "+money(quote.amount)+" جنيه بس — الفرق بين باقتك الحالية والباقة الأعلى.\nبتدفع مرة واحدة، ومفيش اشتراك شهري. نكمّل؟")){b.disabled=false;return}
-    const result=await api("/api/plan-upgrade",{method:"POST",body:JSON.stringify({requested_plan:target})});
-    if(Number(result.amount_egp)!==Number(quote.amount))throw new Error("المبلغ اتغير. جرّب تاني.");
-    await showPlanPayment(result.payment,{previous:checkoutData.previous||null});
-   }catch(e){alert(e.message);b.disabled=false}
+   const target=b.dataset.upgradePlan,label=plans.find(x=>x.code===target)?.name||target;
+   const card=b.closest("article")||b.parentElement;
+   const notice=card?.querySelector(".plan-upgrade-confirm");
+   if(!notice){
+    b.disabled=true;
+    try{
+     const quote=await api("/api/plan-upgrade?plan="+encodeURIComponent(target));
+     if(quote.blocked){
+      const message=quote.blocked==="already_on_plan"?"دي باقتك الحالية بالفعل.":quote.blocked==="payment_in_progress"?"عندك عملية دفع شغالة. كمّلها الأول.":"عندك طلب باقة قيد المراجعة.";
+      const box=document.createElement("div");box.className="notice warn plan-upgrade-confirm";
+      box.innerHTML='<span>'+esc(message)+'</span> <button type="button" class="btn ghost small" data-upgrade-dismiss="1">تمام</button>';
+      b.insertAdjacentElement("afterend",box);
+      box.querySelector("[data-upgrade-dismiss]").onclick=()=>{box.remove();b.disabled=false};
+      return;
+     }
+     const box=document.createElement("div");box.className="notice plan-upgrade-confirm";
+     box.innerHTML='<b>الترقية لـ '+esc(label)+' بـ '+money(quote.amount)+'</b><br><span class="muted small">الفرق بين باقتك الحالية والباقة الأعلى، بتدفعه مرة واحدة ومفيش اشتراك شهري.</span><div class="actions"><button type="button" class="btn small" data-upgrade-go="1">تأكيد ومتابعة الدفع</button><button type="button" class="btn ghost small" data-upgrade-dismiss="1">إلغاء</button></div><div class="plan-upgrade-msg"></div>';
+     b.insertAdjacentElement("afterend",box);
+     box.querySelector("[data-upgrade-dismiss]").onclick=()=>{box.remove();b.disabled=false};
+     const go=box.querySelector("[data-upgrade-go]");
+     go.onclick=async()=>{
+      go.disabled=true;
+      const msg=box.querySelector(".plan-upgrade-msg");
+      if(msg){msg.className="muted small";msg.textContent="جاري تجهيز الدفع..."}
+      try{
+       const result=await api("/api/plan-upgrade",{method:"POST",body:JSON.stringify({requested_plan:target})});
+       if(Number(result.amount_egp)!==Number(quote.amount))throw new Error("المبلغ اتغير. جرّب تاني.");
+       await showPlanPayment(result.payment,{previous:checkoutData.previous||null});
+      }catch(e){if(msg){msg.className="error small";msg.textContent=e.message}go.disabled=false}
+     };
+    }catch(e){b.disabled=false;const box=document.createElement("div");box.className="notice warn plan-upgrade-confirm";box.textContent=e.message;b.insertAdjacentElement("afterend",box)}
+   }
   });
  }catch(e){panel.innerHTML='<div class="card error">تعذر تحميل الباقات أو طلبات التغيير: '+esc(e.message)+'</div>'}
 }
