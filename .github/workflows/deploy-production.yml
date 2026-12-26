@@ -207,9 +207,20 @@ jobs:
           if(customerNotesDenied.status!==401) throw new Error('Customer session unexpectedly accessed private admin notes');
           console.log('PASS: stock forecast payload, daily operations report, private customer notes create/read, and admin-only authorization');
 
+          /* The referral programme is for paid plans. A free store must be refused, and the
+           * code has to come from a store that is actually paying - the free plan used to
+           * carry a fake monthly price, which is the only reason this ever passed here. */
+          const freeReferral = await fetch(base+'/api/referrals',{headers:{cookie}});
+          const freeReferralData = await freeReferral.json();
+          if(freeReferral.status!==403 || !freeReferralData.error) throw new Error('A free-plan store must be refused a referral code: HTTP '+freeReferral.status+' '+JSON.stringify(freeReferralData));
+          const referralUpgrade = await fetch(base+'/api/admin/'+encodeURIComponent(ownStore.store_id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({plan:'starter'})});
+          if(!referralUpgrade.ok) throw new Error('Could not put the smoke store on a paid plan for the referral check: '+await referralUpgrade.text());
+          const referralRelogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
+          if(!referralRelogin.ok) throw new Error('Customer could not sign in after the paid plan change for the referral check');
+          cookie = referralRelogin.headers.get('set-cookie')?.split(';')[0];
           const referralResponse = await fetch(base+'/api/referrals',{headers:{cookie}});
           const referralData = await referralResponse.json();
-          if(!referralResponse.ok || !referralData.code || Number(referralData.reward_points)<1) throw new Error('Customer referral code generation failed: '+JSON.stringify(referralData));
+          if(!referralResponse.ok || !referralData.code || Number(referralData.reward_points)<1) throw new Error('Customer referral code generation failed on a paid plan: '+JSON.stringify(referralData));
           const invoiceResponse = await fetch(base+'/api/invoices',{headers:{cookie}});
           const invoiceData = await invoiceResponse.json();
           if(!invoiceResponse.ok || !Array.isArray(invoiceData.invoices)) throw new Error('Customer invoice history endpoint failed: '+JSON.stringify(invoiceData));
