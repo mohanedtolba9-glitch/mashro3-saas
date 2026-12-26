@@ -20,9 +20,14 @@ void main() {
     expect(notes, isNotEmpty, reason: 'the update manifest must describe the release');
     expect(notes, contains('فريق الدعم'), reason: 'the release notes must mention this release');
 
-    // public/ is build output now, not a tracked copy: scripts/build.js copies this same
-    // src/admin-app-update.json into public/, so the published manifest cannot drift from
-    // the source one. Comparing a file that only exists after a build tested the drift, not
-    // the release. The release notes themselves are still checked above.
+    // public/ is build output now, not a tracked copy: scripts/build.js copies
+    // this same src/admin-app-update.json into public/, so the published
+    // manifest cannot drift from the source one. Comparing a file that only
+    // exists after a build tested the drift, not the release. The release notes
+    // themselves are still checked above, and the copy step itself is checked
+    // here so a rename in the build cannot silently stop publishing it.
+    final build = await File('../scripts/build.js').readAsString();
+    expect(build, contains('admin-app-update.json'),
+        reason: 'the build must publish the update manifest from src/');
   });
 }

@@ -5,7 +5,7 @@ const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyt
  readFile("src/style.css","utf8"),
  readFile("functions/api/admin/settings.js","utf8"),
  readFile("functions/api/public/seasonal-theme.js","utf8"),
- readFile("native-app/lib/main.dart","utf8"),
+ readFile("native-app/lib/screens/website_screen.dart","utf8"),
  readFile("src/seasonal-themes.json","utf8"),
  readFile("public/seasonal-themes.json","utf8"),
  readFile("functions/api/_analytics.js","utf8"),
@@ -143,6 +143,6 @@ assert(app.includes("storeLinkPreview"),"Store settings must preview the generat
 
 
 
-assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save schedule")&&flutter.includes("seasonal_theme_catalog"),"Admin app controls must use the shared catalog and scheduling actions");
+assert(flutter.includes("seasonal_theme_catalog")&&flutter.includes("normalizeSeasonalScheduleValue")&&flutter.includes("AdminEndpoints.settings"),"Admin app controls must use the shared catalog, the Cairo scheduling helper and the settings save action");
 assert(css.includes("#publicSite .discount-tag")&&paletteCss.includes('#publicSite[data-seasonal-accent="christmas"]'),"Christmas offer badge styling missing");
 console.log("Seasonal theme checks passed:",themes.length,"themes; brand palette by default; opt-in accents; static SVG artwork; reduced motion; admin controls; root-scoped rendering; Cairo schedule validation.");
