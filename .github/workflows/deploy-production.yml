@@ -231,6 +231,13 @@ jobs:
           const referralAfter = await referralAfterResponse.json();
           if(!referralAfter.referrals?.some(x=>x.referred_email===referredEmail && x.status==='pending')) throw new Error('Referral attribution was not recorded');
           console.log('PASS: customer referral code, referred signup attribution, loyalty wallet, and invoice history endpoint');
+          /* Put the store back on the free plan: the paid checkout checks below buy a paid plan
+           * and would be refused with "This is already your current plan" while it stays on starter. */
+          const restoreFree = await fetch(base+'/api/admin/'+encodeURIComponent(ownStore.store_id),{method:'PATCH',headers:{'content-type':'application/json',cookie:adminCookie},body:JSON.stringify({plan:'free'})});
+          if(!restoreFree.ok) throw new Error('Could not return the smoke store to the free plan after the referral check: '+await restoreFree.text());
+          const afterReferralLogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:payload.password})});
+          if(!afterReferralLogin.ok) throw new Error('Customer could not sign in after returning to the free plan');
+          cookie = afterReferralLogin.headers.get('set-cookie')?.split(';')[0];
 
           const storesAfterReferral = await (await fetch(base+'/api/admin/stores',{headers:{cookie:adminCookie}})).json();
           const referredStore = storesAfterReferral.stores?.find(s=>s.owner_email===referredEmail);
