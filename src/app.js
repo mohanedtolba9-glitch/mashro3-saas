@@ -1456,8 +1456,15 @@ const whatsappGlyph='<svg class="wa-glyph" viewBox="0 0 24 24" width="18" height
    switch, and a number the server could normalise. Both come from the store, never from
    the platform, and checkout stays the main path either way. */
 function storeWhatsappOrderHref(product){
- const number=store?.whatsapp_order?.number;
- if(!number)return "";
+ const number=String(store?.whatsapp_order?.number||"");
+ /* The trust badge and the button are one decision, and it is made here. A
+    payload that carries no number, or a number that is not a mobile this
+    platform can open a chat with, gets neither: the hero must never claim
+    «متابعة عبر واتساب» for a store you cannot actually reach there. The server
+    already normalises the number; this is the storefront refusing to trust it
+    blindly, because a stale or hand-edited payload is exactly how the badge
+    once showed on a store with no WhatsApp at all. */
+ if(!isEgyptianMobile(number))return "";
  return whatsappOrderUrl({number,name:store?.name,lang:getLanguage(),origin:location.origin,slug:store?.slug,product});
 }
 function renderStore(){
