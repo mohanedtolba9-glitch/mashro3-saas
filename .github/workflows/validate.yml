@@ -77,6 +77,8 @@ jobs:
         run: node scripts/test-owner-recovery-code.mjs
       - name: Test storefront preview meta tags in raw HTML
         run: node scripts/test-share-preview-meta.mjs
+      - name: Test the storefront credit line on every storefront
+        run: node scripts/test-storefront-credit.mjs
       - name: Test the storefront QR code
         run: node scripts/test-share-qr.mjs
       - name: Test the share links and the share card layout
