@@ -1,4 +1,4 @@
-import { emailConfigured, sendEmail, SUPPORT_EMAIL } from "./_email.js";
+import { emailConfigured, sendEmail, senderIdentity, SUPPORT_EMAIL } from "./_email.js";
 export const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 export const fail=(message,status=400,code="")=>json(code?{error:message,code}:{error:message},status);
 export const id=()=>crypto.randomUUID();
@@ -186,7 +186,7 @@ export function baynzoMailerReady(env){return emailConfigured(env)}
 export async function sendBaynzoEmail(env,to,subject,textBody,htmlBody){
  return sendEmail(env,{to,subject,text:String(textBody||""),html:String(htmlBody||"")});
 }
-export { emailConfigured, sendEmail, SUPPORT_EMAIL };
+export { emailConfigured, sendEmail, senderIdentity, SUPPORT_EMAIL };
 export async function telegram(env,text){const token=await getTelegramToken(env);if(!token||!env.TELEGRAM_CHAT_ID)return false;try{const r=await fetch("https://api.telegram.org/bot"+token+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text,disable_web_page_preview:true})});return r.ok}catch{return false}}
 function adminCookie(request){return cookie(request,"mashro3_admin")}
 export async function ensureAdminAccount(env){
