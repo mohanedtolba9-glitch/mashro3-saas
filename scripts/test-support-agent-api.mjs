@@ -101,7 +101,7 @@ for(const action of ["delete_conversation","restore_conversation","delete_messag
  const result=await json(await call(supportTicket.onRequestPatch,agentToken,"PATCH",{action,message_id:"message-1",emoji:"👍",enabled:true}));
  assert.equal(result.status,403,"support role must not execute "+action);
 }
-assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM support_ticket_trash").get().n,0);
+assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM support_ticket_trash").get().n,1,"the pre-existing trashed ticket must remain untouched");
 assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM support_message_trash").get().n,0);
 assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM support_ticket_blocks").get().n,0);
 
