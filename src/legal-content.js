@@ -6,7 +6,7 @@
  * flow in _plan-payments.js, the CSV export in export-data.js and the archive
  * path in _archive.js.
  *
- * The operator is an individual, not a company: مهند طلبه runs BAYNZO himself from
+ * The operator is an individual, not a company: مهند runs BAYNZO himself from
  * Egypt, so there is no company name, commercial register, company postal address
  * or governing-law clause to publish, and none is invented. Nothing on these
  * pages is left in brackets for a customer to read.
@@ -14,8 +14,8 @@
  * Content shape: each section is {h:[ar,en], p:[[ar,en], ...]}.
  */
 
-const OPERATOR_AR = "مهند طلبه، شخص طبيعي في مصر بيشتغل على BAYNZO بنفسه";
-const OPERATOR_EN = "Mohaned Talba, an individual in Egypt who runs BAYNZO himself";
+const OPERATOR_AR = "مهند، شخص طبيعي في مصر بيشتغل على BAYNZO بنفسه";
+const OPERATOR_EN = "Mohaned, an individual in Egypt who runs BAYNZO himself";
 const NO_COMPANY_AR = "مفيش شركة مسجّلة ولا سجل تجاري ولا عنوان بريدي لشركة ورا الخدمة";
 const NO_COMPANY_EN = "there is no registered company, commercial register entry or company postal address behind the service";
 const REFUND_AR = "تفاصيل الاسترجاع في قسم «الاسترجاع» تحت";
