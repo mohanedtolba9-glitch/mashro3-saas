@@ -488,6 +488,21 @@ const rows = {
     "Settings saved. The WhatsApp button needs a valid WhatsApp number before it shows to customers.",
   "فعّلت زر واتساب، بس مفيش رقم واتساب صحيح محفوظ. اكتب الرقم في خانة «رقم واتساب» فوق واضغط «حفظ الإعدادات»، وبعدها الزر هيظهر للعملاء.":
     "You turned the WhatsApp button on, but there is no valid WhatsApp number saved. Add one in the WhatsApp number field above and save, and the button will show to customers.",
+  /* Product reviews: the dashboard tab and its moderation words */
+  "Reviews": "التقييمات",
+  "Customer reviews": "تقييمات العملاء",
+  "Write a review": "اكتب تقييمك",
+  "Save review": "حفظ التقييم",
+  "Your rating": "تقييمك",
+  "Order number": "رقم الطلب",
+  "Phone number": "رقم الهاتف",
+  "Comment (optional)": "تعليق (اختياري)",
+  "Show on storefront": "إظهار في المتجر",
+  "Hide from storefront": "إخفاء من المتجر",
+  "Total reviews": "إجمالي التقييمات",
+  "Shown on the storefront": "ظاهرة في المتجر",
+  "Hidden": "مخفي",
+  "Average": "المتوسط",
 };
 
 export const extraTranslations = rows;

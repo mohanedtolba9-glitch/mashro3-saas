@@ -49,6 +49,8 @@ jobs:
           NODE
       - name: Check every migration file is in the deploy's ledger manifest
         run: node scripts/check-migration-coverage.mjs
+      - name: Check no source file is silently ignored by git
+        run: node scripts/check-tracked-sources.mjs
       - name: Build static assets
         run: npm run build
       - name: Test seasonal website themes and admin controls
@@ -123,6 +125,8 @@ jobs:
         run: node scripts/test-suspended-merchant-dashboard.mjs
       - name: Test product restore after a soft delete
         run: node scripts/test-product-restore.mjs
+      - name: Test product reviews, purchase proof, one per customer, hide never delete
+        run: node scripts/test-product-reviews.mjs
       - name: Test payment-test store cleanup
         run: node scripts/test-plan-request-cleanup.mjs
       - name: Test the admin finance ledger on a fresh database
