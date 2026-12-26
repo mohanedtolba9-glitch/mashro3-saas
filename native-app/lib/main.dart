@@ -3259,15 +3259,16 @@ class _AdminHomeState extends State<AdminHome>{
         final item=Map<String,dynamic>.from(raw);
         return <String,String>{'id':'${item['id']??'none'}','ar':'${item['name_ar']??item['id']??'none'}','en':'${item['name_en']??item['id']??'none'}'};
       }).toList();
-      Map<String,dynamic> selectedThemeData={};
-      for(final raw in rawThemes){if(raw is Map&&raw['id']==selected){selectedThemeData=Map<String,dynamic>.from(raw);break;}}
-      final colorData=Map<String,dynamic>.from(selectedThemeData['colors'] as Map? ?? {});
-      Color themeColor(String key,Color fallback){final hex=(colorData[key]??'').toString().replaceFirst('#','');try{return Color(int.parse('FF$hex',radix:16));}catch(_){return fallback;}}
-      final nowUtc=DateTime.now().toUtc(),startDate=DateTime.tryParse(startsAt),endDate=DateTime.tryParse(endsAt);
-      final statusAr=!enabled||selected=='none'?'متوقف':startDate!=null&&nowUtc.isBefore(startDate)?'مجدول':endDate!=null&&!nowUtc.isBefore(endDate)?'منتهٍ':'نشط الآن';
-      final statusEn=!enabled||selected=='none'?'Paused':startDate!=null&&nowUtc.isBefore(startDate)?'Scheduled':endDate!=null&&!nowUtc.isBefore(endDate)?'Ended':'Active now';
-      bool saving=false;
-      return StatefulBuilder(builder:(ctx,setCard)=>Card(
+      bool saving=false,previewMobile=false,previewEnglish=english;
+      return StatefulBuilder(builder:(ctx,setCard){
+        Map<String,dynamic> selectedThemeData={};
+        for(final raw in rawThemes){if(raw is Map&&raw['id']==selected){selectedThemeData=Map<String,dynamic>.from(raw);break;}}
+        final colorData=Map<String,dynamic>.from(selectedThemeData['colors'] as Map? ?? {});
+        Color themeColor(String key,Color fallback){final hex=(colorData[key]??'').toString().replaceFirst('#','');try{return Color(int.parse('FF$hex',radix:16));}catch(_){return fallback;}}
+        final nowUtc=DateTime.now().toUtc(),startDate=DateTime.tryParse(startsAt),endDate=DateTime.tryParse(endsAt);
+        final statusAr=!enabled||selected=='none'?'متوقف':startDate!=null&&nowUtc.isBefore(startDate)?'مجدول':endDate!=null&&!nowUtc.isBefore(endDate)?'منتهٍ':'نشط الآن';
+        final statusEn=!enabled||selected=='none'?'Paused':startDate!=null&&nowUtc.isBefore(startDate)?'Scheduled':endDate!=null&&!nowUtc.isBefore(endDate)?'Ended':'Active now';
+        return Card(
         child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[Icon(Icons.auto_awesome,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),const SizedBox(width:9),Expanded(child:Text(_tx('مواسم الموقع والعروض','Website seasons & offers'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)))]),
           const SizedBox(height:5),
@@ -3278,7 +3279,18 @@ class _AdminHomeState extends State<AdminHome>{
             initialValue:themes.any((x)=>x['id']==selected)?selected:'none',
             decoration:InputDecoration(labelText:_tx('اختار المناسبة','Choose an occasion')),
             items:themes.map((x)=>DropdownMenuItem<String>(value:x['id'],child:Text(english?x['en']!:x['ar']!))).toList(),
-            onChanged:(v)=>setCard(()=>selected=v??'none'),
+            onChanged:(v)async{
+              final next=v??'none';
+              if(next!=selected&&(selected!='none'||startsAt.trim().isNotEmpty||endsAt.trim().isNotEmpty)){
+                final confirmed=await showDialog<bool>(context:ctx,builder:(dialogContext)=>AlertDialog(
+                  title:Text(_tx('استبدال الموسم الحالي؟','Replace the current seasonal selection?')),
+                  content:Text(_tx('سيتم استبدال اختيار الموسم والجدول المحلي الحاليين. لن يتغير الموقع قبل الحفظ.','This replaces the current theme and local schedule selection. The public site will not change until you save.')),
+                  actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(_tx('تأكيد','Confirm')))]
+                ));
+                if(confirmed!=true)return;
+              }
+              setCard(()=>selected=next);
+            },
           ),
           const SizedBox(height:10),
           Container(width:double.infinity,padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:themeColor('S',const Color(0xFF1B1814)),borderRadius:BorderRadius.circular(12),border:Border.all(color:themeColor('A',const Color(0xFFD7AD55)).withValues(alpha:.7))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -3288,6 +3300,29 @@ class _AdminHomeState extends State<AdminHome>{
             const SizedBox(height:6),
             Text(_tx('معاينة محلية للألوان فقط؛ لا تغيّر الموقع قبل الحفظ.','Local color preview only; the public site does not change until you save.'),style:const TextStyle(color:Colors.white60,fontSize:10)),
           ])),
+          const SizedBox(height:12),
+          Text(_tx('معاينة الموقع','Website preview'),style:const TextStyle(fontWeight:FontWeight.w800)),
+          Wrap(spacing:7,runSpacing:7,children:[
+            ChoiceChip(label:Text(_tx('موبايل','Mobile')),selected:previewMobile,onSelected:(v)=>setCard(()=>previewMobile=v)),
+            ChoiceChip(label:Text(_tx('سطح مكتب','Desktop')),selected:!previewMobile,onSelected:(v)=>setCard(()=>previewMobile=!v)),
+            ChoiceChip(label:const Text('عربي'),selected:!previewEnglish,onSelected:(v)=>setCard(()=>previewEnglish=!v)),
+            ChoiceChip(label:const Text('English'),selected:previewEnglish,onSelected:(v)=>setCard(()=>previewEnglish=v)),
+          ]),
+          const SizedBox(height:9),
+          Center(child:AnimatedContainer(
+            duration:const Duration(milliseconds:180),
+            width:previewMobile?190:380,
+            height:previewMobile?330:220,
+            padding:const EdgeInsets.all(12),
+            decoration:BoxDecoration(color:themeColor('B',const Color(0xFF101010)),borderRadius:BorderRadius.circular(18),border:Border.all(color:themeColor('A',const Color(0xFFF2CA78)),width:2),boxShadow:[BoxShadow(color:themeColor('G',const Color(0xFF382B17)).withValues(alpha:.45),blurRadius:18)]),
+            child:Column(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+              Row(children:[Text('BAYNZO',style:TextStyle(color:themeColor('A',const Color(0xFFF2CA78)),fontWeight:FontWeight.w900)),const Spacer(),Text(previewEnglish?'STORE':'متجري',style:const TextStyle(color:Color(0xFFF8F5EF),fontSize:10))]),
+              SvgPicture.network('$apiBase/seasonal-artwork/$selected.svg',width:previewMobile?84:180,height:previewMobile?120:105,fit:BoxFit.contain,placeholderBuilder:(context)=>SizedBox(width:previewMobile?84:180,height:previewMobile?120:105,child:const Center(child:CircularProgressIndicator(strokeWidth:2)))),
+              Text(previewEnglish?'Your online store':'متجرك الإلكتروني',style:TextStyle(color:const Color(0xFFF8F5EF),fontWeight:FontWeight.w900,fontSize:previewMobile?14:18),textAlign:TextAlign.center),
+              Text(previewEnglish?'Showcase products and receive orders':'اعرض منتجاتك واستقبل طلباتك',style:TextStyle(color:const Color(0xFFC9C1B3),fontSize:previewMobile?10:12),textAlign:TextAlign.center),
+              Container(padding:const EdgeInsets.symmetric(horizontal:20,vertical:9),decoration:BoxDecoration(color:themeColor('A',const Color(0xFFF2CA78)),borderRadius:BorderRadius.circular(9)),child:Text(previewEnglish?'Start free':'ابدأ الآن',style:const TextStyle(color:Color(0xFF161311),fontWeight:FontWeight.w900))),
+            ]),
+          )),
           Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()async{
             if(startsAt.trim().isNotEmpty||endsAt.trim().isNotEmpty){
               final confirmed=await showDialog<bool>(context:ctx,builder:(dialogContext)=>AlertDialog(title:Text(_tx('إيقاف الموسم؟','Stop the seasonal campaign?')),content:Text(_tx('سيتم مسح موعد الجدولة والعودة للهوية الأساسية بعد الحفظ.','The schedule will be cleared and the original theme restored after saving.')),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(_tx('تأكيد','Confirm')))]));
@@ -3299,9 +3334,9 @@ class _AdminHomeState extends State<AdminHome>{
           Text(_tx('موعد النشر (اختياري)','Publish schedule (optional)'),style:const TextStyle(fontWeight:FontWeight.w800)),
           Text(_tx('اترك البداية فارغة للنشر فورًا. استخدم وقت القاهرة مع إزاحة واضحة، مثل 2027-01-07T00:00:00+02:00. النهاية اختيارية.','Leave start empty to publish now. Use an explicit timezone offset, e.g. 2027-01-07T00:00:00+02:00. End is optional.'),style:const TextStyle(color:Colors.white60,fontSize:11)),
           const SizedBox(height:7),
-          TextFormField(initialValue:startsAt,decoration:InputDecoration(labelText:_tx('بداية النشر RFC3339','Start date RFC3339'),hintText:'2027-01-07T00:00:00+02:00'),onChanged:(v)=>startsAt=v),
+          TextFormField(initialValue:startsAt,decoration:InputDecoration(labelText:_tx('بداية النشر RFC3339','Start date RFC3339'),hintText:'2027-01-07T00:00:00+02:00'),onChanged:(v)=>setCard(()=>startsAt=v)),
           const SizedBox(height:7),
-          TextFormField(initialValue:endsAt,decoration:InputDecoration(labelText:_tx('نهاية النشر RFC3339','End date RFC3339'),hintText:'2027-01-08T00:00:00+02:00'),onChanged:(v)=>endsAt=v),
+          TextFormField(initialValue:endsAt,decoration:InputDecoration(labelText:_tx('نهاية النشر RFC3339','End date RFC3339'),hintText:'2027-01-08T00:00:00+02:00'),onChanged:(v)=>setCard(()=>endsAt=v)),
           const SizedBox(height:12),
           SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('إظهار شريط العروض على الموقع','Show promotional banner on website')),subtitle:Text(_tx('العرض منفصل عن ثيم الموقع ولا يغيّر عروض المتاجر.','The offer is independent from the website theme and does not alter store offers.')),value:offerEnabled,onChanged:(v)=>setCard(()=>offerEnabled=v)),
           TextFormField(initialValue:offerTitle,maxLength:100,decoration:InputDecoration(labelText:_tx('عنوان العرض','Offer headline')),onChanged:(v)=>offerTitle=v),
@@ -3331,7 +3366,8 @@ class _AdminHomeState extends State<AdminHome>{
             label:Text(_tx(startsAt.trim().isEmpty?'حفظ ونشر الآن':'حفظ الجدولة',startsAt.trim().isEmpty?'Save and publish now':'Save schedule')),
           )),
         ])),
-      ));
+      );
+      });
     },
   );
 

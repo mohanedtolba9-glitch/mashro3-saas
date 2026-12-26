@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyticsHelper,acquisitionApi,registerApi,verifyApi,productsApi,analyticsApi,build,validateSchedule]=await Promise.all([
+const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyticsHelper,acquisitionApi,registerApi,verifyApi,productsApi,analyticsApi,build,validateSchedule,paletteCss]=await Promise.all([
  readFile("src/app.js","utf8"),
  readFile("src/style.css","utf8"),
  readFile("functions/api/admin/settings.js","utf8"),
@@ -15,7 +15,8 @@ const [app,css,adminSettings,publicSettings,flutter,catalog,publicCatalog,analyt
  readFile("functions/api/products.js","utf8"),
  readFile("functions/api/analytics/event.js","utf8"),
  readFile("scripts/build.js","utf8"),
- import("../functions/api/_seasonal-schedule.js").then(m=>m.validateSeasonalSchedule)
+ import("../functions/api/_seasonal-schedule.js").then(m=>m.validateSeasonalSchedule),
+ readFile("public/seasonal-theme-palette.css","utf8")
 ]);
 const parsedCatalog=JSON.parse(catalog),builtCatalog=JSON.parse(publicCatalog);
  // Existing past schedules must remain editable, while newly-entered past dates are rejected.
@@ -29,6 +30,27 @@ const parsedCatalog=JSON.parse(catalog),builtCatalog=JSON.parse(publicCatalog);
  assert.match(validateSchedule({startValue:"2027-01-07T00:00:00Z",endValue:"2026-12-25T00:00:00Z",enabled:true,theme:"christmas",now:fixedNow}).error,/later than the start/,"Expired end date cannot precede a future start");
 
 assert(parsedCatalog.themes.length===14&&builtCatalog.themes.length===14,"Source and built seasonal catalog must contain 14 complete themes");
+assert(app.includes('id="publicSite"')&&app.includes('data-site-theme="none"')&&app.includes('/seasonal-artwork/'),"Public landing root and local seasonal artwork must be mounted");
+assert(app.includes("visibilitychange")&&app.includes("next_change_at"),"Seasonal theme must refresh on tab visibility and the server-reported boundary");
+assert(!app.includes('document.body.classList.add("seasonal-")'),"Seasonal classes must not be applied to body");
+assert(css.includes("#publicSite")&&!css.includes("body.seasonal-"),"Seasonal palette styles must be scoped to the public landing root only");
+assert(build.includes("seasonal-artwork")&&build.includes("seasonal-theme-palette.css"),"Build must publish local artwork and generate palette CSS from the shared catalog");
+assert(flutter.includes("SvgPicture.network")&&flutter.includes("previewMobile")&&flutter.includes("previewEnglish"),"Admin theme preview must support local artwork, mobile/desktop and Arabic/English");
+function luminance(hex){const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];}
+function contrast(a,b){const values=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (values[0]+.05)/(values[1]+.05);}
+for(const theme of parsedCatalog.themes){
+ assert(paletteCss.includes('#publicSite[data-site-theme="'+theme.id+'"]'),"Missing root palette for "+theme.id);
+ for(const color of [theme.colors.B,theme.colors.S,theme.colors.G,theme.colors.A,theme.colors.D])assert(paletteCss.includes(color),"Missing theme token "+color+" for "+theme.id);
+ assert(contrast("#F8F5EF",theme.colors.B)>=4.5&&contrast("#F8F5EF",theme.colors.S)>=4.5,"Primary text contrast below 4.5:1 for "+theme.id);
+ assert(contrast("#C9C1B3",theme.colors.S)>=4.5,"Secondary text contrast below 4.5:1 for "+theme.id);
+ assert(contrast(theme.colors.A,theme.colors.B)>=4.5&&contrast("#161311",theme.colors.A)>=4.5,"Accent contrast below 4.5:1 for "+theme.id);
+}
+for(const theme of parsedCatalog.themes){
+ const svg=await readFile("src/seasonal-artwork/"+theme.id+".svg","utf8");
+ assert(svg.includes('viewBox="0 0 120 76"')&&svg.includes('stroke-width="1.6"'),"Artwork geometry/stroke mismatch for "+theme.id);
+ assert(!/<text\b|<script\b/i.test(svg),"Seasonal SVG must contain no text or scripts: "+theme.id);
+}
+
 assert(parsedCatalog.default==="none","The default public theme must be original black and gold");
 const serverCatalog=(await import("../functions/api/_seasonal-catalog.js")).seasonalThemeCatalog;
 assert.deepEqual(serverCatalog,parsedCatalog,"Server catalog must be generated from the shared JSON source");
