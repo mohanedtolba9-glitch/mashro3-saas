@@ -43,6 +43,16 @@ class FixtureAdminRepository implements AdminRepository {
       supportAgents: _agents,
       supportRequests: _supportRequests,
       auditEvents: _audit,
+      trashConversations: const [
+        {
+          'id': 'tr1',
+          'store_name': 'متجر الأناقة',
+          'owner_email': 'owner2@example.com',
+          'deleted_at': '2026-12-21 10:00:00',
+          'last_message': 'تم حذف المحادثة بقرار من الإدارة',
+        },
+      ],
+      trashMessages: const [],
       healthCustomers: _health,
       slaTickets: _sla,
       automationRules: _rules,

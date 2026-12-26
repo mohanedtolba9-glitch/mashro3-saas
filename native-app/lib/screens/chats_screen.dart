@@ -149,6 +149,61 @@ class _ChatsScreenState extends State<ChatsScreen> {
     }
   }
 
+  Future<void> _messageMenu(Map<String, dynamic> message) async {
+    final l10n = widget.l10n;
+    final deleted = message['is_deleted'] == 1 || message['is_deleted'] == true;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              spacing: Space.sm,
+              children: [
+                for (final emoji in const ['👍', '❤️', '🙏', '⚠️'])
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop('react:$emoji'),
+                    child: Text(emoji, style: const TextStyle(fontSize: 20)),
+                  ),
+              ],
+            ),
+            ListTile(
+              leading: Icon(deleted ? Icons.restore : Icons.delete_outline),
+              title: Text(l10n.t(deleted ? 'chats.restoreMessage' : 'chats.deleteMessage')),
+              onTap: () => Navigator.of(context).pop(deleted ? 'restore' : 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || _selectedId == null) return;
+    final body = picked.startsWith('react:')
+        ? {'action': 'react', 'message_id': message['id'], 'emoji': picked.substring(6)}
+        : {'action': picked, 'message_id': message['id']};
+    try {
+      await widget.repository.patch(AdminChatEndpoints.thread(_selectedId!), body: body);
+      await _loadThread();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.t('common.error')}: ${error.toString().replaceFirst('Exception: ', '')}')),
+      );
+    }
+  }
+
+  Future<void> _restoreConversation(String id) async {
+    try {
+      await widget.repository.patch(AdminChatEndpoints.thread(id), body: {'action': 'restore'});
+      await widget.onRefresh();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${widget.l10n.t('common.error')}: ${error.toString().replaceFirst('Exception: ', '')}')),
+      );
+    }
+  }
+
   Future<void> _closeChat() async {
     final id = _selectedId;
     if (id == null) return;
@@ -202,28 +257,79 @@ class _ChatsScreenState extends State<ChatsScreen> {
           if (!wide) {
             return _selectedId == null ? list : _thread(l10n);
           }
-          return SizedBox(
-            height: double.infinity,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(width: 300, child: list),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: _selectedId == null
-                      ? AppCard(
-                          child: EmptyState(
-                            title: l10n.t('chats.pickOne'),
-                            hint: l10n.t('chats.pickOneHint'),
-                            icon: Icons.forum_outlined,
-                          ),
-                        )
-                      : _thread(l10n),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(width: 300, child: list),
+                    const SizedBox(width: Space.md),
+                    Expanded(
+                      child: _selectedId == null
+                          ? AppCard(
+                              child: EmptyState(
+                                title: l10n.t('chats.pickOne'),
+                                hint: l10n.t('chats.pickOneHint'),
+                                icon: Icons.forum_outlined,
+                              ),
+                            )
+                          : _thread(l10n),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: Space.md),
+              SizedBox(
+                height: 140,
+                child: SingleChildScrollView(child: _recycleBin(l10n)),
+              ),
+            ],
           );
         },
+      ),
+    );
+  }
+
+  /// The recycle bin keeps deleted conversations recoverable, so the trash
+  /// action is never a one-way door.
+  Widget _recycleBin(L10n l10n) {
+    final items = widget.snapshot.trashConversations;
+    if (items.isEmpty) {
+      return AppCard(child: EmptyState(title: l10n.t('chats.trashEmpty'), icon: Icons.delete_sweep_outlined));
+    }
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.sm),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(items[i]['store_name']?.toString() ?? '', style: Type.bodyStrong),
+                        MetaRow(parts: [
+                          items[i]['last_message']?.toString(),
+                          formatDateTime(l10n, items[i]['deleted_at']?.toString()),
+                        ]),
+                      ],
+                    ),
+                  ),
+                  SecondaryButton(
+                    label: l10n.t('action.restore'),
+                    onPressed: () => _restoreConversation(items[i]['id'].toString()),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -297,6 +403,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                     itemBuilder: (context, index) {
                       final message = _messages[index];
                       final fromAdmin = message['sender_type'] == 'admin' || message['sender_type'] == 'assistant';
+                      final deleted = message['is_deleted'] == 1 || message['is_deleted'] == true;
                       return Align(
                         alignment: fromAdmin ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
                         child: Container(
@@ -310,13 +417,33 @@ class _ChatsScreenState extends State<ChatsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(message['message']?.toString() ?? '', style: Type.body),
-                              const SizedBox(height: 2),
                               Text(
-                                formatDateTime(l10n, message['created_at']?.toString()),
-                                style: Type.caption.copyWith(
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                                message['message']?.toString() ?? '',
+                                style: Type.body.copyWith(
+                                  decoration: deleted ? TextDecoration.lineThrough : null,
+                                  color: deleted ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5) : null,
                                 ),
+                              ),
+                              const SizedBox(height: 2),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    formatDateTime(l10n, message['created_at']?.toString()),
+                                    style: Type.caption.copyWith(
+                                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                  const SizedBox(width: Space.sm),
+                                  InkWell(
+                                    onTap: () => _messageMenu(message),
+                                    child: Icon(
+                                      Icons.more_horiz,
+                                      size: 14,
+                                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),

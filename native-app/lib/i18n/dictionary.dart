@@ -630,4 +630,8 @@ const Map<String, StringEntry> kStrings = {
   'settings.links': StringEntry('الموقع والتواصل', 'Website and contact'),
   'settings.website': StringEntry('موقع العملاء الرئيسي', 'Main customer website'),
   'settings.whatsapp': StringEntry('رقم واتساب الدعم', 'Support WhatsApp number'),
+
+  'chats.deleteMessage': StringEntry('حذف الرسالة إلى السلة', 'Move message to the recycle bin'),
+  'chats.restoreMessage': StringEntry('استعادة الرسالة', 'Restore message'),
+  'chats.trashEmpty': StringEntry('سلة المحذوفات فارغة', 'The recycle bin is empty'),
 };

@@ -86,6 +86,7 @@ class HttpAdminRepository implements AdminRepository {
       soft(AdminEndpoints.supportRequests),
       soft(AdminEndpoints.supportAudit),
       soft(AdminEndpoints.plans),
+      soft(AdminEndpoints.supportTrash),
     ]);
 
     List<Map<String, dynamic>> list(Map<String, dynamic> source, String key) =>
@@ -123,6 +124,8 @@ class HttpAdminRepository implements AdminRepository {
       supportAgents: list(results[16], 'agents'),
       supportRequests: list(results[17], 'requests'),
       auditEvents: list(results[18], 'events'),
+      trashConversations: list(results[20], 'tickets'),
+      trashMessages: list(results[20], 'messages'),
       financeMonthly: list(finance, 'monthly'),
       financeEntries: list(finance, 'entries'),
       adminStats: Map<String, dynamic>.from(stores['stats'] ?? const {}),

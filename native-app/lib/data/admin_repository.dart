@@ -21,6 +21,8 @@ class AdminSnapshot {
     this.supportAgents = const [],
     this.supportRequests = const [],
     this.auditEvents = const [],
+    this.trashConversations = const [],
+    this.trashMessages = const [],
     this.healthCustomers = const [],
     this.slaTickets = const [],
     this.automationRules = const [],
@@ -49,6 +51,8 @@ class AdminSnapshot {
   final List<Map<String, dynamic>> supportAgents;
   final List<Map<String, dynamic>> supportRequests;
   final List<Map<String, dynamic>> auditEvents;
+  final List<Map<String, dynamic>> trashConversations;
+  final List<Map<String, dynamic>> trashMessages;
   final List<Map<String, dynamic>> healthCustomers;
   final List<Map<String, dynamic>> slaTickets;
   final List<Map<String, dynamic>> automationRules;
@@ -107,6 +111,7 @@ abstract final class AdminEndpoints {
   static const supportAgents = '/api/admin/support/agents';
   static const supportRequests = '/api/admin/support/requests';
   static const supportAudit = '/api/admin/support/audit';
+  static const supportTrash = '/api/admin/support-trash';
   static const insights = '/api/admin/insights';
   static const automation = '/api/admin/automation-rules';
   static const finance = '/api/admin/finance';
