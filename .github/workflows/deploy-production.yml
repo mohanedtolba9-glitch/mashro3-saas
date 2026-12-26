@@ -63,8 +63,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: b9cccb500e7a0af2b097266c4511c1d6
         run: |
           set -euo pipefail
-          EMAIL="mashro3-smoke-${GITHUB_RUN_ID}@example.invalid"
-          REFERRAL_EMAIL="ci-referral-${GITHUB_RUN_NUMBER}@example.com"
+          # The smoke account has to be an address that really receives mail: registration now
+          # mails a verification code and answers 503 when the send fails, which example.invalid
+          # guarantees. Plus-addressing keeps every run separate in the same mailbox, and the
+          # cleanup trap below deletes whatever address was used.
+          EMAIL="baynzo.team+smoke-${GITHUB_RUN_ID}@gmail.com"
+          REFERRAL_EMAIL="baynzo.team+ci-referral-${GITHUB_RUN_NUMBER}@gmail.com"
           ADMIN_TEST_TOKEN="$(openssl rand -hex 32)"
           ADMIN_TEST_HASH="$(printf '%s' "$ADMIN_TEST_TOKEN" | sha256sum | cut -d ' ' -f1)"
           ADMIN_TEST_EXPIRY="$(( $(date +%s) * 1000 + 600000 ))"
