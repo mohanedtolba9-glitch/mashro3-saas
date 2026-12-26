@@ -1355,7 +1355,7 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
    name took the row and pushed the tab list off the right edge - a merchant on a 360px phone could
    see three of nine tabs. The name gets its own row and the tabs become a two-column grid. */
 @media(max-width:600px){
- .customer-console .top{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+ .customer-console .top{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;height:auto;min-height:0;padding:10px 0 12px}
  .customer-console .top .brand{grid-column:1;font-size:20px}
  .customer-console .top .nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
  .customer-console .top .nav>span{max-width:100%;overflow-wrap:anywhere;white-space:normal}
