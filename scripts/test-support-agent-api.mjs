@@ -37,10 +37,11 @@ CREATE TABLE automation_events(id TEXT PRIMARY KEY,rule_key TEXT,entity_type TEX
 CREATE TABLE platform_settings(setting_key TEXT PRIMARY KEY,setting_value TEXT);
 `);
 sqlite.exec(`
-INSERT INTO users(id,name,email) VALUES('owner-1','Store Owner','owner@example.test');
-INSERT INTO stores(id,owner_id,name,slug,status,plan,subscription_ends_at,subscription_cycle,monthly_price_egp,subscription_amount_egp) VALUES('store-1','owner-1','Test Store','test-store','active','pro',0,'monthly',500,500);
+INSERT INTO users(id,name,email) VALUES('owner-1','Store Owner','owner@example.test'),('owner-2','Other Owner','other@example.test');
+INSERT INTO stores(id,owner_id,name,slug,status,plan,subscription_ends_at,subscription_cycle,monthly_price_egp,subscription_amount_egp) VALUES('store-1','owner-1','Test Store','test-store','active','pro',0,'monthly',500,500),('store-2','owner-2','Other Store','other-store','active','pro',0,'monthly',500,500);
 INSERT INTO support_agents(id,name,email,password_hash,is_active) VALUES('agent-1','Support Agent','agent@example.test','unused',1);
 INSERT INTO support_tickets(id,store_id,owner_id,subject,category,status,priority) VALUES('ticket-1','store-1','owner-1','Test ticket','general','open','normal');
+INSERT INTO support_tickets(id,store_id,owner_id,subject,category,status,priority) VALUES('ticket-2','store-2','owner-2','Other ticket','general','open','normal');
 INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message) VALUES('message-1','ticket-1','customer','owner-1','Need help');
 INSERT INTO admin_accounts(id,email) VALUES('primary','admin@example.test');
 `);
@@ -65,10 +66,13 @@ const call=async(handler,token,method="GET",body,params={id:"ticket-1"})=>handle
 const json=async response=>({status:response.status,body:await response.json()});
 
 assert.equal(typeof agentRequests.onRequestPatch,"undefined","support agents must have no request-edit endpoint");
-assert.equal((await json(await call(agentRequests.onRequestPost,"no-session","POST",{request_type:"suspend_account",store_id:"store-1",reason:"documented"}))).status,401);
-const created=await json(await call(agentRequests.onRequestPost,agentToken,"POST",{request_type:"suspend_account",store_id:"store-1",reason:"Documented policy concern"}));
+assert.equal((await json(await call(agentRequests.onRequestPost,"no-session","POST",{request_type:"suspend_account",ticket_id:"ticket-1",store_id:"store-2",reason:"documented"}))).status,401);
+const created=await json(await call(agentRequests.onRequestPost,agentToken,"POST",{request_type:"suspend_account",ticket_id:"ticket-1",store_id:"store-2",reason:"Documented policy concern"}));
 assert.equal(created.status,201);
 assert.equal(sqlite.prepare("SELECT status FROM support_owner_action_requests WHERE id=?").get(created.body.request.id).status,"pending");
+const createdTarget=sqlite.prepare("SELECT store_id,owner_id FROM support_owner_action_requests WHERE id=?").get(created.body.request.id);
+assert.equal(createdTarget.store_id,"store-1","server must derive target store from ticket-1, ignoring forged store_id=store-2");
+assert.equal(createdTarget.owner_id,"owner-1","server must derive owner from the ticket's store");
 assert.equal(sqlite.prepare("SELECT status FROM stores WHERE id='store-1'").get().status,"active","request submission must not suspend account");
 assert.equal(sqlite.prepare("SELECT subscription_ends_at FROM stores WHERE id='store-1'").get().subscription_ends_at,0,"request submission must not renew subscription");
 
@@ -124,14 +128,16 @@ assert.ok(sqlite.prepare("SELECT decided_by_email,decided_at,applied_at FROM sup
 assert.equal((await json(await call(decideRequest.onRequestPatch,adminToken,"PATCH",{decision:"approved"},{id:created.body.request.id}))).status,409,"approved action must not run twice");
 
 sqlite.prepare("UPDATE stores SET status='active',subscription_ends_at=0,subscription_cycle='yearly' WHERE id='store-1'").run();
-const rejectedRequest=await json(await call(agentRequests.onRequestPost,agentToken,"POST",{request_type:"renew_subscription",store_id:"store-1",reason:"Customer requested a subscription renewal"}));
+const rejectedRequest=await json(await call(agentRequests.onRequestPost,agentToken,"POST",{request_type:"renew_subscription",ticket_id:"ticket-2",store_id:"store-1",reason:"Customer requested a subscription renewal"}));
 assert.equal(rejectedRequest.status,201);
 const rejected=await json(await call(decideRequest.onRequestPatch,adminToken,"PATCH",{decision:"rejected",reason:"Insufficient information"},{id:rejectedRequest.body.request.id}));
 assert.equal(rejected.status,200);
 assert.equal(sqlite.prepare("SELECT status FROM support_owner_action_requests WHERE id=?").get(rejectedRequest.body.request.id).status,"rejected");
-assert.equal(sqlite.prepare("SELECT subscription_ends_at FROM stores WHERE id='store-1'").get().subscription_ends_at,0,"rejection must not renew subscription");
-const renewal=await json(await call(agentRequests.onRequestPost,agentToken,"POST",{request_type:"renew_subscription",store_id:"store-1",reason:"Customer requested a subscription renewal"}));
+assert.equal(sqlite.prepare("SELECT store_id,owner_id FROM support_owner_action_requests WHERE id=?").get(rejectedRequest.body.request.id).store_id,"store-2","ticket-2 must resolve to store-2 despite forged store_id=store-1");
+assert.equal(sqlite.prepare("SELECT subscription_ends_at FROM stores WHERE id='store-2'").get().subscription_ends_at,0,"rejection must not renew subscription");
+const renewal=await json(await call(agentRequests.onRequestPost,agentToken,"POST",{request_type:"renew_subscription",ticket_id:"ticket-1",store_id:"store-2",reason:"Customer requested a subscription renewal"}));
 assert.equal(renewal.status,201);
+assert.equal(sqlite.prepare("SELECT store_id FROM support_owner_action_requests WHERE id=?").get(renewal.body.request.id).store_id,"store-1","renewal target must be derived from ticket-1, not forged store_id=store-2");
 const before=Date.now();
 const renewed=await json(await call(decideRequest.onRequestPatch,adminToken,"PATCH",{decision:"approved"},{id:renewal.body.request.id}));
 assert.equal(renewed.status,200);
