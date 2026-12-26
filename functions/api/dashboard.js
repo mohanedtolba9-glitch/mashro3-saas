@@ -1,5 +1,6 @@
 import {json,fail,userFrom,getStore,getPlan,subscriptionState,notifyCustomer} from "./_lib.js";
 import {planAllows} from "./_plan-catalog.js";
+import {imagesByProduct} from "./_product-images.js";
 import {loadProductOptions} from "./_variants.js";
 export async function onRequestGet({request,env}){
  const u=await userFrom(request,env);if(!u)return fail("Please sign in",401);
@@ -70,11 +71,15 @@ export async function onRequestGet({request,env}){
     that already exist, and the card's stock number has to be what is actually
     sellable: for a product with options that is the sum of its combinations. */
  const optionMap=await loadProductOptions(env,(p.results||[]).map(row=>row.id));
+ /* One query for every gallery on the page; a product with one image simply
+    carries an empty list here and keeps rendering its image_url as before. */
+ const imageMap=await imagesByProduct(env,store.id);
  const productList=(p.results||[]).map(row=>{
+  const gallery=imageMap.get(row.id)||[];
   const extra=optionMap.get(row.id)||{options:[],variants:[]};
   const variants=extra.variants.filter(variant=>variant.active);
   const options=extra.options.map(option=>({name:option.name,values:option.values}));
-  return {...row,options,variants:variants.map(variant=>({id:variant.id,combination:variant.combination,label:variant.label,stock:variant.stock,price_delta:variant.price_delta})),stock:options.length?variants.reduce((sum,variant)=>sum+variant.stock,0):Number(row.stock||0)};
+  return {...row,images:gallery,options,variants:variants.map(variant=>({id:variant.id,combination:variant.combination,label:variant.label,stock:variant.stock,price_delta:variant.price_delta})),stock:options.length?variants.reduce((sum,variant)=>sum+variant.stock,0):Number(row.stock||0)};
  });
  return json({store,plan,subscription:subState,products:productList,archived_products:archived.results||[],orders:o.results||[],analytics:{daily:daily.results||[],top_products:top.results||[]},low_stock:low.results||[],stock_forecast:stockForecast});
 }
