@@ -434,6 +434,12 @@ const rows = {
   "Ask about running the platform, customers, subscriptions or reports...": "اسأل عن تشغيل المنصة أو العملاء أو الاشتراكات أو التقارير...",
   "Switch to Arabic": "التبديل إلى العربية",
   "Made with BAYNZO": "اتعمل بـ BAYNZO",
+
+  /* Admin support inbox modal: its own buttons and empty states */
+  "Support approval requests": "طلبات موافقة الدعم",
+  "Unified audit log": "سجل التدقيق الموحد",
+  "Tickets": "التذاكر",
+  "No requests.": "لا توجد طلبات.",
 };
 
 export const extraTranslations = rows;
