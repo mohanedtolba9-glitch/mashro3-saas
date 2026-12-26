@@ -698,4 +698,35 @@ const Map<String, StringEntry> kStrings = {
   'website.errEndWithoutStart': StringEntry('حدد بداية قبل النهاية.', 'Set a start before the end.'),
   'website.errEndBeforeStart': StringEntry('النهاية لازم تكون بعد البداية.', 'The end must come after the start.'),
   'website.errPastStart': StringEntry('بداية جديدة في الماضي غير مسموحة.', 'A new start date in the past is not allowed.'),
+  'nav.coupons': StringEntry('الكوبونات', 'Coupons'),
+
+  'coupons.title': StringEntry('كوبونات الخصم', 'Discount coupons'),
+  'coupons.subtitle': StringEntry(
+    'أكواد خصم على الاشتراك، بنسبة وعدد استخدامات محدود.',
+    'Subscription discount codes with a percentage and a limited number of uses.',
+  ),
+  'coupons.create': StringEntry('كوبون جديد', 'New coupon'),
+  'coupons.createHint': StringEntry(
+    'الكود بحروف إنجليزية، والنسبة من 1 إلى 100.',
+    'The code uses Latin letters; the percentage runs from 1 to 100.',
+  ),
+  'coupons.code': StringEntry('الكود', 'Code'),
+  'coupons.percent': StringEntry('نسبة الخصم %', 'Discount %'),
+  'coupons.maxUses': StringEntry('أقصى استخدامات', 'Max uses'),
+  'coupons.createAction': StringEntry('إنشاء كوبون', 'Create coupon'),
+  'coupons.creating': StringEntry('جارٍ الإنشاء…', 'Creating…'),
+  'coupons.invalid': StringEntry(
+    'راجع الكود والنسبة وعدد الاستخدامات.',
+    'Check the code, the percentage and the number of uses.',
+  ),
+  'coupons.usage': StringEntry('مستخدم / الحد', 'Used / limit'),
+  'coupons.reserved': StringEntry('{0} محجوز', '{0} reserved'),
+  'coupons.expires': StringEntry('ينتهي', 'Expires'),
+  'coupons.noExpiry': StringEntry('بدون نهاية', 'No end date'),
+  'coupons.active': StringEntry('مفعّل', 'Active'),
+  'coupons.empty': StringEntry('لا توجد كوبونات حتى الآن', 'There are no coupons yet'),
+  'coupons.emptyHint': StringEntry(
+    'أنشئ أول كود من الكارت اللي فوق.',
+    'Create the first code from the card above.',
+  ),
 };

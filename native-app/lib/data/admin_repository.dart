@@ -127,6 +127,7 @@ abstract final class AdminEndpoints {
   static const plans = '/api/admin/plans';
   static const acquisition = '/api/admin/acquisition';
   static const ai = '/api/admin/ai';
+  static const coupons = '/api/admin/coupons';
 
   /// One restore action covers archive, ban, suspend and pause.
   static String restore(String storeId) => '/api/admin/archived-accounts/$storeId/restore';

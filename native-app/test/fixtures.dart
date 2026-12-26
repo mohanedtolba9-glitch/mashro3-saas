@@ -20,10 +20,42 @@ class FixtureAdminRepository implements AdminRepository {
   Future<Map<String, dynamic>> delete(String path) async => {'ok': true};
 
   @override
-  Future<Map<String, dynamic>> get(String path) async => {
-    'usage': {'remaining': 142, 'used': 8, 'limit': 150},
-    'answer': 'أفضل وقت للمتابعة مع العملاء هو صباحًا قبل الظهر.',
-  };
+  Future<Map<String, dynamic>> get(String path) async {
+    if (path.contains('/coupons')) {
+      return {
+        'coupons': empty
+            ? const []
+            : [
+                {
+                  'id': 'c1',
+                  'code': 'RAMADAN20',
+                  'discount_percent': 20,
+                  'max_uses': 50,
+                  'used_count': 12,
+                  'reserved_count': 3,
+                  'is_active': 1,
+                  'expires_at': '2027-03-12 00:00:00',
+                  'created_at': '2026-12-01 10:00:00',
+                },
+                {
+                  'id': 'c2',
+                  'code': 'LAUNCH15',
+                  'discount_percent': 15,
+                  'max_uses': 200,
+                  'used_count': 168,
+                  'reserved_count': 0,
+                  'is_active': 0,
+                  'expires_at': null,
+                  'created_at': '2026-09-14 12:30:00',
+                },
+              ],
+      };
+    }
+    return {
+      'usage': {'remaining': 142, 'used': 8, 'limit': 150},
+      'answer': 'أفضل وقت للمتابعة مع العملاء هو صباحًا قبل الظهر.',
+    };
+  }
 
   @override
   String seasonalArtwork(String themeId) => 'https://mashro3-saas.pages.dev/seasonal-artwork/$themeId.svg';
