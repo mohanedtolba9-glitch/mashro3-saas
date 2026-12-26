@@ -93,6 +93,8 @@ jobs:
         run: node scripts/test-stopped-accounts.mjs
       - name: Test a ban suspends the storefront and delete never destroys data
         run: node scripts/test-admin-moderation.mjs
+      - name: Test an approved ban appeal and an unban reopen the storefront
+        run: node scripts/test-ban-appeal-reactivation.mjs
       - name: Test pause, resume, activation and plan changes
         run: node scripts/test-store-pause-resume.mjs
       - name: Test the stopped-merchant dashboard reasons and open orders

@@ -1,4 +1,4 @@
-import {json,fail,body,clean,requireAdmin,auditAdmin} from "../../_lib.js";
+import {json,fail,body,clean,requireAdmin,auditAdmin,reinstateStoreAfterBan} from "../../_lib.js";
 import {archiveAccount} from "../../_archive.js";
 export async function onRequestGet({request,env,params}){
  const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
@@ -64,17 +64,15 @@ export async function onRequestPatch({request,env,params}){
   return json({ok:true,banned:true,expires_at:expires,store_status:store?"suspended":null});
  }
  if(action==="unban"){
-  const store=await env.DB.prepare("SELECT id,subscription_ends_at FROM stores WHERE owner_id=?").bind(user.id).first();
-  const expired=!!store&&store.subscription_ends_at!==null&&store.subscription_ends_at!==undefined&&Number(store.subscription_ends_at)+5*24*60*60*1000<Date.now();
   const statements=[
    env.DB.prepare("DELETE FROM account_bans WHERE user_id=?").bind(user.id),
    env.DB.prepare("UPDATE users SET is_active=1 WHERE id=?").bind(user.id)
   ];
-  // Lifting a ban reopens the storefront only when the subscription still covers it.
-  if(store)statements.push(env.DB.prepare("UPDATE stores SET status=?,subscription_paused_at=NULL,subscription_pause_until=NULL,suspension_reason='',suspended_at=NULL WHERE id=?").bind(expired?"suspended":"active",store.id));
   await env.DB.batch(statements);
-  await auditAdmin(env,actor,"customer_unbanned","customer",user.id,{store_id:store?.id||"",store_status:store?(expired?"suspended":"active"):"none"});
-  return json({ok:true,banned:false,store_status:store?(expired?"suspended":"active"):null});
+  // Lifting a ban reopens the storefront too, unless the paid period already ran out.
+  const reinstated=await reinstateStoreAfterBan(env,user.id);
+  await auditAdmin(env,actor,"customer_unbanned","customer",user.id,{store_id:reinstated?.store_id||"",store_status:reinstated?.store_status||"none"});
+  return json({ok:true,banned:false,store_status:reinstated?.store_status||null});
  }
  return fail("Unsupported moderation action");
 }

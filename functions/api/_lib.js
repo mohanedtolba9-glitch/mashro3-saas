@@ -121,6 +121,20 @@ export async function getPlan(env,code){
  try{return await env.DB.prepare("SELECT code,name,monthly_price,description,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support,theme_count FROM plans WHERE code=?").bind(code).first();}
  catch{const p=await env.DB.prepare("SELECT code,name,monthly_price,description,products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support FROM plans WHERE code=?").bind(code).first();return p?{...p,theme_count:({free:3,starter:5,pro:7,business:10}[p.code]||3)}:null;}
 }
+/* Lifting a ban has to reopen the storefront, not only the sign-in.
+ * A ban suspends the store (see the admin ban action), and both ways back - an admin
+ * unban and an approved ban appeal - used to restore the user row and leave the store
+ * suspended, so a merchant who was cleared came back to 403 on support, notifications,
+ * campaigns and export. A store whose paid period already ran out stays suspended. */
+export async function reinstateStoreAfterBan(env,userId){
+ const store=await env.DB.prepare("SELECT id,subscription_ends_at FROM stores WHERE owner_id=?").bind(userId).first();
+ if(!store)return null;
+ const end=store.subscription_ends_at===null||store.subscription_ends_at===undefined?null:Number(store.subscription_ends_at);
+ const expired=end!==null&&end+5*24*60*60*1000<Date.now();
+ const status=expired?"suspended":"active";
+ await env.DB.prepare("UPDATE stores SET status=?,subscription_paused_at=NULL,subscription_pause_until=NULL,suspension_reason=?,suspended_at=NULL,suspended_by='' WHERE id=?").bind(status,expired?"subscription_expired":"",store.id).run();
+ return {store_id:store.id,store_status:status};
+}
 export function subscriptionState(store){
  if(String(store?.plan||"")==="free")return {state:"active",days_remaining:null,grace_days_remaining:0,permanent:true};
  /* A one-time tier has no monthly price and no end date: it never expires. */
