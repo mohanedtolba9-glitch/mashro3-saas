@@ -218,4 +218,30 @@ void main() {
     await tester.pumpAndSettle();
     await _shot(tester, 'start_conversation_ar');
   });
+
+  // Every screen again at a small window, in both languages: this is where
+  // overflow and RTL reordering show up.
+  for (final lang in ['ar', 'en']) {
+    for (final section in AdminSection.values) {
+      testWidgets('small_${section.name}_$lang', (tester) async {
+        tester.view.physicalSize = const Size(900, 620);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          AdminApp(repository: FixtureAdminRepository(), initialLanguage: lang, services: _services()),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        if (section != AdminSection.overview) {
+          final label = section.labelKey;
+          final l10n = L10n(lang);
+          final finder = find.descendant(of: find.byType(AdminSidebar), matching: find.text(l10n.t(label)));
+          if (finder.evaluate().isNotEmpty) {
+            await tester.tap(finder.first);
+            await tester.pump(const Duration(milliseconds: 300));
+          }
+        }
+        await _shot(tester, 'small_${section.name}_$lang');
+      });
+    }
+  }
 }

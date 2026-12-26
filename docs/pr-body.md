@@ -20,7 +20,7 @@ Fonts are bundled (Noto Sans Arabic at five weights, Arabic and Latin in one fam
 
 ## Screens
 
-Overview, Customer accounts (new dedicated section with the full account detail and actions), Chats with a live conversation pane, Requests, Alerts, Finance, Support team, Stopped accounts (new), Automation, AI assistant, Acquisition, Settings.
+Overview, Customer accounts (full account detail, term editing, suspend/ban/unban/archive, per-device blocking, unified timeline), Chats with a live conversation pane and admin-initiated conversations, Requests, Alerts, Finance, Support team with WebRTC calls, Stopped accounts, Automation, AI assistant, Acquisition, Website (the seasonal panel with preview, Cairo scheduling and offers), Coupons, Appearance (emblem, transparency, backdrop effects, custom background, sound controls), Settings.
 
 ## Before / after
 
@@ -35,9 +35,18 @@ What changed on those three, concretely: metric cards of different widths with o
 ## Verification
 
 - `flutter analyze`: clean.
-- `flutter test`: 11 tests pass.
-- `test/design_preview_new.dart` renders every section against fixture data in Arabic and English at 1280x720, at 900x620 and at 560x720, and the images are inspected, not just generated. It also reports layout overflows, which is how the old settings overflow was found.
-- The Windows release workflow is dispatched on this branch (build + unit tests + updater end-to-end) — result recorded in the PR conversation.
+- `test/design_preview_new.dart` renders all 17 sections against fixture data in Arabic and English at 1280x720 and again at 900x620 (68 images), plus the three dialogs and the small-window cases, and reports any layout overflow. Every image is inspected, not just generated.
+- Validate MASHRO3 on this branch: green (flutter analyze + the website suite, including the seasonal check).
+- Build BAYNZO ADMIN Native Apps on this branch: green (Windows packaging, iOS build, updater end-to-end).
+- Version: 1.3.0+75, reported as 1.3.0 to the update manifest.
+
+## Capabilities
+
+`docs/admin-app-feature-inventory.md` walks the old app's feature list item by item against the rebuild. Nothing is dropped: every entry is either rebuilt on the new design system or explained in place.
+
+## Merge
+
+Cloudflare Pages builds `main` on push, so merging this is a production deploy. It stays open until the platform owner gives the go-ahead, and it merges as part of the batch, not on its own.
 
 ## Capability inventory
 
