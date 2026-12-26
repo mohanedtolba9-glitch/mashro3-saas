@@ -5,3 +5,6 @@ node_modules/
 .env*
 native-app/.dart_tool/
 native-app/build/
+
+# The site is built into public/ by scripts/build.js; nothing there is source.
+public/
