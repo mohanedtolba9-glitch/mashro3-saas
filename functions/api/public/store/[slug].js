@@ -8,8 +8,13 @@ export async function onRequestGet({env,params}) {
  const rows=r.results||[];
  /* A product with options is sold by combination, so its own stock column says
     nothing about what a customer can actually buy: availability is the sum of
-    its live combinations, and a product with none left drops off the shelf the
-    same way a product with no stock does. */
+    its live combinations.
+
+    A product with nothing left stays on the shelf, flagged sold_out. It used to
+    be filtered out of this list, which meant a customer who had the product's
+    link, or who had it in a cart, found nothing at all instead of a product the
+    store simply cannot sell right now. Archived and unpublished products are
+    still excluded by the query above (active=1); this is only about stock. */
  const optionMap=await loadProductOptions(env,rows.map(row=>row.id));
  const products=rows.map(row=>{
   const extra=optionMap.get(row.id)||{options:[],variants:[]};
@@ -19,10 +24,11 @@ export async function onRequestGet({env,params}) {
   return {
    ...row,
    stock:available,
+   sold_out:available<=0,
    options,
    variants:variants.map(variant=>({id:variant.id,combination:variant.combination,label:variant.label,stock:variant.stock,price_delta:variant.price_delta})),
   };
- }).filter(product=>Number(product.stock)>0);
+ });
  /* The order button is the merchant's choice: only a store that switched it on and has
   a number we can actually open a chat with gets one. The number is the store's own,
   normalised here so the storefront never has to guess and no number is hardcoded. */

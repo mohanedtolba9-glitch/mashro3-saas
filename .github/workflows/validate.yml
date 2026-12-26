@@ -87,6 +87,8 @@ jobs:
         run: node scripts/test-storefront-credit.mjs
       - name: Test product options, per-combination stock and the oversell guard
         run: node scripts/test-product-variants.mjs
+      - name: Test a sold-out product stays on the storefront, marked sold out
+        run: node scripts/test-storefront-sold-out.mjs
       - name: Test storefront search and price sort
         run: node scripts/test-storefront-search.mjs
       - name: Test the storefront QR code
