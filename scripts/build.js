@@ -4,6 +4,19 @@ await rm("public", { recursive: true, force: true });
 await mkdir("public", { recursive: true });
 for (const file of ["index.html", "app.js", "pricing-page.js", "share.js", "ui-translate.js", "ui-strings.js", "owner-recovery.js", "seasonal-palette.js", "style.css", "_routes.json", "_headers", "admin-app-update.json"]) await cp(`src/${file}`, `public/${file}`);
 await cp("assets/khofash-admin-icon.png", "public/khofash-admin-icon.png");
+/* Stamp every ?v= in the shipped index with this build's identity.
+   The tag used to be a literal nobody bumped, so it stayed 20261226-dashrace across every deploy
+   of the day: the browser revalidated and got new bytes, but the marker said nothing had changed,
+   and a stale edge copy looked identical to a fresh one. The tag is now the commit (or a timestamp
+   for a local build), so a deployed page can always be named by the code it runs. */
+{
+  const buildVersion = (process.env.GITHUB_SHA || `local-${Date.now()}`).slice(0, 12);
+  const indexHtml = await readFile("src/index.html", "utf8");
+  const stamped = indexHtml.replace(/(\?v=)[0-9A-Za-z._-]+/g, `$1${buildVersion}`);
+  await writeFile("public/index.html", stamped);
+  console.log(`Stamped index asset versions with ${buildVersion}`);
+}
+
 await cp("assets/khofash-city-bg.webp", "public/khofash-city-bg.webp");
 await mkdir("public/demo", { recursive: true });
 await cp("assets/demo-tshirt.png", "public/demo/tshirt.png");
