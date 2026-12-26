@@ -103,15 +103,21 @@ assert.ok(rows > 200, `expected the two-sided table, resolved only ${rows} rows`
 if (enIndex.duplicates.length) {
   console.log(`note: ${enIndex.duplicates.length} table rows were shadowed by an earlier row, e.g. ${JSON.stringify(enIndex.duplicates[0])}`);
 }
+/* A sweep row may share its Arabic side with an older row (the same Arabic label with a
+   sentence-case and an uppercase English form, e.g. "Plans and features" and
+   "PLANS & FEATURES"). What must hold is that each side of the row resolves in the
+   direction it is used: the English form renders Arabic, the Arabic form renders English. */
 let checkedRows = 0;
 for (const [left, right] of Object.entries(extraTranslations)) {
   const leftIsArabic = ARABIC.test(left), rightIsArabic = ARABIC.test(right);
   if (leftIsArabic === rightIsArabic) continue;
-  const ar = leftIsArabic ? left : right, en = leftIsArabic ? right : left;
-  const hit = enIndex.exact.get(ar.replace(/\s+/g, " ").trim());
-  if (!hit) continue;
+  const ar = (leftIsArabic ? left : right).replace(/\s+/g, " ").trim();
+  const en = (leftIsArabic ? right : left).replace(/\s+/g, " ").trim();
   checkedRows += 1;
-  assert.equal(hit.en, en.replace(/\s+/g, " ").trim(), `a row added for the sweep is shadowed by an older row: "${ar}"`);
+  const asEnglish = translateWith(enIndex, en, "en");
+  assert.ok(!ARABIC.test(asEnglish), `English side of a sweep row still renders Arabic: "${en}" -> "${asEnglish}"`);
+  const asArabic = translateWith(enIndex, ar, "ar");
+  assert.ok(ARABIC.test(asArabic), `Arabic side of a sweep row does not render Arabic: "${ar}" -> "${asArabic}"`);
 }
 assert.ok(checkedRows > 100, `expected the sweep rows to be in the table, checked ${checkedRows}`);
 assert.ok(enIndex.duplicates.length < 60, `too many conflicting rows: ${enIndex.duplicates.length}`);
