@@ -13,6 +13,7 @@ import '../screens/finance_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/overview_screen.dart';
 import '../screens/requests_screen.dart';
+import '../screens/settings_screen.dart';
 import '../screens/stopped_accounts_screen.dart';
 import '../screens/support_screen.dart';
 import '../screens/section_placeholder.dart';
@@ -115,6 +116,15 @@ class SectionBody extends StatelessWidget {
     ),
     AdminSection.acquisition => AcquisitionScreen(snapshot: snapshot, l10n: l10n, onRefresh: onRefresh),
     AdminSection.assistant => AssistantScreen(snapshot: snapshot, l10n: l10n, repository: repository),
+    AdminSection.settings => SettingsScreen(
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: onRefresh,
+      repository: repository,
+      brandId: brandId,
+      onBrandChanged: onBrandChanged,
+      onLanguageChanged: onLanguageChanged,
+    ),
     _ => SectionPlaceholder(title: l10n.t(section.labelKey), l10n: l10n),
   };
 }
