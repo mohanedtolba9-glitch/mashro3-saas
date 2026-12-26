@@ -25,3 +25,30 @@ export async function onRequestPost({request,env}) {
  await auditAdmin(env,actor,"payment_test_created","plan_request",intentId,{store_id:storeId,test:true});
  return json({ok:true,test:true,request_id:intentId,store_name:storeName,email,plan:plan.code,amount_egp:Number(plan.monthly_price),message:"Test-only request created. No payment was received."},201);
 }
+
+/* Remove the synthetic test stores this endpoint creates.
+ *
+ * Every call above leaves a real merchant row, store, plan intent and change request
+ * behind, so repeated checks pile up stores that look like customers. Cleanup is
+ * limited to the exact test identity this endpoint mints ("payment-test-*@example.invalid"
+ * with a "BAYNZO TEST ·" store) and needs the confirmation word, so it can never reach a
+ * real merchant. Deleting the user cascades the store, its products and its orders.
+ */
+export async function onRequestDelete({request,env}) {
+ const actor=await requireAdmin(request,env);
+ if(!actor)return fail("Administrator sign-in required",401);
+ const confirm=String(new URL(request.url).searchParams.get("confirm")||"");
+ if(confirm!=="BAYNZO_TEST_CLEANUP")return fail("Confirm the cleanup with confirm=BAYNZO_TEST_CLEANUP",409);
+ const rows=await env.DB.prepare("SELECT u.id FROM users u WHERE u.email LIKE 'payment-test-%@example.invalid' AND EXISTS (SELECT 1 FROM stores s WHERE s.owner_id=u.id AND s.name LIKE 'BAYNZO TEST %')").all();
+ const ids=(rows.results||[]).map(row=>row.id);
+ for(const userId of ids){
+  await env.DB.prepare("DELETE FROM plan_change_requests WHERE owner_id=?").bind(userId).run().catch(()=>null);
+  await env.DB.prepare("DELETE FROM plan_payment_intents WHERE owner_id=?").bind(userId).run().catch(()=>null);
+  await env.DB.prepare("DELETE FROM archived_accounts WHERE original_user_id=?").bind(userId).run().catch(()=>null);
+  await env.DB.prepare("DELETE FROM customer_account_archive_state WHERE user_id=?").bind(userId).run().catch(()=>null);
+  await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(userId).run().catch(()=>null);
+  await env.DB.prepare("DELETE FROM users WHERE id=?").bind(userId).run().catch(()=>null);
+ }
+ if(ids.length)await auditAdmin(env,actor,"payment_test_cleanup","plan_request","",{removed:ids.length});
+ return json({ok:true,removed:ids.length});
+}
