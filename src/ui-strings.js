@@ -306,6 +306,27 @@ const rows = {
   "Start": "البداية",
   "Free": "مجانية",
 
+  /* Admin console and support portal */
+  "أماكن الباقة المجانية": "Free plan seats",
+  "عدد أماكن الباقة المجانية": "Free plan seats",
+  "الباقة المجانية مقفولة على عدد محدد من المتاجر على مستوى المنصة. لما الأماكن تخلص، التسجيل الجديد بيتحوّل للباقات المدفوعة. المتجر اللي بيترقّى لباقة مدفوعة بيفضى مكانه.":
+    "The free plan is limited to a set number of stores across the platform. When the seats are gone, new signups move to the paid plans. A store that upgrades frees its seat.",
+  "المستخدم حاليًا: {used} متجر · المتاح: {available}": "{used} stores used · {available} available",
+  "النسب دي بتتطبق على الاشتراك الشهري والسنوي القديم وتجديده. الصفحة العامة بتبيع الباقات بدفعة واحدة من غير خصومات، والأسعار بتتعدل من حقول السعر لمرة واحدة تحت. اكتب 0 لإلغاء الخصم.":
+    "These percentages apply to legacy monthly and yearly subscriptions and their renewals. The public page sells plans as a single payment with no discounts; prices are set in the one-time price fields below. Enter 0 to remove the discount.",
+  "باقة مجانية دائمة: متجرك و20 منتج وطلبات غير محدودة.": "A permanent free plan: your store, 20 products and unlimited orders.",
+  "لمتجر بدأ يبيع: 100 منتج وكل القوالب.": "For a store that just started selling: 100 products and every theme.",
+  "لمتجر شغّال: منتجات غير محدودة وتحليلات وتنبؤ مخزون وحملات.": "For a working store: unlimited products, analytics, stock forecasting and campaigns.",
+  "لمتجر كبير: كل حاجة وأعلى أولوية دعم وتجهيز معانا.": "For a larger store: everything, top support priority and setup with us.",
+  "إرسال رسالة بريد تجريبية": "Send a test email",
+  "مركز خدمة العملاء": "Customer support centre",
+  "مرحبًا {name} — صلاحيات محدودة للدعم فقط.": "Welcome {name} — support permissions only.",
+  "المحادثات": "Conversations",
+  "تذاكر العملاء المسموح لك بمتابعتها.": "Customer tickets you are allowed to follow.",
+  "اختر محادثة لعرضها والرد عليها.": "Choose a conversation to read and reply to.",
+  "حساب الدعم لا يملك صلاحية الإعدادات أو المدفوعات أو الأسعار أو حذف المحادثات أو استرجاعها أو حظرها.":
+    "A support account cannot change settings, payments or prices, and cannot delete, restore or block conversations.",
+
   /* Sign-in screen for support staff */
   "Use the credentials assigned to your support account.": "استخدم بيانات الدخول المخصصة لحساب الدعم.",
   "SUPPORT STAFF": "فريق الدعم",
