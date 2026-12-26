@@ -544,6 +544,8 @@ const Map<String, StringEntry> kStrings = {
   'customers.orderStatus.completed': StringEntry('مكتمل', 'Completed'),
   'customers.orderStatus.cancelled': StringEntry('ملغي', 'Cancelled'),
   'customers.oneTime': StringEntry('دفعة واحدة', 'one-time'),
+  'customers.cycle.oneTime': StringEntry('دفعة واحدة', 'One-time payment'),
+  'customers.cycle.free': StringEntry('مجانية', 'Free'),
   'customers.actions': StringEntry('إجراءات الحساب', 'Account actions'),
   'customers.changePlan': StringEntry('تغيير الباقة', 'Change plan'),
   'customers.changePlanTitle': StringEntry('تغيير باقة المتجر', 'Change the store plan'),

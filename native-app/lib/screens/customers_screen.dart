@@ -385,11 +385,25 @@ class _StoreFileDialogState extends State<_StoreFileDialog> {
         _FactRow(label: l10n.t('customers.subscriptionEnd'), value: formatDate(l10n, _store['subscription_ends_at']?.toString())),
         _FactRow(
           label: l10n.t('customers.cycle'),
-          value: l10n.t(_store['subscription_cycle'] == 'yearly' ? 'customers.cycle.yearly' : 'customers.cycle.monthly'),
+          value: _billingLabel(l10n),
         ),
         if (banReason.isNotEmpty) _FactRow(label: l10n.t('stopped.reason.ban'), value: banReason, tone: StatusColors.danger),
       ],
     );
+  }
+
+  /// How this store pays. The platform sells a tier once, so a store that carries
+  /// no recurring amount and no end date is a one-time purchase and is said that
+  /// way - the stored `subscription_cycle` still reads `monthly` from the older
+  /// model, and printing it would describe a payment that does not exist. A row
+  /// that really does carry a monthly or yearly amount keeps that wording.
+  String _billingLabel(L10n l10n) {
+    final ends = parseMoment(_store['subscription_ends_at']?.toString());
+    final monthly = num.tryParse('${_store['monthly_price_egp'] ?? 0}') ?? 0;
+    if (ends != null && monthly > 0) {
+      return l10n.t(_store['subscription_cycle'] == 'yearly' ? 'customers.cycle.yearly' : 'customers.cycle.monthly');
+    }
+    return l10n.t(_store['plan'] == 'free' ? 'customers.cycle.free' : 'customers.cycle.oneTime');
   }
 
   String _activityLabel(L10n l10n) {
@@ -658,7 +672,8 @@ class _StoreFileDialogState extends State<_StoreFileDialog> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(planName(l10n, code), style: Type.bodyStrong),
-                                  Text(_planPrice(l10n, code), style: Type.caption),
+                                  if (_planPrice(l10n, code).isNotEmpty)
+                                    Text(_planPrice(l10n, code), style: Type.caption),
                                 ],
                               ),
                             ),
@@ -694,7 +709,7 @@ class _StoreFileDialogState extends State<_StoreFileDialog> {
   }
 
   String _planPrice(L10n l10n, String code) {
-    if (code == 'free') return l10n.t('plan.name.free');
+    if (code == 'free') return '';
     Map<String, dynamic>? row;
     for (final plan in widget.plans) {
       if ((plan['code'] ?? '').toString() == code) {
