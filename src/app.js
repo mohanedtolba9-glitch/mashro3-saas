@@ -739,21 +739,25 @@ async function showPlanPayment(payment,options={}){
  const previous=options.previous||null;
  const awaiting=payment.stage==="awaiting_review";
  const methods=payment.methods||[];
- const amount=Number(payment.amount_egp||0);
+ let amount=Number(payment.amount_egp||0);
+ /* The discount code, as the server last priced it. The code is only a code:
+  * every amount below comes back from /api/plan-payment-coupon. */
+ const coupon={code:String(payment.coupon_code||""),percent:Number(payment.coupon_discount_percent||0),before:Number(payment.pre_coupon_amount_egp||amount)};
  const shortRef=planPaymentShortRef(payment.intent_id);
  const submittedLabel=payment.submitted_at?new Date(Number(payment.submitted_at)).toLocaleString(getLanguage()==="ar"?"ar-EG":"en-GB"):"";
  const methodLabel=id=>{const found=methods.find(x=>x.id===id);return found?(found.label_ar||found.label_en||id):(id||"—")};
  const previousNotice=previous&&previous.stage==="rejected"
   ?'<div class="notice warn"><b>الدفع السابق مرفوض</b><br>'+esc(previous.review_note||"لم نقبل الدفعة السابقة.")+'<br><span class="muted small">تقدر تبدأ دفع جديد من تحت.</span></div>'
   :(previous&&previous.stage==="expired"?'<div class="notice warn"><b>الدفع السابق لم يكتمل</b><br>المحاولة السابقة انتهت من غير تحويل. ابدأ من جديد من تحت.</div>':'');
- const summary='<div class="plan-pay-summary">'+
+ const summaryHtml=()=>'<div class="plan-pay-summary">'+
   '<div><small class="muted">المتجر</small><b>'+esc(payment.store_name||store?.name||"")+'</b></div>'+
   '<div><small class="muted">الباقة</small><b>'+esc(payment.plan_name||payment.plan_code||"")+'</b></div>'+
+  (coupon.code?'<div><small class="muted">قبل الخصم</small><b><del style="color:#ff666f">'+money(coupon.before)+'</del></b></div><div><small class="muted">خصم الكوبون '+esc(coupon.code)+'</small><b style="color:#35c98a">− '+money(Math.max(0,coupon.before-amount))+'</b></div>':'')+
   '<div><small class="muted">المبلغ المطلوب</small><b class="plan-pay-amount">'+money(amount)+'</b></div>'+
   '<div><small class="muted">نوع الدفع</small><b>'+(payment.billing_cycle==="yearly"?"سنوي · 12 شهرًا":"دفعة واحدة · مفيش اشتراك شهري")+'</b></div>'+
   '</div>';
  panel.innerHTML='<div class="content-head"><div><div class="eyebrow">BAYNZO · PLAN PAYMENT</div><h2>دفع الباقة</h2><p class="muted small">الدفع كله جوه BAYNZO: حوّل المبلغ على الرقم اللي تحت، ارفع صورة التحويل، والإدارة هتراجع وتفعّل الباقة. مش هتطلع من الموقع.</p></div><button type="button" class="btn secondary small" id="planPaymentBack">رجوع للباقات</button></div>'+previousNotice+
-  '<section class="card plan-pay-card">'+summary+
+  '<section class="card plan-pay-card" id="planPaySummaryCard">'+summaryHtml()+
    '<p class="muted small">مرجع العملية: <b>'+bdi(shortRef)+'</b> · رقم الدفعة: <span>'+bdi(payment.intent_id)+'</span></p>'+
   '</section>'+
   (awaiting
@@ -768,7 +772,12 @@ async function showPlanPayment(payment,options={}){
     '<div class="actions"><button type="button" class="btn secondary" id="planPayRefresh">تحديث الحالة</button><button type="button" class="btn ghost" id="planPayCancel">إلغاء المحاولة والبدء من جديد</button></div>'+
     '<div id="planPayMsg" role="status" aria-live="polite"></div>'+
    '</section>'
-   :'<section class="card plan-pay-card"><h3>1 · حوّل المبلغ</h3>'+
+   :'<section class="card plan-pay-card plan-coupon-card"><h3>كود الخصم</h3>'+
+    '<p class="muted small">لو معاك كود خصم، اكتبه هنا واضغط تطبيق قبل ما تحوّل. الخصم بيتحسب على السيرفر والملغ الجديد يظهر في المبلغ المطلوب.</p>'+
+    '<div class="actions"><input id="planCouponInput" maxlength="32" placeholder="اكتب كود الخصم" style="flex:1;min-width:0" value="'+esc(coupon.code)+'"><button type="button" class="btn secondary" id="planCouponApply">تطبيق</button><button type="button" class="btn ghost" id="planCouponRemove" style="'+(coupon.code?'':'display:none')+'">إزالة</button></div>'+
+    '<div id="planCouponMsg" role="status" aria-live="polite">'+(coupon.code?'<span class="pill green">تم تطبيق '+esc(coupon.code)+' · خصم '+coupon.percent+'%</span>':'')+'</div>'+
+   '</section>'+
+   '<section class="card plan-pay-card"><h3>1 · حوّل المبلغ</h3>'+
     '<div class="plan-pay-methods">'+methods.map(m=>'<label class="plan-pay-method"><input type="radio" name="planPayMethod" value="'+esc(m.id)+'" '+(m.id===(payment.payment_method||methods[0]?.id)?"checked":"")+'><span>'+esc(m.label_ar||m.label_en||m.id)+'</span></label>').join("")+'</div>'+
     '<div id="planPayTarget" class="plan-pay-target"></div>'+
     '<p class="plan-pay-note">اكتب في ملاحظات التحويل: <b>'+bdi(shortRef)+'</b> <button type="button" class="btn ghost small" id="planPayCopyRef">نسخ</button></p>'+
@@ -807,12 +816,55 @@ async function showPlanPayment(payment,options={}){
  const renderTarget=(methodId)=>{
   const method=methods.find(m=>m.id===methodId)||methods[0];
   if(!method){target.innerHTML='<div class="notice warn">مفيش وسيلة تحويل مفعّلة حاليًا. كلم الدعم.</div>';return}
-  target.innerHTML='<div class="plan-pay-target-row"><div><small class="muted">'+esc(method.label_ar||method.label_en)+'</small><b>'+bdi(method.value)+'</b></div><button type="button" class="btn secondary small" id="planPayCopyValue">نسخ</button></div><div class="plan-pay-target-row"><div><small class="muted">المبلغ بالظبط</small><b>'+money(amount)+'</b></div><div><small class="muted">مرجع العملية</small><b>'+bdi(shortRef)+'</b></div></div>';
+  target.innerHTML='<div class="plan-pay-target-row"><div><small class="muted">'+esc(method.label_ar||method.label_en)+'</small><b>'+bdi(method.value)+'</b></div><button type="button" class="btn secondary small" id="planPayCopyValue">نسخ</button></div><div class="plan-pay-target-row"><div><small class="muted">المبلغ بالظبط</small><b id="planPayExact">'+money(amount)+'</b></div><div><small class="muted">مرجع العملية</small><b>'+bdi(shortRef)+'</b></div></div>';
   const copyButton=target.querySelector("#planPayCopyValue");
   if(copyButton)copyButton.onclick=()=>copyText(method.value,copyButton,"نسخ");
  };
  renderTarget(selectedMethod);
  panel.querySelectorAll('input[name="planPayMethod"]').forEach(radio=>radio.onchange=()=>{selectedMethod=radio.value;renderTarget(selectedMethod)});
+ /* Discount code. Only the code is sent; the amount shown after it is the
+  * server's, so a code that is wrong, expired or used up leaves the price alone. */
+ const couponInput=panel.querySelector("#planCouponInput"),couponMsg=panel.querySelector("#planCouponMsg"),couponApply=panel.querySelector("#planCouponApply"),couponRemove=panel.querySelector("#planCouponRemove");
+ const paintCoupon=()=>{
+  if(couponRemove)couponRemove.style.display=coupon.code?"":"none";
+  if(couponInput)couponInput.value=coupon.code;
+  if(couponMsg)couponMsg.innerHTML=coupon.code?'<span class="pill green">تم تطبيق '+esc(coupon.code)+' · خصم '+coupon.percent+'%</span>':'';
+ };
+ const syncAmounts=()=>{
+  const summaryCard=panel.querySelector("#planPaySummaryCard");if(summaryCard)summaryCard.innerHTML=summaryHtml();
+  const amountInput=panel.querySelector("#planPayAmount");if(amountInput)amountInput.value=String(amount);
+  renderTarget(selectedMethod);
+  paintCoupon();
+ };
+ const applyCoupon=async code=>{
+  if(couponApply)couponApply.disabled=true;
+  if(couponRemove)couponRemove.disabled=true;
+  if(couponMsg){couponMsg.className="muted small";couponMsg.textContent=code?"جاري التحقق من الكود...":"جاري إزالة الكود..."}
+  try{
+   const result=await api("/api/plan-payment-coupon",{method:"POST",body:JSON.stringify({code})});
+   coupon.code=String(result.coupon_code||"");
+   coupon.percent=Number(result.discount_percent||0);
+   coupon.before=Number(result.pre_coupon_amount_egp||result.amount_egp||amount);
+   amount=Number(result.amount_egp||amount);
+   syncAmounts();
+   if(couponMsg){
+    couponMsg.className="success small";
+    couponMsg.innerHTML=coupon.code?'<span class="pill green">تم تطبيق '+esc(coupon.code)+' · خصم '+coupon.percent+'%</span>':'تم إلغاء الكود، والمبلغ رجع زي الأول.';
+   }
+  }catch(error){
+   if(couponMsg){couponMsg.className="error small";couponMsg.textContent=serverMessage(error)}
+  }finally{
+   if(couponApply)couponApply.disabled=false;
+   if(couponRemove)couponRemove.disabled=false;
+  }
+ };
+ if(couponApply)couponApply.onclick=()=>{
+  const code=String(couponInput?.value||"").trim();
+  if(!code){if(couponMsg){couponMsg.className="error small";couponMsg.textContent="اكتب كود الخصم الأول."}return}
+  applyCoupon(code);
+ };
+ if(couponRemove)couponRemove.onclick=()=>applyCoupon("");
+ if(couponInput)couponInput.onkeydown=event=>{if(event.key==="Enter"){event.preventDefault();if(couponApply)couponApply.click()}};
  const copyRef=panel.querySelector("#planPayCopyRef");
  if(copyRef)copyRef.onclick=()=>copyText(shortRef,copyRef,"نسخ");
  let upload=null;

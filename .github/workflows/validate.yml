@@ -65,6 +65,8 @@ jobs:
         run: node scripts/test-free-tier-cap.mjs
       - name: Test the in-app plan payment flow (expiry, approval, rejection, mismatch, single grant seam)
         run: node scripts/test-plan-payments.mjs
+      - name: Test the discount code on the plan payment screen
+        run: node scripts/test-plan-payment-coupon.mjs
       - name: Test support owner approvals and least-privilege boundaries
         run: node scripts/test-support-owner-approvals.mjs
       - name: Exercise support agent and admin API permissions

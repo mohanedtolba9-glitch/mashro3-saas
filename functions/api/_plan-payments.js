@@ -26,6 +26,7 @@
  */
 import {id, clean, notifyCustomer, auditAdmin, getTelegramToken} from "./_lib.js";
 import {upgradeQuote} from "./_plan-pricing.js";
+import {preCouponAmount} from "./_plan-coupon.js";
 
 export const STAGE = Object.freeze({
   CREATED: "created",
@@ -380,6 +381,14 @@ export async function intentPayload(env, intent, store) {
   const plan = await env.DB.prepare("SELECT code,name FROM plans WHERE code=?").bind(intent.requested_plan).first();
   const methods = await readPaymentMethods(env);
   const reported = intent.reported_amount_egp === null || intent.reported_amount_egp === undefined ? null : Number(intent.reported_amount_egp);
+  /* What this payment cost before a discount code, so the screen can show the
+   * code, what it took off, and the amount actually due. */
+  const oneTime = {};
+  try {
+    const rows = await env.DB.prepare("SELECT code,one_time_price FROM plans WHERE code IN (?,?)").bind(intent.requested_plan, intent.current_plan).all();
+    for (const row of rows.results || []) oneTime[row.code] = Number(row.one_time_price || 0);
+  } catch { /* migration 0041 not applied: fall back to the stored amount */ }
+  const preCoupon = preCouponAmount(intent, {oneTime});
   return {
     intent_id: intent.id,
     stage: intent.stage,
@@ -389,6 +398,10 @@ export async function intentPayload(env, intent, store) {
     plan_code: intent.requested_plan,
     current_plan: intent.current_plan,
     amount_egp: Number(intent.amount_egp),
+    pre_coupon_amount_egp: preCoupon,
+    coupon_code: intent.coupon_code || "",
+    coupon_discount_percent: Number(intent.coupon_discount_percent || 0),
+    coupon_discount_egp: Math.max(0, preCoupon - Number(intent.amount_egp)),
     billing_cycle: intent.billing_cycle || "monthly",
     duration_months: Number(intent.duration_months || 1),
     reference: intent.id,
