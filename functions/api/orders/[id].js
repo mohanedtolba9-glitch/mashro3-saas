@@ -19,7 +19,7 @@ export async function onRequestPatch({request,env,params}){
  const stockRestored=[],stockRestoredInactive=[],stockUnrestored=[];
  if(status==="cancelled"&&previous.status!=="cancelled"){
   // The conditional transition makes stock restoration idempotent under repeated/concurrent cancellation requests.
-  r=await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status=COALESCE(?,payment_status) WHERE id=? AND store_id=? AND status<>'cancelled'").bind(payment,params.id,s.id).run();
+  r=await env.DB.prepare("UPDATE orders SET status='cancelled',payment_status=COALESCE(?,payment_status),updated_at=CURRENT_TIMESTAMP WHERE id=? AND store_id=? AND status<>'cancelled'").bind(payment,params.id,s.id).run();
   if(Number(r.meta?.changes||0)===1){
    const items=await env.DB.prepare("SELECT product_id,quantity,variant_id FROM order_items WHERE order_id=?").bind(params.id).all();
    for(const item of items.results||[]){
@@ -44,7 +44,7 @@ export async function onRequestPatch({request,env,params}){
    }
   }
  }else{
-  r=await env.DB.prepare("UPDATE orders SET status=COALESCE(?,status),payment_status=COALESCE(?,payment_status) WHERE id=? AND store_id=?").bind(status,payment,params.id,s.id).run();
+  r=await env.DB.prepare("UPDATE orders SET status=COALESCE(?,status),payment_status=COALESCE(?,payment_status),updated_at=CURRENT_TIMESTAMP WHERE id=? AND store_id=?").bind(status,payment,params.id,s.id).run();
  }
  if(!r.meta?.changes&&previous.status!=="cancelled")return fail("Order not found",404);
  if(status!==null&&status!==previous.status){
