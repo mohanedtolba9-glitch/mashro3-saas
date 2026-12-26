@@ -1166,3 +1166,12 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
 .plan-payment-current{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid #35c98a55;border-radius:10px;background:#35c98a0d}
 .plan-payment-current span{color:var(--muted);font-size:13px}
 .plan-payment-current b{color:#35c98a;font-size:clamp(17px,4vw,22px);overflow-wrap:anywhere}
+
+@media(max-width:600px){
+ .admin-top{height:auto;min-height:68px;padding:10px 54px 10px 10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px}
+ .admin-top .admin-brand{flex:0 0 auto;max-width:100%}
+ .admin-top .admin-brand .bat-mark{width:42px;height:42px}
+ .admin-top .nav{flex:1 1 100%;width:100%;min-width:0;display:flex;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:7px}
+ .admin-top .nav>span{max-width:100%;overflow-wrap:anywhere}
+ .admin-top .nav .btn{min-height:38px;padding:7px 10px;font-size:11px}
+}
