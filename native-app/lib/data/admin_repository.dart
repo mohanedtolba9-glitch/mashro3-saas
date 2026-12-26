@@ -77,6 +77,9 @@ abstract class AdminRepository {
 
   /// Read one endpoint that is not part of the dashboard snapshot.
   Future<Map<String, dynamic>> get(String path);
+
+  /// Removes a platform-level integration (for example the Telegram bot).
+  Future<Map<String, dynamic>> delete(String path);
 }
 
 /// Chat endpoints, kept next to the dashboard ones so a rename stays one line.

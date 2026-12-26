@@ -603,4 +603,19 @@ const Map<String, StringEntry> kStrings = {
   'support.confirmApprove': StringEntry('تأكيد الموافقة', 'Confirm approval'),
   'support.confirmReject': StringEntry('تأكيد الرفض', 'Confirm rejection'),
   'support.decisionReason': StringEntry('سبب القرار (اختياري)', 'Decision reason (optional)'),
+
+  'settings.telegram': StringEntry('بوت تيليجرام', 'Telegram bot'),
+  'settings.telegramTitle': StringEntry('ربط بوت تيليجرام', 'Connect the Telegram bot'),
+  'settings.telegramHint': StringEntry(
+    'يُستخدم لإرسال كود استعادة الإدارة وإشعارات المنصة.',
+    'Used for admin recovery codes and platform notifications.',
+  ),
+  'settings.telegramConnect': StringEntry('ربط البوت', 'Connect bot'),
+  'settings.telegramToken': StringEntry('Bot token', 'Bot token'),
+  'settings.telegramVerify': StringEntry('تحقق واحفظ بأمان', 'Verify and save securely'),
+  'settings.telegramWebhook': StringEntry('تفعيل Webhook', 'Enable webhook'),
+  'settings.telegramWebhookDone': StringEntry('تم ربط Webhook بنجاح', 'Webhook connected successfully'),
+  'settings.telegramDisconnect': StringEntry('فصل البوت', 'Disconnect bot'),
+  'settings.telegramDisconnected': StringEntry('تم فصل البوت', 'Bot disconnected'),
+  'settings.telegramConnected': StringEntry('البوت متصل: @{0}', 'Bot connected: @{0}'),
 };

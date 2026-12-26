@@ -50,6 +50,9 @@ class HttpAdminRepository implements AdminRepository {
   @override
   Future<Map<String, dynamic>> patch(String path, {Map<String, dynamic>? body}) => _send(path, 'PATCH', body);
 
+  @override
+  Future<Map<String, dynamic>> delete(String path) => _send(path, 'DELETE', null);
+
   /// Loads every dashboard endpoint in parallel; a failing secondary endpoint
   /// degrades to an empty list instead of blanking the whole screen.
   @override

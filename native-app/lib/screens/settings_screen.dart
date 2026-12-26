@@ -80,6 +80,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: Space.xl),
           _section(l10n.t('settings.service'), _service(l10n)),
           const SizedBox(height: Space.xl),
+          _section(l10n.t('settings.telegram'), _telegram(l10n)),
+          const SizedBox(height: Space.xl),
           _section(l10n.t('settings.plans'), _plans(l10n)),
           const SizedBox(height: Space.xl),
           _section(l10n.t('settings.sounds'), _sounds(l10n)),
@@ -315,6 +317,94 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  Widget _telegram(L10n l10n) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.t('settings.telegramTitle'), style: Type.bodyStrong),
+                    Text(
+                      l10n.t('settings.telegramHint'),
+                      style: Type.caption.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SecondaryButton(label: l10n.t('settings.telegramConnect'), onPressed: _connectTelegram),
+              const SizedBox(width: Space.sm),
+              SecondaryButton(label: l10n.t('settings.telegramWebhook'), onPressed: _telegramWebhook),
+              const SizedBox(width: Space.sm),
+              DangerButton(label: l10n.t('settings.telegramDisconnect'), onPressed: _disconnectTelegram),
+            ],
+          ),
+          if (_telegramStatus != null) ...[
+            const SizedBox(height: Space.sm),
+            Text(_telegramStatus!, style: Type.caption),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String? _telegramStatus;
+
+  Future<void> _connectTelegram() async {
+    final l10n = widget.l10n;
+    final token = TextEditingController();
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.t('settings.telegramConnect')),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Sizes.dialogMaxWidth),
+          child: TextField(
+            controller: token,
+            obscureText: true,
+            decoration: InputDecoration(labelText: l10n.t('settings.telegramToken')),
+          ),
+        ),
+        actions: [
+          SecondaryButton(label: l10n.t('action.cancel'), onPressed: () => Navigator.of(context).pop(false)),
+          const SizedBox(width: Space.sm),
+          PrimaryButton(label: l10n.t('settings.telegramVerify'), onPressed: () => Navigator.of(context).pop(true)),
+        ],
+      ),
+    );
+    if (submitted != true || token.text.trim().isEmpty) return;
+    try {
+      final result = await widget.repository.post('/api/admin/telegram/config', body: {'token': token.text.trim()});
+      setState(() => _telegramStatus = l10n.f('settings.telegramConnected', [result['username']?.toString() ?? '']));
+    } catch (error) {
+      setState(() => _telegramStatus = error.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  Future<void> _telegramWebhook() async {
+    try {
+      await widget.repository.post('/api/admin/telegram/setup', body: const {});
+      setState(() => _telegramStatus = widget.l10n.t('settings.telegramWebhookDone'));
+    } catch (error) {
+      setState(() => _telegramStatus = error.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  Future<void> _disconnectTelegram() async {
+    try {
+      await widget.repository.delete('/api/admin/telegram/config');
+      setState(() => _telegramStatus = widget.l10n.t('settings.telegramDisconnected'));
+    } catch (error) {
+      setState(() => _telegramStatus = error.toString().replaceFirst('Exception: ', ''));
+    }
   }
 
   Widget _sounds(L10n l10n) {

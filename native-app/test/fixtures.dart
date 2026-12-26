@@ -17,6 +17,9 @@ class FixtureAdminRepository implements AdminRepository {
   Future<Map<String, dynamic>> patch(String path, {Map<String, dynamic>? body}) async => {'ok': true};
 
   @override
+  Future<Map<String, dynamic>> delete(String path) async => {'ok': true};
+
+  @override
   Future<Map<String, dynamic>> get(String path) async => {
     'usage': {'remaining': 142, 'used': 8, 'limit': 150},
     'answer': 'أفضل وقت للمتابعة مع العملاء هو صباحًا قبل الظهر.',
