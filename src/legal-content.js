@@ -59,8 +59,8 @@ export const LEGAL_PAGES = {
          "The free plan is free and permanent, so there is nothing paid to refund on it."],
         ["الباقة المدفوعة ممكن تترجع لو طلبت الاسترجاع خلال 7 أيام من الدفع وكان متجرك لسه ما استخدمش الباقة: مفيش منتجات منشورة ولا طلبات مستلمة. لو الباقة اشتغلت واستُخدمت، الدفع مش بيرجع.",
          "A paid plan can be refunded if you ask within 7 days of paying and your store has not used the plan yet: no products published and no orders received. Once the plan has been used, the payment is not refunded."],
-        ["طلب الاسترجاع بيتبعت من صفحة «تواصل معنا» على البريد أو واتساب. بعد ما نتأكد من الدفع وحالة المتجر بنرد عليك وبنرجّع المبلغ على نفس وسيلة الدفع اللي دفعت بيها، والوقت اللي بياخده التحويل بيرجع للمحفظة أو البنك.",
-         "Refund requests are sent from the Contact page by email or WhatsApp. After we check the payment and the state of the store we reply and send the money back the same way you paid; how long it takes depends on the wallet or the bank."]
+        ["طلب الاسترجاع بيتبعت من صفحة «تواصل معنا» على البريد الإلكتروني. بعد ما نتأكد من الدفع وحالة المتجر بنرد عليك وبنرجّع المبلغ على نفس وسيلة الدفع اللي دفعت بيها، والوقت اللي بياخده التحويل بيرجع للمحفظة أو البنك.",
+         "Refund requests are sent from the Contact page by email. After we check the payment and the state of the store we reply and send the money back the same way you paid; how long it takes depends on the wallet or the bank."]
       ]},
       {h: ["مسؤولياتك كتاجر", "Your responsibilities as a merchant"], p: [
         ["المنتجات والأسعار والكميات والوصف اللي بتنشرها مسؤولية حضرتك، ولازم تكون قانونية ومطابقة للي بتسلّمه فعلًا.",
@@ -95,8 +95,8 @@ export const LEGAL_PAGES = {
          "When the service changes we update these terms and the last-updated date. Material changes are announced to your account email before they take effect."]
       ]},
       {h: ["التواصل", "Contact"], p: [
-        ["أي سؤال عن الشروط دي: صفحة «تواصل معنا» فيها البريد وواتساب المنصة.",
-         "For any question about these terms, the Contact page lists the platform's email and WhatsApp."]
+        ["أي سؤال عن الشروط دي: صفحة «تواصل معنا» فيها بريد المنصة الإلكتروني.",
+         "For any question about these terms, the Contact page has the platform's email address."]
       ]}
     ]
   },
@@ -109,8 +109,8 @@ export const LEGAL_PAGES = {
     introEn: "This page explains exactly what data BAYNZO collects, where it is stored, who can see it, and how to request or delete it.",
     sections: [
       {h: ["مين المسؤول عن البيانات", "Who is responsible"], p: [
-        ["BAYNZO بيقدمها " + OPERATOR_AR + "، و" + NO_COMPANY_AR + ". أي طلب يخص بياناتك بيتبعت من صفحة «تواصل معنا» على البريد أو واتساب، وبنرد عليه من نفس القناة.",
-         "BAYNZO is provided by " + OPERATOR_EN + ", and " + NO_COMPANY_EN + ". Any request about your data can be sent from the Contact page by email or WhatsApp, and we reply on the same channel."]
+        ["BAYNZO بيقدمها " + OPERATOR_AR + "، و" + NO_COMPANY_AR + ". أي طلب يخص بياناتك بيتبعت من صفحة «تواصل معنا» على البريد الإلكتروني، وبنرد عليه من نفس القناة.",
+         "BAYNZO is provided by " + OPERATOR_EN + ", and " + NO_COMPANY_EN + ". Any request about your data can be sent from the Contact page by email, and we reply on the same channel."]
       ]},
       {h: ["بيانات صاحب المتجر", "Store owner data"], p: [
         ["وقت التسجيل بناخد الاسم والبريد الإلكتروني وكلمة المرور. كلمة المرور بتتخزن مشفّرة (hash) ومش بنقدر نقراها. وبنخزن بيانات المتجر: الاسم والرابط والوصف ورقم الواتساب اللي بتستقبل عليه الطلبات، والمنتجات والأسعار والكميات، وسجل الباقة والفواتير.",
@@ -171,8 +171,8 @@ export const LEGAL_PAGES = {
     titleEn: "Contact us",
     eyebrowAr: "إحنا هنا للمساعدة",
     eyebrowEn: "WE ARE HERE TO HELP",
-    introAr: "عندك سؤال عن الباقات، مشكلة في متجرك، أو طلب يخص بياناتك؟ ابعتلنا من أي قناة من دول وهنرد عليك في أقرب وقت.",
-    introEn: "A question about plans, a problem with your store, or a request about your data? Reach us on any channel below and we will reply as soon as we can.",
+    introAr: "عندك سؤال عن الباقات، مشكلة في متجرك، أو طلب يخص بياناتك؟ ابعتلنا على بريد المنصة الإلكتروني وهنرد عليك في أقرب وقت.",
+    introEn: "A question about plans, a problem with your store, or a request about your data? Email us at the address below and we will reply as soon as we can.",
     sections: []
   }
 };
