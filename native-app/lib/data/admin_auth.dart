@@ -9,6 +9,8 @@ library;
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 abstract final class AdminLoginRequest {
   static const path = '/api/admin/auth/login';
 
@@ -38,6 +40,25 @@ abstract final class AdminLoginRequest {
     'device_platform': devicePlatform,
     'remember': remember,
   });
+
+  /// The device the sign-in is recorded against, without touching dart:io.
+  ///
+  /// `Platform.isWindows` throws on the web ("Unsupported operation:
+  /// Platform._operatingSystem"), and it did so before the first network call,
+  /// which is what made a browser sign-in crash instead of signing in. The
+  /// platform check therefore goes through `defaultTargetPlatform`, which is
+  /// defined everywhere.
+  static ({String name, String platform}) currentDevice() {
+    if (kIsWeb) return (name: 'Browser', platform: 'web');
+    return deviceFor(switch (defaultTargetPlatform) {
+      TargetPlatform.windows => 'windows',
+      TargetPlatform.iOS => 'ios',
+      TargetPlatform.macOS => 'macos',
+      TargetPlatform.android => 'android',
+      TargetPlatform.linux => 'linux',
+      _ => 'other',
+    });
+  }
 
   /// The device the sign-in is recorded against, so the admin's device list and
   /// the login log name the machine the person actually used.

@@ -11,6 +11,8 @@ import 'dart:io';
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use
+import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'brand.dart';
@@ -153,7 +155,7 @@ class _BackdropLayerState extends State<BackdropLayer> with TickerProviderStateM
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (settings.customImagePath != null)
+          if (!kIsWeb && settings.customImagePath != null)
             Opacity(
               opacity: 0.35,
               child: Image.file(

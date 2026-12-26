@@ -3,14 +3,11 @@
 library;
 
 // ignore: deprecated_member_use
-
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 import '../data/admin_auth.dart';
-import '../services/device_platform.dart';
 import '../i18n/l10n.dart';
 import '../ui/brand.dart';
 import '../ui/components.dart';
@@ -58,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final device = AdminLoginRequest.deviceFor(devicePlatformLabel());
+      final device = AdminLoginRequest.currentDevice();
       final response = await http.post(
         AdminLoginRequest.uri(widget.baseUrl),
         headers: AdminLoginRequest.headers,
@@ -79,10 +76,23 @@ class _LoginScreenState extends State<LoginScreen> {
       widget.onSignedIn(cookie.split(';').first);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+      // A raw exception is never shown: the person gets the server's own
+      // sentence when it is a credential problem, and a plain one otherwise.
+      setState(() => _error = _plainError(error, l10n.t('login.failed')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Only messages written for a person are shown. Anything else - a socket
+  /// error, an unsupported operation, a parse failure - becomes one sentence.
+  String _plainError(Object error, String fallback) {
+    final text = error.toString().replaceFirst('Exception: ', '').trim();
+    const safePrefixes = ['Incorrect admin email', 'Too many login attempts', 'Admin authentication is not configured'];
+    for (final prefix in safePrefixes) {
+      if (text.startsWith(prefix)) return text;
+    }
+    return fallback;
   }
 
   Future<void> _requestRecovery() async {

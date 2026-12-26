@@ -821,4 +821,8 @@ const Map<String, StringEntry> kStrings = {
   'appearance.resetSound': StringEntry('الأصلي', 'Default'),
   'appearance.soundSaved': StringEntry('تم استخدام الملف الصوتي المختار.', 'The selected sound file is in use.'),
   'appearance.soundReset': StringEntry('رجع الصوت الأصلي.', 'Back to the built-in sound.'),
+  'appearance.deviceOnly': StringEntry(
+    'اختيار الخلفية وملفات الأصوات متاح في تطبيق سطح المكتب فقط.',
+    'Picking a background image or a sound file is available in the desktop app only.',
+  ),
 };

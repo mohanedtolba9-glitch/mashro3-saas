@@ -65,6 +65,15 @@ void main() {
     expect(serverPassword, typedPassword);
   });
 
+  test('the sign-in path reads the platform without touching dart:io', () {
+    // `Platform.isWindows` throws on the web before any request is made; this
+    // helper has to work on every platform, including the test VM.
+    final device = AdminLoginRequest.currentDevice();
+    expect(device.name, isNotEmpty);
+    expect(device.platform, isNotEmpty);
+    expect(device.platform, isNot('web'));
+  });
+
   test('each platform is recorded as the device the person used', () {
     expect(AdminLoginRequest.deviceFor('windows'), (name: 'Windows PC', platform: 'windows'));
     expect(AdminLoginRequest.deviceFor('ios'), (name: 'iPhone', platform: 'ios'));
