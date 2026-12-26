@@ -1,9 +1,19 @@
-const SCHEDULE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const SCHEDULE_PATTERN = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.(\\d{1,3}))?)?(Z|([+-])(\\d{2}):(\\d{2}))$/i;
 
 function parseSchedule(value) {
   const input = String(value ?? "").trim();
   if (!input) return { value: "", time: null };
-  if (!SCHEDULE_PATTERN.test(input)) return null;
+  const match = input.match(SCHEDULE_PATTERN);
+  if (!match) return null;
+
+  const [, year, month, day, hour, minute, second = "0", , zone, sign, offsetHour, offsetMinute] = match;
+  const y = Number(year), m = Number(month), d = Number(day);
+  const hh = Number(hour), mm = Number(minute), ss = Number(second);
+  const calendarDate = new Date(Date.UTC(y, m - 1, d));
+  if (calendarDate.getUTCFullYear() !== y || calendarDate.getUTCMonth() !== m - 1 ||
+      calendarDate.getUTCDate() !== d || hh > 23 || mm > 59 || ss > 59) return null;
+
+  if (sign && (Number(offsetHour) > 23 || Number(offsetMinute) > 59)) return null;
   const time = Date.parse(input);
   return Number.isFinite(time) ? { value: new Date(time).toISOString(), time } : null;
 }
