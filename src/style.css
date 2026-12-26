@@ -1432,3 +1432,27 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
   .admin-console .table td .actions .btn{white-space:nowrap}
   .admin-console .table th:last-child,.admin-console .table td:last-child{min-width:340px}
 }
+
+/* Store accounts on a phone: the table becomes one card per store, each field on
+   its own line with its column name beside it. The table's sideways scroll left
+   every row a screen tall with the action buttons in a narrow column. The cell
+   labels are real text so they translate with the rest of the page; they are
+   hidden from the table layout at wider widths. */
+.cell-label{display:none}
+@media(max-width:600px){
+  .admin-console .accounts-table{min-width:0;width:100%;border-collapse:separate;border-spacing:0}
+  .admin-console .accounts-table thead{display:none}
+  .admin-console .accounts-table tbody,.admin-console .accounts-table tr,.admin-console .accounts-table td{display:block;width:auto}
+  .admin-console .accounts-table tr{border:1px solid #ffffff14;border-radius:14px;padding:12px;margin:0 0 12px;background:#0d0d0d}
+  .admin-console .accounts-table td{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:start;padding:7px 0;border:0;white-space:normal;font-size:12px;text-align:start}
+  .admin-console .accounts-table td:first-child{padding-top:0}
+  .admin-console .accounts-table td:last-child{padding-bottom:0;min-width:0}
+  .admin-console .accounts-table .cell-label{display:block;color:#e9b94f;font-size:11px;font-weight:800;line-height:1.5}
+  .admin-console .accounts-table td .actions{gap:8px;margin-top:2px}
+  .admin-console .accounts-table td .actions .btn{flex:1 1 44%;min-width:0;white-space:normal}
+  .admin-console .accounts-table .price-edit,.admin-console .accounts-table .store-telegram-admin{min-width:0;width:100%}
+  .admin-console .accounts-table .price-edit input,.admin-console .accounts-table .store-telegram-admin input{width:100%}
+  .admin-console .accounts-table .admin-plan-control{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+  .admin-console .accounts-table .admin-plan-control select{flex:1 1 100%;min-width:0}
+  .admin-console .accounts-table .admin-plan-control .btn{flex:1 1 100%}
+}
