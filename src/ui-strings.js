@@ -398,6 +398,18 @@ const rows = {
   /* Sign-in screen for support staff */
   "Use the credentials assigned to your support account.": "استخدم بيانات الدخول المخصصة لحساب الدعم.",
   "SUPPORT STAFF": "فريق الدعم",
+
+  /* Admin release notes banner (the source copy is Arabic) */
+  "Full update: support management, metrics and translation": "تحديث شامل: إدارة الدعم والمؤشرات والترجمة",
+  "The support staff screen works now: create a staff account, see the list, disable and re-enable, and disabling a staff member ends all of his open sessions.": "شاشة موظفي الدعم بقت شغالة: إنشاء حساب موظف، عرض القائمة، تعطيل وإعادة تفعيل، وتعطيل الموظف بينهي كل جلساته المفتوحة.",
+  "The plan change request review screen is now reachable from the admin menu.": "شاشة مراجعة طلبات تغيير الباقة بقت متاحة من قائمة الأدمن.",
+  "The support approval requests tab and the unified audit log now show a clear message instead of an error page when the database migration has not been applied yet.": "تبويب طلبات موافقة الدعم وسجل التدقيق الموحد بقوا بيرجعوا رسالة واضحة بدل صفحة خطأ لو ترحيل قاعدة البيانات لسه مش متطبّق.",
+  "The overview now counts total orders, support tickets, collected revenue and pending payments, and the store count no longer includes archived accounts.": "النظرة العامة بقى فيها عدادات لإجمالي الطلبات وتذاكر الدعم والإيرادات المحصلة والمدفوعات المعلقة، وعدد المتاجر مبقاش بيعد الحسابات المؤرشفة.",
+  "Cancelling an order now asks for confirmation first, and puts the stock back.": "إلغاء الطلب بقى بيطلب تأكيد قبل التنفيذ، وإلغاء الطلب بيرجع المخزون.",
+  "The success message after saving prices now stays visible.": "رسالة نجاح حفظ الأسعار بقت تفضل ظاهرة بعد الحفظ.",
+  "Merchants now get a notification in the dashboard as soon as a new order arrives, and on Telegram too if they have it connected.": "التاجر بقى بيوصله إشعار داخل لوحة التحكم أول ما ييجي طلب جديد، ولو عنده تليجرام بيتبعت له هناك كمان.",
+  "English mode no longer breaks Arabic words in lists and headings.": "وضع الإنجليزي مبقاش يقطّع الكلمات العربي في القوائم والعناوين.",
+  "Preview now runs on a separate database, and migrations no longer run automatically against production.": "والـ Preview بقى على قاعدة بيانات منفصلة، وترحيلات قاعدة البيانات مبقاش ليها تشغيل تلقائي على قاعدة الإنتاج.",
 };
 
 export const extraTranslations = rows;
