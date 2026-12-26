@@ -51,6 +51,8 @@ jobs:
         run: npm run build
       - name: Test seasonal website themes and admin controls
         run: node scripts/test-seasonal-themes.mjs
+      - name: Test the Arabic/English UI translation toggle
+        run: node scripts/test-ui-translation.mjs
       - name: Test support owner approvals and least-privilege boundaries
         run: node scripts/test-support-owner-approvals.mjs
       - name: Exercise support agent and admin API permissions
