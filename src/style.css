@@ -1226,3 +1226,6 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
 .plan-review-body{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}
 .plan-review-facts{flex:1;min-width:240px}
 @media(max-width:640px){.plan-review-body{flex-direction:column}.plan-pay-target-row{flex-direction:column;align-items:flex-start}}
+.plan-reject-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.plan-reject-form[hidden]{display:none}
+.plan-reject-form input{flex:1 1 220px;min-width:0}

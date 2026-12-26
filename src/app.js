@@ -1315,7 +1315,7 @@ async function openCustomerTicket(ticketId){
 }
 async function showAdminPlanChanges(){
  const panel=document.querySelector(".admin-console .content");if(!panel)return;
- panel.innerHTML='<div class="content-head"><div><div class="eyebrow">SUBSCRIPTION OPERATIONS</div><h2>طلبات تغيير الباقة</h2><p class="muted small">مراجعة طلبات تغيير الباقات ومتابعة حالات عمليات الدفع المرتبطة بها.</p></div><button type="button" class="btn secondary" id="planChangesRefresh">تحديث البيانات</button></div><section class="card" style="margin-bottom:16px"><div class="content-head"><h3>طلبات تغيير الباقة</h3><span class="muted small" id="planChangesCount">جاري التحميل...</span></div><div id="planChangesList" class="support-ticket-list"></div></section><section class="card"><h3>عمليات الدفع المرتبطة</h3><div id="planPaymentIntents" class="support-ticket-list">جاري التحميل...</div></section>';
+ panel.innerHTML='<div class="content-head"><div><div class="eyebrow">SUBSCRIPTION OPERATIONS</div><h2>طلبات تغيير الباقة</h2><p class="muted small">مراجعة طلبات تغيير الباقات ومتابعة حالات عمليات الدفع المرتبطة بها.</p></div><button type="button" class="btn secondary" id="planChangesRefresh">تحديث البيانات</button></div><section class="card" style="margin-bottom:16px"><div class="content-head"><h3>طلبات تغيير الباقة</h3><span class="muted small" id="planChangesCount">جاري التحميل...</span></div><div id="planChangesList" class="support-ticket-list"></div></section><section class="card"><h3>مراجعة عمليات الدفع</h3><p class="muted small">راجع صورة التحويل والمبلغ، وبعدها اعتمد الدفعة أو ارفضها بالسبب.</p><div id="planPaymentStatus" role="status" aria-live="polite"></div><div id="planPaymentIntents" class="support-ticket-list">جاري التحميل...</div></section>';
  const list=panel.querySelector("#planChangesList"),payments=panel.querySelector("#planPaymentIntents"),count=panel.querySelector("#planChangesCount");
  const statusLabel=value=>({pending:"قيد المراجعة",approved:"تمت الموافقة",rejected:"مرفوض"})[value]||value||"غير محدد";
  const load=async()=>{
@@ -1344,25 +1344,37 @@ async function showAdminPlanChanges(){
      '<div><small class="muted">طريقة الدفع</small><b>'+esc(i.payment_method||"—")+'</b></div>'+
      '<div><small class="muted">مرجع العملية</small><b dir="ltr">'+esc(planPaymentShortRef(i.id))+'</b></div>'+
      '<div><small class="muted">الإنشاء</small><b>'+esc(i.created_at||"—")+'</b></div></div>';
-    return '<article class="card plan-review-card" style="margin:9px 0"><div class="content-head"><div><b>'+esc(i.store_name||"متجر")+'</b><p class="muted small">'+esc(i.owner_name||"")+' · '+esc(i.owner_email||"")+'</p></div><span class="pill '+(paymentStagePill[stage]||"")+'">'+(paymentStageLabel[stage]||esc(stage))+'</span></div><div class="plan-review-body">'+proof+'<div class="plan-review-facts">'+facts+mismatch+(i.review_note?'<p class="muted small">ملاحظة المراجعة: '+esc(i.review_note)+'</p>':'')+'<small class="muted">رقم الدفعة: '+esc(i.id)+'</small></div></div>'+(decidable?'<div class="actions"><button type="button" class="btn" data-payment-decision="approved" data-payment-id="'+esc(i.id)+'" data-payment-amount="'+Number(i.reported_amount_egp||i.amount_egp||0)+'">موافقة وتفعيل الباقة</button><button type="button" class="btn danger" data-payment-decision="rejected" data-payment-id="'+esc(i.id)+'">رفض الدفعة</button></div>':'')+'</article>';
+    return '<article class="card plan-review-card" style="margin:9px 0"><div class="content-head"><div><b>'+esc(i.store_name||"متجر")+'</b><p class="muted small">'+esc(i.owner_name||"")+' · '+esc(i.owner_email||"")+'</p></div><span class="pill '+(paymentStagePill[stage]||"")+'">'+(paymentStageLabel[stage]||esc(stage))+'</span></div><div class="plan-review-body">'+proof+'<div class="plan-review-facts">'+facts+mismatch+(i.review_note?'<p class="muted small">ملاحظة المراجعة: '+esc(i.review_note)+'</p>':'')+'<small class="muted">رقم الدفعة: '+esc(i.id)+'</small></div></div>'+(decidable?'<div class="actions"><button type="button" class="btn" data-payment-decision="approved" data-payment-id="'+esc(i.id)+'" data-payment-amount="'+Number(i.reported_amount_egp||i.amount_egp||0)+'">موافقة وتفعيل الباقة</button><button type="button" class="btn danger" data-payment-decision="rejected" data-payment-id="'+esc(i.id)+'">رفض الدفعة</button></div><div class="plan-reject-form" data-reject-form="'+esc(i.id)+'" hidden><input maxlength="500" placeholder="سبب الرفض (صاحب المتجر هيشوفه)"><button type="button" class="btn danger small" data-reject-confirm="'+esc(i.id)+'">تأكيد الرفض</button></div>':'')+'</article>';
    }).join("")||'<div class="empty">لا توجد عمليات دفع مرتبطة.</div>';
-   payments.querySelectorAll("[data-payment-decision]").forEach(button=>button.onclick=async()=>{
-    const decision=button.dataset.paymentDecision,paymentId=button.dataset.paymentId;
-    let adminNote="";
-    if(decision==="rejected"){
-     const reason=prompt("سبب الرفض (صاحب المتجر هيشوفه):");
-     if(reason===null)return;
-     if(reason.trim().length<3){alert("اكتب سبب الرفض، لأنه بيظهر لصاحب المتجر على صفحة الباقات.");return}
-     adminNote=reason.trim();
-    }else if(!confirm("تأكيد اعتماد الدفعة وتفعيل الباقة؟"))return;
+   const decidePayment=async(button,paymentId,decision,adminNote)=>{
     button.disabled=true;
     try{
      const payload={decision,admin_note:adminNote};
      if(decision==="approved")payload.paid_amount_egp=Number(button.dataset.paymentAmount||0)||undefined;
      const result=await api("/api/admin/plan-payments/"+encodeURIComponent(paymentId),{method:"PATCH",body:JSON.stringify(payload)});
      await load();
-     if(decision==="approved")alert("تم اعتماد الدفعة وتفعيل الباقة: "+String(result.requested_plan||""));
-    }catch(error){alert(error.message);button.disabled=false}
+     const status=document.querySelector("#planPaymentStatus");
+     if(status){status.className="success";status.textContent=decision==="approved"?"تم اعتماد الدفعة وتفعيل الباقة: "+String(result.requested_plan||""):"تم رفض الدفعة، وصاحب المتجر هيشوف السبب."}
+    }catch(error){
+     const status=document.querySelector("#planPaymentStatus");
+     if(status){status.className="error";status.textContent=error.message}
+     button.disabled=false;
+    }
+   };
+   payments.querySelectorAll("[data-payment-decision]").forEach(button=>button.onclick=()=>{
+    const decision=button.dataset.paymentDecision,paymentId=button.dataset.paymentId;
+    if(decision==="approved")return decidePayment(button,paymentId,"approved","");
+    const form=payments.querySelector('[data-reject-form="'+paymentId+'"]');
+    if(form){form.hidden=false;const field=form.querySelector("input");if(field)field.focus()}
+   });
+   payments.querySelectorAll("[data-reject-confirm]").forEach(button=>button.onclick=()=>{
+    const paymentId=button.dataset.rejectConfirm;
+    const form=payments.querySelector('[data-reject-form="'+paymentId+'"]');
+    const field=form?form.querySelector("input"):null;
+    const reason=String(field?field.value:"").trim();
+    const status=document.querySelector("#planPaymentStatus");
+    if(reason.length<3){if(status){status.className="error";status.textContent="اكتب سبب الرفض، لأنه بيظهر لصاحب المتجر على صفحة الباقات."}return}
+    decidePayment(button,paymentId,"rejected",reason);
    });
   }catch(error){list.innerHTML='<p class="error">'+esc(error.message)+'</p>';payments.innerHTML='<p class="muted">تعذر تحميل عمليات الدفع.</p>';count.textContent="تعذر التحميل"}
  };
