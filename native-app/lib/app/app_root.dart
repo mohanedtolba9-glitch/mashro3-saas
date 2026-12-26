@@ -15,6 +15,7 @@ import '../screens/login_screen.dart';
 import '../screens/pin_screen.dart';
 import '../services/audio.dart';
 import '../services/session.dart';
+import '../ui/backdrop.dart';
 import '../services/updater.dart';
 import '../ui/brand.dart';
 import '../ui/theme.dart';
@@ -47,10 +48,14 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   String _brandId = 'gold';
   final _audio = AudioFeedback();
   final _surfaceOpacity = ValueNotifier<double>(0.78);
+  final _backdrop = BackdropController();
+  final _emblem = ValueNotifier<int>(0);
   late final AppServices _services = AppServices(
     audio: _audio,
     store: widget.store,
     surfaceOpacity: _surfaceOpacity,
+    backdrop: _backdrop,
+    emblem: _emblem,
     onPinChanged: (pin) {
       setState(() => _pin = pin);
       if (pin == null) {
@@ -93,11 +98,48 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     }
   }
 
+  /// Backdrop, emblem and sound preferences live on the device only.
+  Future<void> _restoreAppearance() async {
+    Future<bool> flag(String key, bool fallback) async =>
+        ((await widget.store.readValue(key)) ?? (fallback ? '1' : '0')) == '1';
+    final scene = int.tryParse((await widget.store.readValue('backdrop_scene')) ?? '0') ?? 0;
+    final rainSpeed = double.tryParse((await widget.store.readValue('backdrop_rain_speed')) ?? '1') ?? 1;
+    final batSpeed = double.tryParse((await widget.store.readValue('backdrop_bat_speed')) ?? '1') ?? 1;
+    final imagePath = (await widget.store.readValue('custom_backdrop_path')) ?? '';
+    _backdrop.update(
+      BackdropSettings(
+        scene: scene.clamp(0, 10),
+        rain: await flag('backdrop_rain', true),
+        bats: await flag('backdrop_bats', true),
+        lightning: await flag('backdrop_lightning', true),
+        reducedMotion: await flag('backdrop_reduced_motion', false),
+        performanceSaver: await flag('backdrop_adaptive', false),
+        rainSpeed: rainSpeed.clamp(.35, 2.5),
+        batSpeed: batSpeed.clamp(.35, 2.5),
+        customImagePath: imagePath.isEmpty ? null : imagePath,
+      ),
+    );
+    _emblem.value = await widget.store.readEmblemIndex();
+    final menu = double.tryParse((await widget.store.readValue('vol_sound_menu_click')) ?? '');
+    final success = double.tryParse((await widget.store.readValue('vol_sound_success')) ?? '');
+    final failure = double.tryParse((await widget.store.readValue('vol_sound_error')) ?? '');
+    final notice = double.tryParse((await widget.store.readValue('vol_sound_notification')) ?? '');
+    if (menu != null) _audio.menuVolume = menu;
+    if (success != null) _audio.successVolume = success;
+    if (failure != null) _audio.errorVolume = failure;
+    if (notice != null) _audio.notificationVolume = notice;
+    for (final key in ['sound_menu_click', 'sound_success', 'sound_error', 'sound_notification']) {
+      final path = (await widget.store.readValue('path_$key')) ?? '';
+      if (path.isNotEmpty) _audio.customPaths[key] = path;
+    }
+  }
+
   Future<void> _restore() async {
     final language = await widget.store.readLanguage();
     final brandId = await widget.store.readBrandId();
     final opacity = await widget.store.readSurfaceOpacity();
     _surfaceOpacity.value = opacity;
+    await _restoreAppearance();
     final pin = await widget.store.readPin();
     final saved = await widget.store.readCookie();
     var cookie = saved;

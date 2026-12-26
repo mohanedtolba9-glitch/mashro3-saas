@@ -16,7 +16,7 @@ import 'package:window_manager/window_manager.dart';
 import 'app/app_root.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
-const appVersion = '1.2.0';
+const appVersion = '1.3.0';
 
 /// Overrides the API base URL. Empty in production; the design preview harness
 /// (test/design_preview_new.dart) answers API calls in memory instead.

@@ -14,6 +14,7 @@ import '../i18n/l10n.dart';
 import '../ui/brand.dart';
 import '../ui/components.dart';
 import '../ui/theme.dart';
+import '../ui/backdrop.dart';
 import '../ui/tokens.dart';
 import 'sections.dart';
 import 'app_services.dart';
@@ -225,9 +226,8 @@ class _AdminShellState extends State<AdminShell> {
   Widget build(BuildContext context) {
     final l10n = L10nScope.of(context);
     final brand = Theme.of(context).extension<Brand>()!;
-    return Scaffold(
-      backgroundColor: brand.background,
-      body: SafeArea(
+    final backdrop = widget.services?.backdrop;
+    final body = SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxWidth < Breakpoints.compact;
@@ -262,14 +262,32 @@ class _AdminShellState extends State<AdminShell> {
             );
           },
         ),
+      );
+    final nav = MediaQuery.of(context).size.width < Breakpoints.compact
+        ? _CompactNav(
+            section: _section,
+            l10n: l10n,
+            onSelect: (value) => setState(() => _section = value),
+          )
+        : null;
+    if (backdrop == null || !widget.showBackdrop) {
+      return Scaffold(backgroundColor: brand.background, body: body, bottomNavigationBar: nav);
+    }
+    return Scaffold(
+      backgroundColor: brand.background,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // The app's own atmosphere sits behind the interface and never
+          // receives taps.
+          ListenableBuilder(
+            listenable: backdrop,
+            builder: (context, _) => BackdropLayer(settings: backdrop.settings),
+          ),
+          body,
+        ],
       ),
-      bottomNavigationBar: MediaQuery.of(context).size.width < Breakpoints.compact
-          ? _CompactNav(
-              section: _section,
-              l10n: l10n,
-              onSelect: (value) => setState(() => _section = value),
-            )
-          : null,
+      bottomNavigationBar: nav,
     );
   }
 

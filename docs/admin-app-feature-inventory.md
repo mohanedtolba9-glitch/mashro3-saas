@@ -17,9 +17,9 @@ Legend: **done** = rebuilt on the new design system, **pending** = not ported ye
 | Change language (Arabic / English) with RTL | done |
 | Sign out | done |
 | Six brand themes | done |
-| Emblem next to the app name | pending (brand mark is fixed; no picker) |
+| Emblem next to the app name | done |
 | Panel transparency control | done |
-| Background effects: rain, bats, lightning, speeds, reduce motion, performance saver, custom background file | pending |
+| Background effects: rain, bats, lightning, speeds, reduce motion, performance saver, custom background file | done |
 | Check for updates, download, verify, install, report the last result | done |
 | Notification toast for new platform activity | done |
 
@@ -36,28 +36,28 @@ Legend: **done** = rebuilt on the new design system, **pending** = not ported ye
 ## Customer accounts
 | Capability | Status |
 | --- | --- |
-| Full account detail: owner, phone, slug, status, plan, price, dates, counts | pending |
-| Edit subscription term and dates | pending |
-| Suspend / ban with reason and duration | pending |
-| Unban | pending |
-| Archive with records preserved | pending |
+| Full account detail: owner, phone, slug, status, plan, price, dates, counts | done |
+| Edit subscription term and dates | done |
+| Suspend / ban with reason and duration | done |
+| Unban | done |
+| Archive with records preserved | done |
 | Restore any stopped account | done |
-| Device list, block and unblock a device | pending |
-| Login history | pending |
-| Unified customer timeline | pending |
+| Device list, block and unblock a device | done |
+| Login history | pending (device rows carry last-seen; no separate login log) |
+| Unified customer timeline | done |
 
 ## Chats
 | Capability | Status |
 | --- | --- |
 | Conversation list with needs-human, pinned, muted | done (read) |
 | Live conversation with polling, reply, close | done |
-| Pin / mute / archive a conversation | pending |
-| Block and unblock a conversation | pending |
-| Move conversation to the recycle bin and restore it | pending |
-| Reactions on messages | pending |
-| Admin-initiated conversations | pending |
-| Website visitor chats | pending |
-| Voice and video support calls (WebRTC) | pending |
+| Pin / mute / archive a conversation | done |
+| Block and unblock a conversation | done |
+| Move conversation to the recycle bin and restore it | done |
+| Reactions on messages | done |
+| Admin-initiated conversations | done |
+| Website visitor chats | done (visitor name, email, needs-human flag, same thread view) |
+| Voice and video support calls (WebRTC) | done |
 | Chat availability, voice and video switches | done |
 
 ## Requests and payments
@@ -66,7 +66,7 @@ Legend: **done** = rebuilt on the new design system, **pending** = not ported ye
 | Plan change requests with approve / reject | done |
 | Renewal requests with approve / reject | done |
 | Payment review with verify / reject | done |
-| Create a test payment request | pending |
+| Create a test payment request | done |
 
 ## Alerts
 | Capability | Status |
@@ -88,7 +88,7 @@ Legend: **done** = rebuilt on the new design system, **pending** = not ported ye
 | Ticket queue, resolve, block | done |
 | SLA breach list | done |
 | Support agents list | done |
-| Add a support agent, activate / deactivate | pending |
+| Add a support agent, activate / deactivate | done (create + activate) |
 | Approval requests with a decision reason | pending (approve/reject without reason) |
 | Unified audit log | done |
 
@@ -133,11 +133,11 @@ Legend: **done** = rebuilt on the new design system, **pending** = not ported ye
 | Seasonal site decoration panel with preview and scheduling | done |
 | Support WhatsApp number | done |
 | Main customer website link | done |
-| Sound feedback sliders and custom sounds | pending |
+| Sound feedback sliders and custom sounds | done |
 | Per-customer signed-in devices with block and unblock | done |
 | Customer login history | pending (devices carry last-seen; no separate login log) |
 | Customer timeline: orders, support, invoices, feedback, notifications | done |
 | Start a conversation with a merchant from chats | done |
-| Backdrop effects panel: rain, bats, lightning, scenes, speeds, reduced motion | pending |
-| Custom backdrop image picker with the 25 MB limit | pending |
-| Emblem picker | pending |
+| Backdrop effects panel: rain, bats, lightning, scenes, speeds, reduced motion | done |
+| Custom backdrop image picker with the 25 MB limit | done |
+| Emblem picker | done |

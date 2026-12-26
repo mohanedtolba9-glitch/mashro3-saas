@@ -51,4 +51,9 @@ class SessionStore {
       double.tryParse(await _storage.read(key: _opacityKey) ?? '0.78') ?? 0.78;
 
   Future<void> writeSurfaceOpacity(double value) => _storage.write(key: _opacityKey, value: '$value');
+
+  /// Free-form device preference (backdrop, sound levels and sound paths).
+  Future<String?> readValue(String key) => _storage.read(key: key);
+
+  Future<void> writeValue(String key, String value) => _storage.write(key: key, value: value);
 }

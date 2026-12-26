@@ -15,7 +15,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khofash_admin/app/admin_shell.dart';
+import 'package:khofash_admin/app/app_services.dart';
 import 'package:khofash_admin/app/sections.dart';
+import 'package:khofash_admin/services/audio.dart';
+import 'package:khofash_admin/services/session.dart';
 import 'package:khofash_admin/i18n/l10n.dart';
 import 'package:khofash_admin/screens/customer_devices_dialog.dart';
 import 'package:khofash_admin/screens/customer_timeline_dialog.dart';
@@ -61,6 +64,14 @@ Future<void> _loadFonts() async {
   }
 }
 
+/// A real services bundle so the appearance screen renders with live controls.
+AppServices _services() => AppServices(
+  audio: AudioFeedback(),
+  store: const SessionStore(),
+  surfaceOpacity: ValueNotifier<double>(0.78),
+  onPinChanged: (_) {},
+);
+
 Future<void> _shot(WidgetTester tester, String name) async {
   await tester.pump(const Duration(milliseconds: 400));
   final pending = tester.takeException();
@@ -83,7 +94,7 @@ void main() {
         tester.view.physicalSize = const Size(1280, 720);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
-        await tester.pumpWidget(AdminApp(repository: FixtureAdminRepository(), initialLanguage: lang));
+        await tester.pumpWidget(AdminApp(repository: FixtureAdminRepository(), initialLanguage: lang, services: _services()));
         await tester.pump(const Duration(milliseconds: 300));
         if (section != AdminSection.overview) {
           final l10n = lang == 'ar'
@@ -100,6 +111,7 @@ void main() {
                   'assistant': 'مساعد AI',
                   'website': 'الموقع',
                   'coupons': 'الكوبونات',
+                  'appearance': 'المظهر',
                   'settings': 'الإعدادات',
                 }
               : {
@@ -115,6 +127,7 @@ void main() {
                   'assistant': 'AI assistant',
                   'website': 'Website',
                   'coupons': 'Coupons',
+                  'appearance': 'Appearance',
                   'settings': 'Settings',
                 };
           final label = l10n[section.name]!;

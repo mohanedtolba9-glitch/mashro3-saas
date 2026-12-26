@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 
 import '../data/admin_repository.dart';
 import '../i18n/l10n.dart';
+import '../ui/components.dart';
 import '../screens/acquisition_screen.dart';
 import '../screens/assistant_screen.dart';
+import '../screens/appearance_screen.dart';
 import '../screens/automation_screen.dart';
 import 'app_services.dart';
 import '../screens/chats_screen.dart';
@@ -45,6 +47,7 @@ enum AdminSection {
   assistant('nav.assistant', Icons.smart_toy_outlined, AdminSectionGroup.platform),
   website('nav.website', Icons.public_outlined, AdminSectionGroup.platform),
   coupons('nav.coupons', Icons.confirmation_number_outlined, AdminSectionGroup.platform),
+  appearance('nav.appearance', Icons.palette_outlined, AdminSectionGroup.platform),
   settings('nav.settings', Icons.settings_outlined, AdminSectionGroup.platform);
 
   const AdminSection(this.labelKey, this.icon, this.group);
@@ -154,6 +157,9 @@ class SectionBody extends StatelessWidget {
       onRefresh: onRefresh,
       repository: repository,
     ),
+    AdminSection.appearance => services == null
+        ? EmptyState(title: l10n.t('appearance.title'), icon: Icons.palette_outlined)
+        : AppearanceScreen(snapshot: snapshot, l10n: l10n, services: services!),
     AdminSection.settings => SettingsScreen(
       snapshot: snapshot,
       l10n: l10n,
