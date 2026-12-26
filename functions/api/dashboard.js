@@ -31,7 +31,11 @@ export async function onRequestGet({request,env}){
  }
  const subState=subscriptionState(store);
  const reminders=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_expiry_reminders'").first().catch(()=>null);
- if(reminders?.setting_value!=="0"){
+ /* A permanent plan - the free tier, and a one-time tier with no end date - has no
+    expiry, so subscriptionState reports days_remaining: null. `null <= 1` is true in
+    JavaScript, which is how a free store got "your subscription ends in less than a
+    day" on the day it was created. With no end date there is nothing to remind about. */
+ if(reminders?.setting_value!=="0"&&!subState.permanent&&subState.days_remaining!==null){
   const day=subState.state==="grace"?0:[1,3,7,14].find(n=>subState.days_remaining<=n)??null;
   if(day!==null){
    const kind=day===0?"subscription_grace_period":"subscription_expiry_"+day;

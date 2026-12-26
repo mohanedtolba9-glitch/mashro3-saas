@@ -44,17 +44,35 @@ export async function onRequestGet({request,env}){
  return withItems(env,order);
 }
 
+const NOT_FOUND="لم نتمكن من العثور على طلب بهذه البيانات. راجع رقم الطلب والهاتف وحاول مرة أخرى.";
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function onRequestPost({request,env}){
  const d=await body(request);if(!d)return fail("بيانات الطلب غير صحيحة");
- const orderId=clean(d.order_id,80),phone=digits(d.phone);
- if(!orderId||phone.length<8)return fail("اكتب رقم الطلب ورقم الهاتف بشكل صحيح");
- const order=await env.DB.prepare(SELECT_ORDER+"o.id=?").bind(orderId).first();
- if(!order)return fail("لم نتمكن من العثور على طلب بهذه البيانات. راجع رقم الطلب والهاتف وحاول مرة أخرى.",404);
- /* The stored number is normalised when the order is placed; an older row may hold the
-  number as the customer typed it, so both sides are normalised before they are compared. */
- const stored=await env.DB.prepare("SELECT customer_phone FROM orders WHERE id=?").bind(orderId).first();
- const storedPhone=String(stored?.customer_phone||"");
- const same=digits(storedPhone)===phone||normalizeEgyptianMobile(storedPhone)===normalizeEgyptianMobile(phone);
- if(!same)return fail("لم نتمكن من العثور على طلب بهذه البيانات. راجع رقم الطلب والهاتف وحاول مرة أخرى.",404);
- return withItems(env,order);
+ const raw=clean(d.order_id,80).trim(),phone=digits(d.phone);
+ if(!raw||phone.length<8)return fail("اكتب رقم الطلب ورقم الهاتف بشكل صحيح");
+ /* The confirmation screen hands the customer "#1", so "#1" and "1" have to work
+  here; a pasted order id keeps working too, and a tracking link opens the order with
+  no form at all. An order number is only unique inside one store, so the phone picks
+  the order out of the candidates instead of the number on its own. */
+ const candidates=[];
+ if(UUID.test(raw)){
+  candidates.push(raw);
+ }else{
+  const number=raw.replace(/[#\s]/g,"");
+  if(!/^\d{1,10}$/.test(number))return fail("رقم الطلب بيتكتب زي ما ظهر لك بعد الطلب، مثال: #1");
+  const rows=await env.DB.prepare("SELECT id FROM orders WHERE order_number=? ORDER BY created_at DESC LIMIT 50").bind(Number(number)).all();
+  for(const row of rows.results||[])candidates.push(row.id);
+ }
+ for(const id of candidates){
+  /* The stored number is normalised when the order is placed; an older row may hold the
+   number as the customer typed it, so both sides are normalised before they are compared. */
+  const stored=await env.DB.prepare("SELECT customer_phone FROM orders WHERE id=?").bind(id).first();
+  const storedPhone=String(stored?.customer_phone||"");
+  const same=digits(storedPhone)===phone||normalizeEgyptianMobile(storedPhone)===normalizeEgyptianMobile(phone);
+  if(!same)continue;
+  const order=await env.DB.prepare(SELECT_ORDER+"o.id=?").bind(id).first();
+  if(order)return withItems(env,order);
+ }
+ return fail(NOT_FOUND,404);
 }
