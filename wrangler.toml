@@ -9,6 +9,14 @@ database_id = "3dc4b119-974c-47f3-898d-b93e501931a5"
 
 # Pages Functions are copied from src/functions during npm run build.
 
+# Non-secret mail settings live here because this Pages project is wrangler-managed:
+# a deployment carries the values from this file, and project-level environment
+# variables set through the API never reached the Function at runtime.
+[vars]
+EMAIL_DRIVER = "smtp"
+GMAIL_SMTP_USER = "baynzo.team@gmail.com"
+
+
 [ai]
 binding = "AI"
 
