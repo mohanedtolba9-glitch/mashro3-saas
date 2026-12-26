@@ -12,7 +12,7 @@ export async function onRequestGet({request,env}){
    (SELECT MAX(o.created_at) FROM orders o WHERE o.store_id=s.id) last_order_at,
    (SELECT COUNT(*) FROM support_tickets t WHERE t.store_id=s.id AND t.status!='resolved') open_tickets,
    (SELECT MAX(t.updated_at) FROM support_tickets t WHERE t.store_id=s.id) last_support_at
-   FROM stores s JOIN users u ON u.id=s.owner_id ORDER BY s.created_at DESC LIMIT 500`).all(),
+   FROM stores s JOIN users u ON u.id=s.owner_id WHERE NOT EXISTS (SELECT 1 FROM customer_account_archive_state archived WHERE archived.user_id=u.id) ORDER BY s.created_at DESC LIMIT 500`).all(),
   env.DB.prepare(`SELECT t.id,t.subject,t.priority,t.status,t.created_at,t.updated_at,s.name store_name,u.email owner_email,
    (SELECT MIN(m.created_at) FROM support_messages m WHERE m.ticket_id=t.id AND m.sender_type='admin') first_reply_at
    FROM support_tickets t JOIN stores s ON s.id=t.store_id JOIN users u ON u.id=t.owner_id
