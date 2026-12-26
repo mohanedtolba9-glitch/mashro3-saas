@@ -81,3 +81,32 @@ CREATE TABLE IF NOT EXISTS admin_recovery_codes (
   attempts INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
+
+-- Same four tables scripts/ensure-theme-schema.mjs creates on production, so a
+-- database built straight from schema.sql matches the live shape too.
+CREATE TABLE IF NOT EXISTS platform_expenses (
+ id TEXT PRIMARY KEY, amount_egp REAL NOT NULL CHECK(amount_egp>0),
+ category TEXT NOT NULL, description TEXT NOT NULL,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_platform_expenses_created ON platform_expenses(created_at DESC);
+CREATE TABLE IF NOT EXISTS guest_chats (
+ id TEXT PRIMARY KEY, guest_token_hash TEXT NOT NULL, guest_name TEXT NOT NULL,
+ guest_email TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open',
+ needs_human INTEGER NOT NULL DEFAULT 0,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_guest_chats_updated ON guest_chats(needs_human DESC,updated_at DESC);
+CREATE TABLE IF NOT EXISTS guest_chat_messages (
+ id TEXT PRIMARY KEY,
+ chat_id TEXT NOT NULL REFERENCES guest_chats(id) ON DELETE CASCADE,
+ sender_type TEXT NOT NULL, message TEXT NOT NULL,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_guest_chat_messages_chat ON guest_chat_messages(chat_id,created_at);
+CREATE TABLE IF NOT EXISTS telegram_plan_notifications (
+ intent_id TEXT PRIMARY KEY REFERENCES plan_payment_intents(id) ON DELETE CASCADE,
+ telegram_chat_id TEXT NOT NULL, telegram_message_id INTEGER NOT NULL,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
