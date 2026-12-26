@@ -776,6 +776,9 @@ async function showPlanPayment(payment,options={}){
     '<p class="muted small">لو معاك كود خصم، اكتبه هنا واضغط تطبيق قبل ما تحوّل. الخصم بيتحسب على السيرفر والمبلغ الجديد يظهر في المبلغ المطلوب.</p>'+
     '<div class="actions"><input id="planCouponInput" maxlength="32" placeholder="اكتب كود الخصم" style="flex:1;min-width:0" value="'+esc(coupon.code)+'"><button type="button" class="btn secondary" id="planCouponApply">تطبيق</button><button type="button" class="btn ghost" id="planCouponRemove" style="'+(coupon.code?'':'display:none')+'">إزالة</button></div>'+
     '<div id="planCouponMsg" role="status" aria-live="polite">'+(coupon.code?'<span class="pill green">تم تطبيق '+esc(coupon.code)+' · خصم '+coupon.percent+'%</span>':'')+'</div>'+
+    /* A merchant who changes their mind before transferring needs a way out. Without
+     * it the priced intent holds the store until it expires a day later. */
+    '<p class="muted small plan-cancel-line">مش عايز تكمل الدفع؟ <button type="button" class="btn ghost small" id="planPayCancelEarly">إلغاء المحاولة</button></p>'+
    '</section>'+
    '<section class="card plan-pay-card"><h3>1 · حوّل المبلغ</h3>'+
     '<div class="plan-pay-methods">'+methods.map(m=>'<label class="plan-pay-method"><input type="radio" name="planPayMethod" value="'+esc(m.id)+'" '+(m.id===(payment.payment_method||methods[0]?.id)?"checked":"")+'><span>'+esc(m.label_ar||m.label_en||m.id)+'</span></label>').join("")+'</div>'+
@@ -806,7 +809,15 @@ async function showPlanPayment(payment,options={}){
    }
    cancel.disabled=true;
    api("/api/plan-payment-intents",{method:"POST",body:JSON.stringify({action:"cancel"})})
-    .then(()=>showPlanComparison())
+    .then(async()=>{
+     await showPlanComparison();
+     const host=document.querySelector("#panel");
+     if(host){
+      const note=document.createElement("div");note.className="notice";
+      note.textContent="تم إلغاء المحاولة. مفيش مبلغ ولا كوبون محجوز، وتقدر تبدأ دفع جديد من تحت في أي وقت.";
+      host.prepend(note);
+     }
+    })
     .catch(error=>{cancel.disabled=false;cancel.dataset.confirming="";msg.className="error";msg.textContent=serverMessage(error)});
   };
   return;
@@ -865,6 +876,31 @@ async function showPlanPayment(payment,options={}){
  };
  if(couponRemove)couponRemove.onclick=()=>applyCoupon("");
  if(couponInput)couponInput.onkeydown=event=>{if(event.key==="Enter"){event.preventDefault();if(couponApply)couponApply.click()}};
+ /* Dropping a checkout the merchant has not paid for. The server finds the store's
+  * open intent from the session; no id is sent, and the coupon use it held is
+  * released with it. */
+ const cancelEarly=panel.querySelector("#planPayCancelEarly");
+ if(cancelEarly)cancelEarly.onclick=async()=>{
+  if(cancelEarly.dataset.confirming!=="1"){
+   cancelEarly.dataset.confirming="1";cancelEarly.textContent="متأكد؟ اضغط تاني للإلغاء";
+   setTimeout(()=>{if(cancelEarly.dataset.confirming==="1"){cancelEarly.dataset.confirming="";cancelEarly.textContent="إلغاء المحاولة"}},6000);
+   return;
+  }
+  cancelEarly.disabled=true;cancelEarly.textContent="جاري الإلغاء...";
+  try{
+   await api("/api/plan-payment-intents",{method:"POST",body:JSON.stringify({action:"cancel"})});
+   await showPlanComparison();
+   const host=document.querySelector("#panel");
+   if(host){
+    const note=document.createElement("div");note.className="notice";
+    note.textContent="تم إلغاء المحاولة. مفيش مبلغ ولا كوبون محجوز، وتقدر تبدأ دفع جديد من تحت في أي وقت.";
+    host.prepend(note);
+   }
+  }catch(error){
+   cancelEarly.disabled=false;cancelEarly.textContent="إلغاء المحاولة";
+   if(couponMsg){couponMsg.className="error small";couponMsg.textContent=serverMessage(error)}
+  }
+ };
  const copyRef=panel.querySelector("#planPayCopyRef");
  if(copyRef)copyRef.onclick=()=>copyText(shortRef,copyRef,"نسخ");
  let upload=null;
