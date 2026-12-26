@@ -31,6 +31,43 @@ export function whatsappShareUrl(options) {
   return `https://wa.me/?text=${encodeURIComponent(shareMessage(options))}`;
 }
 
+/* The merchant's own order button, off unless the store switched it on.
+ *
+ * The message names the store so the merchant knows where the chat came from, and the
+ * product when the customer is on a product page, plus the link so the merchant can
+ * open the same page. The number is always the store's saved one; nothing here decides
+ * whether the button exists, and no platform number is ever used.
+ */
+export function whatsappOrderMessage({ name, lang = "ar", product, origin, slug }) {
+  const storeName = String(name || "").trim() || (lang === "ar" ? "المتجر" : "the store");
+  const link = product ? productUrl(origin, slug, product.id) : storeUrl(origin, slug);
+  const productName = String(product?.name || "").trim();
+  if (lang === "ar") {
+    return productName
+      ? `مرحبًا، وصلت من ${storeName} على BAYNZO. عايز أطلب: ${productName}\n${link}`
+      : `مرحبًا، وصلت من ${storeName} على BAYNZO. عايز أستفسر عن المنتجات المتاحة.\n${link}`;
+  }
+  return productName
+    ? `Hi, I'm coming from ${storeName} on BAYNZO. I'd like to order: ${productName}\n${link}`
+    : `Hi, I'm coming from ${storeName} on BAYNZO. I'd like to ask about the products you have.\n${link}`;
+}
+
+export function whatsappOrderUrl({ number, ...rest }) {
+  const digits = String(number || "").replace(/\D/g, "");
+  if (!digits) return "";
+  return `https://wa.me/${digits}?text=${encodeURIComponent(whatsappOrderMessage(rest))}`;
+}
+
+/* Mirrors functions/api/_phone.js for the dashboard hint only; the server decides what
+ * is stored. Same rules: the four mobile prefixes, with or without the country code. */
+export function isEgyptianMobile(value) {
+  const digits = String(value ?? "").replace(/[\u0660-\u0669\u06F0-\u06F9]/g, digit => {
+    const code = digit.codePointAt(0);
+    return String(code - (code >= 0x06f0 ? 0x06f0 : 0x0660));
+  }).replace(/[^\d+]/g, "");
+  return /^(?:\+?20|0020)?0?1[0125]\d{8}$/.test(digits);
+}
+
 export function qrImageUrl(slug, { size = 1024, format = "png", download = false } = {}) {
   const params = new URLSearchParams({ size: String(size), format });
   if (download) params.set("download", "1");

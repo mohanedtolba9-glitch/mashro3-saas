@@ -1518,3 +1518,23 @@ tr.kh-plan-updated{animation:khPlanGlow 1.1s ease-out}
 .product-detail-meta{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0}
 @media(max-width:520px){.option-row{grid-template-columns:1fr}.option-row .btn{justify-self:start}}
 .store-tools{margin:0 0 18px}
+
+
+/* The merchant's optional WhatsApp order button. It sits in the store hero and in the
+   product sheet, keeps its own green so it reads as a chat rather than the store's own
+   call to action, and never replaces the cart: on a narrow screen it takes the full row
+   instead of competing with the checkout button. */
+.store-wa-order{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:20px}
+.store-wa-order small{flex:1 1 220px;line-height:1.65;font-size:11px}
+.btn.wa-order-btn,
+body[data-store-theme] .modal-back .btn.wa-order-btn,
+.store-shell .btn.wa-order-btn{background:linear-gradient(135deg,#25d366,#128c7e);border-color:#0f7a6c;color:#04240f;font-weight:800}
+.btn.wa-order-btn:hover{filter:brightness(1.06)}
+.wa-glyph{flex:0 0 auto;display:block}
+.store-shell .wa-order-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:520px){.store-wa-order{display:grid;gap:8px}.store-wa-order .wa-order-btn{width:100%}}
+/* A checkbox with an explanation next to it: the text takes the row instead of
+   collapsing into a narrow column beside the box, and the box keeps its size. */
+.field .checkline{align-items:flex-start}
+.field .checkline input{flex:0 0 auto;width:16px;height:16px;margin-top:2px}
+.field .checkline span{flex:1 1 auto;min-width:0;line-height:1.65}

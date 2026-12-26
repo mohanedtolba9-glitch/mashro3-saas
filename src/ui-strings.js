@@ -474,6 +474,18 @@ const rows = {
   "ADMIN APP · UPDATE 2026.12.26.6": "تطبيق الإدارة · تحديث 2026.12.26.6",
   "Advanced analytics": "تحليلات متقدمة",
   "Inventory monitoring": "متابعة المخزون",
+
+  /* The merchant's optional WhatsApp order button: the storefront control, the
+     settings toggle and the prompt that asks for a number when it is missing. */
+  "اطلب على واتساب": "Order on WhatsApp",
+  "بتفتح محادثة واتساب مع المتجر مباشرة. أو اطلب من المتجر عادي.":
+    "Opens a WhatsApp chat with the store directly. Or order from the store as usual.",
+  "اسأل عن المنتج على واتساب": "Ask about this product on WhatsApp",
+  "زر «اطلب على واتساب» في صفحة المتجر": "The “Order on WhatsApp” button on the storefront",
+  "اختياري. لما تفعّله يظهر للعميل زر يفتح محادثة واتساب معاك من صفحة المتجر وصفحة المنتج، والطلب من المتجر شغال عادي من غيره.":
+    "Optional. When it is on, the customer sees a button that opens a WhatsApp chat with you from the store and product pages. Ordering from the store keeps working without it.",
+  "فعّلت زر واتساب، بس مفيش رقم واتساب صحيح محفوظ. اكتب الرقم في خانة «رقم واتساب» فوق واضغط «حفظ الإعدادات»، وبعدها الزر هيظهر للعملاء.":
+    "You turned the WhatsApp button on, but there is no valid WhatsApp number saved. Add one in the WhatsApp number field above and save, and the button will show to customers.",
 };
 
 export const extraTranslations = rows;
