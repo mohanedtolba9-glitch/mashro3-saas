@@ -1,5 +1,6 @@
 import {json,fail,userFrom,getStore,getPlan,subscriptionState,notifyCustomer} from "./_lib.js";
 import {planAllows} from "./_plan-catalog.js";
+import {isLowStock,lowStockThreshold} from "./_stock.js";
 import {imagesByProduct} from "./_product-images.js";
 import {loadProductOptions} from "./_variants.js";
 export async function onRequestGet({request,env}){
@@ -61,13 +62,12 @@ export async function onRequestGet({request,env}){
  const plan=await getPlan(env,store.plan);
  const advancedAnalytics=planAllows(plan,"analytics-advanced");
  const advancedInventory=planAllows(plan,"inventory-advanced");
- const [p,archived,o,daily,top,low,forecast]=await Promise.all([
+ const [p,archived,o,daily,top,forecast]=await Promise.all([
   env.DB.prepare("SELECT * FROM products WHERE store_id=? AND active=1 ORDER BY created_at DESC").bind(store.id).all(),
   env.DB.prepare("SELECT id,name,price,stock,created_at FROM products WHERE store_id=? AND active=0 ORDER BY created_at DESC LIMIT 100").bind(store.id).all(),
   env.DB.prepare("SELECT o.*,(SELECT group_concat(product_name || CASE WHEN variant_label IS NOT NULL AND variant_label<>'' THEN ' (' || variant_label || ')' ELSE '' END || ' × ' || quantity, ' | ') FROM order_items WHERE order_id=o.id) AS items_summary FROM orders o WHERE store_id=? ORDER BY created_at DESC LIMIT 100").bind(store.id).all(),
   advancedAnalytics?env.DB.prepare("SELECT date(created_at) day,COUNT(*) orders,SUM(total) revenue FROM orders WHERE store_id=? AND created_at>=datetime('now','-6 days') GROUP BY date(created_at) ORDER BY day ASC").bind(store.id).all():Promise.resolve({results:[]}),
   advancedAnalytics?env.DB.prepare("SELECT oi.product_name, SUM(oi.quantity) quantity, SUM(oi.quantity*oi.unit_price) revenue FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.store_id=? AND o.created_at>=datetime('now','-30 days') GROUP BY oi.product_id,oi.product_name ORDER BY quantity DESC LIMIT 5").bind(store.id).all():Promise.resolve({results:[]}),
-  advancedInventory?env.DB.prepare("SELECT id,name,stock FROM products WHERE store_id=? AND active=1 AND stock<=5 ORDER BY stock ASC,name ASC LIMIT 10").bind(store.id).all():Promise.resolve({results:[]}),
   advancedInventory?env.DB.prepare("SELECT p.id,p.name,p.stock,COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.quantity ELSE 0 END),0) sold_30d FROM products p LEFT JOIN order_items oi ON oi.product_id=p.id LEFT JOIN orders o ON o.id=oi.order_id AND o.store_id=p.store_id AND o.created_at>=datetime('now','-30 days') WHERE p.store_id=? AND p.active=1 GROUP BY p.id HAVING sold_30d>0 ORDER BY (p.stock*1.0/sold_30d) ASC LIMIT 10").bind(store.id).all():Promise.resolve({results:[]})
  ]);
  const stockForecast=(forecast.results||[]).map(x=>{const sold=Number(x.sold_30d||0),avg=sold/30,days=avg>0?Math.floor(Number(x.stock||0)/avg):null;return {...x,sold_30d:sold,average_daily_sales:Number(avg.toFixed(2)),estimated_days_remaining:days,recommended_restock:Math.max(0,Math.ceil(avg*14-Number(x.stock||0)))};});
@@ -85,5 +85,11 @@ export async function onRequestGet({request,env}){
   const options=extra.options.map(option=>({name:option.name,values:option.values}));
   return {...row,images:gallery,options,variants:variants.map(variant=>({id:variant.id,combination:variant.combination,label:variant.label,stock:variant.stock,price_delta:variant.price_delta})),stock:options.length?variants.reduce((sum,variant)=>sum+variant.stock,0):Number(row.stock||0)};
  });
- return json({store,plan,subscription:subState,products:productList,archived_products:archived.results||[],orders:o.results||[],analytics:{daily:daily.results||[],top_products:top.results||[]},low_stock:low.results||[],stock_forecast:stockForecast});
+ /* One rule decides "running out" for the notice, the product list and the notification
+    sent when an order crosses the line: functions/api/_stock.js. It is applied to the rows
+    already built here, so the stock it compares is the sellable stock the merchant sees
+    (the sum of a product's combinations when it has options). */
+ const marked=productList.map(product=>({...product,threshold:lowStockThreshold(product),is_low_stock:isLowStock(product)}));
+ const lowStock=advancedInventory?marked.filter(product=>product.is_low_stock).sort((a,b)=>Number(a.stock)-Number(b.stock)||String(a.name).localeCompare(String(b.name))).slice(0,20).map(product=>({id:product.id,name:product.name,stock:Number(product.stock),threshold:product.threshold})):[];
+ return json({store,plan,subscription:subState,products:marked,archived_products:archived.results||[],orders:o.results||[],analytics:{daily:daily.results||[],top_products:top.results||[]},low_stock:lowStock,stock_forecast:stockForecast});
 }

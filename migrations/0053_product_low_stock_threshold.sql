@@ -1,0 +1,14 @@
+-- A per-product low-stock threshold the merchant sets.
+--
+-- NULL is deliberate: it means "the merchant never set one", and the code then
+-- applies the platform default. 0 is a real choice ("tell me only when it is
+-- gone"), so the column cannot carry the default itself.
+--
+-- Every place that decides whether a product is low reads it through
+-- functions/api/_stock.js, so the dashboard notice, the product list marking and
+-- the notification sent when an order crosses the line cannot disagree.
+--
+-- The threshold belongs to the product, not to a combination: a product with
+-- options compares its sellable stock (the sum of its active combinations) with
+-- this one line.
+ALTER TABLE products ADD COLUMN low_stock_threshold INTEGER;

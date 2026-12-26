@@ -1621,3 +1621,14 @@ body[data-store-theme] .modal-back .btn.wa-order-btn,
 .gallery-thumb.active{border-color:var(--gold)}
 .gallery-thumb:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(max-width:560px){.gallery-thumb{width:52px;height:52px}.product-image-row-head{flex-wrap:wrap}}
+
+/* Low-stock notice on the dashboard: a quiet card, not a modal, so a merchant can read it
+   and carry on. The merchant dashboard is a light theme, so the notice follows it; the pill
+   rule below wins over the generic dashboard pill, which would otherwise paint it blue. */
+.low-stock-notice{border-color:#e5b9b9;background:linear-gradient(145deg,#fff8f7,#fff)}
+.low-stock-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.low-stock-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:#fdf1ef;border:1px solid #f0cfca;border-radius:9px}
+.low-stock-list li b{font-size:13px;font-weight:700;color:#7d2a25}
+.low-stock-list li small{color:#8a5a55;font-size:11px;white-space:nowrap}
+body.customer-dashboard .pill.red{background:#fdeaea;color:#a02b2b;border:1px solid #f2c4c4;white-space:nowrap;line-height:1.5;text-align:center;font-size:9px}
+@media (max-width:640px){.low-stock-notice .content-head{flex-direction:column;align-items:flex-start}.low-stock-list li{flex-direction:column;align-items:flex-start;gap:4px}}

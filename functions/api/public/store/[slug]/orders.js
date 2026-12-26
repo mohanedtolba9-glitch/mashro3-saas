@@ -1,5 +1,6 @@
 import {json,fail,body,clean,id,token,getPublicStore,getPlan,notifyCustomer} from "../../../_lib.js";
 import {normalizeEgyptianMobile} from "../../../_phone.js";
+import {lowStockThreshold} from "../../../_stock.js";
 import {queueNewOrderEmail,orderLink} from "../../../_order-email.js";
 import {storeAllows} from "../../../_plan-catalog.js";
 const AR_D=new Intl.NumberFormat("ar-EG");
@@ -39,7 +40,7 @@ export async function onRequestPost({request,env,params,waitUntil}) {
  const lines=[];let subtotal=0;
  for(const entry of merged.values()){
   const qty=entry.quantity;
-  const p=await env.DB.prepare("SELECT id,name,price,stock FROM products WHERE id=? AND store_id=? AND active=1").bind(entry.product_id,store.id).first();
+  const p=await env.DB.prepare("SELECT id,name,price,stock,low_stock_threshold FROM products WHERE id=? AND store_id=? AND active=1").bind(entry.product_id,store.id).first();
   if(!p)return fail("أحد المنتجات لم يعد متاحًا",409);
   /* A product with options is sold by combination: the combination decides the
      price and the stock, and a line that names no combination cannot be
@@ -115,7 +116,10 @@ export async function onRequestPost({request,env,params,waitUntil}) {
  // Notify the merchant in the dashboard immediately after a new order is committed.
  await notifyCustomer(env,store.owner_id,store.id,"new_order","طلب جديد",`وصلك طلب جديد رقم #${nextNumber} بإجمالي ${arabicDigits(total)} ج.م. افتح الطلب من صفحة الطلبات.`,orderId);
  // Notify the merchant automatically when a purchase moves a product into low-stock territory.
- for(const p of lines){if(Number(p.stock)>5&&Number(p.stock)-Number(p.quantity)<=5){
+ // The line is the product's own threshold when the merchant set one, so a merchant who
+ // asked to hear at 10 hears at 10 here too. It fires on the order that crosses the line,
+ // not on every order below it.
+ for(const p of lines){const line=lowStockThreshold(p);if(Number(p.stock)>line&&Number(p.stock)-Number(p.quantity)<=line){
   const label=p.variant_label?" ("+p.variant_label+")":"";
   await notifyCustomer(env,store.owner_id,store.id,"low_stock","مخزون منتج على وشك النفاد",`متبقي ${Math.max(0,Number(p.stock)-Number(p.quantity))} من منتج ${p.name}${label}. راجع المخزون لتجنب توقف البيع.`,p.variant_id||p.id);
  }}

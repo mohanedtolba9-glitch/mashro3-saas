@@ -173,9 +173,15 @@ export async function saveProductOptions(env, args) {
    caller reads productChanges to tell "saved" from "no such product". */
 export async function saveProduct(env, { storeId, productId, product, options, variants }) {
   const { statements, rows } = optionStatements(env, { storeId, productId, price: product.price, options, variants });
+  /* The low-stock line follows the same rule as the options: written only when the
+     request mentions it, so a stock fix from another screen cannot wipe a line the
+     merchant set. A new product always carries it, NULL included. */
+  const threshold = product.low_stock_threshold;
   const write = product.created
-    ? env.DB.prepare("INSERT INTO products(id,store_id,name,description,price,stock,image_url) VALUES(?,?,?,?,?,?,?)").bind(productId, storeId, product.name, product.description, product.price, product.stock, product.image_url)
-    : env.DB.prepare("UPDATE products SET name=?,description=?,price=?,stock=?,image_url=? WHERE id=? AND store_id=?").bind(product.name, product.description, product.price, product.stock, product.image_url, productId, storeId);
+    ? env.DB.prepare("INSERT INTO products(id,store_id,name,description,price,stock,image_url,low_stock_threshold) VALUES(?,?,?,?,?,?,?,?)").bind(productId, storeId, product.name, product.description, product.price, product.stock, product.image_url, threshold === undefined ? null : threshold)
+    : (threshold === undefined
+      ? env.DB.prepare("UPDATE products SET name=?,description=?,price=?,stock=?,image_url=? WHERE id=? AND store_id=?").bind(product.name, product.description, product.price, product.stock, product.image_url, productId, storeId)
+      : env.DB.prepare("UPDATE products SET name=?,description=?,price=?,stock=?,image_url=?,low_stock_threshold=? WHERE id=? AND store_id=?").bind(product.name, product.description, product.price, product.stock, product.image_url, threshold, productId, storeId));
   const results = await runWriteBatch(env, [write, ...statements]);
   return { variants: rows, productChanges: Number(results?.[0]?.meta?.changes || 0) };
 }
