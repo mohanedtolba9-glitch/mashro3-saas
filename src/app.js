@@ -1,5 +1,5 @@
 import {buildDictionary,createTranslator} from "./ui-translate.js";
-import {productUrl,qrImageUrl,shareCardFileName,shareCardLayout,shareMessage,storeUrl,whatsappShareUrl} from "./share.js";
+import {drawShareCard,productUrl,qrImageUrl,shareCardFileName,shareMessage,storeUrl,whatsappShareUrl} from "./share.js";
 import {recoveryCodeToggleHtml,recoveryCodePanelHtml,readRecoveryCodeForm,validateRecoveryCodeForm,submitRecoveryCode} from "./owner-recovery.js";
 const app=document.querySelector("#app");
 let customerCallPollTimer=null;
@@ -677,126 +677,28 @@ async function copyShareText(text){
  }
 }
 
-function shareRoundRect(ctx,x,y,width,height,radius){
- const r=Math.min(radius,width/2,height/2);
- ctx.beginPath();
- ctx.moveTo(x+r,y);
- ctx.arcTo(x+width,y,x+width,y+height,r);
- ctx.arcTo(x+width,y+height,x,y+height,r);
- ctx.arcTo(x,y+height,x,y,r);
- ctx.arcTo(x,y,x+width,y,r);
- ctx.closePath();
+/* Draw the share card with the store's own text and photo. */
+function paintShareCard(canvas){
+ const product=shareCardProduct();
+ const origin=location.origin,slug=store?.slug||"";
+ return drawShareCard(canvas,{
+  name:store?.name||"",
+  product,
+  url:product?productUrl(origin,slug,product.id):storeUrl(origin,slug),
+  priceText:product&&product.price!==undefined&&product.price!==null?money(product.price):"",
+  footerText:shareText("الدفع عند الاستلام · اطلب الآن","Cash on delivery · Order now"),
+  imageUrl:product?.id?`/api/public/store/${encodeURIComponent(slug)}/card-image?product=${encodeURIComponent(product.id)}`:null,
+  placeholderUrl:"/baynzo-mark.png",
+ });
 }
-
-function wrapCanvasText(ctx,text,maxWidth,maxLines){
- const words=String(text||"").trim().split(/\s+/).filter(Boolean);
- const lines=[];
- let current="";
- for(const word of words){
-  const candidate=current?current+" "+word:word;
-  if(ctx.measureText(candidate).width<=maxWidth){current=candidate;continue}
-  if(current)lines.push(current);
-  current=word;
-  if(lines.length===maxLines-1)break;
- }
- if(current&&lines.length<maxLines)lines.push(current);
- if(!lines.length)return [""];
- const used=lines.join(" ").split(/\s+/).filter(Boolean).length;
- if(used<words.length){
-  let last=lines[lines.length-1];
-  while(last.length>1&&ctx.measureText(last+"…").width>maxWidth)last=last.slice(0,-1);
-  lines[lines.length-1]=last+"…";
- }
- return lines.slice(0,maxLines);
-}
-
-async function loadShareCardImage(url){
- const response=await fetch(url,{credentials:"same-origin"});
- if(!response.ok)throw new Error("image unavailable");
- const blob=await response.blob();
- if(!blob.type.startsWith("image/"))throw new Error("not an image");
- return await createImageBitmap(blob);
-}
-
-function drawImageCover(ctx,image,rect){
- const scale=Math.max(rect.width/image.width,rect.height/image.height);
- const width=image.width*scale,height=image.height*scale;
- ctx.drawImage(image,rect.x+(rect.width-width)/2,rect.y+(rect.height-height)/2,width,height);
-}
-
-/* Draw the story/post share card. Real pixels in a real canvas, exported as a
- * PNG file by the download button: not a screenshot of the page. */
-async function drawShareCard(canvas,{origin,slug,name,product,url}){
- const layout=shareCardLayout();
- canvas.width=layout.width;canvas.height=layout.height;
- const ctx=canvas.getContext("2d");
- if(!ctx)throw new Error(shareText("المتصفح لا يدعم الرسم على الصور","This browser cannot draw the card"));
- try{if(document.fonts?.ready)await document.fonts.ready}catch{}
- const font=(size,weight=700)=>`${weight} ${size}px "Noto Sans Arabic",system-ui,sans-serif`;
- const background=ctx.createLinearGradient(0,0,layout.width,layout.height);
- background.addColorStop(0,"#12283f");background.addColorStop(.55,"#0a1725");background.addColorStop(1,"#050b12");
- ctx.fillStyle=background;ctx.fillRect(0,0,layout.width,layout.height);
- const glow=ctx.createRadialGradient(layout.width*.85,layout.height*.06,0,layout.width*.85,layout.height*.06,layout.width*.95);
- glow.addColorStop(0,"rgba(215,173,85,.34)");glow.addColorStop(1,"rgba(215,173,85,0)");
- ctx.fillStyle=glow;ctx.fillRect(0,0,layout.width,layout.height);
-
- ctx.textBaseline="alphabetic";
- ctx.direction="ltr";ctx.textAlign="right";ctx.fillStyle="#d7ad55";ctx.font=font(layout.brand.fontSize);
- ctx.fillText("BAYNZO",layout.brand.x,layout.brand.y+layout.brand.fontSize);
-
- ctx.direction="rtl";ctx.fillStyle="#f7f4ed";ctx.font=font(layout.title.fontSize);
- const titleLines=wrapCanvasText(ctx,name||shareText("متجري","My store"),layout.title.maxWidth,layout.title.maxLines);
- titleLines.forEach((line,index)=>ctx.fillText(line,layout.title.x,layout.title.y+layout.title.fontSize+index*layout.title.lineHeight));
-
- const frame=layout.image;
- ctx.save();
- shareRoundRect(ctx,frame.x,frame.y,frame.width,frame.height,frame.radius);
- ctx.clip();
- ctx.fillStyle="#16202c";ctx.fillRect(frame.x,frame.y,frame.width,frame.height);
- let photo=null;
- if(product?.id){
-  try{photo=await loadShareCardImage(`/api/public/store/${encodeURIComponent(slug)}/card-image?product=${encodeURIComponent(product.id)}`)}catch{photo=null}
- }
- if(photo)drawImageCover(ctx,photo,frame);
- else{
-  try{const mark=await loadShareCardImage("/baynzo-mark.png");const size=frame.width*.45;ctx.drawImage(mark,frame.x+(frame.width-size)/2,frame.y+(frame.height-size)/2,size,size)}catch{}
- }
- ctx.restore();
- ctx.save();
- shareRoundRect(ctx,frame.x,frame.y,frame.width,frame.height,frame.radius);
- ctx.strokeStyle="rgba(215,173,85,.5)";ctx.lineWidth=6;ctx.stroke();
- ctx.restore();
-
- ctx.direction="rtl";ctx.textAlign="right";ctx.fillStyle="#f7f4ed";ctx.font=font(layout.product.fontSize);
- const productLines=wrapCanvasText(ctx,product?.name||name||"",layout.product.maxWidth-layout.width*.28,layout.product.maxLines);
- productLines.forEach((line,index)=>ctx.fillText(line,layout.product.x,layout.product.y+layout.product.fontSize+index*layout.product.lineHeight));
- if(product?.price!==undefined&&product?.price!==null){
-  ctx.direction="ltr";ctx.textAlign="left";ctx.fillStyle="#d7ad55";ctx.font=font(layout.price.fontSize);
-  ctx.fillText(money(product.price),layout.price.x,layout.price.y+layout.price.fontSize);
- }
-
- const band=layout.url;
- ctx.save();
- shareRoundRect(ctx,band.x,band.y,band.width,band.height,band.height/2);
- ctx.fillStyle="rgba(255,255,255,.08)";ctx.fill();
- ctx.strokeStyle="rgba(215,173,85,.35)";ctx.lineWidth=3;ctx.stroke();
- ctx.restore();
- ctx.direction="ltr";ctx.textAlign="center";ctx.fillStyle="#e7dcc0";ctx.font=font(band.fontSize,400);
- let shown=String(url||"").replace(/^https?:\/\//,"");
- while(shown.length>4&&ctx.measureText(shown).width>band.width-band.height)shown=shown.slice(0,-2);
- ctx.fillText(shown,band.x+band.width/2,band.y+band.height/2+band.fontSize*.36);
-
- ctx.direction="rtl";ctx.textAlign="right";ctx.fillStyle="#c9c1b3";ctx.font=font(layout.footer.fontSize,400);
- ctx.fillText(shareText("الدفع عند الاستلام · اطلب الآن","Cash on delivery · Order now"),layout.footer.x,layout.footer.y);
- return layout;
-}
+function shareCardProduct(){return products.find(x=>x.image_url)||products[0]||null}
 
 function renderShareTab(p){
  const lang=getLanguage();
  const slug=store?.slug||"";
  const origin=location.origin;
  const link=storeUrl(origin,slug);
- const cardProduct=products.find(x=>x.image_url)||products[0]||null;
+ const cardProduct=shareCardProduct();
  const cardLink=cardProduct?productUrl(origin,slug,cardProduct.id):link;
  p.innerHTML=`<div class="content-head"><div><div class="eyebrow">${shareText("شارك متجرك","SHARE YOUR STORE")}</div><h2>${shareText("شارك متجرك","Share your store")}</h2><p class="muted small">${shareText("رابط متجرك بقى يظهر باسمه وصورته على واتساب وفيسبوك، ومعه كود QR للطباعة وصورة جاهزة للستوري.","Your store link now previews with its name and photo on WhatsApp and Facebook, with a printable QR code and a ready story image.")}</p></div></div>
  <section class="card share-block share-link-block"><h3>${shareText("رابط المتجر","Store link")}</h3><p class="muted small">${shareText("لما تبعته على واتساب أو فيسبوك هيظهر باسم متجرك وصورة أول منتج عندك.","When you send it on WhatsApp or Facebook it previews with your store name and your first product photo.")}</p><div class="share-link-row"><code dir="ltr">${esc(link)}</code><button class="btn secondary small" id="shareCopyLink">${shareText("نسخ الرابط","Copy link")}</button></div><div class="actions share-actions"><button class="btn" id="shareWhatsapp" type="button">${shareText("شارك على واتساب","Share on WhatsApp")}</button><button class="btn secondary" id="shareCopyMessage" type="button">${shareText("نسخ رسالة المشاركة","Copy share message")}</button></div></section>
@@ -826,7 +728,7 @@ function renderShareTab(p){
  const status=p.querySelector("#shareCardStatus");
  const downloadButton=p.querySelector("#shareCardDownload");
  if(canvas&&status){
-  const draw=()=>drawShareCard(canvas,{origin,slug,name:store?.name,product:cardProduct,url:cardLink});
+  const draw=()=>paintShareCard(canvas);
   draw().then(()=>{status.textContent=shareText("جاهزة للتحميل · 1080×1920","Ready to download · 1080×1920")}).catch(error=>{
    status.className="error small";status.textContent=error.message||shareText("تعذر تجهيز الصورة","The image could not be prepared");
    if(downloadButton)downloadButton.disabled=true;
