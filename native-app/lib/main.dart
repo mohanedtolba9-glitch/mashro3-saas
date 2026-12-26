@@ -3271,7 +3271,7 @@ class _AdminHomeState extends State<AdminHome>{
         child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[Icon(Icons.auto_awesome,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),const SizedBox(width:9),Expanded(child:Text(_tx('مواسم الموقع والعروض','Website seasons & offers'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)))]),
           const SizedBox(height:5),
-          Text(_tx('الثيمات دي بتظهر على الموقع والمتاجر العامة فقط، ومش بتغيّر شكل تطبيق الإدارة. الحركة خفيفة وسلسة.','These themes affect the public landing page only, never customer storefronts or the admin app. Motion is subtle and smooth.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
+          Text(_tx('الثيمات دي بتظهر على الموقع العام فقط، ومش بتغيّر شكل متاجر العملاء أو تطبيق الإدارة. الحركة خفيفة وسلسة.','These themes affect the public landing page only, never customer storefronts or the admin app. Motion is subtle and smooth.'),style:const TextStyle(color:Colors.white60,fontSize:12)),
           const SizedBox(height:12),
           SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('تفعيل أجواء الموسم على الموقع','Enable seasonal effects on website')),subtitle:Text(_tx('تقدر توقفها وترجع الموقع لشكله الطبيعي في أي وقت.','Turn this off to restore the original website appearance.')),value:enabled,onChanged:(v)=>setCard(()=>enabled=v)),
           DropdownButtonFormField<String>(
