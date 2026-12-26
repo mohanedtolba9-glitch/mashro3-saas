@@ -237,7 +237,9 @@ export async function grantPlan(env, options) {
 
   const paid = paidAmountEgp === null || paidAmountEgp === undefined ? null : Number(paidAmountEgp);
   const kind = grantKind || (paid !== null && Number(plan.one_time_price || 0) > 0 ? "one_time" : "subscription");
-  const monthlyPrice = String(requestedPlan) === "free" ? 99 : Number(plan.monthly_price || 0);
+  /* The free plan is permanent and carries no price at all: 99 here was the trial model's
+   * post-trial renewal figure, which left a free store quoting a monthly price it never pays. */
+  const monthlyPrice = String(requestedPlan) === "free" ? 0 : Number(plan.monthly_price || 0);
 
   let update;
   let endsAt = null;
