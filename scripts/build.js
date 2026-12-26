@@ -1,7 +1,7 @@
 import { mkdir, cp, rm, writeFile, readFile } from "node:fs/promises";
 await rm("public", { recursive: true, force: true });
 await mkdir("public", { recursive: true });
-for (const file of ["index.html", "app.js", "ui-translate.js", "style.css", "_routes.json", "_headers", "admin-app-update.json"]) await cp(`src/${file}`, `public/${file}`);
+for (const file of ["index.html", "app.js", "ui-translate.js", "owner-recovery.js", "style.css", "_routes.json", "_headers", "admin-app-update.json"]) await cp(`src/${file}`, `public/${file}`);
 await cp("assets/khofash-admin-icon.png", "public/khofash-admin-icon.png");
 await cp("src/baynzo-mark.svg", "public/baynzo-mark.svg");
 await writeFile("public/baynzo-mark.png", Buffer.from((await readFile("src/baynzo-mark.png.b64", "utf8")).trim(), "base64"));

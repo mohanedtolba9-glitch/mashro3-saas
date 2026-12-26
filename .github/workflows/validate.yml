@@ -59,6 +59,8 @@ jobs:
         run: node scripts/test-support-agent-api.mjs
       - name: Test password reset email validation
         run: node scripts/test-password-reset-validation.mjs
+      - name: Test the merchant recovery-code entry on /login
+        run: node scripts/test-owner-recovery-code.mjs
       - name: Test order cancellation stock restoration
         run: node scripts/test-order-cancel-stock.mjs
       - name: Test new-order merchant notification and WhatsApp URL
