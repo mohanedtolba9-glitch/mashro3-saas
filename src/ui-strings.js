@@ -434,6 +434,23 @@ const rows = {
   "Ask about running the platform, customers, subscriptions or reports...": "اسأل عن تشغيل المنصة أو العملاء أو الاشتراكات أو التقارير...",
   "Switch to Arabic": "التبديل إلى العربية",
   "Made with BAYNZO": "اتعمل بـ BAYNZO",
+
+  /* Admin support inbox modal: its own buttons and empty states */
+  "Support approval requests": "طلبات موافقة الدعم",
+  "Unified audit log": "سجل التدقيق الموحد",
+  "Tickets": "التذاكر",
+  "No requests.": "لا توجد طلبات.",
+
+  /* Section eyebrows that were literal English and read English in Arabic mode */
+  "PLANS & FEATURES": "الأسعار والمميزات",
+  "CUSTOMER SUCCESS · AUTOMATION": "نجاح العملاء · الأتمتة",
+  "BAYNZO · STOPPED ACCOUNTS": "BAYNZO · الحسابات الموقوفة",
+  "BAYNZO · SUPPORT TEAM": "BAYNZO · فريق الدعم",
+  "BAYNZO · PLAN PAYMENT": "BAYNZO · دفع الباقة",
+  "BAYNZO INTELLIGENCE": "ذكاء BAYNZO",
+  "ADMIN APP · UPDATE 2026.12.26.6": "تطبيق الإدارة · تحديث 2026.12.26.6",
+  "Advanced analytics": "تحليلات متقدمة",
+  "Inventory monitoring": "متابعة المخزون",
 };
 
 export const extraTranslations = rows;
