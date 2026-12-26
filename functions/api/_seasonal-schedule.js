@@ -1,4 +1,4 @@
-const SCHEDULE_PATTERN = /^(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})T(?<hour>\\d{2}):(?<minute>\\d{2})(?::(?<second>\\d{2})(?:\\.(?<fraction>\\d{1,3}))?)?(?<zone>Z|(?<sign>[+-])(?<offsetHour>\\d{2}):(?<offsetMinute>\\d{2}))$/i;
+const SCHEDULE_PATTERN = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})T(?<hour>\d{2}):(?<minute>\d{2})(?::(?<second>\d{2})(?:\.(?<fraction>\d{1,3}))?)?(?<zone>Z|(?<sign>[+-])(?<offsetHour>\d{2}):(?<offsetMinute>\d{2}))$/i;
 
 function parseSchedule(value) {
   const input = String(value ?? "").trim();
