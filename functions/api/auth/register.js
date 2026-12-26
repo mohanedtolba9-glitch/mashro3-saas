@@ -1,5 +1,6 @@
 import {json,fail,body,clean,id,slugify,passwordRecord,createSession,isAdminEmail,notifyCustomer,activeDeviceBan,baynzoMailerReady,sendBaynzoEmail} from "../_lib.js";
 import {recordAcquisitionEvent} from "../_analytics.js";
+import {freeTierStatus,freeTierClosedMessage} from "../_free-tier.js";
 export async function onRequestPost({request,env}) {
   const data=await body(request);if(!data)return fail("Invalid data");
   const name=clean(data.name,80),email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
@@ -8,6 +9,12 @@ export async function onRequestPost({request,env}) {
   const blockedDevice=await activeDeviceBan(request,env);if(blockedDevice)return fail("هذا الجهاز محظور من إنشاء حسابات أو الوصول للمنصة. السبب: "+blockedDevice.reason,403);
   const referralCode=clean(data.referral_code,32).toUpperCase().replace(/\s+/g,"");
   const userId=id(),storeId=id(),now=Date.now();let base=slugify(name)||"my-store";let slug=base;
+  // The free tier is capped platform-wide (platform_settings.free_tier_cap).
+  const freeTier=await freeTierStatus(env);
+  if(!freeTier.open){
+   const paid=await env.DB.prepare("SELECT code,name,is_active,sort_order,one_time_price FROM plans WHERE is_active=1 ORDER BY sort_order ASC").all().catch(()=>({results:[]}));
+   return fail(freeTierClosedMessage(paid.results||[]),409);
+  }
   try{
     const exists=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();if(exists)return fail("This email is already registered",409);
     const referral=referralCode?await env.DB.prepare("SELECT id,store_id FROM referral_codes WHERE code=? AND is_active=1").bind(referralCode).first():null;
@@ -17,7 +24,7 @@ export async function onRequestPost({request,env}) {
     const record=await passwordRecord(password);
     await env.DB.batch([
       env.DB.prepare("INSERT INTO users(id,name,email,password_hash) VALUES(?,?,?,?)").bind(userId,name,email,record),
-      env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,subscription_started_at,subscription_ends_at,monthly_price_egp,subscription_amount_egp) VALUES(?,?,?,?,?,?,?,?,?)").bind(storeId,userId,`${name} Store`,slug,"free",now,now+30*24*60*60*1000,99,99),
+      env.DB.prepare("INSERT INTO stores(id,owner_id,name,slug,plan,subscription_started_at,subscription_ends_at,monthly_price_egp,subscription_amount_egp) VALUES(?,?,?,?,?,?,?,?,?)").bind(storeId,userId,`${name} Store`,slug,"free",now,null,0,0),
       env.DB.prepare("INSERT INTO referral_codes(id,store_id,code,reward_points) VALUES(?,?,?,100)").bind(id(),storeId,ownReferralCode),
       ...(referral?[env.DB.prepare("INSERT INTO referral_events(id,referral_code_id,referred_email,referred_store_id,status) VALUES(?,?,?,?,'pending')").bind(id(),referral.id,email,storeId)]:[])
     ]);

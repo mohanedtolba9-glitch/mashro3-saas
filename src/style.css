@@ -1175,3 +1175,33 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
  .admin-top .nav>span{max-width:100%;overflow-wrap:anywhere}
  .admin-top .nav .btn{min-height:38px;padding:7px 10px;font-size:11px}
 }
+
+/* ---------- Pricing section: one-time plans with tick / cross feature lists ---------- */
+.plan-once-tag{display:block;font-size:11px;line-height:1.5;color:#b8b0a1}
+.plan-public-card .plan-public-price{min-height:0}
+.plan-feature-block{display:grid;gap:12px;padding:14px 0 4px;border-top:1px solid #ffffff12;margin-top:2px}
+.plan-feature-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;color:#f0d18d}
+.plan-feature-title b{font-size:10px;font-weight:700;color:#9d968a;background:#ffffff08;border:1px solid #ffffff12;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.plan-feature-group{display:grid;gap:6px}
+.plan-feature-group h4{margin:0;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:#9d968a;font-weight:800}
+.plan-feature-group ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plan-feature-item{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;line-height:1.55;color:#d7d0c3}
+.plan-feature-item i{flex:0 0 auto;font-style:normal;font-weight:900;font-size:11px;line-height:1.6;width:13px;text-align:center}
+.plan-feature-item.has i{color:#9be0ad}
+.plan-feature-item.missing{color:#8f887c}
+.plan-feature-item.missing i{color:#e0727d}
+.plan-feature-item.missing span{text-decoration:none}
+.plan-feature-item>span{flex:1 1 auto;min-width:0}
+.plan-new-badge{flex:0 0 auto;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.02em;color:#101b25;background:#f0d18d;border-radius:999px;padding:1px 6px;margin-inline-start:2px;align-self:flex-start;margin-top:2px}
+.plan-feature-target{flex:0 0 auto;font-size:9px;font-weight:800;color:#c9a86a;border:1px solid #6d5730;border-radius:999px;padding:1px 6px;white-space:nowrap;margin-top:1px}
+.plan-feature-group.is-locked{margin-top:4px;padding-top:12px;border-top:1px dashed #ffffff1a}
+.plan-feature-group.is-locked h4{color:#c9a86a}
+.plan-model-note{margin:16px auto 0;max-width:760px;text-align:center;font-size:12.5px;line-height:1.9;color:var(--muted)}
+@media(max-width:1050px){.plan-feature-item{font-size:12px}}
+@media(max-width:640px){.plan-feature-item{font-size:12.5px}.plan-feature-block{gap:14px}.plan-model-note{font-size:12.5px;text-align:start}}
+#publicSite .plan-feature-item{color:var(--text)}
+#publicSite .plan-feature-item.missing{color:#8f887c}
+#publicSite .plan-feature-title{color:var(--site-accent)}
+#publicSite .plan-feature-group h4{color:var(--muted)}
+#publicSite .plan-once-tag{color:var(--muted)}
+@media(min-width:641px){.plan-public-card .plan-limits{grid-template-columns:repeat(3,minmax(0,1fr))}}
