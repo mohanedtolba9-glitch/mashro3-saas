@@ -439,22 +439,30 @@ class _CompactNav extends StatelessWidget {
           onSelect(_primary[index]);
           return;
         }
+        // The sheet holds ten destinations. A default sheet is capped at 9/16 of
+        // the window and a plain Column clips what does not fit, which hid the
+        // last one - الإعدادات - on a phone, so settings had no route from the
+        // nav at all. It is scroll-controlled now and the list scrolls inside a
+        // bounded height, so every destination is reachable at any window size.
         final picked = await showModalBottomSheet<AdminSection>(
           context: context,
           backgroundColor: brand.panel,
+          isScrollControlled: true,
           shape: const RoundedRectangleBorder(borderRadius: Radii.dialogR),
           builder: (context) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final item in AdminSection.values.where((s) => !_primary.contains(s)))
-                  ListTile(
-                    leading: Icon(item.icon, color: brand.accent),
-                    title: Text(l10n.t(item.labelKey), style: Type.body),
-                    onTap: () => Navigator.of(context).pop(item),
-                  ),
-              ],
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final item in AdminSection.values.where((s) => !_primary.contains(s)))
+                    ListTile(
+                      leading: Icon(item.icon, color: brand.accent),
+                      title: Text(l10n.t(item.labelKey), style: Type.body),
+                      onTap: () => Navigator.of(context).pop(item),
+                    ),
+                ],
+              ),
             ),
           ),
         );
