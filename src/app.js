@@ -408,7 +408,7 @@ function mountPublicChat(){
  refreshAvailability();
 }
 
-function shell(content){app.innerHTML=content;addLanguageControl();mountAnalyticsConsent();if(!location.pathname.startsWith('/admin'))mountPublicChat()}
+function shell(content){app.innerHTML=content;addLanguageControl();mountAnalyticsConsent();if(!location.pathname.startsWith('/admin')&&!location.pathname.startsWith('/support-agent'))mountPublicChat()}
 function header(){const ar=getLanguage()==="ar";return `<header class="top wrap landing-top"><a class="brand baynzo-brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO"><span class="brand-word">BAYNZO</span></a><button class="landing-menu-toggle" id="landingMenuToggle" type="button" aria-controls="landingNav" aria-expanded="false">${ar?"القائمة":"Menu"}</button><nav class="nav landing-nav" id="landingNav"><a href="#features">${ar?"المميزات":"Features"}</a><a href="#order-flow">${ar?"طريقة الطلب":"How it works"}</a><a href="#pricing">${ar?"الأسعار":"Pricing"}</a><a href="/login">${ar?"تسجيل الدخول":"Sign in"}</a><a class="btn" href="/register">${ar?"ابدأ التجربة المجانية":"Start free trial"}</a></nav></header>`}
 function mountLandingNavigation(){
  const button=$("#landingMenuToggle"),nav=$("#landingNav");if(!button||!nav)return;
