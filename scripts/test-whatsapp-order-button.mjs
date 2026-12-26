@@ -205,6 +205,14 @@ const stored = id => db.prepare("SELECT whatsapp_phone,whatsapp_order_enabled FR
 {
   const app = await read("src/app.js");
   assert.ok(/function storeWhatsappOrderHref\(product\)\{[\s\S]*?store\?\.whatsapp_order\?\.number/.test(app), "the storefront reads the number from the store payload");
+  /* The hero's trust strip is what a customer reads first, and it showed «متابعة
+   * عبر واتساب» on stores that had no WhatsApp at all. The badge and the button
+   * now hang off the same value, and that value only exists for a number the
+   * storefront can actually open a chat with - not merely a truthy string. */
+  assert.ok(/if\(!isEgyptianMobile\(number\)\)return ""/.test(app), "the storefront validates the number before offering the badge or the button");
+  assert.ok(app.includes("${waOrderHref?'<span>✓ متابعة عبر واتساب</span>':''}"), "the trust badge is rendered only when there is a usable number");
+  assert.ok(app.includes("${waOrderHref?`<div class=\"store-wa-order\">"), "the button is rendered only when there is a usable number");
+  assert.ok(!/<span>✓ متابعة عبر واتساب<\/span>[^`]*`/.test(app.replace("${waOrderHref?'<span>✓ متابعة عبر واتساب</span>':''}", "")), "no unconditional WhatsApp badge is left in the hero");
   assert.ok(!/wa\.me\/\d{8,}/.test(app), "no phone number is hardcoded in the storefront");
   assert.ok(app.includes("storeWhatsappOrderHref(product)"), "the product sheet offers the same button");
   assert.ok(/function checkout\(\)/.test(app), "the normal checkout stays");
