@@ -358,6 +358,7 @@ jobs:
           [System.IO.File]::WriteAllText((Resolve-Path 'public/admin-app-update.json').Path, $json, $utf8)
           [System.IO.File]::WriteAllText((Resolve-Path 'functions/api/admin-app-update/release.js').Path, $pin, $utf8)
           node scripts/test-admin-update-manifest.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'UPDATE_MANIFEST_TEST_FAILED: release.js or the manifest is invalid; nothing was committed' }
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add src/admin-app-update.json public/admin-app-update.json functions/api/admin-app-update/release.js
