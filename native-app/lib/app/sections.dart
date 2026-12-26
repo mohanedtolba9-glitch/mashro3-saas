@@ -6,6 +6,15 @@ import 'package:flutter/material.dart';
 
 import '../data/admin_repository.dart';
 import '../i18n/l10n.dart';
+import '../screens/acquisition_screen.dart';
+import '../screens/assistant_screen.dart';
+import '../screens/automation_screen.dart';
+import '../screens/finance_screen.dart';
+import '../screens/notifications_screen.dart';
+import '../screens/overview_screen.dart';
+import '../screens/requests_screen.dart';
+import '../screens/stopped_accounts_screen.dart';
+import '../screens/support_screen.dart';
 import '../screens/section_placeholder.dart';
 
 enum AdminSectionGroup {
@@ -48,6 +57,7 @@ class SectionBody extends StatelessWidget {
     required this.brandId,
     required this.onBrandChanged,
     required this.repository,
+    required this.onOpenSection,
   });
 
   final AdminSection section;
@@ -58,8 +68,53 @@ class SectionBody extends StatelessWidget {
   final String brandId;
   final ValueChanged<String> onBrandChanged;
   final AdminRepository repository;
+  final ValueChanged<AdminSection> onOpenSection;
 
   @override
-  Widget build(BuildContext context) =>
-      SectionPlaceholder(title: l10n.t(section.labelKey), l10n: l10n);
+  Widget build(BuildContext context) => switch (section) {
+    AdminSection.overview => OverviewScreen(
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: onRefresh,
+      onOpenSection: onOpenSection,
+    ),
+    AdminSection.finance => FinanceScreen(
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: onRefresh,
+      repository: repository,
+    ),
+    AdminSection.requests => RequestsScreen(
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: onRefresh,
+      repository: repository,
+    ),
+    AdminSection.notifications => NotificationsScreen(
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: onRefresh,
+    ),
+    AdminSection.support => SupportScreen(
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: onRefresh,
+      repository: repository,
+    ),
+    AdminSection.stopped => StoppedAccountsScreen(
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: onRefresh,
+      repository: repository,
+    ),
+    AdminSection.automation => AutomationScreen(
+      snapshot: snapshot,
+      l10n: l10n,
+      onRefresh: onRefresh,
+      repository: repository,
+    ),
+    AdminSection.acquisition => AcquisitionScreen(snapshot: snapshot, l10n: l10n, onRefresh: onRefresh),
+    AdminSection.assistant => AssistantScreen(snapshot: snapshot, l10n: l10n, repository: repository),
+    _ => SectionPlaceholder(title: l10n.t(section.labelKey), l10n: l10n),
+  };
 }

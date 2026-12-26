@@ -207,11 +207,11 @@ class StatTile extends StatelessWidget {
     final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62);
     return AppCard(
       padding: const EdgeInsets.all(Space.md),
-      child: SizedBox(
-        height: 96,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 84),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               children: [
@@ -219,12 +219,23 @@ class StatTile extends StatelessWidget {
                   Icon(icon, size: Sizes.iconSm, color: tone ?? brand.accent),
                   const SizedBox(width: Space.xs),
                 ],
-                Expanded(child: Text(label, style: Type.label.copyWith(color: muted), maxLines: 2, overflow: TextOverflow.ellipsis)),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Type.label.copyWith(color: muted),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 if (trailing != null) trailing!,
               ],
             ),
+            const SizedBox(height: Space.sm),
             Text(value, style: Type.metric.copyWith(color: tone), maxLines: 1, overflow: TextOverflow.ellipsis),
-            if (hint != null) Text(hint!, style: Type.caption.copyWith(color: muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (hint != null) ...[
+              const SizedBox(height: Space.xs),
+              Text(hint!, style: Type.caption.copyWith(color: muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ],
           ],
         ),
       ),
@@ -400,6 +411,51 @@ class DetailRow extends StatelessWidget {
           Expanded(child: Text(value, style: Type.body.copyWith(color: tone))),
         ],
       ),
+    );
+  }
+}
+
+/// A line of secondary facts (email, date, cycle) that keeps each part in its
+/// own direction, so an Arabic date next to a Latin email never reorders.
+class MetaRow extends StatelessWidget {
+  const MetaRow({super.key, required this.parts, this.maxLines = 1});
+
+  final List<String?> parts;
+  final int maxLines;
+
+  static final _latin = RegExp(r'^[\x00-\x7F\s@._+\-:/]+$');
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
+    final visible = parts.where((p) => p != null && p.trim().isNotEmpty).cast<String>().toList();
+    if (visible.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      spacing: Space.xs,
+      runSpacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (var i = 0; i < visible.length; i++) ...[
+          if (i > 0) Text('·', style: Type.caption.copyWith(color: muted)),
+          if (_latin.hasMatch(visible[i]))
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                visible[i],
+                style: Type.caption.copyWith(color: muted),
+                maxLines: maxLines,
+                overflow: TextOverflow.ellipsis,
+              ),
+            )
+          else
+            Text(
+              visible[i],
+              style: Type.caption.copyWith(color: muted),
+              maxLines: maxLines,
+              overflow: TextOverflow.ellipsis,
+            ),
+        ],
+      ],
     );
   }
 }

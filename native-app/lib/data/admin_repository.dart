@@ -71,6 +71,12 @@ abstract class AdminRepository {
 
   /// Action endpoint used by approval, restore and destructive flows.
   Future<Map<String, dynamic>> post(String path, {Map<String, dynamic>? body});
+
+  /// Partial update (approve/reject a request, toggle a setting).
+  Future<Map<String, dynamic>> patch(String path, {Map<String, dynamic>? body});
+
+  /// Read one endpoint that is not part of the dashboard snapshot.
+  Future<Map<String, dynamic>> get(String path);
 }
 
 /// Every admin endpoint the app uses, in one place.
@@ -99,4 +105,10 @@ abstract final class AdminEndpoints {
 
   /// One restore action covers archive, ban, suspend and pause.
   static String restore(String storeId) => '/api/admin/archived-accounts/$storeId/restore';
+
+  static String planRequest(String id) => '/api/admin/plan-requests/${Uri.encodeComponent(id)}';
+  static String renewal(String id) => '/api/admin/renewals/${Uri.encodeComponent(id)}';
+  static String paymentIntent(String id) => '/api/admin/payment-intents/${Uri.encodeComponent(id)}';
+  static String supportTicket(String id) => '/api/admin/support/${Uri.encodeComponent(id)}';
+  static String supportRequest(String id) => '/api/admin/support/requests/${Uri.encodeComponent(id)}';
 }

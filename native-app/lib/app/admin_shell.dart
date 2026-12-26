@@ -161,6 +161,7 @@ class _AdminShellState extends State<AdminShell> {
                       _TopBar(
                         l10n: l10n,
                         section: _section,
+                        wide: !compact,
                         onLanguageToggle: () => widget.onLanguageChanged(l10n.isArabic ? 'en' : 'ar'),
                         onRefresh: _load,
                         loading: _loading,
@@ -175,16 +176,10 @@ class _AdminShellState extends State<AdminShell> {
         ),
       ),
       bottomNavigationBar: MediaQuery.of(context).size.width < Breakpoints.compact
-          ? NavigationBar(
-              selectedIndex: AdminSection.values.indexOf(_section),
-              onDestinationSelected: (index) => setState(() => _section = AdminSection.values[index]),
-              destinations: [
-                for (final section in AdminSection.values)
-                  NavigationDestination(
-                    icon: Icon(section.icon),
-                    label: l10n.t(section.labelKey),
-                  ),
-              ],
+          ? _CompactNav(
+              section: _section,
+              l10n: l10n,
+              onSelect: (value) => setState(() => _section = value),
             )
           : null,
     );
@@ -202,6 +197,7 @@ class _AdminShellState extends State<AdminShell> {
     final snapshot = _snapshot!;
     return SectionBody(
       repository: widget.repository,
+      onOpenSection: (value) => setState(() => _section = value),
       section: _section,
       snapshot: snapshot,
       l10n: l10n,
@@ -217,6 +213,7 @@ class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.l10n,
     required this.section,
+    required this.wide,
     required this.onLanguageToggle,
     required this.onRefresh,
     required this.loading,
@@ -224,6 +221,7 @@ class _TopBar extends StatelessWidget {
 
   final L10n l10n;
   final AdminSection section;
+  final bool wide;
   final VoidCallback onLanguageToggle;
   final Future<void> Function() onRefresh;
   final bool loading;
@@ -257,7 +255,12 @@ class _TopBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(l10n.t('app.name'), style: Type.bodyStrong.copyWith(letterSpacing: 0.4), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  wide ? l10n.t(section.labelKey) : l10n.t('app.name'),
+                  style: Type.bodyStrong.copyWith(letterSpacing: 0.4),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 Text(
                   l10n.t('app.tagline'),
                   style: Type.caption.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55)),
@@ -281,6 +284,64 @@ class _TopBar extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Compact navigation: the five most used sections stay on the bar and the rest
+/// live behind one sheet, so labels never wrap or overlap in a narrow window.
+class _CompactNav extends StatelessWidget {
+  const _CompactNav({required this.section, required this.l10n, required this.onSelect});
+
+  final AdminSection section;
+  final L10n l10n;
+  final ValueChanged<AdminSection> onSelect;
+
+  static const _primary = [
+    AdminSection.overview,
+    AdminSection.chats,
+    AdminSection.requests,
+    AdminSection.notifications,
+    AdminSection.finance,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = Theme.of(context).extension<Brand>()!;
+    final onPrimary = _primary.contains(section);
+    return NavigationBar(
+      selectedIndex: onPrimary ? _primary.indexOf(section) : _primary.length,
+      onDestinationSelected: (index) async {
+        if (index < _primary.length) {
+          onSelect(_primary[index]);
+          return;
+        }
+        final picked = await showModalBottomSheet<AdminSection>(
+          context: context,
+          backgroundColor: brand.panel,
+          shape: const RoundedRectangleBorder(borderRadius: Radii.dialogR),
+          builder: (context) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final item in AdminSection.values.where((s) => !_primary.contains(s)))
+                  ListTile(
+                    leading: Icon(item.icon, color: brand.accent),
+                    title: Text(l10n.t(item.labelKey), style: Type.body),
+                    onTap: () => Navigator.of(context).pop(item),
+                  ),
+              ],
+            ),
+          ),
+        );
+        if (picked != null) onSelect(picked);
+      },
+      destinations: [
+        for (final item in _primary)
+          NavigationDestination(icon: Icon(item.icon), label: l10n.t(item.labelKey)),
+        NavigationDestination(icon: const Icon(Icons.more_horiz), label: l10n.t('nav.more')),
+      ],
     );
   }
 }
