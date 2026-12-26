@@ -81,7 +81,7 @@ assert(app.includes("اعمل متجر لمشروعك")&&app.includes("استق�
 assert(app.includes("مثال توضيحي")&&app.includes("Sample tote bag"),"Store preview must be explicitly identified as illustrative sample data");
 assert(app.includes("data-password-toggle")&&app.includes("referral-disclosure"),"Signup password and referral controls missing");
 assert(!css.includes(":not(:has(.store-shell))"),"Seasonal isolation must not depend on :has(.store-shell)");
-assert(css.includes("--site-accent")&&css.includes("--site-surface")&&css.includes("background:var(--site-surface)!important"),"Pricing contrast must use a solid themed surface and accent");
+assert(css.includes("--site-accent")&&css.includes("--site-surface")&&css.includes("#publicSite .plan-public-price"),"Pricing contrast must use a solid themed surface and accent");
 assert(!app.includes('await api("/api/plans")')&&app.includes("pricingPromise.then"),"Landing hero must render before live pricing resolves");
 assert(app.includes("baynzo_analytics_consent")&&app.includes("mountAnalyticsConsent()")&&app.includes("if(!analyticsConsent())return"),"Acquisition tracking must be opt-in");
 assert((app.match(/trackAcquisitionEvent\("signup_click"\)/g)||[]).length===1,"Signup click must not be double-counted");
@@ -103,5 +103,5 @@ assert(app.includes("storeLinkPreview"),"Store settings must preview the generat
 
 
 assert(flutter.includes("_websiteSeasonalSettings()")&&flutter.includes("Save schedule")&&flutter.includes("seasonal_theme_catalog"),"Admin app controls must use the shared catalog and scheduling actions");
-assert(css.includes("body.seasonal-christmas .discount-tag::before"),"Christmas offer badge styling missing");
+assert(css.includes("#publicSite .discount-tag")&&paletteCss.includes('#publicSite[data-site-theme="christmas"]'),"Christmas offer badge styling missing");
 console.log("Seasonal theme checks passed:",themes.length,"themes; smooth animations; reduced motion; admin-only controls; website-only rendering; offer styling.");
