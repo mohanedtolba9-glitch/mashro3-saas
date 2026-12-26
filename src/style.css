@@ -1092,3 +1092,5 @@ body{background:radial-gradient(ellipse at 86% -12%,#17473f 0,transparent 36%),r
 #publicSite .baynzo-announcement{background:var(--site-surface);border-color:var(--site-accent);color:var(--text)}
 #publicSite .baynzo-announcement-icon{color:var(--site-accent)}
 #publicSite .baynzo-announcement a{color:var(--site-accent)}
+
+@media(prefers-reduced-motion:reduce){#publicSite *,#publicSite *::before,#publicSite *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

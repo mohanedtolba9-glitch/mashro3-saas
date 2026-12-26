@@ -17,6 +17,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:crypto/crypto.dart';
+import 'seasonal_schedule.dart';
 
 const apiBase = 'https://mashro3-saas.pages.dev';
 const appVersion = '1.1.62';
@@ -169,6 +170,7 @@ Future<void> _toggleFullscreen() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  initializeSeasonalTimeZones();
   _feedbackPlayer = AudioPlayer();
   _menuPlayer = AudioPlayer();
   _notificationPlayer = AudioPlayer();
@@ -3259,15 +3261,17 @@ class _AdminHomeState extends State<AdminHome>{
         final item=Map<String,dynamic>.from(raw);
         return <String,String>{'id':'${item['id']??'none'}','ar':'${item['name_ar']??item['id']??'none'}','en':'${item['name_en']??item['id']??'none'}'};
       }).toList();
-      bool saving=false,previewMobile=false,previewEnglish=english;
+      bool saving=false,previewMobile=false,previewEnglish=english,scheduleMode=startsAt.trim().isNotEmpty;
       return StatefulBuilder(builder:(ctx,setCard){
         Map<String,dynamic> selectedThemeData={};
         for(final raw in rawThemes){if(raw is Map&&raw['id']==selected){selectedThemeData=Map<String,dynamic>.from(raw);break;}}
         final colorData=Map<String,dynamic>.from(selectedThemeData['colors'] as Map? ?? {});
         Color themeColor(String key,Color fallback){final hex=(colorData[key]??'').toString().replaceFirst('#','');try{return Color(int.parse('FF$hex',radix:16));}catch(_){return fallback;}}
-        final nowUtc=DateTime.now().toUtc(),startDate=DateTime.tryParse(startsAt),endDate=DateTime.tryParse(endsAt);
+        final nowUtc=DateTime.now().toUtc(),startDate=parseSeasonalScheduleValue(startsAt),endDate=parseSeasonalScheduleValue(endsAt);
         final statusAr=!enabled||selected=='none'?'متوقف':startDate!=null&&nowUtc.isBefore(startDate)?'مجدول':endDate!=null&&!nowUtc.isBefore(endDate)?'منتهٍ':'نشط الآن';
         final statusEn=!enabled||selected=='none'?'Paused':startDate!=null&&nowUtc.isBefore(startDate)?'Scheduled':endDate!=null&&!nowUtc.isBefore(endDate)?'Ended':'Active now';
+        final scheduleDatesAr='القاهرة: بداية ${formatSeasonalScheduleValue(startDate)} · النهاية ${formatSeasonalScheduleValue(endDate)}';
+        final scheduleDatesEn='Africa/Cairo: start ${formatSeasonalScheduleValue(startDate)} · end ${formatSeasonalScheduleValue(endDate)}';
         return Card(
         child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[Icon(Icons.auto_awesome,color:themePresets[selectedThemeIndex.value.clamp(0,themePresets.length-1).toInt()].accent),const SizedBox(width:9),Expanded(child:Text(_tx('مواسم الموقع والعروض','Website seasons & offers'),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)))]),
@@ -3295,6 +3299,8 @@ class _AdminHomeState extends State<AdminHome>{
           const SizedBox(height:10),
           Container(width:double.infinity,padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:themeColor('S',const Color(0xFF1B1814)),borderRadius:BorderRadius.circular(12),border:Border.all(color:themeColor('A',const Color(0xFFD7AD55)).withValues(alpha:.7))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Row(children:[Expanded(child:Text(english?'${selectedThemeData['name_en']??'Original black and gold'}':'${selectedThemeData['name_ar']??'الهوية الأساسية'}',style:const TextStyle(fontWeight:FontWeight.w900))),Text(_tx('حالة النشر: $statusAr','Publish status: $statusEn'),style:const TextStyle(fontSize:11,color:Colors.white70))]),
+            const SizedBox(height:5),
+            Text(_tx(scheduleDatesAr,scheduleDatesEn),style:const TextStyle(color:Colors.white60,fontSize:10)),
             const SizedBox(height:10),
             Wrap(spacing:8,runSpacing:8,children:[for(final key in ['B','S','G','A','D'])Container(width:44,height:34,alignment:Alignment.center,decoration:BoxDecoration(color:themeColor(key,Colors.grey),borderRadius:BorderRadius.circular(7),border:Border.all(color:Colors.white24)),child:Text(key,style:TextStyle(color:key=='A'?const Color(0xFF161311):Colors.white,fontWeight:FontWeight.w900,fontSize:11)))]),
             const SizedBox(height:6),
@@ -3328,15 +3334,19 @@ class _AdminHomeState extends State<AdminHome>{
               final confirmed=await showDialog<bool>(context:ctx,builder:(dialogContext)=>AlertDialog(title:Text(_tx('إيقاف الموسم؟','Stop the seasonal campaign?')),content:Text(_tx('سيتم مسح موعد الجدولة والعودة للهوية الأساسية بعد الحفظ.','The schedule will be cleared and the original theme restored after saving.')),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(_tx('إلغاء','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(_tx('تأكيد','Confirm')))]));
               if(confirmed!=true)return;
             }
-            setCard((){selected='none';enabled=false;startsAt='';endsAt='';});
+            setCard((){selected='none';enabled=false;startsAt='';endsAt='';scheduleMode=false;});
           },icon:const Icon(Icons.restart_alt),label:Text(_tx('العودة للهوية الأساسية','Restore original theme')))),
           const SizedBox(height:8),
-          Text(_tx('موعد النشر (اختياري)','Publish schedule (optional)'),style:const TextStyle(fontWeight:FontWeight.w800)),
-          Text(_tx('اترك البداية فارغة للنشر فورًا. استخدم وقت القاهرة مع إزاحة واضحة، مثل 2027-01-07T00:00:00+02:00. النهاية اختيارية.','Leave start empty to publish now. Use an explicit timezone offset, e.g. 2027-01-07T00:00:00+02:00. End is optional.'),style:const TextStyle(color:Colors.white60,fontSize:11)),
+          Text(_tx('التفعيل والمواعيد','Publish timing'),style:const TextStyle(fontWeight:FontWeight.w800)),
+          Wrap(spacing:7,runSpacing:7,children:[
+            ChoiceChip(label:Text(_tx('نشر الآن','Publish now')),selected:!scheduleMode,onSelected:(v)=>setCard((){scheduleMode=false;startsAt='';})),
+            ChoiceChip(label:Text(_tx('جدولة النشر','Schedule')),selected:scheduleMode,onSelected:(v)=>setCard(()=>scheduleMode=true)),
+          ]),
+          Text(_tx('اكتب YYYY-MM-DD ليكون الموعد 00:00 بتوقيت القاهرة، أو RFC3339 مع إزاحة صريحة. يستخدم التحويل قاعدة Africa/Cairo وليس إزاحة ثابتة. النهاية اختيارية وغير شاملة.','Enter YYYY-MM-DD for midnight in Cairo, or RFC3339 with an explicit offset. Conversion uses the Africa/Cairo IANA zone, not a fixed offset. The optional end is exclusive.'),style:const TextStyle(color:Colors.white60,fontSize:11)),
           const SizedBox(height:7),
-          TextFormField(initialValue:startsAt,decoration:InputDecoration(labelText:_tx('بداية النشر RFC3339','Start date RFC3339'),hintText:'2027-01-07T00:00:00+02:00'),onChanged:(v)=>setCard(()=>startsAt=v)),
-          const SizedBox(height:7),
-          TextFormField(initialValue:endsAt,decoration:InputDecoration(labelText:_tx('نهاية النشر RFC3339','End date RFC3339'),hintText:'2027-01-08T00:00:00+02:00'),onChanged:(v)=>setCard(()=>endsAt=v)),
+          if(scheduleMode)TextFormField(initialValue:startsAt,decoration:InputDecoration(labelText:_tx('بداية النشر','Start date'),hintText:'2027-03-21'),onChanged:(v)=>setCard(()=>startsAt=v)),
+          if(scheduleMode)const SizedBox(height:7),
+          TextFormField(initialValue:endsAt,decoration:InputDecoration(labelText:_tx('نهاية النشر (اختياري)','End date (optional)'),hintText:'2027-03-22'),onChanged:(v)=>setCard(()=>endsAt=v)),
           const SizedBox(height:12),
           SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(_tx('إظهار شريط العروض على الموقع','Show promotional banner on website')),subtitle:Text(_tx('العرض منفصل عن ثيم الموقع ولا يغيّر عروض المتاجر.','The offer is independent from the website theme and does not alter store offers.')),value:offerEnabled,onChanged:(v)=>setCard(()=>offerEnabled=v)),
           TextFormField(initialValue:offerTitle,maxLength:100,decoration:InputDecoration(labelText:_tx('عنوان العرض','Offer headline')),onChanged:(v)=>offerTitle=v),
@@ -3347,11 +3357,14 @@ class _AdminHomeState extends State<AdminHome>{
             onPressed:saving?null:()async{
               setCard(()=>saving=true);
               try{
+                if(scheduleMode&&startsAt.trim().isEmpty)throw FormatException(_tx('حدد تاريخ بداية الجدولة.','Enter a schedule start date.'));
+                final startValue=scheduleMode?normalizeSeasonalScheduleValue(startsAt):'';
+                final endValue=normalizeSeasonalScheduleValue(endsAt);
                 await Api.request('/api/admin/settings',method:'PATCH',cookie:widget.cookie,body:{
                   'seasonal_theme_enabled':enabled,
                   'seasonal_theme':selected,
-                  'seasonal_theme_starts_at':startsAt.trim(),
-                  'seasonal_theme_ends_at':endsAt.trim(),
+                  'seasonal_theme_starts_at':startValue,
+                  'seasonal_theme_ends_at':endValue,
                   'seasonal_offer_enabled':offerEnabled,
                   'seasonal_offer_title':offerTitle.trim(),
                   'seasonal_offer_text':offerText.trim(),
@@ -3363,7 +3376,7 @@ class _AdminHomeState extends State<AdminHome>{
               if(ctx.mounted)setCard(()=>saving=false);
             },
             icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_outlined),
-            label:Text(_tx(startsAt.trim().isEmpty?'حفظ ونشر الآن':'حفظ الجدولة',startsAt.trim().isEmpty?'Save and publish now':'Save schedule')),
+            label:Text(_tx(scheduleMode?'حفظ الجدولة':'حفظ ونشر الآن',scheduleMode?'Save schedule':'Save and publish now')),
           )),
         ])),
       );

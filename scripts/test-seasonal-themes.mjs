@@ -61,12 +61,11 @@ const themes=["christmas","new_year","valentines","ramadan","eid_fitr","eid_adha
 for(const id of themes){
  assert(app.includes('"'+id+'"'),"Missing public theme id: "+id);
 
- assert(css.includes("seasonal-"+id),"Missing CSS theme treatment: "+id);
+ assert(paletteCss.includes('#publicSite[data-site-theme="'+id+'"]'),"Missing root-scoped CSS theme treatment: "+id);
 }
-for(const animation of ["seasonalDriftA","seasonalDriftB","seasonalFall","seasonalGlow","seasonalSweep","seasonalSway"])
- assert(css.includes("@keyframes "+animation),"Missing smooth animation: "+animation);
 assert(css.includes("prefers-reduced-motion:reduce"),"Reduced-motion support missing");
-assert(app.includes('if(path!=="/")return'),"Seasonal themes must be limited to the public landing page");
+assert(css.includes("pointer-events:none")&&!css.includes("@keyframes seasonalDriftA"),"Seasonal artwork must be static and not capture pointer input by default");
+assert(app.includes('if(location.pathname!=="/")return'),"Seasonal themes must be limited to the public landing page");
 assert(app.includes("seasonalOfferMarkup()"),"Public offer banner renderer missing");
 assert(app.includes("seasonal-offer-banner"),"Offer banner styling hook missing");
 assert(adminSettings.includes("SEASONAL_KEYS")&&adminSettings.includes("SEASONAL_THEMES"),"Admin settings validation missing");
