@@ -368,7 +368,7 @@ jobs:
           git add src/admin-app-update.json public/admin-app-update.json functions/api/admin-app-update/release.js
           git commit -m "Publish verified Windows update checksum for v$version"
           for ($attempt = 1; $attempt -le 5; $attempt++) {
-            git pull --rebase --quiet origin main
+            git -c rebase.autoStash=true pull --rebase --quiet origin main
             git push origin HEAD:main
             if ($LASTEXITCODE -eq 0) { break }
             if ($attempt -eq 5) { throw 'MANIFEST_PUSH_FAILED: could not publish the update manifest to main' }
