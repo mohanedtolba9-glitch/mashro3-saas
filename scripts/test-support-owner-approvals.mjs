@@ -66,7 +66,8 @@ assert.ok(portal.includes("async function showSupportAgents()"),"admin support-a
 assert.ok(portal.includes('api("/api/admin/support/agents")'),"admin screen must load support agents from the admin API");
 assert.ok(portal.includes('api("/api/admin/support/agents/"+encodeURIComponent'),"admin screen must toggle support-agent activation through the API");
 assert.match(portal,/id="adminReleaseNotes"/,"admin-facing fixes must be announced inside the admin app");
-assert.match(portal,/تحديث إدارة موظفي الدعم/,"support-agent management update must be visible to administrators");
+assert.match(portal,/data-release-version="\d{4}\.\d{2}\.\d{2}\.\d+"/,"the release note must carry a version so a new release re-opens it for administrators");
+assert.match(portal,/شاشة موظفي الدعم/,"support-agent management update must be visible to administrators");
 
 assert.match(migration,/CHECK\(request_type IN \('suspend_account','renew_subscription'\)\)/);
 assert.match(migration,/CHECK\(status IN \('pending','approved','rejected'\)\)/);
