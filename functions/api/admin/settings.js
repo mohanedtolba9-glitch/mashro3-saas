@@ -1,14 +1,14 @@
-import {json,fail,body,requireAdmin,auditAdmin} from "../_lib.js";
+import {json,fail,body,requireAdmin,auditAdmin,SUPPORT_EMAIL} from "../_lib.js";
 import {seasonalThemeCatalog} from "../_seasonal-catalog.js";
 import {validateSeasonalSchedule} from "../_seasonal-schedule.js";
-const PAYMENT_KEYS=["payment_wallet_number","payment_instapay_username","payment_telda_username","support_whatsapp_number","payment_wallet_enabled","payment_instapay_enabled","payment_telda_enabled"];
+const PAYMENT_KEYS=["payment_wallet_number","payment_instapay_username","payment_telda_username","support_email","payment_wallet_enabled","payment_instapay_enabled","payment_telda_enabled"];
 const CALL_KEYS=["call_mode","chat_availability","voice_calls_enabled","video_calls_enabled"];
 const SERVICE_KEYS=["service_status","service_message"];
 const SEASONAL_KEYS=["seasonal_theme_enabled","seasonal_theme","seasonal_theme_starts_at","seasonal_theme_ends_at","seasonal_offer_enabled","seasonal_offer_title","seasonal_offer_text"];
 const SEASONAL_THEMES=new Set(seasonalThemeCatalog.themes.map(theme=>theme.id));
 export async function onRequestGet({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
- let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619",support_whatsapp_number:"",payment_wallet_enabled:"1",payment_instapay_enabled:"1",payment_telda_enabled:"1",call_mode:"off",chat_availability:"available",voice_calls_enabled:"0",video_calls_enabled:"0",service_status:"operational",service_message:"",seasonal_theme_enabled:"0",seasonal_theme:"none",seasonal_theme_starts_at:"",seasonal_theme_ends_at:"",seasonal_offer_enabled:"0",seasonal_offer_title:"",seasonal_offer_text:""};
+ let settings={payment_wallet_number:"01013424033",payment_instapay_username:"mohanedtareq1926@intapay",payment_telda_username:"@mohaned192619",support_email:SUPPORT_EMAIL,payment_wallet_enabled:"1",payment_instapay_enabled:"1",payment_telda_enabled:"1",call_mode:"off",chat_availability:"available",voice_calls_enabled:"0",video_calls_enabled:"0",service_status:"operational",service_message:"",seasonal_theme_enabled:"0",seasonal_theme:"none",seasonal_theme_starts_at:"",seasonal_theme_ends_at:"",seasonal_offer_enabled:"0",seasonal_offer_title:"",seasonal_offer_text:""};
  try{const keys=[...PAYMENT_KEYS,...CALL_KEYS,...SERVICE_KEYS,...SEASONAL_KEYS],marks=keys.map(()=>"?").join(",");const rows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key IN ("+marks+")").bind(...keys).all();settings={...settings,...Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]))};}catch{}
  return json({settings,seasonal_theme_catalog:seasonalThemeCatalog});
 }
@@ -18,12 +18,12 @@ export async function onRequestPatch({request,env}){
  const statements=[];
  const hasPayment=PAYMENT_KEYS.some(k=>Object.prototype.hasOwnProperty.call(d,k));
  if(hasPayment){
-  const wallet=String(d.payment_wallet_number??"").trim(),insta=String(d.payment_instapay_username??"").trim(),telda=String(d.payment_telda_username??"").trim(),whatsapp=String(d.support_whatsapp_number??"").replace(/[^0-9]/g,"");
+  const wallet=String(d.payment_wallet_number??"").trim(),insta=String(d.payment_instapay_username??"").trim(),telda=String(d.payment_telda_username??"").trim(),supportEmail=String(d.support_email??SUPPORT_EMAIL).trim().toLowerCase();
   if(!/^01[0125][0-9]{8}$/.test(wallet))return fail("Enter a valid 11-digit Egyptian mobile wallet number");
   if(insta.length<5||insta.length>100||/\s/.test(insta))return fail("Enter a valid InstaPay address");
   if(telda.length<3||telda.length>100||/\s/.test(telda))return fail("Enter a valid Telda username");
-  if(whatsapp&&!/^(01[0125][0-9]{8}|201[0125][0-9]{8})$/.test(whatsapp))return fail("Enter a valid Egyptian WhatsApp number with or without country code");
-  const values=[["payment_wallet_number",wallet],["payment_instapay_username",insta],["payment_telda_username",telda],["support_whatsapp_number",whatsapp],["payment_wallet_enabled",d.payment_wallet_enabled===false||d.payment_wallet_enabled===0?"0":"1"],["payment_instapay_enabled",d.payment_instapay_enabled===false||d.payment_instapay_enabled===0?"0":"1"],["payment_telda_enabled",d.payment_telda_enabled===false||d.payment_telda_enabled===0?"0":"1"]];
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(supportEmail))return fail("اكتب بريد خدمة عملاء صحيح.");
+  const values=[["payment_wallet_number",wallet],["payment_instapay_username",insta],["payment_telda_username",telda],["support_email",supportEmail],["payment_wallet_enabled",d.payment_wallet_enabled===false||d.payment_wallet_enabled===0?"0":"1"],["payment_instapay_enabled",d.payment_instapay_enabled===false||d.payment_instapay_enabled===0?"0":"1"],["payment_telda_enabled",d.payment_telda_enabled===false||d.payment_telda_enabled===0?"0":"1"]];
   for(const [k,v] of values)statements.push(env.DB.prepare("INSERT INTO platform_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(k,String(v)));
  }
  if(Object.prototype.hasOwnProperty.call(d,"call_mode")){
