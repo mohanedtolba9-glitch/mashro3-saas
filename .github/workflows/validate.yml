@@ -47,8 +47,6 @@ jobs:
           }
           console.log(`Verified relative imports in ${files.length} JavaScript files`);
           NODE
-      - name: Install pinned build dependencies
-        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Build static assets
         run: npm run build
       - name: Test seasonal website themes and admin controls
