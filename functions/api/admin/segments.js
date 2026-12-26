@@ -8,7 +8,7 @@ const segments={
 };
 async function getSegment(env,key){
  const cfg=segments[key];if(!cfg)return [];
- const r=await env.DB.prepare("SELECT s.id store_id,s.name store_name,s.status,s.plan,u.id owner_id,u.email owner_email FROM stores s JOIN users u ON u.id=s.owner_id WHERE "+cfg.where+" ORDER BY s.created_at DESC LIMIT 500").all();
+ const r=await env.DB.prepare("SELECT s.id store_id,s.name store_name,s.status,s.plan,u.id owner_id,u.email owner_email FROM stores s JOIN users u ON u.id=s.owner_id WHERE NOT EXISTS (SELECT 1 FROM customer_account_archive_state archived WHERE archived.user_id=u.id) AND ("+cfg.where+") ORDER BY s.created_at DESC LIMIT 500").all();
  return r.results||[];
 }
 export async function onRequestGet({request,env}){
