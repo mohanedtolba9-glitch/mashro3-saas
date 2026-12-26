@@ -24,6 +24,15 @@ const rows = {
   "اختار الخيارات الأول": "Choose the options first",
   "الخيار ده غير متوفر": "This option is out of stock",
   "من غير خيارات، المنتج بيتاخد بمخزون واحد زي ما هو.": "With no options, the product keeps a single stock count as before.",
+  /* Storefront search and sort */
+  "الأحدث": "Newest",
+  "الأرخص أولًا": "Cheapest first",
+  "الأغلى أولًا": "Most expensive first",
+  "ابحث باسم المنتج...": "Search by product name...",
+  "البحث في منتجات المتجر": "Search this store's products",
+  "ترتيب المنتجات": "Sort products",
+  "مفيش منتج بالاسم ده. جرّب كلمة تانية.": "No product matches that name. Try another word.",
+  "{count} من {total} منتج": "{count} of {total} products",
   /* Sign in and sign up */
   "Sign in to manage your store.": "سجّل الدخول لإدارة متجرك.",
   "Set up your store in a few steps.": "أنشئ متجرك في خطوات قليلة.",
