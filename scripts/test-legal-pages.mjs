@@ -88,14 +88,23 @@ assert.ok(privacy.includes("معرّف جلسة عشوائي"), "analytics are d
 assert.ok(privacy.includes("مفيش دلوقتي زر حذف ذاتي"), "the missing self-serve deletion is stated, not promised away");
 assert.ok(privacy.includes("CSV"), "the real CSV export path is described");
 
-/* 6. Contact details come from configuration, not from the page. */
+/* 6. Contact details come from configuration, and the only route published on the
+ * policy pages is the support email. The owner asked for his phone and WhatsApp
+ * number to stay off these three pages, so a configured number must not render
+ * one, neither in the contact cards nor in the footer. */
 const withNumber = legalPageHtml("contact", { lang: "ar", contact: { support_email: "support@example.com", support_whatsapp: "+201000000001" } });
 assert.ok(withNumber.includes("mailto:support@example.com"), "the contact page uses the configured support email");
-assert.ok(withNumber.includes("https://wa.me/201000000001"), "the contact page uses the configured WhatsApp number");
-const noNumber = legalPageHtml("contact", { lang: "ar", contact: { support_email: "support@example.com" } });
-assert.ok(!noNumber.includes("wa.me/"), "no WhatsApp row when no number is configured");
-assert.match(contact, /support_whatsapp_number/, "the support-contact endpoint reads the number from platform settings");
-assert.ok(contact.includes("support_whatsapp"), "the endpoint returns the number to the page");
+assert.ok(!withNumber.includes("wa.me"), "a configured number must not put WhatsApp back on the contact page");
+for (const kind of ["terms", "privacy", "contact"]) {
+  for (const lang of ["ar", "en"]) {
+    const html = legalPageHtml(kind, { lang, contact: { support_email: "baynzo.team@gmail.com", support_whatsapp: "01013424033" } });
+    assert.ok(html.includes("baynzo.team@gmail.com"), `${kind} (${lang}) offers the support email`);
+    for (const secret of ["wa.me", "WhatsApp 0101", "0101 342 4033", "01013424033", "201013424033", "+201013424033"]) {
+      assert.ok(!html.includes(secret), `${kind} (${lang}) must not publish ${secret}`);
+    }
+  }
+}
+assert.match(contact, /support_whatsapp_number/, "the support-contact endpoint still reads the number from platform settings for the rest of the site");
 
 /* 7. Number normalisation for wa.me. */
 assert.equal(whatsappLink("01013424033"), "https://wa.me/201013424033");
