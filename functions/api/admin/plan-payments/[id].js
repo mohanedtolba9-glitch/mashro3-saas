@@ -26,7 +26,10 @@ export async function onRequestGet({request,env,params}){
 export async function onRequestPatch({request,env,params}){
  const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
  const d=await body(request);
- const decision=String(d?.decision||"");
+ /* The console's approve button sends "confirmed" for a payment intent, the API and the
+    Telegram buttons say "approved". Both mean the same decision. */
+ const requested=String(d?.decision||"");
+ const decision=requested==="confirmed"?"approved":requested;
  if(!["approved","rejected"].includes(decision))return fail("Choose approve or reject");
  const intent=await env.DB.prepare("SELECT id,stage,amount_egp,reported_amount_egp,requested_plan FROM plan_payment_intents WHERE id=?").bind(params.id).first();
  if(!intent)return fail("Payment intent not found",404);

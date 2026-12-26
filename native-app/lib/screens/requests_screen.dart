@@ -100,7 +100,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                   subtitle: r['owner_email']?.toString() ?? '',
                   status: r['status']?.toString() ?? '',
                   date: r['created_at']?.toString(),
-                  onApprove: () => _decide(AdminEndpoints.paymentIntent(r['id'].toString()), 'confirmed'),
+                  onApprove: () => _decide(AdminEndpoints.paymentIntent(r['id'].toString()), 'approved'),
                   onReject: () => _decide(AdminEndpoints.paymentIntent(r['id'].toString()), 'rejected'),
                 ),
             ],

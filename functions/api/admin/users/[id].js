@@ -45,9 +45,17 @@ export async function onRequestPatch({request,env,params}){
   await auditAdmin(env,actor,"customer_restored","customer",user.id,{previous_state:previousState,store_id:store?.id||"",store_status:storeStatus||"none",paused_ms_returned:elapsed});
   return json({ok:true,restored:true,archived:false,previous_state:previousState,store_status:storeStatus,notice:expired?"The subscription expired while this account was stopped. Renew the store to activate it again.":null});
  }
- if(action==="ban"){
-  const reason=clean(d.reason,500),days=d.duration_days===null?null:Number(d.duration_days);
-  if(reason.length<3)return fail("اكتب سببًا واضحًا للإيقاف");
+ /* Suspending and banning are one operation with two spellings, and the console uses
+    both: the detail panel's «إيقاف / حظر الحساب» dialog sends action:"suspend" with a
+    "days" duration, while the device and older callers send action:"ban" with
+    "duration_days". This route knew only the second spelling, so the dialog closed on a
+    400 that named an "unsupported moderation action" and the account kept working. */
+ const stop=action==="suspend"?"ban":action;
+ if(stop==="ban"){
+  const rawDays=d.duration_days!==undefined?d.duration_days:d.days;
+  const days=rawDays===null||rawDays===undefined?null:Number(rawDays);
+  const reason=clean(d.reason,500);
+  if(reason.length<2)return fail("اكتب سببًا واضحًا للإيقاف");
   if(days!==null&&(!Number.isInteger(days)||days<1||days>3650))return fail("مدة الإيقاف يجب أن تكون من يوم إلى 10 سنوات أو دائمًا");
   const expires=days===null?null:Date.now()+days*86400000;
   const store=await env.DB.prepare("SELECT id FROM stores WHERE owner_id=?").bind(user.id).first();
@@ -60,8 +68,8 @@ export async function onRequestPatch({request,env,params}){
   // banned owner used to lose sign-in while their store kept taking real orders.
   if(store)statements.push(env.DB.prepare("UPDATE stores SET status='suspended',subscription_paused_at=?,subscription_pause_until=NULL,suspension_reason=?,suspended_at=?,suspended_by=? WHERE id=?").bind(Date.now(),"account_banned",Date.now(),actor.email||"",store.id));
   await env.DB.batch(statements);
-  await auditAdmin(env,actor,"customer_banned","customer",user.id,{reason,duration_days:days,expires_at:expires,store_id:store?.id||""});
-  return json({ok:true,banned:true,expires_at:expires,store_status:store?"suspended":null});
+  await auditAdmin(env,actor,"customer_banned","customer",user.id,{reason,duration_days:days,expires_at:expires,store_id:store?.id||"",requested_action:action});
+  return json({ok:true,banned:true,suspended:action==="suspend",expires_at:expires,store_status:store?"suspended":null});
  }
  if(action==="unban"){
   const statements=[

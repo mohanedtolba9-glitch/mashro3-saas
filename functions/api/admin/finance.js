@@ -19,10 +19,15 @@ export async function onRequestGet({request,env}){
 export async function onRequestPost({request,env}){
  if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
  const d=await body(request);if(!d)return fail("Invalid request");
- const amount=Number(d.amount_egp),category=clean(d.category,50),description=clean(d.description,240);
+ const amount=Number(d.amount_egp!==undefined?d.amount_egp:d.amount),description=clean(d.description,240);
+ /* The console's expense form sends the category as a key (operations, hosting,
+    marketing, fees, other) while the ledger stores and shows the Arabic label. Both
+    spellings are accepted here; anything else is refused rather than saved unlabelled. */
+ const CATEGORY_LABELS={operations:"تشغيل",hosting:"استضافة وخدمات",marketing:"تسويق وإعلانات",fees:"عمولات ورسوم",other:"أخرى"};
+ const requestedCategory=clean(d.category,50),category=CATEGORY_LABELS[requestedCategory]||requestedCategory;
  if(!Number.isFinite(amount)||amount<=0||amount>100000000||!description)return fail("أدخل قيمة مصروف صحيحة ووصفًا واضحًا");
- if(!["استضافة وخدمات","تسويق وإعلانات","عمولات ورسوم","تشغيل","أخرى"].includes(category))return fail("تصنيف المصروف غير صالح");
+ if(!Object.values(CATEGORY_LABELS).includes(category))return fail("تصنيف المصروف غير صالح");
  const expenseId=id();
  await env.DB.prepare("INSERT INTO platform_expenses(id,amount_egp,category,description) VALUES(?,?,?,?)").bind(expenseId,amount,category,description).run();
- return json({ok:true,id:expenseId},201);
+ return json({ok:true,id:expenseId,amount_egp:amount,category,category_key:requestedCategory in CATEGORY_LABELS?requestedCategory:null},201);
 }

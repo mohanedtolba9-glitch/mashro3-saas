@@ -188,6 +188,10 @@ class _AccountDetail extends StatefulWidget {
 
 class _AccountDetailState extends State<_AccountDetail> {
   bool _busy = false;
+  /// The last failed action, shown inside this dialog and left there until the next
+  /// attempt. A snackbar behind a modal dialog is easy to miss, and an action that
+  /// closed on a refusal while the account stayed as it was read as "nothing happened".
+  String? _error;
 
   Map<String, dynamic> get _store => widget.store;
 
@@ -290,6 +294,25 @@ class _AccountDetailState extends State<_AccountDetail> {
                   ),
                 ],
               ),
+              if (_error != null) ...[
+                const SizedBox(height: Space.md),
+                Container(
+                  padding: const EdgeInsets.all(Space.md),
+                  decoration: BoxDecoration(
+                    color: StatusColors.danger.withValues(alpha: 0.12),
+                    borderRadius: Radii.controlR,
+                    border: Border.all(color: StatusColors.danger.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.error_outline, size: Sizes.iconSm, color: StatusColors.danger),
+                      const SizedBox(width: Space.sm),
+                      Expanded(child: Text(_error!, style: Type.body.copyWith(color: StatusColors.danger))),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: Space.lg),
               Container(
                 padding: const EdgeInsets.all(Space.md),
@@ -447,11 +470,18 @@ class _AccountDetailState extends State<_AccountDetail> {
       return;
     }
     await _run(() async {
-      await widget.repository.patch(AdminEndpoints.user(_store['owner_id']?.toString() ?? ''), body: {
+      final result = await widget.repository.patch(AdminEndpoints.user(_store['owner_id']?.toString() ?? ''), body: {
         'action': 'suspend',
         'reason': reason.text.trim(),
         'days': duration,
       });
+      // The API answers what it actually did. A reply that confirms nothing (or says the
+      // account was not stopped) is reported as a failure here instead of a success
+      // message over an account that is still running.
+      final applied = result['banned'] ?? result['ok'];
+      if (applied != true) {
+        throw Exception(l10n.t('customers.suspendNotApplied'));
+      }
       _snack(l10n.t('customers.suspended'));
     });
   }
@@ -465,7 +495,11 @@ class _AccountDetailState extends State<_AccountDetail> {
 
   Future<void> _restore() async {
     await _run(() async {
-      await widget.repository.post(AdminEndpoints.restore(_store['id']?.toString() ?? ''));
+      final result = await widget.repository.post(AdminEndpoints.restore(_store['id']?.toString() ?? ''));
+      final applied = result['restored'] ?? result['ok'];
+      if (applied != true) {
+        throw Exception(widget.l10n.t('stopped.restoreNotApplied'));
+      }
       _snack(widget.l10n.t('stopped.restored'));
     });
   }
@@ -487,12 +521,17 @@ class _AccountDetailState extends State<_AccountDetail> {
   }
 
   Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await action();
       await widget.onChanged();
     } catch (error) {
-      _snack('${widget.l10n.t('common.error')}: ${error.toString().replaceFirst('Exception: ', '')}');
+      final message = '${widget.l10n.t('common.error')}: ${error.toString().replaceFirst('Exception: ', '')}';
+      _snack(message);
+      if (mounted) setState(() => _error = message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

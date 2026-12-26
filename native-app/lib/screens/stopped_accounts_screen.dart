@@ -49,7 +49,9 @@ class _StoppedAccountsScreenState extends State<StoppedAccountsScreen> {
             children: [
               StatTile(
                 label: l10n.t('stopped.metric.suspended'),
-                value: formatCount(l10n, stopped.where((s) => s['stop_reason'] == 'suspend').length),
+                // A stopped account is either a plain suspension or a ban with a reason and
+                // an expiry; both come from the same «إيقاف / حظر الحساب» action.
+                value: formatCount(l10n, stopped.where((s) => s['stop_reason'] == 'suspend' || s['stop_reason'] == 'ban').length),
                 icon: Icons.pause_circle_outline,
               ),
               StatTile(

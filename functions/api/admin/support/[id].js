@@ -18,7 +18,7 @@ export async function onRequestPatch({request,env,params}){
  const actor=await supportActor(request,env);if(!actor)return fail("Support staff sign-in required",401);
  const d=await body(request);if(!d)return fail("Invalid request");
  const ticket=await env.DB.prepare(actor.role==="support"?"SELECT id,store_id,owner_id,subject FROM support_tickets WHERE id=? AND NOT EXISTS(SELECT 1 FROM support_ticket_trash x WHERE x.ticket_id=support_tickets.id)":"SELECT id,store_id,owner_id,subject FROM support_tickets WHERE id=?").bind(params.id).first();if(!ticket)return fail("Ticket not found",404);
- const action=clean(d.action,20);
+ const action=clean(d.action,20)||(typeof d.blocked==="boolean"?(d.blocked?"block":"unblock"):"");
  if(actor.role==="support"&&(d.action!==undefined||Object.keys(d).some(key=>!["message","status","reply_to_id"].includes(key))))return fail("هذا الإجراء غير متاح لحساب الدعم",403);
  if(action==="delete_conversation"||action==="restore_conversation"){
   if(action==="delete_conversation")await env.DB.prepare("INSERT INTO support_ticket_trash(ticket_id,deleted_by,reason) VALUES(?,?,?) ON CONFLICT(ticket_id) DO UPDATE SET deleted_by=excluded.deleted_by,reason=excluded.reason,deleted_at=CURRENT_TIMESTAMP").bind(ticket.id,actor.email||actor.id||"platform-admin",clean(d.reason,500)).run();
