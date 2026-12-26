@@ -8,6 +8,10 @@ import * as supportList from "../functions/api/admin/support.js";
 import * as supportTicket from "../functions/api/admin/support/[id].js";
 import * as supportTrash from "../functions/api/admin/support-trash.js";
 import * as supportAgents from "../functions/api/admin/support/agents.js";
+import * as supportAgentStatus from "../functions/api/admin/support/agents/[id].js";
+import * as supportAgentMe from "../functions/api/support/auth/me.js";
+import * as supportAgentLogin from "../functions/api/support/auth/login.js";
+import { passwordRecord } from "../functions/api/_lib.js";
 import * as supportCalls from "../functions/api/admin/support/[id]/call.js";
 import * as supportAudit from "../functions/api/admin/support/audit.js";
 import * as adminStore from "../functions/api/admin/[id].js";
@@ -64,6 +68,29 @@ sqlite.prepare("INSERT INTO admin_devices(token_hash) VALUES(?)").run(await hash
 const req=(token,method="GET",body)=>new Request("https://baynzo.test/api/test",{method,headers:{Cookie:token.startsWith("agent")?"mashro3_support="+token:"mashro3_admin="+token,"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
 const call=async(handler,token,method="GET",body,params={id:"ticket-1"})=>handler({request:req(token,method,body),env,params});
 const json=async response=>({status:response.status,body:await response.json()});
+
+// Full support-agent lifecycle: create -> list -> authenticate -> deactivate -> session revoked.
+const newAgent=await json(await call(supportAgents.onRequestPost,adminToken,"POST",{name:"Lifecycle Agent",email:"lifecycle@example.test",password:"temporary-password-123"}));
+assert.equal(newAgent.status,201,"admin must be able to create a support agent");
+const createdAgentId=newAgent.body.agent.id;
+const listedAgents=await json(await call(supportAgents.onRequestGet,adminToken));
+assert.equal(listedAgents.status,200);
+assert.ok(listedAgents.body.agents.some(agent=>agent.id===createdAgentId&&agent.email==="lifecycle@example.test"),"created agent must appear in the admin list");
+const lifecyclePassword="temporary-password-123";
+await sqlite.prepare("UPDATE support_agents SET password_hash=? WHERE id=?").run(await passwordRecord(lifecyclePassword),createdAgentId);
+const loginResponse=await supportAgentLogin.onRequestPost({request:new Request("https://baynzo.test/api/support/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"lifecycle@example.test",password:lifecyclePassword})}),env});
+assert.equal(loginResponse.status,200,"newly created support agent must sign in through the real login endpoint");
+const setCookie=loginResponse.headers.get("Set-Cookie")||"";
+const lifecycleToken=decodeURIComponent(setCookie.match(/mashro3_support=([^;]+)/)?.[1]||"");
+assert.ok(lifecycleToken.length>=32,"real login endpoint must issue a support session cookie");
+const authenticatedRequest=()=>new Request("https://baynzo.test/api/support/auth/me",{headers:{Cookie:"mashro3_support="+encodeURIComponent(lifecycleToken)}});
+assert.equal((await json(await supportAgentMe.onRequestGet({request:authenticatedRequest(),env}))).status,200,"session issued by real login must authenticate");
+assert.equal((await json(await call(supportAgentStatus.onRequestPatch,adminToken,"PATCH",{is_active:false},{id:createdAgentId}))).status,200,"admin must be able to deactivate the created agent");
+const afterDeactivate=await json(await call(supportAgents.onRequestGet,adminToken));
+assert.equal(afterDeactivate.body.agents.find(agent=>agent.id===createdAgentId).is_active,0,"deactivated agent must remain listed as inactive");
+assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM support_agent_sessions WHERE agent_id=?").get(createdAgentId).n,0,"deactivation must delete every session for the agent");
+assert.equal((await json(await supportAgentMe.onRequestGet({request:authenticatedRequest(),env}))).status,401,"the exact cookie token issued by real login must receive 401 after deactivation");
+
 
 assert.equal(typeof agentRequests.onRequestPatch,"undefined","support agents must have no request-edit endpoint");
 assert.equal((await json(await call(agentRequests.onRequestPost,"no-session","POST",{request_type:"suspend_account",ticket_id:"ticket-1",store_id:"store-2",reason:"documented"}))).status,401);

@@ -55,6 +55,16 @@ jobs:
         run: node scripts/test-support-owner-approvals.mjs
       - name: Exercise support agent and admin API permissions
         run: node scripts/test-support-agent-api.mjs
+      - name: Test password reset email validation
+        run: node scripts/test-password-reset-validation.mjs
+      - name: Test order cancellation stock restoration
+        run: node scripts/test-order-cancel-stock.mjs
+      - name: Test new-order merchant notification and WhatsApp URL
+        run: node scripts/test-new-order-notification.mjs
+      - name: Test admin store counts exclude archived accounts
+        run: node scripts/test-admin-store-counts.mjs
+      - name: Test support migration guard responses
+        run: node scripts/test-support-migration-guard.mjs
       - name: Test support approval schema and one-time execution
         run: python3 scripts/test-support-owner-approvals.py
       - name: Verify native app update manifest is deployed with static assets
@@ -87,6 +97,11 @@ jobs:
           db.executescript(open('migrations/0023_customer_success_idempotency.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0036_email_auth_and_customer_quick_login.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0037_support_owner_approvals_and_audit.sql', encoding='utf-8').read())
+          db.execute("PRAGMA foreign_keys=OFF")
+          db.execute("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message) VALUES('legacy-dezl','ticket-dezl','admin','admin','أنتr request is being reviewed.')")
+          db.execute("PRAGMA foreign_keys=ON")
+          db.executescript(open('migrations/0038_correct_legacy_support_message.sql', encoding='utf-8').read())
+          assert db.execute("SELECT message FROM support_messages WHERE id='legacy-dezl'").fetchone()[0] == 'طلبك قيد المراجعة.'
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},

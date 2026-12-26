@@ -31,7 +31,7 @@ export async function onRequestPost({request,env}) {
     }
     await recordAcquisitionEvent(request,env,"account_created","/register");
     const welcome=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='automation_welcome_notification'").first().catch(()=>null);
-    if(welcome?.setting_value!=="0")await notifyCustomer(env,userId,storeId,"welcome","أهلًا بيك في MASHRO3","حسابك جاهز! ابدأ بإضافة منتجاتك وتجهيز واجهة متجرك.","onboarding");
+    if(welcome?.setting_value!=="0")await notifyCustomer(env,userId,storeId,"welcome","أهلًا بيك في BAYNZO","حسابك جاهز! ابدأ بإضافة منتجاتك وتجهيز واجهة متجرك.","onboarding");
     if(baynzoMailerReady(env))return json({ok:true,verification_required:true,email,message:"Check your inbox for a 6-digit verification code."});
     return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":await createSession(userId,env,request)}});
   }catch(e){console.error("MASHRO3 registration failed:",e?.message||e);if(String(e?.message||"").includes("users.email"))return fail("This email is already registered",409);if(String(e?.message||"").includes("stores.slug"))return fail("Could not reserve a store address. Please try again.",409);return fail("Could not create the account. Please try again.",500)}
