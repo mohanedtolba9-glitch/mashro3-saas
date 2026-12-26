@@ -85,6 +85,8 @@ jobs:
         run: node scripts/test-share-preview-meta.mjs
       - name: Test the storefront credit line on every storefront
         run: node scripts/test-storefront-credit.mjs
+      - name: Test product options, per-combination stock and the oversell guard
+        run: node scripts/test-product-variants.mjs
       - name: Test the storefront QR code
         run: node scripts/test-share-qr.mjs
       - name: Test the share links and the share card layout

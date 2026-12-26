@@ -16,16 +16,33 @@ export async function onRequestPost({request,env,params}) {
  if(!raw.length||raw.length>30)return fail("السلة فارغة أو تحتوي منتجات كثيرة");
  const merged=new Map();
  for(const item of raw){
-  const pid=clean(item.product_id,80),qty=Number(item.quantity);
+  const pid=clean(item.product_id,80),qty=Number(item.quantity),vid=clean(item.variant_id,80);
   if(!pid||!Number.isSafeInteger(qty)||qty<1||qty>50)return fail("كمية المنتج غير صحيحة");
-  merged.set(pid,(merged.get(pid)||0)+qty);
+  // The same product in two different combinations is two lines, not one.
+  const key=pid+"::"+vid;
+  const line=merged.get(key)||{product_id:pid,variant_id:vid,quantity:0};
+  line.quantity+=qty;merged.set(key,line);
  }
  const lines=[];let subtotal=0;
- for(const [pid,qty] of merged){
-  const p=await env.DB.prepare("SELECT id,name,price,stock FROM products WHERE id=? AND store_id=? AND active=1").bind(pid,store.id).first();
+ for(const entry of merged.values()){
+  const qty=entry.quantity;
+  const p=await env.DB.prepare("SELECT id,name,price,stock FROM products WHERE id=? AND store_id=? AND active=1").bind(entry.product_id,store.id).first();
   if(!p)return fail("أحد المنتجات لم يعد متاحًا",409);
-  if(Number(p.stock)<qty)return fail("الكمية المطلوبة غير متوفرة للمنتج: "+p.name,409);
-  lines.push({...p,quantity:qty});subtotal+=Number(p.price)*qty;
+  /* A product with options is sold by combination: the combination decides the
+     price and the stock, and a line that names no combination cannot be
+     fulfilled. The price is read here, never taken from the client. */
+  const liveVariants=await env.DB.prepare("SELECT COUNT(*) n FROM product_variants WHERE product_id=? AND active=1").bind(p.id).first();
+  const hasOptions=Number(liveVariants?.n||0)>0;
+  let variant=null;
+  if(hasOptions){
+   if(!entry.variant_id)return fail("اختار "+p.name+" من الخيارات المتاحة قبل الإضافة للسلة",409);
+   variant=await env.DB.prepare("SELECT id,label,stock,price_delta,active FROM product_variants WHERE id=? AND product_id=? AND store_id=?").bind(entry.variant_id,p.id,store.id).first();
+   if(!variant||Number(variant.active)!==1)return fail("الخيار المطلوب من "+p.name+" مش متاح حاليًا. اختار خيار تاني.",409);
+   if(Number(variant.stock)<qty)return fail("الكمية المطلوبة غير متوفرة من "+p.name+" ("+variant.label+")",409);
+  }else if(Number(p.stock)<qty)return fail("الكمية المطلوبة غير متوفرة للمنتج: "+p.name,409);
+  const unitPrice=Number(p.price)+Number(variant?.price_delta||0);
+  lines.push({...p,variant_id:variant?variant.id:null,variant_label:variant?String(variant.label||""):"",stock:variant?Number(variant.stock):Number(p.stock),unit_price:unitPrice,quantity:qty});
+  subtotal+=unitPrice*qty;
  }
  const deliveryFee=Math.max(0,Number(store.delivery_fee)||0),total=subtotal+deliveryFee,orderId=id();
  // The number a customer reads out loud: one sequence per store. The UUID stays the id.
@@ -35,14 +52,24 @@ export async function onRequestPost({request,env,params}) {
  if((lat!==null&&(!Number.isFinite(lat)||lat < -90||lat>90))||(lon!==null&&(!Number.isFinite(lon)||lon < -180||lon>180)))return fail("بيانات الموقع غير صحيحة");
  const reserved=[];
  try{
-  for(const p of lines){
-   const r=await env.DB.prepare("UPDATE products SET stock=stock-? WHERE id=? AND store_id=? AND active=1 AND stock>=?").bind(p.quantity,p.id,store.id,p.quantity).run();
+  /* A product without options reserves its own stock first, as it always has.
+     A combination is reserved inside the batch below, in the same transaction
+     that writes the order: two customers buying the last unit cannot both win,
+     because the second write would take the column below zero and the CHECK on
+     product_variants.stock fails the whole transaction, order included. */
+  for(const line of lines){
+   if(line.variant_id)continue;
+   const r=await env.DB.prepare("UPDATE products SET stock=stock-? WHERE id=? AND store_id=? AND active=1 AND stock>=?").bind(line.quantity,line.id,store.id,line.quantity).run();
    if(Number(r.meta?.changes||0)!==1)throw new Error("STOCK_CHANGED");
-   reserved.push(p);
+   reserved.push(line);
   }
+  const variantDecrements=lines.filter(line=>line.variant_id).map(line=>
+   env.DB.prepare("UPDATE product_variants SET stock=stock-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND product_id=? AND store_id=? AND active=1").bind(line.quantity,line.variant_id,line.id,store.id)
+  );
   const statements=[
+   ...variantDecrements,
    env.DB.prepare("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,note,total,status,customer_phone_alt,governorate,district,latitude,longitude,payment_method,payment_status,loyalty_consent,order_number) VALUES(?,?,?,?,?,?,?,'new',?,?,?,?,?,?,?,?,?)").bind(orderId,store.id,customer,phone,address,note,total,phoneAlt,gov,district,lat,lon,payment,payment==="cod"?"unpaid":"awaiting_transfer",d.loyalty_consent===true?1:0,nextNumber),
-   ...lines.map(p=>env.DB.prepare("INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity) VALUES(?,?,?,?,?,?)").bind(id(),orderId,p.id,p.name,p.price,p.quantity))
+   ...lines.map(p=>env.DB.prepare("INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,variant_id,variant_label) VALUES(?,?,?,?,?,?,?,?)").bind(id(),orderId,p.id,p.name,p.unit_price,p.quantity,p.variant_id,p.variant_label))
   ];
   await env.DB.batch(statements);
   const marketingCode=clean(d.marketing_code,24).toUpperCase();
@@ -52,13 +79,15 @@ export async function onRequestPost({request,env,params}) {
   }catch(e){console.error("Marketing attribution failed after committed order",e)}}
  }catch(e){
   for(const p of reserved){try{await env.DB.prepare("UPDATE products SET stock=stock+? WHERE id=? AND store_id=?").bind(p.quantity,p.id,store.id).run()}catch{}}
-  return fail(e?.message==="STOCK_CHANGED"?"المخزون اتغير أثناء الطلب. حدّث الصفحة وحاول تاني.":"تعذر حفظ الطلب، حاول مرة أخرى",e?.message==="STOCK_CHANGED"?409:500);
+  const stockChanged=e?.message==="STOCK_CHANGED"||/CHECK constraint failed: stock|product_variants/i.test(String(e?.message||""));
+  return fail(stockChanged?"المخزون اتغير أثناء الطلب. حدّث الصفحة وحاول تاني.":"تعذر حفظ الطلب، حاول مرة أخرى",stockChanged?409:500);
  }
  // Notify the merchant in the dashboard immediately after a new order is committed.
  await notifyCustomer(env,store.owner_id,store.id,"new_order","طلب جديد",`وصلك طلب جديد رقم ${orderId} بإجمالي ${total} جنيه. افتح الطلب لمراجعة التفاصيل.`,orderId);
  // Notify the merchant automatically when a purchase moves a product into low-stock territory.
  for(const p of lines){if(Number(p.stock)>5&&Number(p.stock)-Number(p.quantity)<=5){
-  await notifyCustomer(env,store.owner_id,store.id,"low_stock","مخزون منتج على وشك النفاد",`متبقي ${Math.max(0,Number(p.stock)-Number(p.quantity))} من منتج ${p.name}. راجع المخزون لتجنب توقف البيع.`,p.id);
+  const label=p.variant_label?" ("+p.variant_label+")":"";
+  await notifyCustomer(env,store.owner_id,store.id,"low_stock","مخزون منتج على وشك النفاد",`متبقي ${Math.max(0,Number(p.stock)-Number(p.quantity))} من منتج ${p.name}${label}. راجع المخزون لتجنب توقف البيع.`,p.variant_id||p.id);
  }}
  // Telegram is an optional notification channel. The order is already committed to D1;
  // a missing bot, invalid chat ID, or Telegram outage must never roll back or fail checkout.
@@ -69,7 +98,7 @@ export async function onRequestPost({request,env,params}) {
    "العميل: "+customer,
    "الهاتف: "+phone,
    "العنوان: "+gov+" · "+district+" · "+address,
-   "المنتجات: "+lines.map(p=>p.name+" × "+p.quantity).join("، "),
+   "المنتجات: "+lines.map(p=>p.name+(p.variant_label?" ("+p.variant_label+")":"")+" × "+p.quantity).join("، "),
    "الإجمالي: "+total+" جنيه",
    "طريقة الدفع: "+(payment==="whatsapp"?"تحويل واتساب":"الدفع عند الاستلام")
   ].join("\n");
