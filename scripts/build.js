@@ -10,6 +10,7 @@ await cp("public/baynzo-mark.png", "public/apple-touch-icon.png");
 await cp("src/manifest.webmanifest", "public/manifest.webmanifest");
 await mkdir("public/fonts", { recursive: true });
 for (const weight of [400, 700]) await cp(`node_modules/@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-${weight}-normal.woff2`, `public/fonts/noto-sans-arabic-${weight}.woff2`);
+await cp("src/fonts/Noto-Sans-Arabic-OFL.txt", "public/fonts/OFL.txt");
 await cp("src/seasonal-themes.json", "public/seasonal-themes.json");
 const seasonalCatalog = JSON.parse(await readFile("src/seasonal-themes.json", "utf8"));
 await cp("src/seasonal-artwork", "public/seasonal-artwork", { recursive: true });
