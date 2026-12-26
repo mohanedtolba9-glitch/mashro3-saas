@@ -69,12 +69,36 @@ jobs:
         run: node scripts/test-password-reset-validation.mjs
       - name: Test the merchant recovery-code entry on /login
         run: node scripts/test-owner-recovery-code.mjs
-      - name: Test order cancellation stock restoration
+      - name: Test storefront preview meta tags in raw HTML
+        run: node scripts/test-share-preview-meta.mjs
+      - name: Test the storefront QR code
+        run: node scripts/test-share-qr.mjs
+      - name: Test the share links and the share card layout
+        run: node scripts/test-share-links.mjs
+      - name: Test the share-card product image proxy
+        run: node scripts/test-share-card-image.mjs
+      - name: Test order cancellation stock restoration and the refused reopen
         run: node scripts/test-order-cancel-stock.mjs
+      - name: Test admin plan limits reject a kill switch and need a confirmed impact preview
+        run: node scripts/test-admin-plan-limits.mjs
       - name: Test new-order merchant notification and WhatsApp URL
         run: node scripts/test-new-order-notification.mjs
       - name: Test admin store counts exclude archived accounts
         run: node scripts/test-admin-store-counts.mjs
+      - name: Test archiving pauses the store and restoring brings it back
+        run: node scripts/test-archive-restore.mjs
+      - name: Test the stopped-account list and the four restore paths
+        run: node scripts/test-stopped-accounts.mjs
+      - name: Test a ban suspends the storefront and delete never destroys data
+        run: node scripts/test-admin-moderation.mjs
+      - name: Test pause, resume, activation and plan changes
+        run: node scripts/test-store-pause-resume.mjs
+      - name: Test the stopped-merchant dashboard reasons and open orders
+        run: node scripts/test-suspended-merchant-dashboard.mjs
+      - name: Test product restore after a soft delete
+        run: node scripts/test-product-restore.mjs
+      - name: Test payment-test store cleanup
+        run: node scripts/test-plan-request-cleanup.mjs
       - name: Test the admin finance ledger on a fresh database
         run: node scripts/test-admin-finance-fresh-schema.mjs
       - name: Test support migration guard responses
@@ -117,10 +141,11 @@ jobs:
           db.execute("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message) VALUES('legacy-dezl','ticket-dezl','admin','admin','أنتr request is being reviewed.')")
           db.execute("PRAGMA foreign_keys=ON")
           db.executescript(open('migrations/0038_correct_legacy_support_message.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0040_store_suspension_reason.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0041_one_time_plans.sql', encoding='utf-8').read())
           assert db.execute("SELECT message FROM support_messages WHERE id='legacy-dezl'").fetchone()[0] == 'طلبك قيد المراجعة.'
           required = {
-              'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id'},
+              'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id', 'suspension_reason', 'suspended_at'},
               'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status'},
               'owner_recovery_codes': {'user_id', 'code_hash', 'expires_at', 'attempts', 'created_at'},
               'pending_email_verifications': {'user_id','code_hash','expires_at','attempts','created_at'},
