@@ -62,11 +62,11 @@ export const THEME_ACCESS = {
   "clean-blue": "free",
   "urban-dark": "starter",
   "botanical": "starter",
-  "royal-gold": "starter",
-  "ocean-glass": "starter",
-  "obsidian-luxe": "starter",
-  "midnight-violet": "starter",
-  "emerald-elite": "starter"
+  "royal-gold": "pro",
+  "ocean-glass": "pro",
+  "obsidian-luxe": "business",
+  "midnight-violet": "business",
+  "emerald-elite": "business"
 };
 
 /* tier = first plan that includes the feature.

@@ -1,10 +1,10 @@
-import {json,fail,body,clean,slugify,userFrom,getStore} from "./_lib.js";
+import {json,fail,body,clean,slugify,transliterateSlug,userFrom,getStore} from "./_lib.js";
 import {whatsappNumber} from "./_phone.js";
 import {THEME_ACCESS,canUseTheme} from "./_plan-catalog.js";
 export async function onRequestPut({request,env}){
  const u=await userFrom(request,env);if(!u)return fail("Please sign in",401);const activeStore=await getStore(env,u.id);if(!activeStore)return fail("Store subscription is inactive",403);
  const d=await body(request);if(!d)return fail("Invalid data");
- const name=clean(d.name,80),slug=slugify(d.slug),description=clean(d.description,500),phone=clean(d.phone,30);
+ const name=clean(d.name,80),slug=slugify(d.slug)||transliterateSlug(d.name),description=clean(d.description,500),phone=clean(d.phone,30);
  const whatsapp=clean(d.whatsapp_phone,30),instructions=clean(d.payment_instructions,1000),telegramChatId=clean(d.telegram_chat_id,32);
  // The WhatsApp order button is optional and off by default. A request that does not
  // carry the field at all (an older dashboard bundle) leaves the merchant's choice alone
