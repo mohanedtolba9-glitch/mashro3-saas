@@ -18,7 +18,7 @@ function freshDb() {
 CREATE TABLE users(id TEXT PRIMARY KEY,name TEXT,email TEXT);
 CREATE TABLE stores(id TEXT PRIMARY KEY,owner_id TEXT,name TEXT,slug TEXT,plan TEXT,status TEXT,subscription_pause_until INTEGER,subscription_paused_at INTEGER,subscription_ends_at INTEGER,whatsapp_phone TEXT,telegram_chat_id TEXT,delivery_fee INTEGER,payment_instructions TEXT);
 CREATE TABLE plans(code TEXT PRIMARY KEY,name TEXT,monthly_price INTEGER,description TEXT,products_limit INTEGER,monthly_orders_limit INTEGER,inventory_level TEXT,analytics_level TEXT,customization_level TEXT,priority_support INTEGER,theme_count INTEGER);
-CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,name TEXT,price INTEGER,stock INTEGER,active INTEGER);
+CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,name TEXT,price INTEGER,stock INTEGER,active INTEGER,low_stock_threshold INTEGER);
 CREATE TABLE product_variants(id TEXT PRIMARY KEY,product_id TEXT,store_id TEXT,combination TEXT,label TEXT,stock INTEGER,price_delta INTEGER,active INTEGER);
 CREATE TABLE orders(id TEXT PRIMARY KEY,store_id TEXT,customer_name TEXT,customer_phone TEXT,customer_address TEXT,note TEXT,total INTEGER,status TEXT,customer_phone_alt TEXT,governorate TEXT,district TEXT,latitude REAL,longitude REAL,payment_method TEXT,payment_status TEXT,loyalty_consent INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP,order_number INTEGER,track_token TEXT NOT NULL DEFAULT '',updated_at TEXT,customer_phone_confirmed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE order_items(id TEXT PRIMARY KEY,order_id TEXT,product_id TEXT,product_name TEXT,unit_price INTEGER,quantity INTEGER,variant_id TEXT,variant_label TEXT);
@@ -30,7 +30,7 @@ CREATE TABLE platform_settings(setting_key TEXT PRIMARY KEY,setting_value TEXT);
 INSERT INTO users VALUES('owner-1','Store Owner','owner@example.com');
 INSERT INTO stores VALUES('store-1','owner-1','متجر هدى','huda-store','pro','active',NULL,NULL,0,'01012345678','',25,'تحويل فودافون كاش');
 INSERT INTO plans VALUES('pro','Growth',99,'Test',-1,200,'advanced','advanced','full',1,10);
-INSERT INTO products VALUES('product-1','store-1','تيشيرت قطن',100,5,1);
+INSERT INTO products VALUES('product-1','store-1','تيشيرت قطن',100,5,1,5);
 `);
   return db;
 }

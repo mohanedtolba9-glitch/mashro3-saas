@@ -24,7 +24,7 @@ import { onRequestPost as placeOrder } from "../functions/api/public/store/[slug
 const SCHEMA = `
 CREATE TABLE stores(id TEXT PRIMARY KEY,owner_id TEXT,name TEXT,slug TEXT,description TEXT,phone TEXT,whatsapp_phone TEXT,plan TEXT,status TEXT,subscription_pause_until INTEGER,subscription_paused_at INTEGER,subscription_ends_at INTEGER,delivery_fee INTEGER,payment_instructions TEXT,theme_id TEXT,telegram_chat_id TEXT);
 CREATE TABLE plans(code TEXT PRIMARY KEY,name TEXT,monthly_price INTEGER,description TEXT,products_limit INTEGER,monthly_orders_limit INTEGER,inventory_level TEXT,analytics_level TEXT,customization_level TEXT,priority_support INTEGER,theme_count INTEGER);
-CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,name TEXT,description TEXT,price INTEGER,stock INTEGER,image_url TEXT,active INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT,name TEXT,description TEXT,price INTEGER,stock INTEGER,image_url TEXT,active INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP,low_stock_threshold INTEGER);
 CREATE TABLE product_options(id TEXT PRIMARY KEY,product_id TEXT,store_id TEXT,name TEXT,position INTEGER);
 CREATE TABLE product_option_values(id TEXT PRIMARY KEY,option_id TEXT,product_id TEXT,store_id TEXT,value TEXT,position INTEGER);
 CREATE TABLE product_variants(id TEXT PRIMARY KEY,product_id TEXT,store_id TEXT,combination TEXT,label TEXT,stock INTEGER CHECK(stock>=0),price_delta INTEGER,active INTEGER,created_at TEXT,updated_at TEXT,UNIQUE(product_id,combination));
@@ -37,8 +37,8 @@ CREATE TABLE automation_events(id TEXT PRIMARY KEY,rule_key TEXT,entity_type TEX
 CREATE TABLE platform_settings(setting_key TEXT PRIMARY KEY,setting_value TEXT);
 INSERT INTO stores VALUES('store-1','owner-1','متجر هدى','huda-store','','','01012345678','starter','active',NULL,NULL,0,25,'',NULL,'');
 INSERT INTO plans VALUES('starter','Starter',99,'',500,500,'basic','basic','enhanced',0,5);
-INSERT INTO products VALUES('shirt','store-1','تيشيرت قطن','',300,0,'',1,CURRENT_TIMESTAMP);
-INSERT INTO products VALUES('mug','store-1','كوب','',80,4,'',1,CURRENT_TIMESTAMP);
+INSERT INTO products VALUES('shirt','store-1','تيشيرت قطن','',300,0,'',1,CURRENT_TIMESTAMP,5);
+INSERT INTO products VALUES('mug','store-1','كوب','',80,4,'',1,CURRENT_TIMESTAMP,5);
 `;
 
 function freshDb() {
