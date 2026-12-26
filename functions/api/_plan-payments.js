@@ -93,7 +93,7 @@ export function stageLabelAr(stage) {
   })[String(stage || "")] || "غير معروف";
 }
 
-/* True once migration 0041 has been applied to this database. The payment flow
+/* True once migration 0042 has been applied to this database. The payment flow
  * ships with the app but the columns arrive with a migration, so a deployment
  * that landed before its migration says so plainly instead of throwing a 500. */
 export async function paymentSchemaReady(env) {

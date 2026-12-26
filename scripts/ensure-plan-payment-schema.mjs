@@ -1,4 +1,4 @@
-/* Applies the in-app plan payment review schema (migration 0041) to one D1
+/* Applies the in-app plan payment review schema (migration 0042) to one D1
  * database, safely, more than once.
  *
  *   node scripts/ensure-plan-payment-schema.mjs mashro3-db-preview

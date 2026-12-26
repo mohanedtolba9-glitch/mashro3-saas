@@ -118,7 +118,7 @@ jobs:
           db.execute("PRAGMA foreign_keys=ON")
           db.executescript(open('migrations/0038_correct_legacy_support_message.sql', encoding='utf-8').read())
           db.executescript(open('migrations/0040_one_time_plans.sql', encoding='utf-8').read())
-          db.executescript(open('migrations/0041_plan_payment_review.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0042_plan_payment_review.sql', encoding='utf-8').read())
           assert db.execute("SELECT message FROM support_messages WHERE id='legacy-dezl'").fetchone()[0] == 'طلبك قيد المراجعة.'
           required = {
               'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id'},

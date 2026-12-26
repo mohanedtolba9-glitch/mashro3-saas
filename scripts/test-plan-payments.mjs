@@ -7,7 +7,7 @@
  * paying merchant could never get a plan. These tests run the replacement
  * against a real SQLite database built from schema.sql plus the migrations:
  *
- *  1. Migration 0041 applies and adds the review columns and the proof table.
+ *  1. Migration 0042 applies and adds the review columns and the proof table.
  *  2. A stale intent expires on a time basis with no coupon involved, so a
  *     merchant is never locked out of starting a new payment.
  *  3. Approving an intent grants the plan: one-time upgrades stay permanent (no
@@ -57,7 +57,7 @@ const MIGRATIONS = [
   "0037_support_owner_approvals_and_audit.sql",
   "0038_correct_legacy_support_message.sql",
   "0040_one_time_plans.sql",
-  "0041_plan_payment_review.sql"
+  "0042_plan_payment_review.sql"
 ];
 
 const db = new DatabaseSync(":memory:");
