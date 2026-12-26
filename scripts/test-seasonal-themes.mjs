@@ -23,6 +23,7 @@ const parsedCatalog=JSON.parse(catalog),builtCatalog=JSON.parse(publicCatalog);
  const existingStart="2026-12-20T00:00:00Z",existingEnd="2026-12-25T00:00:00Z";
  assert.equal(validateSchedule({startValue:"2027-01-07T00:00:00+02:00",endValue:"2027-01-08T00:00:00+02:00",enabled:true,theme:"christmas",now:fixedNow}).ok,true,"Future seasonal schedule should be accepted");
  assert.equal(validateSchedule({startValue:existingStart,endValue:existingEnd,currentStartValue:existingStart,currentEndValue:existingEnd,enabled:true,theme:"christmas",now:fixedNow}).ok,true,"Unchanged expired schedule should remain editable");
+ assert.equal(validateSchedule({startValue:"",endValue:existingEnd,currentStartValue:"",currentEndValue:existingEnd,enabled:false,theme:"none",now:fixedNow}).ok,true,"Unchanged expired end date should remain editable when start is blank");
  assert.match(validateSchedule({startValue:"2026-12-25T00:00:00Z",endValue:"",enabled:true,theme:"christmas",now:fixedNow}).error,/future/,"New past start date should be rejected");
  assert.match(validateSchedule({startValue:"2027-01-07T00:00:00Z",endValue:"2027-01-06T00:00:00Z",enabled:true,theme:"christmas",now:fixedNow}).error,/later than the start/,"End date must follow start date");
  assert.match(validateSchedule({startValue:"2027-01-07T00:00:00Z",endValue:"2026-12-25T00:00:00Z",enabled:true,theme:"christmas",now:fixedNow}).error,/later than the start/,"Expired end date cannot precede a future start");
