@@ -49,7 +49,7 @@ assert.match(portalMarkup,/conversation\.querySelector\("#supportAgentOwnerReque
 assert.match(portal,/api\/support\/requests/);
 assert.match(portal,/إرسال طلب للمراجعة/);
 assert.match(portal,/طلبات موافقة الدعم/);
-assert.match(portal,/سجل تدقيق موظفي الدعم/);
+assert.match(portal,/سجل التدقيق الموحد/);
 assert.match(migration,/CHECK\(request_type IN \('suspend_account','renew_subscription'\)\)/);
 assert.match(migration,/CHECK\(status IN \('pending','approved','rejected'\)\)/);
 assert.match(migration,/requested_by_agent_id/);
