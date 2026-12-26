@@ -591,6 +591,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// A phone-sized device gets a phone glyph, a browser a globe, everything
+  /// else a desktop - decided from the stored platform, not from the name.
+  IconData _deviceIcon(String? platform) {
+    final value = (platform ?? '').toLowerCase();
+    if (value == 'ios' || value == 'android') return Icons.phone_iphone;
+    if (value == 'web') return Icons.public;
+    return Icons.computer;
+  }
+
   Widget _security(L10n l10n) {
     return AppCard(
       padding: EdgeInsets.zero,
@@ -599,12 +608,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           for (final device in widget.snapshot.devices)
             ListTile(
               leading: Icon(
-                device['platform'] == 'ios' ? Icons.phone_iphone : Icons.computer,
+                _deviceIcon(device['platform']?.toString()),
                 color: Theme.of(context).extension<Brand>()!.accent,
               ),
-              title: Text(device['device_name']?.toString() ?? '', style: Type.bodyStrong),
+              title: Text(formatDeviceName(l10n, device['device_name']?.toString()), style: Type.bodyStrong),
               subtitle: MetaRow(parts: [
-                device['platform']?.toString(),
+                formatDevicePlatform(l10n, device['platform']?.toString()),
                 formatDateTime(l10n, device['last_seen_at']?.toString()),
               ]),
             ),
@@ -640,7 +649,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: DangerButton(
-                label: l10n.t('action.signOut'),
+                label: l10n.t('action.logout'),
                 icon: Icons.logout,
                 onPressed: widget.onSignOut,
               ),

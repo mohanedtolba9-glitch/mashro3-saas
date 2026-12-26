@@ -615,19 +615,51 @@ class _WebsiteScreenState extends State<WebsiteScreen> {
               controller: _offerTitleController,
               enabled: !_busy,
               maxLength: 100,
-              decoration: InputDecoration(labelText: l10n.t('website.offerHeading')),
+              // The built-in counter is drawn from MaterialLocalizations, which
+              // has no Arabic here and printed "74 characters remaining" in the
+              // middle of an Arabic page. This screen draws its own.
+              decoration: InputDecoration(labelText: l10n.t('website.offerHeading'), counterText: ''),
             ),
+            _CharacterCounter(controller: _offerTitleController, limit: 100, l10n: l10n),
             const SizedBox(height: Space.sm),
             TextField(
               controller: _offerTextController,
               enabled: !_busy,
               maxLength: 240,
               maxLines: 3,
-              decoration: InputDecoration(labelText: l10n.t('website.offerBody')),
+              decoration: InputDecoration(labelText: l10n.t('website.offerBody'), counterText: ''),
             ),
+            _CharacterCounter(controller: _offerTextController, limit: 240, l10n: l10n),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// The count left under a length-limited field, in the app's own words.
+class _CharacterCounter extends StatelessWidget {
+  const _CharacterCounter({required this.controller, required this.limit, required this.l10n});
+
+  final TextEditingController controller;
+  final int limit;
+  final L10n l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final remaining = (limit - value.text.length).clamp(0, limit);
+        return Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            l10n.f('website.counter', [formatCount(l10n, remaining), formatCount(l10n, limit)]),
+            style: Type.caption.copyWith(color: muted),
+          ),
+        );
+      },
     );
   }
 }

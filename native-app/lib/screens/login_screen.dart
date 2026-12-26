@@ -13,6 +13,7 @@ import '../i18n/l10n.dart';
 import '../ui/brand.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import '../ui/web_scrub.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -84,10 +85,12 @@ class _LoginScreenState extends State<LoginScreen> {
           // Not signed in, whatever the login 200 said. Plain sentence, never a raw exception.
           throw Exception(l10n.t('login.noSession'));
         }
+        _releasePassword();
         widget.onSignedIn(webCookieSession);
       } else {
         final cookie = response.headers['set-cookie'];
         if (cookie == null) throw Exception(l10n.t('login.noSession'));
+        _releasePassword();
         widget.onSignedIn(cookie.split(';').first);
       }
     } catch (error) {
@@ -98,6 +101,18 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Drops the password the moment it is no longer needed.
+  ///
+  /// The field is about to be replaced by the console, and a browser keeps a
+  /// text field's `<input>` element - with its value - after the widget is gone.
+  /// The controller is cleared and the field released here, before the console
+  /// takes over, and the page's leftovers are emptied as well.
+  void _releasePassword() {
+    _password.clear();
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (kIsWeb) scrubTextEditingElements();
   }
 
   /// Only messages written for a person are shown. Anything else - a socket
@@ -130,6 +145,13 @@ class _LoginScreenState extends State<LoginScreen> {
     final code = TextEditingController();
     final email = TextEditingController(text: _email.text.trim());
     final password = TextEditingController();
+    void release() {
+      code.dispose();
+      email.dispose();
+      password.dispose();
+      if (kIsWeb) scrubTextEditingElements();
+    }
+
     final submitted = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -167,7 +189,10 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
       ),
     );
-    if (submitted != true) return;
+    if (submitted != true) {
+      release();
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -196,6 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _busy = false);
+      release();
     }
   }
 

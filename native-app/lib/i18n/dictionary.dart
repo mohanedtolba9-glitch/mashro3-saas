@@ -825,4 +825,26 @@ const Map<String, StringEntry> kStrings = {
     'اختيار الخلفية وملفات الأصوات متاح في تطبيق سطح المكتب فقط.',
     'Picking a background image or a sound file is available in the desktop app only.',
   ),
+
+  // Devices. The server stores a platform as `windows`, `web`, `other`; those
+  // strings are never shown, and a device name that an older build wrote in
+  // English is translated here instead of leaking into an Arabic list.
+  'devices.platform.web': StringEntry('ويب', 'Web'),
+  'devices.platform.windows': StringEntry('ويندوز', 'Windows'),
+  'devices.platform.ios': StringEntry('آيفون', 'iPhone'),
+  'devices.platform.macos': StringEntry('ماك', 'Mac'),
+  'devices.platform.android': StringEntry('أندرويد', 'Android'),
+  'devices.platform.linux': StringEntry('لينكس', 'Linux'),
+  'devices.platform.unknown': StringEntry('غير معروف', 'Unknown'),
+  'devices.name.browser': StringEntry('متصفح', 'Browser'),
+  'devices.name.adminDevice': StringEntry('جهاز إداري', 'Admin device'),
+  'devices.name.windowsPc': StringEntry('كمبيوتر ويندوز', 'Windows PC'),
+
+  // A field with no value says so, instead of leaving a bare label.
+  'customers.phoneMissing': StringEntry('غير مسجل', 'Not set'),
+  'chats.visitor': StringEntry('زائر الموقع', 'Website visitor'),
+
+  // The counter under a length-limited field, drawn from this dictionary
+  // because Flutter's own counter only knows the material locale.
+  'website.counter': StringEntry('{0} حرفًا متبقيًا من {1}', '{0} of {1} characters left'),
 };

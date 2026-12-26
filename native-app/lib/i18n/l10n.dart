@@ -95,5 +95,56 @@ String formatDateTime(L10n l10n, String? raw) {
 
 DateTime? _parse(String? raw) {
   if (raw == null || raw.trim().isEmpty) return null;
-  return DateTime.tryParse(raw.trim().replaceFirst(' ', 'T'));
+  final text = raw.trim();
+  // A moment reaches the app in two shapes. Rows written by the API carry an
+  // ISO string; rows written by the sign-up path carry `Date.now()`, which is
+  // epoch milliseconds. Both mean the same thing to a reader, so a bare number
+  // is read as a moment instead of being printed as `1798284884397` where a
+  // date belongs. Ten digits or fewer is seconds, which older rows still use.
+  final numeric = int.tryParse(text);
+  if (numeric != null) {
+    return DateTime.fromMillisecondsSinceEpoch(text.length >= 12 ? numeric : numeric * 1000);
+  }
+  return DateTime.tryParse(text.replaceFirst(' ', 'T'));
+}
+
+/// Device platforms arrive as the raw string the server stored (`windows`,
+/// `web`, `other`, `unknown`). They are shown as words, never as those strings.
+String formatDevicePlatform(L10n l10n, String? platform) {
+  switch ((platform ?? '').trim().toLowerCase()) {
+    case 'windows':
+      return l10n.t('devices.platform.windows');
+    case 'web':
+      return l10n.t('devices.platform.web');
+    case 'ios':
+      return l10n.t('devices.platform.ios');
+    case 'macos':
+      return l10n.t('devices.platform.macos');
+    case 'android':
+      return l10n.t('devices.platform.android');
+    case 'linux':
+      return l10n.t('devices.platform.linux');
+    default:
+      return l10n.t('devices.platform.unknown');
+  }
+}
+
+/// A device name is written by whichever build signed in, and older ones wrote a
+/// generic English name. Those are translated; a name a person typed is kept.
+String formatDeviceName(L10n l10n, String? name) {
+  final value = (name ?? '').trim();
+  switch (value.toLowerCase()) {
+    case 'admin device':
+      return l10n.t('devices.name.adminDevice');
+    case 'browser':
+      return l10n.t('devices.name.browser');
+    case 'windows pc':
+      return l10n.t('devices.name.windowsPc');
+    case 'iphone':
+      return l10n.t('devices.platform.ios');
+    case '':
+      return l10n.t('devices.platform.unknown');
+    default:
+      return value;
+  }
 }
