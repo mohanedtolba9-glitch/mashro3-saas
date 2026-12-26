@@ -83,6 +83,12 @@ const detail=await json(await call(supportTicket.onRequestGet,agentToken));
 assert.equal(detail.status,200);
 for(const key of ["revenue_30d","orders_count","products_count","store_plan","store_status","subscription_ends_at","monthly_price_egp"])assert.equal(key in detail.body.ticket,false,"support ticket payload must omit "+key);
 assert.equal(sqlite.prepare("SELECT action FROM support_agent_audit_logs ORDER BY created_at DESC LIMIT 1").get().action,"ticket_opened");
+sqlite.prepare("INSERT INTO support_tickets(id,store_id,owner_id,subject,category,status,priority) VALUES('ticket-trash','store-1','owner-1','Deleted conversation','general','open','normal')").run();
+sqlite.prepare("INSERT INTO support_ticket_trash(ticket_id,deleted_by,reason) VALUES('ticket-trash','admin@example.test','removed')").run();
+assert.equal((await json(await call(supportTicket.onRequestGet,agentToken,"GET",undefined,{id:"ticket-trash"}))).status,404,"support agents must not open trashed conversations");
+const listed=await json(await call(supportList.onRequestGet,agentToken));
+assert.equal(listed.status,200);
+assert.equal(listed.body.tickets.some(x=>x.id==="ticket-trash"),false,"support agents must not list trashed conversations");
 
 const reply=await json(await call(supportTicket.onRequestPatch,agentToken,"PATCH",{message:"We are reviewing this issue",status:"in_progress"}));
 assert.equal(reply.status,200);
@@ -102,6 +108,10 @@ assert.equal(ownRequests.status,200);
 assert.equal(ownRequests.body.requests.length,1);
 const adminQueue=await json(await call(adminRequests.onRequestGet,adminToken));
 assert.equal(adminQueue.status,200);
+sqlite.prepare("UPDATE admin_accounts SET email='agent@example.test' WHERE id='primary'").run();
+assert.equal((await json(await call(decideRequest.onRequestPatch,adminToken,"PATCH",{decision:"approved"},{id:created.body.request.id}))).status,403,"requester identity must not approve its own request");
+assert.equal(sqlite.prepare("SELECT status FROM support_owner_action_requests WHERE id=?").get(created.body.request.id).status,"pending");
+sqlite.prepare("UPDATE admin_accounts SET email='admin@example.test' WHERE id='primary'").run();
 const approved=await json(await call(decideRequest.onRequestPatch,adminToken,"PATCH",{decision:"approved"},{id:created.body.request.id}));
 assert.equal(approved.status,200);
 assert.equal(sqlite.prepare("SELECT status FROM stores WHERE id='store-1'").get().status,"suspended");
@@ -109,6 +119,12 @@ assert.ok(sqlite.prepare("SELECT decided_by_email,decided_at,applied_at FROM sup
 assert.equal((await json(await call(decideRequest.onRequestPatch,adminToken,"PATCH",{decision:"approved"},{id:created.body.request.id}))).status,409,"approved action must not run twice");
 
 sqlite.prepare("UPDATE stores SET status='active',subscription_ends_at=0,subscription_cycle='yearly' WHERE id='store-1'").run();
+const rejectedRequest=await json(await call(agentRequests.onRequestPost,agentToken,"POST",{request_type:"renew_subscription",store_id:"store-1",reason:"Customer requested a subscription renewal"}));
+assert.equal(rejectedRequest.status,201);
+const rejected=await json(await call(decideRequest.onRequestPatch,adminToken,"PATCH",{decision:"rejected",reason:"Insufficient information"},{id:rejectedRequest.body.request.id}));
+assert.equal(rejected.status,200);
+assert.equal(sqlite.prepare("SELECT status FROM support_owner_action_requests WHERE id=?").get(rejectedRequest.body.request.id).status,"rejected");
+assert.equal(sqlite.prepare("SELECT subscription_ends_at FROM stores WHERE id='store-1'").get().subscription_ends_at,0,"rejection must not renew subscription");
 const renewal=await json(await call(agentRequests.onRequestPost,agentToken,"POST",{request_type:"renew_subscription",store_id:"store-1",reason:"Customer requested a subscription renewal"}));
 assert.equal(renewal.status,201);
 const before=Date.now();
