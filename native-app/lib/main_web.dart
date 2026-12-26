@@ -18,7 +18,22 @@ const appVersion = '1.3.0';
 /// `flutter build web --dart-define=API_BASE=https://mashro3-saas.pages.dev`.
 const _apiBaseOverride = String.fromEnvironment('API_BASE');
 
-String get resolvedApiBase => _apiBaseOverride.isEmpty ? apiBase : _apiBaseOverride;
+/// The console talks to the origin it was served from.
+///
+/// Production serves the console and the API from the same host, so this is the
+/// same address there. On a preview deployment it is what makes the console read
+/// that preview's own database instead of the live one - a review build must
+/// never be pointed at real merchant rows by accident.
+String get resolvedApiBase {
+  if (_apiBaseOverride.isNotEmpty) return _apiBaseOverride;
+  try {
+    final origin = Uri.base.origin;
+    if (origin.startsWith('http://') || origin.startsWith('https://')) return origin;
+  } catch (_) {
+    // No origin (a native shell or a file page): fall back to the public site.
+  }
+  return apiBase;
+}
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

@@ -20,7 +20,29 @@ class FixtureAdminRepository implements AdminRepository {
   Future<Map<String, dynamic>> delete(String path) async => {'ok': true};
 
   @override
+  String storefront(String slug) => 'https://mashro3-saas.pages.dev/s/$slug';
+
+  @override
   Future<Map<String, dynamic>> get(String path) async {
+    if (path.startsWith('/api/admin/stores/')) {
+      final id = path.split('/').last;
+      final store = _stores.firstWhere((s) => s['store_id'] == id || s['id'] == id, orElse: () => _stores.first);
+      return {
+        'store': {...store, 'new_orders_count': 2, 'last_product_at': '2026-12-26 11:05:00', 'last_activity_at': '2026-12-26 11:05:00', 'last_activity_kind': 'product'},
+        'orders': empty
+            ? const []
+            : const [
+                {'id': 'ord-1', 'order_number': 4821, 'customer_name': 'منى عبد الله', 'total': 349, 'status': 'new', 'payment_status': 'unpaid', 'created_at': '2026-12-26 09:20:00'},
+                {'id': 'ord-2', 'order_number': 4820, 'customer_name': 'Ahmed Samir', 'total': 1250, 'status': 'shipped', 'payment_status': 'paid', 'created_at': '2026-12-25 18:40:00'},
+              ],
+        'products': empty
+            ? const []
+            : const [
+                {'id': 'prd-1', 'name': 'تيشيرت قطن', 'price': 349, 'stock': 12, 'active': 1, 'created_at': '2026-12-24 12:00:00'},
+                {'id': 'prd-2', 'name': 'هودي شتوي', 'price': 690, 'stock': 0, 'active': 1, 'created_at': '2026-12-20 15:30:00'},
+              ],
+      };
+    }
     if (path.contains('/devices')) {
       return {
         'devices': empty

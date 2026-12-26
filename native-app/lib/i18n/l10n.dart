@@ -78,7 +78,7 @@ String _group(String digits) {
 /// slashes so a mixed-direction row can never reorder the numbers; English uses
 /// the short month name.
 String formatDate(L10n l10n, String? raw) {
-  final parsed = _parse(raw);
+  final parsed = parseMoment(raw);
   if (parsed == null) return raw?.trim().isNotEmpty == true ? raw! : l10n.t('common.none');
   final day = parsed.day.toString().padLeft(2, '0');
   final month = parsed.month.toString().padLeft(2, '0');
@@ -87,13 +87,16 @@ String formatDate(L10n l10n, String? raw) {
 }
 
 String formatDateTime(L10n l10n, String? raw) {
-  final parsed = _parse(raw);
+  final parsed = parseMoment(raw);
   if (parsed == null) return raw?.trim().isNotEmpty == true ? raw! : l10n.t('common.none');
   final time = '${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}';
   return '${formatDate(l10n, raw)} · $time';
 }
 
-DateTime? _parse(String? raw) {
+/// A moment as the API sends it: an ISO string, or epoch milliseconds from a row
+/// the app wrote. Shared so a comparison ("which happened later") reads a date
+/// the same way the formatter does.
+DateTime? parseMoment(String? raw) {
   if (raw == null || raw.trim().isEmpty) return null;
   final text = raw.trim();
   // A moment reaches the app in two shapes. Rows written by the API carry an

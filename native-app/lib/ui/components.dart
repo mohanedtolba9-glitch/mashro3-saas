@@ -604,6 +604,7 @@ class DataTableCard extends StatelessWidget {
     required this.rows,
     this.empty,
     this.minWidth = 640,
+    this.onRowTap,
   });
 
   /// Column labels and their flex weights.
@@ -611,6 +612,10 @@ class DataTableCard extends StatelessWidget {
   final List<List<Widget>> rows;
   final Widget? empty;
   final double minWidth;
+
+  /// Makes the whole row one target: a row that opens something is clicked
+  /// anywhere along it, not on one small cell inside it.
+  final void Function(int index)? onRowTap;
 
   @override
   Widget build(BuildContext context) {
@@ -635,11 +640,21 @@ class DataTableCard extends StatelessWidget {
                   ),
                   for (var i = 0; i < rows.length; i++)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
                       decoration: BoxDecoration(
                         border: Border(top: BorderSide(color: brand.hairline)),
                       ),
-                      child: Row(children: _cells(context, rows[i])),
+                      child: onRowTap == null
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
+                              child: Row(children: _cells(context, rows[i])),
+                            )
+                          : InkWell(
+                              onTap: () => onRowTap!(i),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
+                                child: Row(children: _cells(context, rows[i])),
+                              ),
+                            ),
                     ),
                 ],
               ),
