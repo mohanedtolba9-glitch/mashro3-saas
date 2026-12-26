@@ -489,7 +489,7 @@ function mountPublicChat(){
 }
 
 function shell(content){app.innerHTML=content;addLanguageControl();mountAnalyticsConsent();if(!location.pathname.startsWith('/admin')&&!location.pathname.startsWith('/support-agent'))mountPublicChat()}
-function header(){const ar=getLanguage()==="ar";return `<header class="top wrap landing-top"><a class="brand baynzo-brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO"><span class="brand-word">BAYNZO</span></a><button class="landing-menu-toggle" id="landingMenuToggle" type="button" aria-controls="landingNav" aria-expanded="false">${ar?"القائمة":"Menu"}</button><nav class="nav landing-nav" id="landingNav"><a href="#features">${ar?"المميزات":"Features"}</a><a href="#order-flow">${ar?"طريقة الطلب":"How it works"}</a><a href="#pricing">${ar?"الأسعار":"Pricing"}</a><a href="/login">${ar?"تسجيل الدخول":"Sign in"}</a><a class="btn" href="/register">${ar?"ابدأ التجربة المجانية":"Start free trial"}</a></nav></header>`}
+function header(){const ar=getLanguage()==="ar";return `<header class="top wrap landing-top"><a class="brand baynzo-brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO"><span class="brand-word">BAYNZO</span></a><button class="landing-menu-toggle" id="landingMenuToggle" type="button" aria-controls="landingNav" aria-expanded="false">${ar?"القائمة":"Menu"}</button><nav class="nav landing-nav" id="landingNav"><a href="#features">${ar?"المميزات":"Features"}</a><a href="#order-flow">${ar?"طريقة الطلب":"How it works"}</a><a href="#pricing">${ar?"الأسعار":"Pricing"}</a><a href="/login">${ar?"تسجيل الدخول":"Sign in"}</a><a class="btn" href="/register">${ar?"ابدأ مجانًا":"Start for free"}</a></nav></header>`}
 function mountLandingNavigation(){
  const button=$("#landingMenuToggle"),nav=$("#landingNav");if(!button||!nav)return;
  const close=(restore=false)=>{nav.classList.remove("open");button.setAttribute("aria-expanded","false");if(restore)button.focus()};
@@ -508,8 +508,8 @@ function landing(){
   eyebrow:"متجرك الإلكتروني يبدأ من هنا",
   title:"اعمل متجر لمشروعك",accent:"واستقبل طلباتك أونلاين.",
   intro:"اعرض منتجاتك برابط باسم متجرك، والعميل يطلب من السلة وإنت تتابع الطلب والمخزون من لوحة واحدة.",
-  cta:"ابدأ مجانًا",secondary:"شوف تجربة الشراء",
-  note:"باقة مجانية دائمة · من غير بطاقة دفع · ومن غير برمجة",
+  cta:"أنشئ متجرك مجانًا",secondary:"شوف تجربة الشراء",
+  note:"من غير بطاقة دفع · ومن غير برمجة · جاهز في دقايق",
   priceNote:"الباقة المجانية من غير مدة. الباقات المدفوعة بتتاخد بدفعة واحدة، والمتجر بيفضل بتاعك.",
   preview:"مثال توضيحي",previewSub:"بيانات ومنتجات تجريبية — لا يتم إرسال طلب حقيقي من هذه المعاينة.",
   featuresEyebrow:"كل اللي مشروعك محتاجه",
@@ -522,8 +522,8 @@ function landing(){
   eyebrow:"Your online store starts here",
   title:"Build your store",accent:"and receive orders online.",
   intro:"Show products through a branded store link. Customers order from the cart while you manage orders and inventory from one dashboard.",
-  cta:"Start free",secondary:"See the shopping demo",
-  note:"Free plan with no time limit · No payment card required · No coding",
+  cta:"Create your free store",secondary:"See the shopping demo",
+  note:"No payment card required · No coding · Ready in minutes",
   priceNote:"The free plan never expires. Paid plans are a single payment, and the store stays yours.",
   preview:"Illustrative demo",previewSub:"Sample products and data only — this preview cannot place a real order.",
   featuresEyebrow:"Everything your business needs",
@@ -532,6 +532,17 @@ function landing(){
   pricingEyebrow:"Choose what fits your growth",pricingTitle:"Start free. Grow at your pace.",
   faqTitle:"A few things you may be wondering",
   foot:"Your online store, your way."
+ };
+ /* The pricing model is: a permanent free plan with no trial and no card, and
+  * paid plans bought with a single payment. Nothing here prints a price of its
+  * own: any amount comes from GET /api/plans, the same payload the pricing
+  * cards use, and only when that payload carries the one-time price. */
+ const heroPriceNote=plansList=>{
+  const list=Array.isArray(plansList)?plansList:[];
+  const once=list.filter(p=>p&&p.code!=="free"&&Number(p.one_time_price)>0).map(p=>Number(p.one_time_price));
+  const from=once.length?Math.min(...once):0;
+  if(ar)return "الباقة المجانية دائمة من غير تجربة."+(from?" والباقات المدفوعة بتتاخد بدفعة واحدة تبدأ من "+money(from)+".":" والباقات المدفوعة بتتاخد بدفعة واحدة.");
+  return "The free plan is permanent with no trial."+(from?" Paid plans are a single payment starting at "+money(from)+".":" Paid plans are a single payment.");
  };
  const features=ar?[
   ["متجر إلكتروني برابط خاص","اعرض منتجاتك وصورها وأسعارها ووصفها في واجهة مرتبة باسم مشروعك، وشارك الرابط على فيسبوك وواتساب وإنستجرام."],
@@ -568,14 +579,14 @@ function landing(){
   ["هل العميل محتاج يعمل حساب عشان يطلب؟","لا. العميل يقدر يتصفح المنتجات ويضيف للسلة ويكمل بيانات التوصيل ويأكد الطلب مباشرة."],
   ["إيه طرق الدفع المتاحة للعميل؟","الدفع عند الاستلام، أو التحويل بعد التواصل مع المتجر عبر واتساب. الدفع الإلكتروني بالبطاقة غير متاح حاليًا."],
   ["هل أقدر أتابع الطلبات؟","أيوه. كل طلب بيظهر في لوحة متجرك، والعميل يقدر يتابع حالته من صفحة تتبع الطلب."],
-  ["إيه الفرق بين الباقة المجانية والمدفوعة؟","الباقة المجانية دائمة ومن غير مدة: متجر و٢٠ منتج وطلبات غير محدودة. الباقات المدفوعة بتتاخد بدفعة واحدة، وبتفتح منتجات أكتر وقوالب وتحليلات أعمق ودعم بأولوية."],
+  ["هل فيه تجربة مجانية؟","مفيش تجربة بمدة. الباقة المجانية دائمة: من غير بطاقة دفع، ومتاحة لأول 20 متجر. والباقات المدفوعة بتتاخد بدفعة واحدة."],
   ["إزاي العملاء يوصلوا لمتجري؟","كل متجر له رابط خاص تقدر تحطه في البايو وتشاركه على واتساب وفيسبوك وإنستجرام."]
  ]:[
   ["Do I need coding experience?","No. Create your store, add products and manage orders from a straightforward dashboard."],
   ["Do customers need an account to order?","No. Customers can browse, add products to the cart, enter delivery details and place an order directly."],
   ["Which payment methods can customers use?","Cash on delivery, or a transfer confirmed with the store over WhatsApp. Card checkout is not currently available."],
   ["Can customers track their orders?","Yes. Orders appear in your dashboard, and customers can check their status on the order-tracking page."],
-  ["What is the difference between the free and paid plans?","The free plan has no time limit: a store, 20 products and unlimited orders. Paid plans are a single payment and add more products, more themes, deeper analytics and priority support."],
+  ["Is there a free trial?","There is no timed trial. The free plan is permanent, with no card, for the first 20 stores. Paid plans are a single payment."],
   ["How do customers find my store?","Every store has its own link to share in your bio, on WhatsApp, Facebook and Instagram."]
  ];
  const featureIcons=["✧","↗","▤","◇","⌁","◈","◎","✦","▦"];
@@ -585,7 +596,7 @@ function landing(){
  const renderPricingHtml=(plansList,catalogData)=>renderPricingSection({plans:plansList,features:catalogData.features||[],groups:catalogData.groups||[],planCopy:catalogData.plan_copy||{},planOrder:catalogData.plan_order||[],lang:ar?"ar":"en",formatPrice:money});
  const pricingHtml=renderPricingHtml(pricing,catalog)||'<p class="muted small">جاري تحميل أسعار الباقات الحالية...</p>';
  shell(`<div id="publicSite" data-site-theme="none">${header()}<main class="wrap baynzo-landing">
- <section class="hero baynzo-hero"><div class="baynzo-hero-copy"><div class="eyebrow">${copy.eyebrow}</div><h1>${copy.title} <span class="gold">${copy.accent}</span></h1><p>${copy.intro}</p><div class="hero-actions"><a class="btn" href="/register">${copy.cta} →</a><a class="btn ghost" href="#store-demo">${copy.secondary}</a></div><div id="seasonalAccentSlot" class="seasonal-accent-slot" hidden></div><div class="baynzo-hero-note"><span>✓</span>${copy.note}</div><p class="baynzo-hero-price-note">${copy.priceNote}</p></div><div class="mock baynzo-preview" id="store-demo"><div class="mock-head"><span>BAYNZO STORE</span><span class="preview-live">● ${ar?"مثال توضيحي":"ILLUSTRATIVE DEMO"}</span></div><div class="seasonal-artwork-panel" aria-hidden="true"><img id="seasonalArtwork" src="/seasonal-artwork/none.svg" alt=""></div><div class="baynzo-preview-store"><div class="baynzo-preview-heading"><div><small>${ar?"متجر تجريبي":"SAMPLE STORE"}</small><b>${ar?"اختار اللي بتحبه":"Find your favourites"}</b></div><span class="baynzo-preview-bag">▢</span></div><div class="baynzo-preview-categories"><span>${ar?"الكل":"All"}</span><span>${ar?"ملابس":"Fashion"}</span><span>${ar?"إكسسوارات":"Accessories"}</span><span>${ar?"هدايا":"Gifts"}</span></div><div class="baynzo-preview-products"><div><i>✦</i><b>${ar?"حقيبة تجريبية":"Sample tote bag"}</b><small>${ar?"199 ج.م · متاح":"EGP 199 · In stock"}</small></div><div><i>◇</i><b>${ar?"إكسسوار تجريبي":"Sample accessory"}</b><small>${ar?"149 ج.م · متاح":"EGP 149 · In stock"}</small></div></div><div class="baynzo-preview-checkout"><span>${ar?"حالة الطلب: تم الاستلام":"Order status: Received"}</span><b>${ar?"السلة · 1 منتج":"Cart · 1 item"} ↗</b></div></div><p class="muted small">${copy.previewSub}</p></div></section>
+ <section class="hero baynzo-hero"><div class="baynzo-hero-copy"><div class="eyebrow">${copy.eyebrow}</div><h1>${copy.title} <span class="gold">${copy.accent}</span></h1><p>${copy.intro}</p><div class="hero-actions"><a class="btn" href="/register">${copy.cta} →</a><a class="btn ghost" href="#store-demo">${copy.secondary}</a></div><div id="seasonalAccentSlot" class="seasonal-accent-slot" hidden></div><div class="baynzo-hero-note"><span>✓</span>${copy.note}</div><p class="baynzo-hero-price-note" id="heroPriceNote">${heroPriceNote(pricing)}</p></div><div class="mock baynzo-preview" id="store-demo"><div class="mock-head"><span>BAYNZO STORE</span><span class="preview-live">● ${ar?"مثال توضيحي":"ILLUSTRATIVE DEMO"}</span></div><div class="seasonal-artwork-panel" aria-hidden="true"><img id="seasonalArtwork" src="/seasonal-artwork/none.svg" alt=""></div><div class="baynzo-preview-store"><div class="baynzo-preview-heading"><div><small>${ar?"متجر تجريبي":"SAMPLE STORE"}</small><b>${ar?"اختار اللي بتحبه":"Find your favourites"}</b></div><span class="baynzo-preview-bag">▢</span></div><div class="baynzo-preview-categories"><span>${ar?"الكل":"All"}</span><span>${ar?"ملابس":"Fashion"}</span><span>${ar?"إكسسوارات":"Accessories"}</span><span>${ar?"هدايا":"Gifts"}</span></div><div class="baynzo-preview-products"><div><i>✦</i><b>${ar?"حقيبة تجريبية":"Sample tote bag"}</b><small>${ar?"199 ج.م · متاح":"EGP 199 · In stock"}</small></div><div><i>◇</i><b>${ar?"إكسسوار تجريبي":"Sample accessory"}</b><small>${ar?"149 ج.م · متاح":"EGP 149 · In stock"}</small></div></div><div class="baynzo-preview-checkout"><span>${ar?"حالة الطلب: تم الاستلام":"Order status: Received"}</span><b>${ar?"السلة · 1 منتج":"Cart · 1 item"} ↗</b></div></div><p class="muted small">${copy.previewSub}</p></div></section>
  ${seasonalOfferMarkup()}
  <section class="baynzo-benefit-strip"><span>✓ ${ar?"من غير برمجة":"No coding"}</span><span>✓ ${ar?"رابط خاص بمتجرك":"Your own store link"}</span><span>✓ ${ar?"باقة مجانية دائمة":"Free plan, no time limit"}</span></section>
  <section class="section" id="features"><div class="eyebrow">${copy.featuresEyebrow}</div><h2>${copy.featuresTitle}</h2><div class="features baynzo-features">${featureHtml}</div></section>
@@ -593,10 +604,10 @@ function landing(){
  <section class="section baynzo-how"><div><div class="eyebrow">${copy.stepsEyebrow}</div><h2>${copy.stepsTitle}</h2><p class="muted">${ar?"مش محتاج تبدأ كبير. جهّز الأساسيات وابدأ تعرض منتجاتك.":"You don't need a big setup. Add the essentials and start showcasing your products."}</p></div><div class="baynzo-steps">${stepHtml}</div></section>
  <section class="section" id="pricing"><div class="eyebrow">${copy.pricingEyebrow}</div><h2>${copy.pricingTitle}</h2><div class="pricing-grid">${pricingHtml}</div><p class="plan-model-note">${ar?"دفعة واحدة ومفيش اشتراك شهري: بتدفع مرة واحدة والمتجر بيفضل بتاعك. إحنا شايلين الاستضافة والتحديثات؛ ولو حصل أي تغيير في الاستضافة أو الأسعار هنبلّغك قبلها، وبياناتك (المنتجات والطلبات) تقدر تصدّرها CSV في أي وقت.":"One payment, no monthly subscription: you pay once and the store stays yours. We carry hosting and updates. If hosting or pricing ever changes we will tell you first, and you can export your products and orders as CSV at any time."}</p></section>
  <section class="section baynzo-faq"><div class="eyebrow">${ar?"محتاج تعرف إيه كمان؟":"GOOD TO KNOW"}</div><h2>${copy.faqTitle}</h2><div class="baynzo-faq-list">${faqHtml}</div></section>
- <section class="baynzo-final-cta"><div><div class="eyebrow">BAYNZO</div><h2>${ar?"ابدأ بخطوة صغيرة. وخلي مشروعك يكبر.":"Start with one simple step. Give your business room to grow."}</h2><p>${ar?"ابدأ بالباقة المجانية، وارتقِ لما تحتاج.":"Start on the free plan and move up when you need to."}</p></div><a class="btn" href="/register">${copy.cta} →</a></section>
+ <section class="baynzo-final-cta"><div><div class="eyebrow">BAYNZO</div><h2>${ar?"ابدأ بخطوة صغيرة. وخلي مشروعك يكبر.":"Start with one simple step. Give your business room to grow."}</h2><p>${ar?"باقة مجانية دائمة، ومن غير بطاقة دفع.":"A permanent free plan. No card needed."}</p></div><a class="btn" href="/register">${copy.cta} →</a></section>
  </main><footer class="footer"><div class="wrap">© ${new Date().getFullYear()} BAYNZO. ${copy.foot}</div></footer></div>`);
  mountLandingNavigation();
- pricingPromise.then(result=>{const grid=document.querySelector("#pricing .pricing-grid");if(grid)grid.innerHTML=renderPricingHtml(result.plans,result)||'<p class="muted small">تعذر تحميل أسعار الباقات حاليًا. جرّب تحديث الصفحة.</p>'});
+ pricingPromise.then(result=>{const grid=document.querySelector("#pricing .pricing-grid");if(grid)grid.innerHTML=renderPricingHtml(result.plans,result)||'<p class="muted small">تعذر تحميل أسعار الباقات حاليًا. جرّب تحديث الصفحة.</p>';const heroNote=document.querySelector("#heroPriceNote");if(heroNote)heroNote.textContent=heroPriceNote(result.plans)});
 }
 function authPage(mode){
  const reg=mode==="register";
