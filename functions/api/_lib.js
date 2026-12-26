@@ -1,6 +1,14 @@
 import { emailConfigured, sendEmail, senderIdentity, SUPPORT_EMAIL } from "./_email.js";
+import { capabilityDenial } from "./_plan-catalog.js";
 export const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 export const fail=(message,status=400,code="")=>json(code?{error:message,code}:{error:message},status);
+/* One refusal for every plan-gated endpoint: 403, a stable `plan_feature_required`
+ * code, and the capability, current plan and first plan that includes it. */
+export function planRefused(store,featureId,message){
+ const denial=capabilityDenial(store,featureId,message);
+ if(denial)return json(denial.body,denial.status);
+ return json({error:message||"This feature is not included in your plan.",code:"plan_feature_required",feature:featureId,required_plan:null,current_plan:store?.plan||null},403);
+}
 export const id=()=>crypto.randomUUID();
 /* An unguessable reference for a link that has to work without a session.
    16 random bytes: 32 hex characters, far beyond guessing, and no pattern a

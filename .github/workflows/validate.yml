@@ -61,6 +61,8 @@ jobs:
         run: node scripts/test-legal-pages.mjs
       - name: Test the pricing page against the plan catalogue
         run: node scripts/test-plan-pricing.mjs
+      - name: Test the plan-capability layer and the API refusal behind a plan
+        run: node scripts/test-plan-capabilities.mjs
       - name: Test the one-time upgrade difference and double-payment guards
         run: node scripts/test-plan-upgrade.mjs
       - name: Test every path that quotes or grants a one-time price

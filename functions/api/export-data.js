@@ -1,10 +1,10 @@
-import {fail,userFrom,getStore} from "./_lib.js";
+import {fail,userFrom,getStore,planRefused} from "./_lib.js";
 import {storeAllows} from "./_plan-catalog.js";
 const cell=value=>{let s=String(value??"");if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
 export async function onRequestGet({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  const store=await getStore(env,user.id);if(!store)return fail("Store subscription is inactive",403);
- if(!storeAllows(store,"csv-export"))return fail("تصدير البيانات متاح في الباقة المدفوعة (بداية أو أعلى).",403);
+ if(!storeAllows(store,"csv-export"))return planRefused(store,"csv-export","تصدير البيانات متاح في الباقة المدفوعة (بداية أو أعلى).");
  const type=new URL(request.url).searchParams.get("type")||"orders";
  let headers,rows;
  if(type==="orders"){

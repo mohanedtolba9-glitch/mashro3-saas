@@ -22,9 +22,11 @@ const COPY = {
     orders: "الطلبات",
     themes: "قوالب المتجر",
     unlimited: "بلا حد",
-    included: "كل اللي في الباقة",
+    included: "اللي بتاخده في الباقة",
     locked: "متاح في باقة أعلى",
     features: "ميزة",
+    inherits: "وكل اللي في باقة",
+    lockedMore: "كمان في باقات أعلى",
     newBadge: "جديد",
     ctaFree: "ابدأ مجانًا",
     ctaRequest: "اطلب",
@@ -40,9 +42,11 @@ const COPY = {
     orders: "Orders",
     themes: "Store themes",
     unlimited: "Unlimited",
-    included: "Included in this plan",
+    included: "What this plan includes",
     locked: "Available on a higher plan",
     features: "features",
+    inherits: "Plus everything in",
+    lockedMore: "more on the higher plans",
     newBadge: "New",
     ctaFree: "Start free",
     ctaRequest: "Request",
@@ -56,6 +60,23 @@ function esc(value) {
 
 export function planMark(code) {
   return '<span class="plan-mark plan-mark-' + esc(code) + '" aria-label="' + esc(code) + '">' + (PLAN_GLYPH[code] || "◇") + "</span>";
+}
+
+/* Arabic counts a noun differently at 1, 2, 3-10 and 11+, so "7 ميزة" reads as a
+ * mistake on a card. English keeps the digit and the plural. */
+function featureCount(count, lang) {
+  const n = Number(count) || 0;
+  if (lang !== "ar") return n + " " + (n === 1 ? "feature" : "features");
+  if (n === 2) return n + " ميزتين";
+  if (n >= 3 && n <= 10) return n + " ميزات";
+  return n + " ميزة";
+}
+
+/* The locked line counts what is not on this plan without naming every row. */
+function lockedText(count, lang) {
+  return lang === "ar"
+    ? "+ " + featureCount(count, "ar") + " كمان في باقات أعلى"
+    : "+ " + count + " more on the higher plans";
 }
 
 function label(feature, lang) {
@@ -85,37 +106,39 @@ function featureItem(feature, options) {
   return '<li class="' + cls + '" data-feature="' + esc(feature.id) + '"><i aria-hidden="true">' + icon + "</i><span>" + esc(label(feature, lang)) + "</span>" + badgeHtml + tierHtml + "</li>";
 }
 
-function featureBlock(plan, catalogue, copy, lang, planNames) {
+/* One card's feature list: only what this plan actually gets.
+ *
+ * The four plans used to repeat every feature on every card, ticked or crossed,
+ * which is why they read as the same plan four times. A card now lists the
+ * features that first appear on this plan, one line that says it also carries
+ * everything from the plan below, and one line that counts what is still locked.
+ */
+function featureBlock(plan, catalogue, copy, lang, planNames, previousPlanName) {
   const features = catalogue.features || [];
   const groups = catalogue.groups || [];
   const allowed = id => catalogue.allows(plan, id);
   const firstPlan = id => catalogue.firstPlan(id, catalogue.plans);
-  const includedCount = features.filter(feature => allowed(feature.id)).length;
+  const own = features.filter(feature => allowed(feature.id) && firstPlan(feature.id) === plan.code);
+  const inheritedCount = features.filter(feature => allowed(feature.id)).length - own.length;
+  const lockedCount = features.filter(feature => !allowed(feature.id)).length;
 
-  const includedGroups = groups.map(group => {
-    const items = features.filter(feature => feature.group === group.id && allowed(feature.id));
+  const ownGroups = groups.map(group => {
+    const items = own.filter(feature => feature.group === group.id);
     if (!items.length) return "";
     return '<div class="plan-feature-group"><h4>' + esc(lang === "ar" ? group.ar : group.en) + "</h4><ul>" +
-      items.map(feature => featureItem(feature, {
-        lang,
-        allowed: true,
-        badge: plan.code !== "free" && firstPlan(feature.id) === plan.code ? copy.newBadge : ""
-      })).join("") + "</ul></div>";
+      items.map(feature => featureItem(feature, {lang, allowed: true})).join("") + "</ul></div>";
   }).join("");
 
-  const locked = features.filter(feature => !allowed(feature.id));
-  const lockedHtml = locked.length
-    ? '<div class="plan-feature-group is-locked"><h4>' + copy.locked + "</h4><ul>" +
-      locked.map(feature => featureItem(feature, {
-        lang,
-        allowed: false,
-        upgradeTo: planNames[firstPlan(feature.id)] || ""
-      })).join("") + "</ul></div>"
+  const inheritsHtml = inheritedCount > 0 && previousPlanName
+    ? '<p class="plan-inherits">↳ ' + copy.inherits + " <b>" + esc(previousPlanName) + "</b> <i>(" + featureCount(inheritedCount, lang) + ")</i></p>"
+    : "";
+  const lockedHtml = lockedCount > 0
+    ? '<p class="plan-locked-note">' + lockedText(lockedCount, lang) + "</p>"
     : "";
 
   return '<div class="plan-feature-block">' +
-    '<div class="plan-feature-title"><span>' + copy.included + "</span><b>" + includedCount + " " + copy.features + "</b></div>" +
-    includedGroups + lockedHtml + "</div>";
+    '<div class="plan-feature-title"><span>' + copy.included + "</span><b>" + featureCount(own.length, lang) + "</b></div>" +
+    ownGroups + inheritsHtml + lockedHtml + "</div>";
 }
 
 /* catalogue: {features, groups, planCopy, planOrder} */
@@ -166,7 +189,7 @@ export function renderPricingSection(options) {
       "<div><span>" + copy.orders + "</span><b>" + capacityText(plan.monthly_orders_limit, copy) + "</b></div>" +
       "<div><span>" + copy.themes + "</span><b>" + (themes > 0 ? themes : "—") + "</b></div>" +
       "</div>" +
-      featureBlock(plan, catalogue, copy, lang, planNames) +
+      featureBlock(plan, catalogue, copy, lang, planNames, planNames[ordered[ordered.indexOf(plan) - 1]?.code]) +
       '<a class="btn secondary plan-public-cta" href="/register">' + (trial ? copy.ctaFree : copy.ctaRequest + " " + esc(nameOf(plan.code))) + "</a>" +
       '<p class="plan-grace-note">' + (trial ? copy.cardFree : copy.onceNote) + "</p></article>";
   }).join("");
