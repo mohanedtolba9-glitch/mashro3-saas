@@ -1,11 +1,11 @@
 {
-    "name": "khofash_admin",
-    "short_name": "khofash_admin",
+    "name": "BAYNZO ADMIN",
+    "short_name": "BAYNZO",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "The BAYNZO console: stores, orders, plans and support in one place.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
