@@ -14,9 +14,9 @@ import {json,fail,body,clean,requireAdmin} from "../../_lib.js";
 import {applyPaymentResult,intentPayload,proofForIntent,STAGE} from "../../_plan-payments.js";
 
 export async function onRequestGet({request,env,params}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const intent=await env.DB.prepare("SELECT * FROM plan_payment_intents WHERE id=?").bind(params.id).first();
- if(!intent)return fail("Payment intent not found",404);
+ if(!intent)return fail("طلب الدفع مش موجود.",404);
  const store=await env.DB.prepare("SELECT id,name FROM stores WHERE id=?").bind(intent.store_id).first();
  const owner=await env.DB.prepare("SELECT name,email FROM users WHERE id=?").bind(intent.owner_id).first();
  const proof=await proofForIntent(env,intent.id);
@@ -24,17 +24,17 @@ export async function onRequestGet({request,env,params}){
 }
 
 export async function onRequestPatch({request,env,params}){
- const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
+ const actor=await requireAdmin(request,env);if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const d=await body(request);
  /* The console's approve button sends "confirmed" for a payment intent, the API and the
     Telegram buttons say "approved". Both mean the same decision. */
  const requested=String(d?.decision||"");
  const decision=requested==="confirmed"?"approved":requested;
- if(!["approved","rejected"].includes(decision))return fail("Choose approve or reject");
+ if(!["approved","rejected"].includes(decision))return fail("اختار موافقة أو رفض.");
  const intent=await env.DB.prepare("SELECT id,stage,amount_egp,reported_amount_egp,requested_plan FROM plan_payment_intents WHERE id=?").bind(params.id).first();
- if(!intent)return fail("Payment intent not found",404);
- if(intent.stage===STAGE.APPROVED)return fail("This payment was already approved",409);
- if(intent.stage===STAGE.REJECTED)return fail("This payment was already rejected",409);
+ if(!intent)return fail("طلب الدفع مش موجود.",404);
+ if(intent.stage===STAGE.APPROVED)return fail("الدفعة دي اتوافق عليها بالفعل.",409);
+ if(intent.stage===STAGE.REJECTED)return fail("الدفعة دي اترفضت بالفعل.",409);
  const note=clean(d.admin_note,500);
  if(decision==="rejected"&&note.length<3)return fail("اكتب سبب الرفض، لأن صاحب المتجر هو اللي هيشوفه.",400);
 
@@ -49,7 +49,7 @@ export async function onRequestPatch({request,env,params}){
   source:"admin_panel"
  });
  if(!result.ok){
-  const message=result.reason==="intent_not_found"?"Payment intent not found":result.reason==="plan_unavailable"?"This plan is no longer available":result.reason==="store_not_found"?"Store not found":"The payment could not be applied";
+  const message=result.reason==="intent_not_found"?"طلب الدفع مش موجود.":result.reason==="plan_unavailable"?"الباقة دي مبقتش متاحة.":result.reason==="store_not_found"?"المتجر غير موجود.":"The payment could not be applied";
   return fail(message,409);
  }
  return json({ok:true,stage:result.stage,already:!!result.already,store_id:result.store_id,requested_plan:result.requested_plan,grant:result.grant||null});

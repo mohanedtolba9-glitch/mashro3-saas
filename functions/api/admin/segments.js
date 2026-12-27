@@ -12,15 +12,15 @@ async function getSegment(env,key){
  return r.results||[];
 }
 export async function onRequestGet({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const counts={};
  for(const [key,cfg] of Object.entries(segments)){const rows=await getSegment(env,key);counts[key]={label:cfg.label,count:rows.length};}
  const key=new URL(request.url).searchParams.get("segment");
  return json({segments:counts,stores:key&&segments[key]?await getSegment(env,key):[]});
 }
 export async function onRequestPost({request,env}){
- const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
- const d=await body(request);if(!d)return fail("Invalid request");
+ const actor=await requireAdmin(request,env);if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
+ const d=await body(request);if(!d)return fail("الطلب غير صالح.");
  const key=clean(d.segment,40),title=clean(d.title,100),message=clean(d.message,1000);
  if(!segments[key]||title.length<3||message.length<3)return fail("اختر شريحة واكتب عنوانًا ورسالة واضحة");
  const stores=await getSegment(env,key);if(!stores.length)return fail("لا يوجد عملاء في هذه الشريحة",404);

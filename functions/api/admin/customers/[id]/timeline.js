@@ -2,9 +2,9 @@ import {json,fail,requireAdmin} from "../../../_lib.js";
 
 export async function onRequestGet({request,env,params}){
  const actor=await requireAdmin(request,env);
- if(!actor)return fail("Administrator sign-in required",401);
+ if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const user=await env.DB.prepare("SELECT id,name,email,created_at FROM users WHERE id=?").bind(params.id).first();
- if(!user)return fail("Customer not found",404);
+ if(!user)return fail("العميل غير موجود.",404);
  const store=await env.DB.prepare("SELECT id,name,slug,created_at,plan,status FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
  if(!store)return json({customer:user,store:null,events:[{type:"account",title:"Account created",detail:"Customer account registered",created_at:user.created_at}]});
  const [orders,tickets,invoices,feedback,notifications]=await Promise.all([

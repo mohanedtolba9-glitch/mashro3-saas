@@ -1,18 +1,18 @@
 import {json,fail,body,clean,requireAdmin,auditAdmin} from "../../../_lib.js";
 export async function onRequestGet({request,env,params}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const user=await env.DB.prepare("SELECT id FROM users WHERE id=?").bind(params.id).first();
- if(!user)return fail("Customer not found",404);
+ if(!user)return fail("العميل غير موجود.",404);
  const rows=await env.DB.prepare("SELECT d.device_hash,d.device_label,d.created_at,d.last_seen_at,b.reason ban_reason,b.expires_at ban_expires_at FROM customer_devices d LEFT JOIN device_bans b ON b.device_hash=d.device_hash WHERE d.user_id=? ORDER BY d.last_seen_at DESC LIMIT 100").bind(user.id).all();
  return json({devices:rows.results||[]});
 }
 export async function onRequestPatch({request,env,params}){
- const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
- const d=await body(request);if(!d)return fail("Invalid request");
+ const actor=await requireAdmin(request,env);if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
+ const d=await body(request);if(!d)return fail("الطلب غير صالح.");
  const deviceHash=clean(d.device_hash,64),action=clean(d.action,20);
- if(!/^[a-f0-9]{64}$/.test(deviceHash))return fail("Invalid device reference");
+ if(!/^[a-f0-9]{64}$/.test(deviceHash))return fail("مرجع الجهاز غير صالح.");
  const device=await env.DB.prepare("SELECT device_hash,user_id FROM customer_devices WHERE device_hash=? AND user_id=?").bind(deviceHash,params.id).first();
- if(!device)return fail("Device not found for this customer",404);
+ if(!device)return fail("الجهاز ده مش تابع للعميل ده.",404);
  if(action==="ban"){
   const reason=clean(d.reason,500),days=d.duration_days===null?null:Number(d.duration_days);
   if(reason.length<3)return fail("اكتب سبب حظر الجهاز");
@@ -30,5 +30,5 @@ export async function onRequestPatch({request,env,params}){
   await auditAdmin(env,actor,"customer_device_unbanned","device",deviceHash,{customer_id:params.id});
   return json({ok:true,banned:false});
  }
- return fail("Unsupported device action");
+ return fail("الإجراء ده مش مدعوم على الأجهزة.");
 }

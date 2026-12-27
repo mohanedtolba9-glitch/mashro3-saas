@@ -1,16 +1,16 @@
 import {json,fail,body,clean,requireAdmin,auditAdmin,notifyCustomer} from "../../_lib.js";
 
 export async function onRequestPatch({request,env,params}) {
-  const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
+  const actor=await requireAdmin(request,env);if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
   const d=await body(request);
-  if(!d || !["approved","rejected"].includes(d.decision)) return fail("Choose approve or reject");
+  if(!d || !["approved","rejected"].includes(d.decision)) return fail("اختار موافقة أو رفض.");
   const row=await env.DB.prepare("SELECT id,store_id,owner_id,amount_egp,billing_cycle,duration_months,status,coupon_id FROM renewal_requests WHERE id=?").bind(params.id).first();
-  if(!row) return fail("Renewal request not found",404);
-  if(row.status!=="pending") return fail("This request has already been reviewed",409);
+  if(!row) return fail("طلب التجديد مش موجود.",404);
+  if(row.status!=="pending") return fail("الطلب ده اتراجع بالفعل.",409);
   const now=Date.now();
   if(d.decision==="approved") {
     const store=await env.DB.prepare("SELECT subscription_ends_at,monthly_price_egp FROM stores WHERE id=?").bind(row.store_id).first();
-    if(!store) return fail("Store not found",404);
+    if(!store) return fail("المتجر غير موجود.",404);
     const start=Math.max(now,Number(store.subscription_ends_at||0));
     const months=Math.max(1,Math.min(12,Number(row.duration_months||1))),end=new Date(start),day=end.getUTCDate();end.setUTCDate(1);end.setUTCMonth(end.getUTCMonth()+months);const last=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()+1,0)).getUTCDate();end.setUTCDate(Math.min(day,last));
     const endAt=end.getTime(),cycle=row.billing_cycle==="yearly"?"yearly":"monthly";

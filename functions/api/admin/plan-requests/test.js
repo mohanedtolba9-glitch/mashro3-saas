@@ -2,9 +2,9 @@ import {json,fail,requireAdmin,id,passwordRecord,auditAdmin} from "../../_lib.js
 
 export async function onRequestPost({request,env}) {
  const actor=await requireAdmin(request,env);
- if(!actor)return fail("Administrator sign-in required",401);
+ if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const plan=await env.DB.prepare("SELECT code,name,monthly_price FROM plans WHERE code='starter' AND is_active=1").first();
- if(!plan||!Number.isSafeInteger(Number(plan.monthly_price))||Number(plan.monthly_price)<=0)return fail("The paid Starter plan is unavailable for the test",409);
+ if(!plan||!Number.isSafeInteger(Number(plan.monthly_price))||Number(plan.monthly_price)<=0)return fail("باقة Starter المدفوعة مش متاحة للاختبار.",409);
  const userId=id(),storeId=id(),intentId=id(),now=Date.now();
  const suffix=userId.replace(/-/g,"").slice(0,10);
  const email="payment-test-"+suffix+"@example.invalid";
@@ -20,7 +20,7 @@ export async function onRequestPost({request,env}) {
   ]);
  } catch(e) {
   await env.DB.prepare("DELETE FROM users WHERE id=?").bind(userId).run().catch(()=>null);
-  return fail("Could not create the isolated test request: "+String(e?.message||e).slice(0,180),500);
+  return fail("مش قادرين نعمل طلب الاختبار المعزول: "+String(e?.message||e).slice(0,180),500);
  }
  await auditAdmin(env,actor,"payment_test_created","plan_request",intentId,{store_id:storeId,test:true});
  return json({ok:true,test:true,request_id:intentId,store_name:storeName,email,plan:plan.code,amount_egp:Number(plan.monthly_price),message:"Test-only request created. No payment was received."},201);
@@ -36,9 +36,9 @@ export async function onRequestPost({request,env}) {
  */
 export async function onRequestDelete({request,env}) {
  const actor=await requireAdmin(request,env);
- if(!actor)return fail("Administrator sign-in required",401);
+ if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const confirm=String(new URL(request.url).searchParams.get("confirm")||"");
- if(confirm!=="BAYNZO_TEST_CLEANUP")return fail("Confirm the cleanup with confirm=BAYNZO_TEST_CLEANUP",409);
+ if(confirm!=="BAYNZO_TEST_CLEANUP")return fail("أكّد التنضيف بـ confirm=BAYNZO_TEST_CLEANUP.",409);
  const rows=await env.DB.prepare("SELECT u.id FROM users u WHERE u.email LIKE 'payment-test-%@example.invalid' AND EXISTS (SELECT 1 FROM stores s WHERE s.owner_id=u.id AND s.name LIKE 'BAYNZO TEST %')").all();
  const ids=(rows.results||[]).map(row=>row.id);
  for(const userId of ids){

@@ -1,11 +1,11 @@
 import {json,fail,body,clean,requireAdmin,auditAdmin,reinstateStoreAfterBan} from "../../_lib.js";
 export async function onRequestPatch({request,env,params}){
- const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
- const d=await body(request);if(!d)return fail("Invalid request");
+ const actor=await requireAdmin(request,env);if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
+ const d=await body(request);if(!d)return fail("الطلب غير صالح.");
  const status=d.status==="approved"?"approved":d.status==="rejected"?"rejected":null;
- if(!status)return fail("Invalid review status");
+ if(!status)return fail("حالة المراجعة غير صالحة.");
  const appeal=await env.DB.prepare("SELECT id,user_id,status FROM account_ban_appeals WHERE id=?").bind(params.id).first();
- if(!appeal)return fail("Appeal not found",404);
+ if(!appeal)return fail("استئناف الإيقاف مش موجود.",404);
  const note=clean(d.admin_note,500);
  let reinstated=null;
  if(status==="approved"){

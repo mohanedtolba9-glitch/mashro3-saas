@@ -3,14 +3,14 @@ import {runKhofashAI,usageSnapshot,normalizeMessages} from "../_ai.js";
 
 export async function onRequestGet({request,env}){
  const actor=await requireAdmin(request,env);
- if(!actor)return fail("Administrator sign-in required",401);
+ if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
  return json({ok:true,usage:await usageSnapshot(env)});
 }
 export async function onRequestPost({request,env}){
  const actor=await requireAdmin(request,env);
- if(!actor)return fail("Administrator sign-in required",401);
+ if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const data=await body(request);
- if(!data||!Array.isArray(data.messages))return fail("Invalid conversation payload");
+ if(!data||!Array.isArray(data.messages))return fail("بيانات المحادثة غير صالحة.");
  const messages=normalizeMessages(data.messages,6,1200);
  if(!messages.length||messages[messages.length-1].role!=="user")return fail("اكتب سؤالك أولًا");
  const latest=messages[messages.length-1].content;

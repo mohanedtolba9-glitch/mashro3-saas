@@ -5,11 +5,11 @@ import {fail,requireAdmin} from "../../../_lib.js";
 import {proofBytes} from "../../../_plan-payments.js";
 
 export async function onRequestGet({request,env,params}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const proof=await env.DB.prepare("SELECT mime_type,image_base64 FROM plan_payment_proofs WHERE intent_id=? ORDER BY created_at DESC LIMIT 1").bind(params.id).first();
- if(!proof)return fail("No transfer screenshot was uploaded for this payment",404);
+ if(!proof)return fail("مفيش صورة تحويل مرفوعة للدفعة دي.",404);
  const bytes=proofBytes(proof);
- if(!bytes)return fail("The stored screenshot could not be read",500);
+ if(!bytes)return fail("مش قادرين نقرا صورة التحويل المحفوظة.",500);
  return new Response(bytes,{
   status:200,
   headers:{

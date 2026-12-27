@@ -1,6 +1,6 @@
 import {json,fail,requireAdmin} from "../_lib.js";
 export async function onRequestGet({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const url=new URL(request.url),range=Math.min(90,Math.max(1,Number(url.searchParams.get("days")||30)));
  const since=`datetime('now','-${range} days')`;
  const [funnel,sources,daily,pages,previous]=await Promise.all([

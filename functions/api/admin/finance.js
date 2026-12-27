@@ -1,6 +1,6 @@
 import {json,fail,body,clean,id,requireAdmin} from "../_lib.js";
 export async function onRequestGet({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const [paid,renewals,expenses]=await Promise.all([
   env.DB.prepare("SELECT id,amount_egp,requested_plan requested_plan,created_at,'اشتراك باقة' description,'plan' source_type FROM plan_payment_intents WHERE status='completed' ORDER BY created_at DESC LIMIT 500").all(),
   env.DB.prepare("SELECT id,amount_egp,'تجديد اشتراك' description,created_at,'renewal' source_type FROM renewal_requests WHERE status='approved' ORDER BY created_at DESC LIMIT 500").all(),
@@ -17,8 +17,8 @@ export async function onRequestGet({request,env}){
  return json({summary:{...cur,profit_margin_pct,revenue_change_pct:pct(cur.revenue,prev.revenue),expense_change_pct:pct(cur.expenses,prev.expenses),profit_change_pct:pct(cur.profit,prev.profit),current_month:current,previous_month:previous},monthly,entries:entries.slice(0,250)});
 }
 export async function onRequestPost({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
- const d=await body(request);if(!d)return fail("Invalid request");
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
+ const d=await body(request);if(!d)return fail("الطلب غير صالح.");
  const amount=Number(d.amount_egp!==undefined?d.amount_egp:d.amount),description=clean(d.description,240);
  /* The console's expense form sends the category as a key (operations, hosting,
     marketing, fees, other) while the ledger stores and shows the Arabic label. Both
