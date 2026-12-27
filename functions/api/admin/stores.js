@@ -25,7 +25,7 @@ function withLastActivity(rows){
  });
 }
 export async function onRequestGet({request,env}) {
- if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env)) return fail("لازم تسجيل دخول الأدمن الأول.",401);
  await env.DB.prepare("UPDATE stores SET subscription_ends_at=COALESCE(subscription_ends_at,subscription_paused_at)+(subscription_pause_until-subscription_paused_at),status='active',subscription_paused_at=NULL,subscription_pause_until=NULL WHERE subscription_pause_until IS NOT NULL AND subscription_pause_until<=?").bind(Date.now()).run();
  await env.DB.prepare("UPDATE stores SET status='suspended' WHERE status='active' AND subscription_ends_at IS NOT NULL AND subscription_ends_at+432000000<?").bind(Date.now()).run();
  const r=await env.DB.prepare("SELECT s.id store_id,s.name store_name,s.slug,s.phone,s.plan,s.status,s.created_at,s.subscription_started_at,s.subscription_ends_at,s.monthly_price_egp,s.subscription_cycle,s.subscription_amount_egp,s.subscription_paused_at,s.subscription_pause_until,s.telegram_chat_id,u.id owner_id,u.name owner_name,u.email owner_email,(SELECT COUNT(*) FROM products p WHERE p.store_id=s.id) products_count,(SELECT COUNT(*) FROM orders o WHERE o.store_id=s.id) orders_count,(SELECT COUNT(*) FROM support_tickets t WHERE t.store_id=s.id) support_tickets_count,(SELECT COUNT(*) FROM support_tickets t WHERE t.store_id=s.id AND t.status!='resolved') open_support_tickets_count,(SELECT t.subject FROM support_tickets t WHERE t.store_id=s.id ORDER BY t.updated_at DESC LIMIT 1) last_support_subject,(SELECT t.status FROM support_tickets t WHERE t.store_id=s.id ORDER BY t.updated_at DESC LIMIT 1) last_support_status,(SELECT t.updated_at FROM support_tickets t WHERE t.store_id=s.id ORDER BY t.updated_at DESC LIMIT 1) last_support_at,(SELECT MAX(o.created_at) FROM orders o WHERE o.store_id=s.id) last_order_at,(SELECT MAX(p.created_at) FROM products p WHERE p.store_id=s.id) last_product_at,u.is_active,b.reason ban_reason,b.expires_at ban_expires_at FROM stores s JOIN users u ON u.id=s.owner_id LEFT JOIN account_bans b ON b.user_id=u.id WHERE NOT EXISTS (SELECT 1 FROM customer_account_archive_state a WHERE a.user_id=u.id) ORDER BY s.created_at DESC").all();
@@ -41,16 +41,16 @@ export async function onRequestGet({request,env}) {
  return json({stores:withLastActivity(r.results||[]),stats:{...(stats||{}),free_tier_used:free.count,free_tier_cap:free.cap,free_tier_remaining:free.remaining},plans:planRows.results||[]});
 }
 export async function onRequestPost({request,env}) {
- if(!await requireAdmin(request,env)) return fail("Administrator sign-in required",401);
- const d=await body(request); if(!d) return fail("Invalid request");
+ if(!await requireAdmin(request,env)) return fail("لازم تسجيل دخول الأدمن الأول.",401);
+ const d=await body(request); if(!d) return fail("الطلب غير صالح.");
  const owner=clean(d.owner_name,80),email=clean(d.email,190).toLowerCase(),store=clean(d.store_name,80),password=String(d.password||""),plan=String(d.plan||"free");
- if(owner.length<2||store.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<10||!plans.includes(plan)) return fail("Check the owner name, email, store name, password (10+ characters) and plan.");
- if(await isAdminEmail(email,env))return fail("This email is reserved for platform administration",403);
- if(await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first()) return fail("Email already exists",409);
+ if(owner.length<2||store.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<10||!plans.includes(plan)) return fail("راجع اسم صاحب المتجر والإيميل واسم المتجر والباسورد (10 حروف على الأقل) والباقة.");
+ if(await isAdminEmail(email,env))return fail("الإيميل ده محجوز لإدارة المنصة.",403);
+ if(await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first()) return fail("الإيميل ده مستخدم بالفعل.",409);
  const base=slugify(d.slug||store)||"store"; let slug=base, n=2;
  while(await env.DB.prepare("SELECT id FROM stores WHERE slug=?").bind(slug).first()){slug=base+"-"+n++;}
  const selectedPlan=await env.DB.prepare("SELECT monthly_price FROM plans WHERE code=? AND is_active=1").bind(plan).first();
- if(!selectedPlan&&plan!=="free")return fail("This plan is not currently available",400);
+ if(!selectedPlan&&plan!=="free")return fail("الباقة دي مش متاحة دلوقتي.",400);
  const accountPrice=plan==="free"?99:Number(selectedPlan?.monthly_price??99);
  const uid=id(),sid=id(),record=await passwordRecord(password),now=Date.now();
  await env.DB.batch([

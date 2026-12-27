@@ -1,16 +1,16 @@
 import {json,fail,body,clean,requireAdmin,auditAdmin,reinstateStoreAfterBan} from "../../_lib.js";
 import {archiveAccount} from "../../_archive.js";
 export async function onRequestGet({request,env,params}){
- const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
+ const actor=await requireAdmin(request,env);if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const user=await env.DB.prepare("SELECT u.id,u.name,u.email,u.is_active,u.created_at,s.id store_id,s.name store_name,s.slug,b.reason ban_reason,b.expires_at ban_expires_at,b.created_at ban_created_at FROM users u LEFT JOIN stores s ON s.owner_id=u.id LEFT JOIN account_bans b ON b.user_id=u.id WHERE u.id=?").bind(params.id).first();
- if(!user)return fail("Customer not found",404);
+ if(!user)return fail("العميل غير موجود.",404);
  return json({user});
 }
 export async function onRequestPatch({request,env,params}){
- const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
- const d=await body(request);if(!d)return fail("Invalid request");
+ const actor=await requireAdmin(request,env);if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
+ const d=await body(request);if(!d)return fail("الطلب غير صالح.");
  const user=await env.DB.prepare("SELECT id,is_active FROM users WHERE id=?").bind(params.id).first();
- if(!user)return fail("Customer not found",404);
+ if(!user)return fail("العميل غير موجود.",404);
  const action=clean(d.action,20);
  if(action==="archive"){
   const result=await archiveAccount(env,actor,user.id);
@@ -28,7 +28,7 @@ export async function onRequestPatch({request,env,params}){
   const now=Date.now(),pauseUntil=Number(store?.subscription_pause_until||0);
   const paused=pauseUntil>0;
   const suspended=!!store&&store.status==="suspended"&&!paused;
-  if(!archived&&!ban&&!suspended&&!paused)return fail("This account is not stopped",409);
+  if(!archived&&!ban&&!suspended&&!paused)return fail("الحساب ده مش موقوف أصلاً.",409);
   const previousState=archived?"archived":ban?"banned":paused&&pauseUntil>now?"paused":"suspended";
   const expired=!!store&&store.subscription_ends_at!==null&&store.subscription_ends_at!==undefined&&Number(store.subscription_ends_at)+5*24*60*60*1000<now;
   // A pause keeps the paid time whole: the term moves forward by exactly the time the
@@ -43,7 +43,7 @@ export async function onRequestPatch({request,env,params}){
   if(store)statements.push(env.DB.prepare("UPDATE stores SET status=?,subscription_ends_at=CASE WHEN ?>0 THEN COALESCE(subscription_ends_at,?)+? ELSE subscription_ends_at END,subscription_paused_at=NULL,subscription_pause_until=NULL,suspension_reason=?,suspended_at=NULL,suspended_by='' WHERE id=?").bind(storeStatus,elapsed,now,elapsed,expired?"subscription_expired":"",store.id));
   await env.DB.batch(statements);
   await auditAdmin(env,actor,"customer_restored","customer",user.id,{previous_state:previousState,store_id:store?.id||"",store_status:storeStatus||"none",paused_ms_returned:elapsed});
-  return json({ok:true,restored:true,archived:false,previous_state:previousState,store_status:storeStatus,notice:expired?"The subscription expired while this account was stopped. Renew the store to activate it again.":null});
+  return json({ok:true,restored:true,archived:false,previous_state:previousState,store_status:storeStatus,notice:expired?"الاشتراك انتهى والحساب موقوف: المتجر رجع موقوف لحد ما الاشتراك يتجدد. جدّد الاشتراك وبعد كده فعّله من لوحة الأدمن.":null});
  }
  /* Suspending and banning are one operation with two spellings, and the console uses
     both: the detail panel's «إيقاف / حظر الحساب» dialog sends action:"suspend" with a
@@ -82,5 +82,5 @@ export async function onRequestPatch({request,env,params}){
   await auditAdmin(env,actor,"customer_unbanned","customer",user.id,{store_id:reinstated?.store_id||"",store_status:reinstated?.store_status||"none"});
   return json({ok:true,banned:false,store_status:reinstated?.store_status||null});
  }
- return fail("Unsupported moderation action");
+ return fail("الإجراء ده مش مدعوم في لوحة الأدمن.");
 }

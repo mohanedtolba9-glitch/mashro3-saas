@@ -13,10 +13,10 @@ import {json,fail,requireAdmin} from "../../../_lib.js";
 import {onRequestPatch as moderateUser} from "../../users/[id].js";
 
 export async function onRequestPost({request,env,params}){
- const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
+ const actor=await requireAdmin(request,env);if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const store=await env.DB.prepare("SELECT id,owner_id,name,slug FROM stores WHERE id=?").bind(params.id).first();
- if(!store)return fail("Store not found",404);
- if(!store.owner_id)return fail("This store has no owner account to restore",409);
+ if(!store)return fail("المتجر غير موجود.",404);
+ if(!store.owner_id)return fail("المتجر ده مالوش حساب صاحب أقدر أسترجعه.",409);
  const forwarded=new Request(request.url,{
   method:"PATCH",
   headers:request.headers,
