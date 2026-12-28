@@ -1,7 +1,7 @@
 import {json,fail,requireAdmin} from "../_lib.js";
 import {expireStaleIntents} from "../_plan-payments.js";
 export async function onRequestGet({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  /* Clear abandoned checkouts first so the review queue never shows an intent the
   * merchant can no longer complete as if it were still live. */
  await expireStaleIntents(env).catch(()=>0);

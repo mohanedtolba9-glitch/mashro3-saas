@@ -141,6 +141,8 @@ jobs:
         run: node scripts/test-ban-appeal-reactivation.mjs
       - name: Test pause, resume, activation and plan changes
         run: node scripts/test-store-pause-resume.mjs
+      - name: Test a suspended free store comes back and the seats card reads the API
+        run: node scripts/test-free-store-reactivation.mjs
       - name: Test the stopped-merchant dashboard reasons and open orders
         run: node scripts/test-suspended-merchant-dashboard.mjs
       - name: Test product restore after a soft delete

@@ -1,6 +1,6 @@
 import {json,fail,requireAdmin} from "../_lib.js";
 export async function onRequestGet({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const queries=[
   ["links","SELECT COUNT(*) total, SUM(CASE WHEN is_active=1 THEN 1 ELSE 0 END) active FROM marketing_links"],
   ["visits","SELECT COUNT(*) total FROM marketing_events WHERE event_type='visit'"],

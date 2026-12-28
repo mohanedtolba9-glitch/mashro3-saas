@@ -24,8 +24,8 @@ db.prepare("INSERT INTO admin_devices(token_hash) VALUES(?)").run(await hash(tok
 const env={DB},request=new Request("https://baynzo.test/api/admin/support/requests",{headers:{Cookie:"mashro3_admin="+token}});
 const requests=await requestsGet({request,env});
 assert.equal(requests.status,503,"missing support approvals migration must return explicit 503, not Worker 1101/500");
-assert.match((await requests.json()).error,/migration 0037/);
+assert.match((await requests.json()).error,/الترحيل 0037/);
 const audit=await auditGet({request:new Request("https://baynzo.test/api/admin/support/audit",{headers:{Cookie:"mashro3_admin="+token}}),env});
 assert.equal(audit.status,503,"missing audit migration must return explicit 503, not Worker 1101/500");
-assert.match((await audit.json()).error,/migration 0037/);
+assert.match((await audit.json()).error,/الترحيل 0037/);
 console.log("Support approval and audit APIs return a clear migration-required 503 when migration 0037 is absent.");

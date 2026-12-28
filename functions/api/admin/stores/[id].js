@@ -55,25 +55,25 @@ function withLastActivity(store){
 }
 
 export async function onRequestGet({request,env,params}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const row=await env.DB.prepare(`SELECT ${STORE_COLUMNS} FROM stores s JOIN users u ON u.id=s.owner_id LEFT JOIN account_bans b ON b.user_id=u.id WHERE s.id=?`).bind(params.id).first();
- if(!row)return fail("Store not found",404);
+ if(!row)return fail("المتجر غير موجود.",404);
  const orders=await env.DB.prepare("SELECT id,order_number,customer_name,customer_phone,total,status,payment_status,created_at FROM orders WHERE store_id=? ORDER BY created_at DESC LIMIT 8").bind(params.id).all();
  const products=await env.DB.prepare("SELECT id,name,price,stock,active,image_url,created_at FROM products WHERE store_id=? ORDER BY created_at DESC LIMIT 8").bind(params.id).all();
  return json({store:withLastActivity(row),orders:orders.results||[],products:products.results||[]});
 }
 
 export async function onRequestPost({request,env,params}){
- const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
- const d=await body(request);if(!d)return fail("Invalid request");
+ const actor=await requireAdmin(request,env);if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
+ const d=await body(request);if(!d)return fail("الطلب غير صالح.");
  const plan=clean(d.plan,30);
- if(!plans.includes(plan))return fail("Choose a valid plan",400);
+ if(!plans.includes(plan))return fail("اختار باقة صحيحة.",400);
  const store=await env.DB.prepare("SELECT id,owner_id,plan FROM stores WHERE id=?").bind(params.id).first();
- if(!store)return fail("Store not found",404);
- if(store.plan===plan)return fail("This store is already on that plan",409);
+ if(!store)return fail("المتجر غير موجود.",404);
+ if(store.plan===plan)return fail("المتجر ده على الباقة دي بالفعل.",409);
  const planRow=await env.DB.prepare("SELECT code,is_active,one_time_price FROM plans WHERE code=?").bind(plan).first();
- if(!planRow)return fail("This plan does not exist",404);
- if(!Number(planRow.is_active)&&plan!=="free")return fail("This plan is not available right now",400);
+ if(!planRow)return fail("الباقة دي مش موجودة.",404);
+ if(!Number(planRow.is_active)&&plan!=="free")return fail("الباقة دي مش متاحة دلوقتي.",400);
  /* A paid tier here is bought once, so it is granted the way a verified payment
     grants it: the tier stays and carries no end date. The free plan keeps no end
     date either. Nothing is charged by this endpoint - it records the change the
@@ -92,7 +92,7 @@ export async function onRequestPost({request,env,params}){
   silent:true,
   now
  });
- if(!granted.ok)return fail(granted.reason==="plan_unavailable"?"This plan is not available right now":"The plan could not be changed",409);
+ if(!granted.ok)return fail(granted.reason==="plan_unavailable"?"الباقة دي مش متاحة دلوقتي.":"مش قادرين نغيّر الباقة دلوقتي. جرّب تاني.",409);
  await auditAdmin(env,actor,"store_plan_changed","store",store.id,{
   from_plan:store.plan,
   to_plan:plan,

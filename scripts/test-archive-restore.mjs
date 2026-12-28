@@ -121,7 +121,9 @@ assert.equal(db.prepare("SELECT COUNT(*) total FROM archived_accounts WHERE orig
 /* 4. Restore is idempotent: a second call changes nothing and says why. */
 const again=await moderate("owner-1","restore");
 assert.equal(again.status,409,"restoring an account that is not archived must be rejected");
-assert.match((await again.json()).error,/not stopped/i,"the rejection must say the account is not stopped");
+const againError=(await again.json()).error;
+assert.match(againError,/مش موقوف/,"the rejection must say the account is not stopped");
+assert.match(againError,/\p{Script=Arabic}/u,"the rejection is Arabic, the language the console speaks");
 assert.equal(store("store-1").status,"active","a repeated restore must not change the store");
 assert.equal(db.prepare("SELECT is_active FROM users WHERE id='owner-1'").get().is_active,1);
 

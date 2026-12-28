@@ -1,6 +1,6 @@
 import {json,fail,requireAdmin,id} from "../_lib.js";
 export async function onRequestGet({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const queries=[
   ["payment","SELECT i.id,i.created_at,'payment' type,'طلب دفع باقة' title,CAST(i.amount_egp AS TEXT)||' جنيه · '||i.requested_plan detail,s.name store_name FROM plan_payment_intents i JOIN stores s ON s.id=i.store_id"],
   ["renewal","SELECT r.id,r.created_at,'renewal' type,'طلب تجديد اشتراك' title,CAST(r.amount_egp AS TEXT)||' جنيه · '||r.status detail,s.name store_name FROM renewal_requests r JOIN stores s ON s.id=r.store_id"],

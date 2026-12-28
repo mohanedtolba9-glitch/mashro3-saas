@@ -20,7 +20,7 @@ function snapshotCount(path){
 }
 
 export async function onRequestGet({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const now=Date.now();
  let rows;
  try{
@@ -41,7 +41,7 @@ export async function onRequestGet({request,env}){
    ORDER BY COALESCE(st.archived_at,b.created_at,s.suspended_at,s.created_at) DESC LIMIT 300`).all();
  }catch(error){
   console.error("Stopped account list failed",error?.message||error);
-  return fail("Unable to load stopped accounts. Retry, or check the archive and suspension tables.",500);
+  return fail("مش قادرين نحمّل الحسابات الموقوفة. جرّب تاني، أو راجع جداول الأرشفة والإيقاف.",500);
  }
  const accounts=(rows.results||[]).map(row=>({
   ...row,

@@ -141,7 +141,9 @@ assert.ok(await getPublicStore(env,"paused-store"));
 /* Idempotent: restoring a working account changes nothing and says why. */
 const again=await restore("owner-suspended");
 assert.equal(again.status,409,"restoring an account that is not stopped must be rejected");
-assert.match((await again.json()).error,/not stopped/i,"the rejection must say the account is not stopped");
+const againError=(await again.json()).error;
+assert.match(againError,/مش موقوف/,"the rejection must say the account is not stopped");
+assert.match(againError,/\p{Script=Arabic}/u,"the rejection is Arabic, the language the console speaks");
 assert.equal(store("store-suspended").status,"active","a rejected restore must not change the store");
 const working=await restore("owner-fine");
 assert.equal(working.status,409,"restoring a working account must fail cleanly");

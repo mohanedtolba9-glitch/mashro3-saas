@@ -3,21 +3,21 @@ import {isUpgradePayment} from "../../_plan-pricing.js";
 import {grantPlan} from "../../_plan-payments.js";
 const validPlans=["free","starter","pro","business"];
 export async function onRequestPatch({request,env,params}){
- const actor=await requireAdmin(request,env);if(!actor)return fail("Administrator sign-in required",401);
+ const actor=await requireAdmin(request,env);if(!actor)return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const d=await body(request);
- if(!d||!["approved","rejected"].includes(d.decision))return fail("Choose approve or reject");
+ if(!d||!["approved","rejected"].includes(d.decision))return fail("اختار موافقة أو رفض.");
  const row=await env.DB.prepare("SELECT id,store_id,owner_id,current_plan,requested_plan,billing_cycle,duration_months,status,customer_note FROM plan_change_requests WHERE id=?").bind(params.id).first();
- if(!row)return fail("Plan change request not found",404);
- if(row.status!=="pending")return fail("This request has already been reviewed",409);
+ if(!row)return fail("طلب تغيير الباقة مش موجود.",404);
+ if(row.status!=="pending")return fail("الطلب ده اتراجع بالفعل.",409);
  const now=Date.now(),note=clean(d.admin_note,500),isTest=String(row.customer_note||"").startsWith("BAYNZO_TEST:");let paidAmount=null;
  if(d.decision==="approved"){
-  if(!validPlans.includes(row.requested_plan))return fail("Invalid requested plan");
+  if(!validPlans.includes(row.requested_plan))return fail("الباقة المطلوبة غير صالحة.");
   const plan=await env.DB.prepare("SELECT is_active,monthly_price,one_time_price FROM plans WHERE code=?").bind(row.requested_plan).first();
-  if(!plan?.is_active&&row.requested_plan!=="free")return fail("This plan is no longer available");
+  if(!plan?.is_active&&row.requested_plan!=="free")return fail("الباقة دي مبقتش متاحة.");
   // A tier priced once is still a paid tier: verify the payment for it too.
   if(Number(plan?.monthly_price||0)>0||Number(plan?.one_time_price||0)>0){
    const paid=await env.DB.prepare("SELECT amount_egp FROM plan_payment_intents WHERE id=? AND store_id=? AND owner_id=? AND requested_plan=? AND stage='approved'").bind(row.id,row.store_id,row.owner_id,row.requested_plan).first();
-   if(!paid)return fail("Cannot approve a paid plan without a verified matching payment",409);
+   if(!paid)return fail("مينفعش نوافق على باقة مدفوعة من غير دفعة متطابقة ومتحقق منها.",409);
    paidAmount=Number(paid.amount_egp);
   }
   /* A verified payment that equals the one-time difference between the store's plan
@@ -32,7 +32,7 @@ export async function onRequestPatch({request,env,params}){
    grantKind:upgrade?"one_time":"subscription",actor:actor.email,note,requestId:row.id,now,
    silent:isTest,skipInvoice:isTest
   });
-  if(!granted.ok)return fail("Store not found",404);
+  if(!granted.ok)return fail("المتجر غير موجود.",404);
  }
  await env.DB.prepare("UPDATE plan_change_requests SET status=?,admin_note=?,decided_at=? WHERE id=? AND status='pending'").bind(d.decision,note,now,row.id).run();
  if(d.decision==="rejected"){

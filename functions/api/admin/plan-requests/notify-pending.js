@@ -1,7 +1,7 @@
 import {json,fail,requireAdmin} from "../../_lib.js";
 export async function onRequestPost({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
- if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID||!env.TELEGRAM_WEBHOOK_SECRET)return fail("Telegram is not configured",503);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
+ if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID||!env.TELEGRAM_WEBHOOK_SECRET)return fail("تيليجرام مش متظبط.",503);
  const rows=await env.DB.prepare("SELECT r.id,r.current_plan,r.requested_plan,r.created_at,i.amount_egp,s.name store_name,u.name owner_name,u.email owner_email FROM plan_change_requests r JOIN plan_payment_intents i ON i.id=r.id JOIN stores s ON s.id=r.store_id JOIN users u ON u.id=r.owner_id LEFT JOIN telegram_plan_notifications n ON n.intent_id=i.id WHERE r.status='pending' AND i.status='completed' AND n.intent_id IS NULL ORDER BY r.created_at ASC LIMIT 50").all();
  let sent=0;
  const origin=new URL(request.url).origin;

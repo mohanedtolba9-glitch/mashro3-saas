@@ -126,7 +126,7 @@ assert.equal(legacyExpense.status,201,"a caller sending amount and an Arabic cat
 const confirmed=await call(decidePayment,"/api/admin/plan-payments/intent-missing","PATCH",{decision:"confirmed"},{id:"intent-missing"});
 const confirmedBody=await confirmed.json();
 assert.equal(confirmed.status,404,`confirmed must reach the intent lookup, got ${confirmed.status} ${JSON.stringify(confirmedBody)}`);
-assert.equal(confirmedBody.error,"Payment intent not found","a confirmed decision must not be rejected as an unknown decision");
+assert.equal(confirmedBody.error,"طلب الدفع مش موجود.","a confirmed decision must not be rejected as an unknown decision");
 const nonsense=await call(decidePayment,"/api/admin/plan-payments/intent-missing","PATCH",{decision:"maybe"},{id:"intent-missing"});
 assert.equal(nonsense.status,400,"an unknown decision must still be refused");
 

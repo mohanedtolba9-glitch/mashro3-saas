@@ -2,7 +2,7 @@ import {json,fail,requireAdmin} from "../_lib.js";
 
 const days=(value)=>{if(!value)return null;const t=Date.parse(String(value).replace(" ","T")+"Z");return Number.isFinite(t)?Math.max(0,Math.floor((Date.now()-t)/86400000)):null};
 export async function onRequestGet({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const [stores,tickets,monthly]=await Promise.all([
   env.DB.prepare(`SELECT s.id store_id,s.name store_name,s.slug,s.plan,s.status,s.subscription_cycle,s.subscription_ends_at,s.monthly_price_egp,s.subscription_amount_egp,s.created_at,u.name owner_name,u.email owner_email,
    (SELECT COUNT(*) FROM products p WHERE p.store_id=s.id AND p.active=1) products_count,

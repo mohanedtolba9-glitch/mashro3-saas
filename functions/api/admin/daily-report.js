@@ -1,7 +1,7 @@
 import {json,fail,requireAdmin} from "../_lib.js";
 
 export async function onRequestGet({request,env}){
- if(!await requireAdmin(request,env))return fail("Administrator sign-in required",401);
+ if(!await requireAdmin(request,env))return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const [signups,orders,tickets,paidPlans,renewals,expiring,failedPayments]=await Promise.all([
   env.DB.prepare("SELECT COUNT(*) total FROM stores WHERE created_at>=datetime('now','-1 day')").first(),
   env.DB.prepare("SELECT COUNT(*) total,COALESCE(SUM(total),0) gross FROM orders WHERE created_at>=datetime('now','-1 day')").first(),
