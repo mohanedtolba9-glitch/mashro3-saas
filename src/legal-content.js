@@ -23,6 +23,7 @@ const REFUND_EN = "Refund details are in the Refunds section below";
 
 export const LEGAL_PAGES = {
   terms: {
+    updated: {ar: "29 ديسمبر 2026", en: "29 December 2026"},
     titleAr: "شروط الاستخدام",
     titleEn: "Terms of use",
     eyebrowAr: "الشروط والأحكام",
@@ -57,8 +58,8 @@ export const LEGAL_PAGES = {
       {h: ["الاسترجاع", "Refunds"], p: [
         ["الباقة المجانية مجانية ودائمة، فمفيش فلوس مدفوعة تترجع فيها.",
          "The free plan is free and permanent, so there is nothing paid to refund on it."],
-        ["الباقة المدفوعة ممكن تترجع لو طلبت الاسترجاع خلال 7 أيام من الدفع وكان متجرك لسه ما استخدمش الباقة: مفيش منتجات منشورة ولا طلبات مستلمة. لو الباقة اشتغلت واستُخدمت، الدفع مش بيرجع.",
-         "A paid plan can be refunded if you ask within 7 days of paying and your store has not used the plan yet: no products published and no orders received. Once the plan has been used, the payment is not refunded."],
+        ["الباقة المدفوعة ممكن تترجع لو طلبت الاسترجاع خلال 7 أيام من تاريخ استلام الباقة (يعني من اليوم اللي الباقة بتتفعّل فيه بعد اعتماد التحويل)، وكان متجرك لسه ما استخدمش الباقة: مفيش منتجات منشورة ولا طلبات مستلمة. لو الباقة اشتغلت واستُخدمت، الدفع مش بيرجع.",
+         "A paid plan can be refunded if you ask within 7 days of receiving the plan (that is, from the day it is activated after the transfer is approved) and your store has not used the plan yet: no products published and no orders received. Once the plan has been used, the payment is not refunded."],
         ["طلب الاسترجاع بيتبعت من صفحة «تواصل معنا» على البريد الإلكتروني. بعد ما نتأكد من الدفع وحالة المتجر بنرد عليك وبنرجّع المبلغ على نفس وسيلة الدفع اللي دفعت بيها، والوقت اللي بياخده التحويل بيرجع للمحفظة أو البنك.",
          "Refund requests are sent from the Contact page by email. After we check the payment and the state of the store we reply and send the money back the same way you paid; how long it takes depends on the wallet or the bank."]
       ]},
