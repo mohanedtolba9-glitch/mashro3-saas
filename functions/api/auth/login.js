@@ -1,7 +1,24 @@
 import {json,fail,body,clean,verifyPassword,createSession,isAdminEmail,activeDeviceBan,baynzoMailerReady} from "../_lib.js";
+import {enforceKeyedLimit,clearKeyedLimit,limitReached,requestIp} from "../_otp.js";
+
+/* Password guessing is the cheapest way into a merchant account, and this route
+ * used to have no limit at all: only the admin sign-in did. Two keys, both per
+ * address, so a whole office behind one shared connection cannot lock out
+ * anyone else: the address itself, and the address together with the account
+ * being tried. A successful sign-in clears the second one, and the first is
+ * never cleared by a success - otherwise one working account would hand an
+ * attacker a fresh budget for every other account on the same address. */
+const WINDOW_MS=15*60*1000,IP_MAX=30,PAIR_MAX=8;
+
 export async function onRequestPost({request,env}) {
  const d=await body(request);if(!d)return fail("بيانات غير صالحة");
  const email=clean(d.email,190).toLowerCase(),password=String(d.password||"");
+ const ip=requestIp(request);
+ const ipLimit=await enforceKeyedLimit(env,{scope:"login_ip",key:"ip:"+ip,windowMs:WINDOW_MS,max:IP_MAX});
+ if(!ipLimit.allowed)return fail(limitReached(ipLimit.retry_after_seconds).error,429,"rate_limited");
+ const pairKey="pair:"+email+"|"+ip;
+ const pairLimit=await enforceKeyedLimit(env,{scope:"login_pair",key:pairKey,windowMs:WINDOW_MS,max:PAIR_MAX});
+ if(!pairLimit.allowed)return fail(limitReached(pairLimit.retry_after_seconds).error,429,"rate_limited");
  const blockedDevice=await activeDeviceBan(request,env);if(blockedDevice)return fail("هذا الجهاز محظور من الوصول. السبب: "+blockedDevice.reason,403);
  if(await isAdminEmail(email,env))return fail("استخدم صفحة دخول إدارة المنصة.",403,"admin_email");
  const user=await env.DB.prepare("SELECT u.id,u.password_hash,u.is_active,b.reason ban_reason,b.expires_at ban_expires_at FROM users u LEFT JOIN account_bans b ON b.user_id=u.id WHERE u.email=?").bind(email).first();
@@ -18,5 +35,6 @@ export async function onRequestPost({request,env}) {
    env.DB.prepare("UPDATE users SET is_active=1 WHERE id=?").bind(user.id)
   ]);
  }else if(!user.is_active)return fail("الحساب ده مش نشط. كلّم الدعم على البريد.",403,"account_inactive");
+ await clearKeyedLimit(env,{scope:"login_pair",key:pairKey});
  return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":await createSession(user.id,env,request)}});
 }

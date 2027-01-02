@@ -1638,3 +1638,50 @@ body.customer-dashboard .pill.red{background:#fdeaea;color:#a02b2b;border:1px so
 body.customer-dashboard .orders-filter{flex-wrap:wrap}
 body.customer-dashboard .orders-filter input[type=date]{background:#fff;border:1px solid #d5dfeb;color:#172334;padding:9px 11px;border-radius:8px;font:inherit}
 body.customer-dashboard .orders-filter label{color:#42536a;font-size:12px}
+
+/* ---------- Email marketing: the storefront popup ----------
+   One card, black and gold like the rest of the storefront, over a dimmed page.
+   It is a plain overlay, not a new design language: the same radius, the same
+   accent, the same font as the store behind it. */
+.lead-popup-back{z-index:10070}
+.lead-popup{position:relative;width:min(430px,100%);background:linear-gradient(160deg,#1a160f,#0c0c0c);border:1px solid #6b5327;border-radius:18px;padding:28px 22px 20px;box-shadow:0 24px 70px #000d;text-align:center;color:#f7f4ed;font-family:"Noto Sans Arabic",system-ui,sans-serif}
+.lead-popup *{box-sizing:border-box}
+.lead-popup-close{position:absolute;inset-inline-start:10px;top:8px;width:44px;height:44px;border:0;background:transparent;color:#a5a19a;font-size:26px;line-height:1;border-radius:50%}
+.lead-popup-close:hover{background:#ffffff10;color:#f7f4ed}
+.lead-popup-badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:1px;color:#f2ca78;border:1px solid #6b5327;border-radius:999px;padding:6px 13px;margin-bottom:14px}
+.lead-popup h2{margin:0 0 10px;font-size:22px;line-height:1.4;color:#fff1d5}
+.lead-popup-text{margin:0 0 16px;color:#bdb6a8;font-size:14px;line-height:1.9}
+.lead-popup form{display:grid;gap:10px}
+.lead-popup input{width:100%;min-height:48px;background:#080808;border:1px solid #3a3226;color:#f7f4ed;padding:12px;border-radius:10px;text-align:center;font-size:16px}
+.lead-popup input:focus{outline:2px solid #d7ad55;outline-offset:1px}
+.lead-popup .btn{min-height:48px;font-size:15px}
+.lead-popup-msg{margin-top:12px;font-size:13px;color:#f7f4ed}
+.lead-popup-msg.error{color:#ff9b9b}
+.lead-popup-code{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 12px;flex-wrap:wrap}
+.lead-popup-code span{font-size:21px;font-weight:800;letter-spacing:3px;color:#f0d28c;border:1px dashed #92713a;border-radius:10px;padding:10px 16px;direction:ltr}
+.lead-popup-code .btn{min-height:44px}
+.lead-popup-skip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:10px auto 0;padding:0 10px;border:0;background:transparent;color:#a5a19a;font-size:13px;text-decoration:underline}
+.lead-popup-skip:hover{color:#f7f4ed}
+.lead-popup-note{margin:10px 0 0;font-size:11px;color:#8b857a;line-height:1.8}
+@media(max-width:520px){.lead-popup{padding:24px 16px 18px;border-radius:16px}.lead-popup h2{font-size:20px}.lead-popup-text{font-size:13px}}
+
+/* The checkout's coupon line: the field, and the discount it adds to the summary. */
+.checkout-coupon{margin:4px 0 8px}
+.coupon-row{display:flex;gap:8px;align-items:stretch}
+.coupon-row input{flex:1;min-width:0;min-height:44px;text-transform:uppercase}
+.coupon-row .btn{min-height:44px;white-space:nowrap}
+.checkout-summary #couponRow{color:#9be0b5}
+.checkout-summary #couponRow[hidden]{display:none}
+
+/* The merchant's list and message log: rows, not a table, so a phone reads them
+   the same way it reads an order. */
+.marketing-table{display:grid;gap:0;margin-top:8px}
+.marketing-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#dfe6ef);flex-wrap:wrap}
+.marketing-row:last-child{border-bottom:0}
+.marketing-row>div:first-child{display:grid;gap:4px;min-width:0}
+.marketing-row b{font-size:13px;overflow-wrap:anywhere}
+.marketing-row small{font-size:11px;color:var(--muted)}
+.marketing-row-side{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.marketing-row-side .btn{min-height:36px}
+.marketing-row code{background:#0000000d;border:1px solid var(--line,#dfe6ef);border-radius:6px;padding:4px 8px;font-size:11px}
+@media(max-width:600px){.marketing-row{align-items:flex-start}.marketing-row-side{justify-content:flex-start}}

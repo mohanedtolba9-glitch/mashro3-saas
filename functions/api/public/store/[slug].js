@@ -2,6 +2,7 @@ import {json,fail,getPublicStore} from "../../_lib.js";
 import {loadProductOptions} from "../../_variants.js";
 import {whatsappNumber} from "../../_phone.js";
 import {imagesByProduct} from "../../_product-images.js";
+import {publicMarketingSettings,readMarketingSettings} from "../../_marketing-email.js";
 export async function onRequestGet({env,params}) {
  const store=await getPublicStore(env,params.slug);
  if(!store)return fail("Store not found",404);
@@ -38,6 +39,10 @@ export async function onRequestGet({env,params}) {
   a number we can actually open a chat with gets one. The number is the store's own,
   normalised here so the storefront never has to guess and no number is hardcoded. */
  const orderNumber=Number(store.whatsapp_order_enabled)===1?whatsappNumber(store.whatsapp_phone):"";
- const publicStore={id:store.id,name:store.name,slug:store.slug,description:store.description,phone:store.phone,whatsapp_phone:store.whatsapp_phone,delivery_fee:store.delivery_fee,payment_instructions:store.payment_instructions,theme_id:store.theme_id||'classic-white',whatsapp_order:orderNumber?{number:orderNumber}:null};
+ /* The popup is the merchant's choice and carries no customer data: the
+    storefront only learns whether to show it and what it says. A store with it
+    off gets null and renders exactly as it did before. */
+ const marketing=publicMarketingSettings(await readMarketingSettings(env,store.id));
+ const publicStore={id:store.id,name:store.name,slug:store.slug,description:store.description,phone:store.phone,whatsapp_phone:store.whatsapp_phone,delivery_fee:store.delivery_fee,payment_instructions:store.payment_instructions,theme_id:store.theme_id||'classic-white',whatsapp_order:orderNumber?{number:orderNumber}:null,marketing};
  return json({store:publicStore,products});
 }

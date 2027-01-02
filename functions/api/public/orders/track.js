@@ -1,5 +1,6 @@
 import {json,fail,body,clean} from "../../_lib.js";
 import {normalizeEgyptianMobile} from "../../_phone.js";
+import {enforceKeyedLimit,limitReached,requestIp} from "../../_otp.js";
 
 /* Where an order is, for the customer who placed it.
  *
@@ -48,6 +49,11 @@ const NOT_FOUND="لم نتمكن من العثور على طلب بهذه الب
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function onRequestPost({request,env}){
+ /* The order-number form is a lookup by number plus phone, so it is also the one
+    public way to walk a store's orders by guessing numbers. The token form above
+    cannot be guessed; this one can, so it is the one that is throttled. */
+ const limit=await enforceKeyedLimit(env,{scope:"track_ip",key:"ip:"+requestIp(request),windowMs:10*60*1000,max:40});
+ if(!limit.allowed)return fail(limitReached(limit.retry_after_seconds).error,429,"rate_limited");
  const d=await body(request);if(!d)return fail("بيانات الطلب غير صحيحة");
  const raw=clean(d.order_id,80).trim(),phone=digits(d.phone);
  if(!raw||phone.length<8)return fail("اكتب رقم الطلب ورقم الهاتف بشكل صحيح");

@@ -1,3 +1,22 @@
+# Security headers for every response. The two cache rules at the bottom stay as
+# they were.
+#
+# frame-ancestors/X-Frame-Options stop the merchant dashboard, the admin panel and
+# the support portal from being framed by another site (clickjacking a signed-in
+# owner into approving a payment or changing a plan is otherwise one iframe away).
+# script-src keeps third-party script off the page; 'unsafe-inline' stays because
+# the printed invoice opens a document that writes its own script, and the store
+# must not lose a feature. object-src/base-uri close the two classic markup
+# hijacks. connect-src is deliberately not set: support voice calls gather ICE
+# candidates from a public STUN server, and a default-src would cover it.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), microphone=(self), camera=(self), payment=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
+
 /admin-app-update.json
   Cache-Control: no-store, no-cache, must-revalidate, max-age=0
   Pragma: no-cache

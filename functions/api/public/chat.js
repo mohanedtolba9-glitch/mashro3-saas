@@ -1,6 +1,7 @@
 import {json,fail,body,clean,id} from "../_lib.js";
 import {runKhofashAI,normalizeMessages} from "../_ai.js";
 import {ONE_TIME_PRICING_MIGRATION} from "../_plan-pricing.js";
+import {enforceKeyedLimit,requestIp} from "../_otp.js";
 const hash=async value=>{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");};
 async function fallbackAssistantReply(env,message){
  const q=String(message||"").toLowerCase();
@@ -79,6 +80,12 @@ export async function onRequestGet({request,env}){
  const result=await getChat(env,chatId,token);return result?json(result):fail("Chat session not found",404);
 }
 export async function onRequestPost({request,env}){
+ /* Every message on this route can cost a model call and writes to the support
+    queue, and it is open to anyone on the internet. One address gets a
+    conversation's worth of messages an hour; past that the visitor is asked to
+    come back, and nothing is spent. */
+ const limit=await enforceKeyedLimit(env,{scope:"chat_ip",key:"ip:"+requestIp(request),windowMs:60*60*1000,max:30});
+ if(!limit.allowed)return fail("وصلت رسائل كتير من نفس الجهاز. جرّب تاني بعد شوية أو كلّم الدعم على البريد.",429,"rate_limited");
  const d=await body(request);if(!d)return fail("Invalid request");
  if(d.action==="start"){
   const state=await availability(env);if(!state.chat_available)return fail("الإدارة غير متاحة حاليًا. يمكن لحضرتك المحاولة مرة أخرى بعد قليل.",503);

@@ -16,6 +16,7 @@
 import {json,fail,body,clean,id,userFrom} from "./_lib.js";
 import {intentPayload,expireStaleIntents,paymentSchemaReady,STAGE} from "./_plan-payments.js";
 import {couponProblem,discountedAmount,preCouponAmount,couponSummary} from "./_plan-coupon.js";
+import {enforceKeyedLimit,limitReached} from "./_otp.js";
 
 async function storeFor(env,userId){
  return env.DB.prepare("SELECT id,name,plan,status FROM stores WHERE owner_id=? ORDER BY created_at DESC LIMIT 1").bind(userId).first();
@@ -45,6 +46,10 @@ export async function onRequestPost({request,env}){
  const user=await userFrom(request,env);if(!user)return fail("Please sign in",401);
  if(!await paymentSchemaReady(env))return fail("الدفع داخل BAYNZO لسه بيتجهّز على السيرفر. جرّب تاني بعد شوية أو كلم الدعم.",503);
  const d=await body(request);if(!d)return fail("Invalid request");
+ /* Same reason as /api/coupon: a wrong code and a used-up code answer differently,
+    so the code space is walked rather than read. Throttled per account. */
+ const limit=await enforceKeyedLimit(env,{scope:"coupon_user",key:"user:"+user.id,windowMs:60*60*1000,max:20});
+ if(!limit.allowed)return fail(limitReached(limit.retry_after_seconds).error,429,"rate_limited");
  const store=await storeFor(env,user.id);if(!store)return fail("Store not found",404);
 
  /* An abandoned checkout is cleared first, so the merchant can always price the

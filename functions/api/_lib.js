@@ -59,15 +59,30 @@ export async function deviceHashForRequest(request){
  const fallback=(request.headers.get("User-Agent")||"unknown")+"|"+(request.headers.get("CF-Connecting-IP")||"unknown");
  return digest("KHOFASH_DEVICE_V1:"+(supplied||fallback));
 }
+/* The device id the dashboard sends is a value the browser keeps and the visitor
+   can change, so a ban recorded against it was one localStorage clear away from
+   being lifted. Every request is therefore checked against both identities it
+   has: the id the browser claims, and the address-and-agent pair it actually
+   arrives on. A ban on either one closes the door, and the ban is still created
+   and listed against the device row the admin saw. */
+async function deviceHashesForRequest(request){
+ const supplied=clean(request.headers.get("X-KHOFASH-DEVICE"),160);
+ const fallback=(request.headers.get("User-Agent")||"unknown")+"|"+(request.headers.get("CF-Connecting-IP")||"unknown");
+ const values=supplied&&supplied!==fallback?[supplied,fallback]:[fallback];
+ return Promise.all(values.map(value=>digest("KHOFASH_DEVICE_V1:"+value)));
+}
 export async function activeDeviceBan(request,env){
- const hash=await deviceHashForRequest(request),now=Date.now();
- const row=await env.DB.prepare("SELECT reason,expires_at FROM device_bans WHERE device_hash=?").bind(hash).first();
- if(!row)return null;
- if(row.expires_at!==null&&row.expires_at!==undefined&&Number(row.expires_at)<=now){
-  await env.DB.prepare("DELETE FROM device_bans WHERE device_hash=? AND expires_at<=?").bind(hash,now).run();
-  return null;
+ const hashes=await deviceHashesForRequest(request),now=Date.now();
+ for(const hash of hashes){
+  const row=await env.DB.prepare("SELECT reason,expires_at FROM device_bans WHERE device_hash=?").bind(hash).first();
+  if(!row)continue;
+  if(row.expires_at!==null&&row.expires_at!==undefined&&Number(row.expires_at)<=now){
+   await env.DB.prepare("DELETE FROM device_bans WHERE device_hash=? AND expires_at<=?").bind(hash,now).run();
+   continue;
+  }
+  return row;
  }
- return row;
+ return null;
 }
 export async function userFrom(request,env){
  const token=cookie(request,"mashro3_session");if(!token)return null;

@@ -3,12 +3,23 @@ import {normalizeEgyptianMobile} from "../../../_phone.js";
 import {lowStockThreshold} from "../../../_stock.js";
 import {queueNewOrderEmail,orderLink} from "../../../_order-email.js";
 import {storeAllows} from "../../../_plan-catalog.js";
+import {claimCoupon,couponDiscount,releaseCoupon,markCartRecovered,maybeSweep,normalizeEmail} from "../../../_marketing-email.js";
+import {enforceKeyedLimit,requestIp} from "../../../_otp.js";
 const AR_D=new Intl.NumberFormat("ar-EG");
 function arabicDigits(n){return AR_D.format(Number(n)||0)}
 export async function onRequestPost({request,env,params,waitUntil}) {
  const d=await body(request);if(!d)return fail("بيانات الطلب غير صحيحة");
  const store=await getPublicStore(env,params.slug);
  if(!store)return fail("المتجر غير متاح",404);
+ /* Checkout is the one public route that writes to a merchant's stock, orders and
+    inbox, and it had no limit at all: a script could empty a product's stock with
+    fake orders, burn a free store's monthly order allowance and fill the merchant's
+    notifications and email. Two ceilings, both generous for people and tight for a
+    script: one address, and one store from every address together. */
+ const ipLimit=await enforceKeyedLimit(env,{scope:"checkout_ip",key:"ip:"+requestIp(request),windowMs:10*60*1000,max:30});
+ if(!ipLimit.allowed)return fail("محاولات كثيرة من نفس الاتصال. استنى شوية وجرب تاني.",429,"rate_limited");
+ const storeLimit=await enforceKeyedLimit(env,{scope:"checkout_store",key:"store:"+store.id,windowMs:10*60*1000,max:120});
+ if(!storeLimit.allowed)return fail("المتجر مستلم طلبات كتير دلوقتي. جرب تاني بعد شوية.",429,"rate_limited");
  const plan=await getPlan(env,store.plan);if(plan&&Number(plan.monthly_orders_limit)>=0){const count=await env.DB.prepare("SELECT COUNT(*) total FROM orders WHERE store_id=? AND created_at>=date('now','start of month')").bind(store.id).first();if(Number(count?.total||0)>=Number(plan.monthly_orders_limit))return fail("This store has reached its monthly order limit. Please contact the store owner.",403)}
  const customer=clean(d.customer_name,100),address=clean(d.customer_address,500),gov=clean(d.governorate,80),district=clean(d.district,100),note=clean(d.note,500),payment=String(d.payment_method||"cod");
  /* The customer types the mobile number twice, and only the server decides what is
@@ -58,7 +69,15 @@ export async function onRequestPost({request,env,params,waitUntil}) {
   lines.push({...p,variant_id:variant?variant.id:null,variant_label:variant?String(variant.label||""):"",stock:variant?Number(variant.stock):Number(p.stock),unit_price:unitPrice,quantity:qty});
   subtotal+=unitPrice*qty;
  }
- const deliveryFee=Math.max(0,Number(store.delivery_fee)||0),total=subtotal+deliveryFee,orderId=id();
+ const deliveryFee=Math.max(0,Number(store.delivery_fee)||0);
+ /* A one-time code from the storefront popup. It is claimed here, before the order
+    is written, so two tabs cannot both spend the same code; it is given back if the
+    order then fails. The discount is computed from this server's subtotal, never
+    from the number the browser showed. */
+ const customerEmail=normalizeEmail(d.customer_email);
+ let coupon=null,discount=0;
+ if(clean(d.coupon_code,32)){coupon=await claimCoupon(env,store.id,d.coupon_code);if(!coupon)return fail("كود الخصم غير صحيح أو اتستخدم قبل كده",400);discount=couponDiscount(subtotal,coupon);}
+ const total=subtotal+deliveryFee-discount,orderId=id();
  // The customer's tracking link. The token is minted here, on the server, so the
  // browser can never choose one, and the order number is never the key.
  const trackToken=token();
@@ -85,7 +104,7 @@ export async function onRequestPost({request,env,params,waitUntil}) {
   );
   const statements=[
    ...variantDecrements,
-   env.DB.prepare("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,note,total,status,customer_phone_alt,governorate,district,latitude,longitude,payment_method,payment_status,loyalty_consent,order_number,track_token,customer_phone_confirmed) VALUES(?,?,?,?,?,?,?,'new',?,?,?,?,?,?,?,?,?,?,?)").bind(orderId,store.id,customer,phone,address,note,total,phoneAlt,gov,district,lat,lon,payment,payment==="cod"?"unpaid":"awaiting_transfer",d.loyalty_consent===true?1:0,nextNumber,trackToken,phoneConfirmed),
+   env.DB.prepare("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,note,total,status,customer_phone_alt,governorate,district,latitude,longitude,payment_method,payment_status,loyalty_consent,order_number,track_token,customer_phone_confirmed,customer_email,discount_egp,coupon_code) VALUES(?,?,?,?,?,?,?,'new',?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(orderId,store.id,customer,phone,address,note,total,phoneAlt,gov,district,lat,lon,payment,payment==="cod"?"unpaid":"awaiting_transfer",d.loyalty_consent===true?1:0,nextNumber,trackToken,phoneConfirmed,customerEmail,discount,coupon?coupon.code:""),
    ...lines.map(p=>env.DB.prepare("INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,variant_id,variant_label) VALUES(?,?,?,?,?,?,?,?)").bind(id(),orderId,p.id,p.name,p.unit_price,p.quantity,p.variant_id,p.variant_label))  ];  await env.DB.batch(statements);
   const marketingCode=clean(d.marketing_code,24).toUpperCase();
   if(marketingCode){try{
@@ -93,10 +112,14 @@ export async function onRequestPost({request,env,params,waitUntil}) {
    if(link)await env.DB.prepare("INSERT OR IGNORE INTO marketing_events(id,store_id,link_id,event_type,order_id) VALUES(?,?,?,'order_completed',?)").bind(id(),store.id,link.id,orderId).run();
   }catch(e){console.error("Marketing attribution failed after committed order",e)}}
  }catch(e){
+  await releaseCoupon(env,coupon?.id);
   for(const p of reserved){try{await env.DB.prepare("UPDATE products SET stock=stock+? WHERE id=? AND store_id=?").bind(p.quantity,p.id,store.id).run()}catch{}}
   const stockChanged=e?.message==="STOCK_CHANGED"||/CHECK constraint failed: stock|product_variants/i.test(String(e?.message||""));
   return fail(stockChanged?"المخزون اتغير أثناء الطلب. حدّث الصفحة وحاول تاني.":"تعذر حفظ الطلب، حاول مرة أخرى",stockChanged?409:500);
  }
+ /* The address the customer left behind, if any, closes the cart the platform was
+    about to email: a recovered cart is the point of the flow, not an email sent. */
+ await markCartRecovered(env,store.id,customerEmail,orderId);
  // Email the merchant the same order. The order is already committed above, so this
  // runs after the response when the runtime supports it, and a mail failure is logged
  // and dropped rather than turning a saved order into a failed checkout.
@@ -148,5 +171,7 @@ export async function onRequestPost({request,env,params,waitUntil}) {
  // The link works without an account, so the customer can check on the order
  // themselves instead of messaging the merchant.
  const trackingUrl=new URL(request.url).origin+"/track?t="+trackToken;
- return json({ok:true,order_id:orderId,order_number:nextNumber,total,tracking_url:trackingUrl,whatsapp_url:whatsappUrl,payment_instructions:store.payment_instructions||""},201);
+ const sweep=maybeSweep(env,store.id,new URL(request.url).origin);
+ if(typeof waitUntil==="function")waitUntil(sweep);else await sweep.catch(()=>{});
+ return json({ok:true,order_id:orderId,order_number:nextNumber,total,subtotal,delivery_fee:deliveryFee,discount,coupon_code:coupon?coupon.code:"",tracking_url:trackingUrl,whatsapp_url:whatsappUrl,payment_instructions:store.payment_instructions||""},201);
 }

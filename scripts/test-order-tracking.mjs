@@ -62,7 +62,8 @@ const MIGRATIONS = [
   "0050_whatsapp_order_button.sql",
   "0051_order_track_token.sql",
   "0052_order_phone_confirmation.sql",
-  "0053_product_low_stock_threshold.sql"
+  "0053_product_low_stock_threshold.sql",
+  "0054_marketing_email.sql"
 ];
 
 const db = new DatabaseSync(":memory:");

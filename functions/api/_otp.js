@@ -171,3 +171,51 @@ export function existingAccountEmail({ name, origin }) {
 export async function deliver(env, to, message) {
   return sendEmail(env, { to, ...message });
 }
+
+/* A keyed throttle for the routes that are not one-time codes: sign-in attempts,
+   public order placement, order lookups and the public chat. It rides on the same
+   table and the same 24-hour cleanup as the code limits above, so a new limiter
+   never needs a schema change, and the key is hashed so the table never stores an
+   address, an email or a store slug in the clear.
+
+   A limiter that cannot read its own table must not lock people out of signing in
+   or checking out: it logs the failure and allows the request, and the endpoint
+   keeps every protection that does not depend on it. */
+export async function enforceKeyedLimit(env, { scope, key, windowMs, max }) {
+  try {
+    const now = Date.now();
+    const keyHash = await sha256(scope + "|" + String(key));
+    const row = await env.DB.prepare(
+      "SELECT COUNT(*) AS hits, MIN(created_at) AS oldest FROM email_code_requests WHERE scope=? AND key_hash=? AND created_at>?"
+    ).bind(scope, keyHash, now - windowMs).first();
+    if (Number(row?.hits || 0) >= max) {
+      const oldest = Number(row?.oldest || now);
+      return { allowed: false, retry_after_seconds: Math.max(1, Math.ceil((oldest + windowMs - now) / 1000)) };
+    }
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO email_code_requests(id,scope,key_hash,created_at) VALUES(?,?,?,?)").bind(crypto.randomUUID(), scope, keyHash, now),
+      env.DB.prepare("DELETE FROM email_code_requests WHERE created_at<?").bind(now - 24 * 60 * 60 * 1000),
+    ]);
+    return { allowed: true, retry_after_seconds: 0 };
+  } catch (error) {
+    console.error("Rate limit unavailable for " + scope + ":", error?.message || error);
+    return { allowed: true, retry_after_seconds: 0, degraded: true };
+  }
+}
+
+/* A sign-in that succeeded is not an attempt worth remembering: the pair counter
+   is cleared so a merchant who signs in from the same network all day never walks
+   into their own limit. The per-address counter is deliberately not cleared. */
+export async function clearKeyedLimit(env, { scope, key }) {
+  try {
+    const keyHash = await sha256(scope + "|" + String(key));
+    await env.DB.prepare("DELETE FROM email_code_requests WHERE scope=? AND key_hash=?").bind(scope, keyHash).run();
+  } catch (error) {
+    console.error("Rate limit reset failed for " + scope + ":", error?.message || error);
+  }
+}
+
+export function limitReached(retryAfter) {
+  const minutes = Math.max(1, Math.ceil(Number(retryAfter || 60) / 60));
+  return { error: "طلبات كتير من نفس الجهاز في وقت قصير. جرّب تاني بعد " + minutes + " دقيقة.", retry_after_seconds: Number(retryAfter || 60) };
+}
