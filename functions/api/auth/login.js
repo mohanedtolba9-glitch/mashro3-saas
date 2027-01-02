@@ -1,5 +1,6 @@
 import {json,fail,body,clean,verifyPassword,createSession,isAdminEmail,activeDeviceBan,baynzoMailerReady} from "../_lib.js";
 import {enforceKeyedLimit,clearKeyedLimit,limitReached,requestIp} from "../_otp.js";
+import {readFactor,issueChallenge} from "../_totp.js";
 
 /* Password guessing is the cheapest way into a merchant account, and this route
  * used to have no limit at all: only the admin sign-in did. Two keys, both per
@@ -35,6 +36,14 @@ export async function onRequestPost({request,env}) {
    env.DB.prepare("UPDATE users SET is_active=1 WHERE id=?").bind(user.id)
   ]);
  }else if(!user.is_active)return fail("الحساب ده مش نشط. كلّم الدعم على البريد.",403,"account_inactive");
+ /* The password is right. If this account turned on a second factor, that is not
+    yet a sign-in: no session is created, and the answer carries a short-lived
+    challenge the code has to be presented against. Accounts without a factor
+    fall straight through to the session exactly as before. */
+ const factor=await readFactor(env,"user",user.id);
+ if(factor&&factor.confirmed_at){
+  return json({ok:false,two_factor_required:true,challenge:await issueChallenge(env,"user",user.id)});
+ }
  await clearKeyedLimit(env,{scope:"login_pair",key:pairKey});
  return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":await createSession(user.id,env,request)}});
 }
