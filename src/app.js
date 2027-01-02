@@ -125,7 +125,7 @@ function mountVerifyEmailStep({container,email,intro,onVerified,beforeVerify}){
  const countdown=mountResendButton(resend,{seconds:OTP_RESEND_SECONDS});
  submit.disabled=true;
  async function verify(){
-  const code=field.value();
+  const code=field.value;
   if(code.length!==OTP_LENGTH){field.setError(OTP_INCOMPLETE,{clear:false});return}
   if(typeof beforeVerify==="function")beforeVerify();
   field.clearError();note.className="";note.textContent="جاري التأكيد...";field.setBusy(true);submit.disabled=true;
@@ -140,7 +140,7 @@ function mountVerifyEmailStep({container,email,intro,onVerified,beforeVerify}){
    const wrong=err.code==="invalid_code"||err.code==="too_many_attempts";
    note.className="";note.textContent="";
    field.setError(serverMessage(err),{clear:wrong});
-   submit.disabled=field.value().length!==OTP_LENGTH;
+   submit.disabled=field.value.length!==OTP_LENGTH;
   }
  }
  submit.onclick=verify;
