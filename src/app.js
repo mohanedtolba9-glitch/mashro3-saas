@@ -89,7 +89,7 @@ async function api(url,opts={}){
     connection - used to fall through to the generic «حدث خطأ غير متوقع». It
     says what happened instead, and the merchant knows the action can be
     retried. */
- if(!r.ok){const error=Error(d.error||"Something went wrong");error.status=r.status;error.code=typeof d.code==="string"?d.code:"";error.serverMessage=typeof d.error==="string"&&d.error?d.error:shareText("الاتصال بالسيرفر اتقطع. جرّب تاني بعد لحظة.","The connection to the server dropped. Try again in a moment.");error.retryAfterSeconds=Number(d.retry_after_seconds)>0?Number(d.retry_after_seconds):0;throw error}
+ if(!r.ok){const error=Error(d.error||"Something went wrong");error.status=r.status;error.code=typeof d.code==="string"?d.code:"";error.serverMessage=typeof d.error==="string"&&d.error?d.error:shareText("الاتصال بالسيرفر اتقطع. جرّب تاني بعد لحظة.","The connection to the server dropped. Try again in a moment.");error.retryAfterSeconds=Number(d.retry_after_seconds)||0;error.retryAfterSeconds=Number(d.retry_after_seconds)>0?Number(d.retry_after_seconds):0;throw error}
  return d;
 }
 /* A message the backend wrote is shown as the backend wrote it, never word-swapped. When
@@ -1862,6 +1862,7 @@ function renderClothingStore(){
  if(checkoutButton)checkoutButton.onclick=checkout;
  updateCart();
  mountEmailPopup();
+ mountStoreDock();
  clothingStore=mountClothingStore({
   root:document,
   store,products,lang:getLanguage(),esc,money,

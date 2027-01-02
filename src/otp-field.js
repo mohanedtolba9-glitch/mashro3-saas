@@ -64,7 +64,10 @@ export function otpKeyPlan({ key, index, value, length = OTP_LENGTH } = {}) {
   const filled = String(value || "").length > 0;
   switch (key) {
     case "Backspace":
-      return filled ? { clear: at, focus: at } : { clear: Math.max(0, at - 1), focus: Math.max(0, at - 1) };
+      /* Backspace walks back one box, the way the code field in the reel does: the
+         digit under the cursor goes and the cursor lands on the box before it, so a
+         second Backspace removes the digit the customer just looked at. */
+      return filled ? { clear: at, focus: Math.max(0, at - 1) } : { clear: Math.max(0, at - 1), focus: Math.max(0, at - 1) };
     case "Delete":
       return { clear: at, focus: at };
     case "ArrowLeft":

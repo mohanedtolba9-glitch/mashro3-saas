@@ -49,7 +49,8 @@ assert.equal(pasted.focus, 5, "and the caret ends on the last box");
 assert.deepEqual(otpFill(["1", "", "", "", "", ""], "7", 2, 6).boxes, ["1", "", "7", "", "", ""], "one digit lands where the caret is");
 assert.deepEqual(otpFill(["1", "2", "", "", "", ""], "34", 2, 6).boxes, ["1", "2", "3", "4", "", ""], "a short paste keeps what is already there");
 
-assert.deepEqual(otpKeyPlan({ key: "Backspace", index: 2, value: "7", length: 6 }), { clear: 2, focus: 2 });
+assert.deepEqual(otpKeyPlan({ key: "Backspace", index: 2, value: "7", length: 6 }), { clear: 2, focus: 1 }, "Backspace clears the digit and walks back one box");
+assert.deepEqual(otpKeyPlan({ key: "Backspace", index: 0, value: "7", length: 6 }), { clear: 0, focus: 0 }, "and the first box has nowhere to walk back to");
 assert.deepEqual(otpKeyPlan({ key: "Backspace", index: 2, value: "", length: 6 }), { clear: 1, focus: 1 }, "Backspace on an empty box goes back");
 assert.deepEqual(otpKeyPlan({ key: "Backspace", index: 0, value: "", length: 6 }), { clear: 0, focus: 0 }, "and stops at the first box");
 assert.deepEqual(otpKeyPlan({ key: "ArrowRight", index: 5, value: "", length: 6 }), { focus: 5 });

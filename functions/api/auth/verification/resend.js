@@ -12,7 +12,9 @@ export async function onRequestPost({request,env}){
  if(!validEmail(email))return fail("اكتب بريد إلكتروني صحيح.",400,"invalid_input");
  if(!emailConfigured(env))return fail("إرسال البريد مش متظبط على السيرفر لسه.",503,"email_not_configured");
  const limit=await enforceRateLimit(env,{profile:"code",email,ip:requestIp(request)});
- if(!limit.allowed)return fail(tooManyRequests(limit.retry_after_seconds).error,429,"rate_limited");
+ /* The number of seconds, not only the sentence: the button counts down to the
+    moment the server will actually answer again instead of restarting at a minute. */
+ if(!limit.allowed){const busy=tooManyRequests(limit.retry_after_seconds);return json({error:busy.error,code:"rate_limited",retry_after_seconds:busy.retry_after_seconds},429)}
  const user=await env.DB.prepare("SELECT id,name FROM users WHERE email=? AND is_active=1").bind(email).first();
  if(user){
   const pending=await env.DB.prepare("SELECT user_id FROM pending_email_verifications WHERE user_id=?").bind(user.id).first();
