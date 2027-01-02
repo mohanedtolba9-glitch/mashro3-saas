@@ -1,0 +1,74 @@
+/* The six-box code field: the boxes, the domino fall on a wrong code, and the
+   shake a device gets instead when it asked for reduced motion. Loaded after
+   style.css, so it only adds to what is already there. */
+
+.otp-field{display:grid;gap:8px;margin:13px 0}
+.otp-label{font-size:12px;color:#d6c9a9}
+/* padding under the row: a falling box tilts a few pixels past its own height, and
+   it must not land on the hint underneath. */
+.otp-boxes{display:flex;gap:8px;direction:ltr;justify-content:flex-start;padding-bottom:13px}
+.otp-box{
+  width:46px;height:56px;flex:1 1 46px;max-width:56px;min-width:0;
+  background:#090909;border:1px solid #4a3f2b;border-radius:11px;
+  color:var(--text);font-size:23px;font-weight:800;line-height:1;
+  text-align:center;padding:0;letter-spacing:0;
+  font-variant-numeric:tabular-nums;
+  transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease,background .16s ease;
+}
+.otp-box:hover{border-color:#6d5a34}
+.otp-box:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #d7ad5526,inset 0 0 14px #d7ad5514;background:#100e09}
+.otp-box[aria-invalid="true"]{border-color:#c25454;color:#ffb3b3}
+.otp-field[data-busy="true"] .otp-box{opacity:.72;cursor:progress}
+.otp-hint{margin:0;font-size:11px;color:var(--muted);line-height:1.6}
+.otp-error{margin:0;font-size:12px;color:#ff9b9b;line-height:1.6}
+.otp-error[hidden]{display:none}
+.otp-status{margin:0;font-size:11px;color:var(--muted);min-height:0}
+.otp-status:empty{display:none}
+
+/* The fall: each box tips, holds the tilt while the digit leaves, then rights
+   itself, one box after another from the first. */
+@keyframes otp-domino{
+  0%{transform:rotate(0deg) translateY(0);background:#090909}
+  18%{transform:rotate(-12deg) translateY(-3px);background:#2a0f0f}
+  46%{transform:rotate(-18deg) translateY(8px);background:#2a0f0f}
+  72%{transform:rotate(-6deg) translateY(2px);background:#1a0c0c}
+  100%{transform:rotate(0deg) translateY(0);background:#090909}
+}
+.otp-field.is-error .otp-box{
+  animation:otp-domino 520ms cubic-bezier(.34,.06,.2,1) both;
+  animation-delay:calc(var(--otp-i,0) * 55ms);
+  border-color:#c25454;
+}
+@keyframes otp-shake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-5px)}
+  45%{transform:translateX(4px)}
+  70%{transform:translateX(-2px)}
+}
+.otp-ghosts{position:fixed;inset:0;pointer-events:none;z-index:10090}
+@keyframes otp-ghost-fly{
+  0%{opacity:.95;transform:translate(0,0) rotate(0deg)}
+  55%{opacity:.75}
+  100%{opacity:0;transform:translate(-14px,-34px) rotate(-26deg)}
+}
+.otp-ghost{
+  position:absolute;display:grid;place-items:center;
+  border:1px solid #c25454;border-radius:11px;background:#1a0c0c;color:#ffb3b3;
+  font-size:23px;font-weight:800;
+  animation:otp-ghost-fly 620ms cubic-bezier(.3,.05,.3,1) both;
+  animation-delay:calc(var(--otp-i,0) * 55ms);
+}
+
+/* A device that asked for less motion gets one short shake of the whole group and
+   no falling boxes and no flying digits: the error is still red, still announced. */
+@media (prefers-reduced-motion:reduce){
+  .otp-field.is-error .otp-box{animation:none}
+  .otp-field.is-error .otp-boxes{animation:otp-shake 320ms ease-in-out both}
+  .otp-ghost{display:none}
+  .otp-box{transition:none}
+}
+
+@media (max-width:420px){
+  .otp-boxes{gap:6px}
+  .otp-box{height:50px;font-size:20px;border-radius:9px}
+}

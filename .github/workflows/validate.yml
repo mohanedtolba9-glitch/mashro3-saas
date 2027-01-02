@@ -83,6 +83,10 @@ jobs:
         run: node scripts/test-password-reset-validation.mjs
       - name: Test the live password-strength field and the rule it shares with the endpoints
         run: node scripts/test-password-strength.mjs
+      - name: Test the six-box code field, its countdown and the codes it verifies
+        run: node scripts/test-otp-field.mjs
+      - name: Test the order pill only goes green after the server names the order
+        run: node scripts/test-order-status-button.mjs
       - name: Test the SMTP transport conversation
         run: node scripts/test-smtp.mjs
       - name: Test merchant email accounts end to end (signup, code, verify, reset)

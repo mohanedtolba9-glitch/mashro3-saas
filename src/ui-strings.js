@@ -517,6 +517,20 @@ const rows = {
   "قوية كفاية. الطول هو اللي بيحميها.": "Strong enough. Length is what protects it.",
   "الصوت مفعّل": "Sound on",
   "الصوت مقفول": "Sound off",
+
+  /* The six-box code field: the hint under the boxes, the resend countdown, and the
+     two messages the page can show before the server answers. */
+  "6 أرقام. لو الكود في رسالة، انسخه والصقه هنا مرة واحدة.": "Six digits. If the code is in a message, copy it and paste it here once.",
+  "إعادة الإرسال بعد {time}": "Resend in {time}",
+  "اكتب الستة أرقام كلهم.": "Enter all six digits.",
+  "جاري التأكيد...": "Checking the code...",
+  "بعتنالك كود جديد.": "We sent you a new code.",
+
+  /* The order pill on the storefront checkout. */
+  "بنجهز طلبك...": "Placing your order...",
+  "تم استلام الطلب": "Order placed",
+  "مش اتبعت — جرّب تاني": "Not sent — try again",
+  "السيرفر مرجّعش رقم طلب. الطلب مش مؤكد — جرّب تاني.": "The server returned no order number. The order is not confirmed, try again.",
 };
 
 export const extraTranslations = rows;

@@ -1,0 +1,95 @@
+/* The order pill: black with a road and a truck, green when the order is really
+   placed, red when it is not. Additive to style.css. */
+
+.order-pill{
+  position:relative;display:block;width:100%;min-height:56px;
+  border:1px solid #2d2d2d;border-radius:14px;
+  background:linear-gradient(180deg,#161616,#0a0a0a);
+  color:#f7f4ed;font:inherit;font-weight:800;font-size:15px;letter-spacing:.2px;
+  padding:16px 18px 20px;cursor:pointer;overflow:hidden;isolation:isolate;
+  transition:background .28s ease,border-color .28s ease,color .2s ease,box-shadow .28s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.order-pill:hover:not(:disabled){border-color:#4c4c4c;background:linear-gradient(180deg,#1c1c1c,#111)}
+.order-pill:focus-visible{outline:2px solid var(--store-accent,var(--gold));outline-offset:3px}
+.order-pill:disabled{cursor:progress}
+.order-pill-label{position:relative;z-index:2;display:block;transition:transform .25s ease}
+
+/* The road sits under the label, inside the pill: a thin strip and a dashed centre
+   line in the store's own accent, so the button belongs to the storefront it is on. */
+.order-pill-road{
+  position:absolute;left:10px;right:10px;bottom:11px;height:6px;border-radius:3px;
+  background:#0d0d0d;box-shadow:inset 0 0 0 1px #262626;pointer-events:none;z-index:0;
+}
+.order-pill-road::after{
+  content:"";position:absolute;left:0;right:0;top:2px;height:2px;
+  background:repeating-linear-gradient(90deg,var(--store-accent,var(--gold)) 0 8px,transparent 8px 18px);
+  opacity:.45;border-radius:2px;
+}
+.order-pill-truck{
+  position:absolute;inset-inline-start:12px;bottom:13px;z-index:1;
+  color:var(--store-accent,var(--gold));opacity:.9;pointer-events:none;
+  transform:translateX(0);
+}
+/* The cab leads: on an Arabic page the truck drives left, so the glyph is mirrored
+   rather than dragging its trailer in front. */
+html[dir="rtl"] .order-pill-truck svg{transform:scaleX(-1)}
+.order-pill-check{
+  position:absolute;inset-inline-end:16px;top:calc(50% - 3px);z-index:2;
+  width:22px;height:22px;margin-top:-11px;border-radius:50%;
+  display:grid;place-items:center;font-size:13px;font-weight:900;
+  background:#ffffff;color:#0b6b39;opacity:0;transform:scale(.4);pointer-events:none;
+}
+
+@keyframes order-drive{
+  0%{transform:translateX(0);opacity:0}
+  12%{opacity:.95}
+  88%{opacity:.95}
+  100%{transform:translateX(var(--order-drive,0px));opacity:.95}
+}
+@keyframes order-road-flow{from{background-position:0 0}to{background-position:18px 0}}
+@keyframes order-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.16);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes order-shake{
+  0%,100%{transform:translateX(0)}
+  18%{transform:translateX(-6px)}
+  40%{transform:translateX(5px)}
+  62%{transform:translateX(-3px)}
+  82%{transform:translateX(2px)}
+}
+@keyframes order-glow{0%{box-shadow:0 0 0 0 #12b56555}100%{box-shadow:0 0 0 14px #12b56500}}
+
+.order-pill[data-state="sending"]{border-color:#4a3f28;background:linear-gradient(180deg,#1a1712,#0c0b09);color:#e9dcc0}
+.order-pill[data-state="sending"] .order-pill-truck{animation:order-drive 1500ms cubic-bezier(.45,.05,.3,1) forwards}
+.order-pill[data-state="sending"] .order-pill-road::after{animation:order-road-flow 700ms linear infinite}
+
+.order-pill[data-state="success"]{
+  background:linear-gradient(180deg,#12a259,#0a6b3a);border-color:#0f8a4d;color:#ffffff;
+  animation:order-glow 900ms ease-out both;
+}
+.order-pill[data-state="success"] .order-pill-road{opacity:0}
+.order-pill[data-state="success"] .order-pill-truck{opacity:0}
+.order-pill[data-state="success"] .order-pill-label{padding-inline-end:26px}
+.order-pill[data-state="success"] .order-pill-check{opacity:1;animation:order-pop 380ms cubic-bezier(.3,1.4,.5,1) both}
+
+.order-pill[data-state="failed"]{
+  background:linear-gradient(180deg,#c33a2f,#8d1f1f);border-color:#e2604f;color:#fff4f2;
+  box-shadow:0 0 0 1px #e2604f33,0 8px 26px #c33a2f26;
+  animation:order-shake 420ms ease-in-out both;
+}
+.order-pill[data-state="failed"] .order-pill-road::after{opacity:.18}
+.order-pill[data-state="failed"] .order-pill-truck{opacity:.35}
+
+/* Reduced motion: the colours and the words still change, and nothing travels. */
+@media (prefers-reduced-motion:reduce){
+  .order-pill,.order-pill-label{transition:none}
+  .order-pill[data-state="sending"] .order-pill-truck{animation:none;opacity:.45;transform:translateX(calc(var(--order-drive,0px) * .55))}
+  .order-pill[data-state="sending"] .order-pill-road::after{animation:none}
+  .order-pill[data-state="success"]{animation:none}
+  .order-pill[data-state="success"] .order-pill-check{animation:none;opacity:1;transform:scale(1)}
+  .order-pill[data-state="failed"]{animation:none}
+}
+
+@media (max-width:420px){
+  .order-pill{min-height:52px;font-size:14px;padding:15px 16px 19px}
+  .order-pill-check{inset-inline-end:13px}
+}
