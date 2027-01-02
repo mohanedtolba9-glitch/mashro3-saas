@@ -34,8 +34,8 @@ export function recoveryCodePanelHtml(){
     +'<input id="ownerCodeEmail" name="email" type="email" required maxlength="190" autocomplete="email"></div>'
     +'<div class="field"><label for="ownerCode">كود الاستعادة المكوّن من 8 أرقام</label>'
     +'<input id="ownerCode" name="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required autocomplete="one-time-code" dir="ltr"></div>'
-    +'<div class="field"><label for="ownerCodePassword">كلمة المرور الجديدة (10 أحرف على الأقل)</label>'
-    +'<input id="ownerCodePassword" name="password" type="password" minlength="10" required autocomplete="new-password">'
+    +'<div class="field"><label for="ownerCodePassword">كلمة المرور الجديدة (8 أحرف على الأقل)</label>'
+    +'<input id="ownerCodePassword" name="password" type="password" minlength="8" required autocomplete="new-password">'
     +passwordStrengthMarkup("ownerCodePasswordStrength")+'</div>'
     +'<button class="btn full" type="submit">تغيير كلمة المرور</button>'
     +'<div id="ownerCodeMsg" role="status"></div>'
@@ -56,7 +56,7 @@ export function readRecoveryCodeForm(formData){
 export function validateRecoveryCodeForm(values){
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) return { field: "email", message: "اكتب البريد الإلكتروني للحساب بشكل صحيح." };
   if (!new RegExp(`^[0-9]{${RECOVERY_CODE_LENGTH}}$`).test(values.code)) return { field: "code", message: "كود الاستعادة لازم يكون 8 أرقام." };
-  if (values.password.length < MIN_RECOVERY_PASSWORD_LENGTH) return { field: "password", message: "كلمة المرور الجديدة لازم تكون 10 أحرف على الأقل." };
+  if (values.password.length < MIN_RECOVERY_PASSWORD_LENGTH) return { field: "password", message: "كلمة المرور الجديدة لازم تكون 8 أحرف على الأقل." };
   return null;
 }
 

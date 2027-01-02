@@ -53,11 +53,11 @@ assert.deepEqual(JSON.parse(calls[0].options.body), {
   password: "NewPass-2026!"
 }, "the request body must carry exactly email, code and password");
 
-/* The 10-character minimum and the 8-digit code are enforced before the request. */
+/* The 8-character minimum and the 8-digit code are enforced before the request. */
 assert.equal(validateRecoveryCodeForm({ email: "owner@example.com", code: "1234567", password: "0123456789" }).field, "code");
 assert.equal(validateRecoveryCodeForm({ email: "owner@example.com", code: "123456789", password: "0123456789" }).field, "code");
-assert.equal(validateRecoveryCodeForm({ email: "owner@example.com", code: "12345678", password: "123456789" }).field, "password");
-assert.equal(validateRecoveryCodeForm({ email: "owner@example.com", code: "12345678", password: "1234567890" }), null);
+assert.equal(validateRecoveryCodeForm({ email: "owner@example.com", code: "12345678", password: "1234567" }).field, "password");
+assert.equal(validateRecoveryCodeForm({ email: "owner@example.com", code: "12345678", password: "12345678" }), null);
 assert.equal(validateRecoveryCodeForm({ email: "not-an-email", code: "12345678", password: "0123456789" }).field, "email");
 
 /* ---- 2. The 8-digit path is reachable from /login ---- */
@@ -66,7 +66,7 @@ const panel = recoveryCodePanelHtml();
 assert.match(panel, /name="code"[^>]*inputmode="numeric"/);
 assert.match(panel, /name="code"[^>]*pattern="\[0-9\]\{8\}"/, "the code field must accept exactly 8 digits");
 assert.match(panel, /name="code"[^>]*maxlength="8"/);
-assert.match(panel, /name="password"[^>]*minlength="10"/, "the new password must enforce the 10-character minimum");
+assert.match(panel, /name="password"[^>]*minlength="8"/, "the new password must enforce the 8-character minimum");
 assert.ok(!/\[0-9\]\{6\}/.test(panel), "the recovery-code form must not use the 6-digit email-reset shape");
 
 const toggle = recoveryCodeToggleHtml();
@@ -149,9 +149,12 @@ const shortCode = await post({ email: "owner@example.test", code: "123456", pass
 assert.equal(shortCode.status, 400);
 assert.match((await shortCode.json()).error, /8-digit recovery code/, "the 6-digit email-reset shape must be rejected here");
 
-const shortPassword = await post({ email: "owner@example.test", code: "12345678", password: "123456789" });
+const shortPassword = await post({ email: "owner@example.test", code: "12345678", password: "1234567" });
 assert.equal(shortPassword.status, 400);
-assert.match((await shortPassword.json()).error, /at least 10 characters/);
+assert.match((await shortPassword.json()).error, /at least 8 characters/);
+/* Eight is enough here now, the same as sign-up: the reset must not ask for more. */
+const eightPassword = await post({ email: "owner@example.test", code: "12345678", password: "12345678" });
+assert.equal(eightPassword.status, 200, "an eight-character password must be accepted by the recovery reset");
 
 await seed("12345678", { expiresIn: -1000 });
 const expired = await post({ email: "owner@example.test", code: "12345678", password: "NewPass-2026!" });

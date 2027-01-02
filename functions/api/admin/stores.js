@@ -44,7 +44,7 @@ export async function onRequestPost({request,env}) {
  if(!await requireAdmin(request,env)) return fail("لازم تسجيل دخول الأدمن الأول.",401);
  const d=await body(request); if(!d) return fail("الطلب غير صالح.");
  const owner=clean(d.owner_name,80),email=clean(d.email,190).toLowerCase(),store=clean(d.store_name,80),password=String(d.password||""),plan=String(d.plan||"free");
- if(owner.length<2||store.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<10||!plans.includes(plan)) return fail("راجع اسم صاحب المتجر والإيميل واسم المتجر والباسورد (10 حروف على الأقل) والباقة.");
+ if(owner.length<2||store.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||!plans.includes(plan)) return fail("راجع اسم صاحب المتجر والإيميل واسم المتجر والباسورد (8 حروف على الأقل) والباقة.");
  if(await isAdminEmail(email,env))return fail("الإيميل ده محجوز لإدارة المنصة.",403);
  if(await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first()) return fail("الإيميل ده مستخدم بالفعل.",409);
  const base=slugify(d.slug||store)||"store"; let slug=base, n=2;

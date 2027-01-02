@@ -19,9 +19,11 @@
 
 /* The sign-up minimum he set on 2 January 2027. It is not raised here. */
 export const MIN_PASSWORD_LENGTH = 8;
-/* The two reset endpoints have always asked for ten, so the meter under them
-   measures against ten rather than promising a password the endpoint will refuse. */
-export const MIN_RESET_PASSWORD_LENGTH = 10;
+/* Reset used to ask for ten while sign-up asked for eight, which meant a merchant
+   could set one password at sign-up and be refused a shorter one on reset. Mohaned
+   set one rule on 2 January 2027: eight everywhere. The reset endpoints import this
+   same constant, so the meter under them cannot promise what the endpoint refuses. */
+export const MIN_RESET_PASSWORD_LENGTH = 8;
 /* Where "a long passphrase" starts, and where a phrase of three or four words is
    already worth calling strong. */
 export const FAIR_PASSWORD_LENGTH = 12;

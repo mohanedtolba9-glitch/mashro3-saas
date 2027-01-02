@@ -72,7 +72,7 @@ const rows = {
   "إرسال كود الاستعادة": "Send reset code",
   "Reset code (6 digits)": "كود الاستعادة (6 أرقام)",
   "كود الاستعادة (6 أرقام)": "Reset code (6 digits)",
-  "New password (at least 10 characters)": "كلمة المرور الجديدة (10 أحرف على الأقل)",
+  "New password (at least 8 characters)": "كلمة المرور الجديدة (8 أحرف على الأقل)",
   "Change password": "تغيير كلمة المرور",
   "Changing the password...": "جاري تغيير كلمة المرور...",
   "Request sent.": "تم إرسال الطلب.",
@@ -118,10 +118,10 @@ const rows = {
     "كود الاستعادة غير صالح أو منتهي الصلاحية. اطلب كودًا جديدًا من دعم المنصة.",
   "Too many attempts. Contact platform support for a new code.":
     "محاولات كثيرة. اطلب كودًا جديدًا من دعم المنصة.",
-  "Enter the account email, 8-digit recovery code and a password of at least 10 characters":
-    "اكتب بريد الحساب وكود الاستعادة المكوّن من 8 أرقام وكلمة مرور من 10 أحرف على الأقل.",
-  "Enter the account email, 6-digit code and a password of at least 10 characters":
-    "اكتب بريد الحساب وكود الاستعادة المكوّن من 6 أرقام وكلمة مرور من 10 أحرف على الأقل.",
+  "Enter the account email, 8-digit recovery code and a password of at least 8 characters":
+    "اكتب بريد الحساب وكود الاستعادة المكوّن من 8 أرقام وكلمة مرور من 8 أحرف على الأقل.",
+  "Enter the account email, 6-digit code and a password of at least 8 characters":
+    "اكتب بريد الحساب وكود الاستعادة المكوّن من 6 أرقام وكلمة مرور من 8 أحرف على الأقل.",
   "This account is suspended. Reason: {reason}": "تم إيقاف الحساب. السبب: {reason}",
   "تم إيقاف الحساب. السبب: {reason}": "This account is suspended. Reason: {reason}",
   "This device is blocked. Reason: {reason}": "هذا الجهاز محظور من الوصول. السبب: {reason}",

@@ -2,9 +2,9 @@
  *
  * What this proves, in the order the merchant meets it:
  *   - the three states and the reasons behind them, including the boundary at the
- *     minimum and at the reset minimum;
+ *     minimum and at the reset minimum, which are now the same number;
  *   - the sign-up endpoint still accepts an eight-character password, plain letters,
- *     and the reset endpoint still refuses nine and does not refuse ten for length;
+ *     and the reset endpoint refuses seven and does not refuse eight for length;
  *   - the browser copy and the endpoint copy of the rule are the same file;
  *   - the two forms carry the meter and the reset forms clear it;
  *   - the ring is a transition and never a gate: with nothing to draw on it hands
@@ -27,7 +27,7 @@ const read = path => readFileSync(path, "utf8");
 
 /* ---------- 1. the states ---------- */
 assert.equal(MIN_PASSWORD_LENGTH, 8, "the sign-up minimum stays at eight");
-assert.equal(MIN_RESET_PASSWORD_LENGTH, 10, "the reset minimum stays at ten");
+assert.equal(MIN_RESET_PASSWORD_LENGTH, 8, "the reset minimum is eight, the same as sign-up");
 
 const empty = evaluatePassword("");
 assert.equal(empty.state, PASSWORD_STATES.empty);
@@ -75,10 +75,10 @@ assert.equal(threeWords.state, PASSWORD_STATES.fair, "eleven characters is still
 const fourWords = evaluatePassword("قمر بحر نجم نور");
 assert.equal(fourWords.state, PASSWORD_STATES.strong);
 
-/* The reset forms measure against ten. */
-assert.equal(evaluatePassword("abcdefghi", { minLength: MIN_RESET_PASSWORD_LENGTH }).meetsMinimum, false);
-assert.equal(evaluatePassword("abcdefghij", { minLength: MIN_RESET_PASSWORD_LENGTH }).meetsMinimum, true);
-assert.equal(evaluatePassword("abcdefgh", { minLength: MIN_RESET_PASSWORD_LENGTH }).reason, "too_short");
+/* The reset forms measure against eight, the same as sign-up: seven is short, eight is enough. */
+assert.equal(evaluatePassword("abcdefg", { minLength: MIN_RESET_PASSWORD_LENGTH }).meetsMinimum, false);
+assert.equal(evaluatePassword("abcdefgh", { minLength: MIN_RESET_PASSWORD_LENGTH }).meetsMinimum, true);
+assert.equal(evaluatePassword("abcdefg", { minLength: MIN_RESET_PASSWORD_LENGTH }).reason, "too_short");
 
 /* ---------- 2. the endpoints agree ---------- */
 const db = new DatabaseSync(":memory:");
@@ -125,17 +125,18 @@ const shortBody = await shortSignup.json();
 assert.equal(shortSignup.status, 400);
 assert.equal(shortBody.error, "كلمة المرور لازم 8 حروف أو أرقام على الأقل.");
 
-/* The reset endpoint refuses nine for length, and nine only. */
-const nineChars = await post(confirmReset, "/api/auth/password-reset/confirm", { email: "owner@example.com", code: "123456", password: "abcdefghi" }, {});
-assert.equal(nineChars.status, 400);
-assert.equal((await nineChars.json()).code, "weak_password");
-let refusedTen = false;
+/* The reset endpoint refuses seven for length, and seven only: eight is enough,
+   the same eight the sign-up endpoint accepts. */
+const sevenChars = await post(confirmReset, "/api/auth/password-reset/confirm", { email: "owner@example.com", code: "123456", password: "abcdefg" }, {});
+assert.equal(sevenChars.status, 400);
+assert.equal((await sevenChars.json()).code, "weak_password");
+let refusedEight = false;
 try {
-  const tenChars = await post(confirmReset, "/api/auth/password-reset/confirm", { email: "owner@example.com", code: "123456", password: "abcdefghij" }, {});
-  const body = await tenChars.json();
-  refusedTen = tenChars.status === 400 && body.code === "weak_password";
-} catch { refusedTen = false; }
-assert.equal(refusedTen, false, "ten characters must not be refused for length");
+  const eightChars = await post(confirmReset, "/api/auth/password-reset/confirm", { email: "owner@example.com", code: "123456", password: "abcdefgh" }, {});
+  const body = await eightChars.json();
+  refusedEight = eightChars.status === 400 && body.code === "weak_password";
+} catch { refusedEight = false; }
+assert.equal(refusedEight, false, "eight characters must not be refused for length by the reset endpoint");
 
 /* ---------- 3. one rule, two copies, written from the same file ---------- */
 assert.ok(existsSync("functions/api/_password-strength.js"), "the endpoint copy of the rule exists");
@@ -237,4 +238,4 @@ for (const value of [PASSWORD_METER_LABEL, "الصوت مفعّل", "الصوت 
   assert.ok(!/[\u0600-\u06FF]/.test(rows[value]), "the English side must be English: " + value);
 }
 
-console.log("Password strength: three states with reasons, eight characters still accepted by the sign-up endpoint, nine still refused by the reset endpoint, one shared rule file, the meter on all three fields, and a ring that never delays the dashboard.");
+console.log("Password strength: three states with reasons, eight characters accepted by the sign-up and the reset endpoints alike, seven still refused, one shared rule file, the meter on all three fields, and a ring that never delays the dashboard.");
