@@ -2226,3 +2226,81 @@ html.tpl-locked,html.tpl-locked body{overflow:hidden}
   .tpl-clothing .tpl-card-media img{transition:none}
   .tpl-clothing .tpl-card-button:active .tpl-card-media img{transform:none}
 }
+
+/* ==========================================================================
+   The rack, on the clothing template
+
+   The bar is fixed and the clothes slide along it, which is what makes the row
+   read as a stand rather than a carousel: the hangers travel, the rail does not.
+   Every card turns around the point where its hook meets the bar, so a lean
+   looks like a garment swinging, not like a picture rotating.
+
+   Nothing here changes what the template already did: the same scroller, the
+   same snap, the same product page. These rules only add the bar, the hanger and
+   the two transforms the rack script writes.
+   ========================================================================== */
+.tpl-clothing .tpl-rack-frame{position:relative;isolation:isolate}
+.tpl-clothing .tpl-rack-bar{
+  position:absolute;inset-block-start:9px;inset-inline:16px;height:6px;border-radius:999px;z-index:0;
+  background:linear-gradient(180deg,#e6e2d4 0%,#c9c4b2 46%,#a29d8c 100%);
+  box-shadow:0 1px 1px #1111101f,0 7px 12px -10px #11111066;
+}
+/* Two wall brackets at the ends, so the bar is hung on something. */
+.tpl-clothing .tpl-rack-bar::before,
+.tpl-clothing .tpl-rack-bar::after{
+  content:"";position:absolute;inset-block-start:-6px;width:9px;height:18px;border-radius:5px;
+  background:linear-gradient(180deg,#d3cebe,#9b9585);
+}
+.tpl-clothing .tpl-rack-bar::before{inset-inline-start:-12px}
+.tpl-clothing .tpl-rack-bar::after{inset-inline-end:-12px}
+.tpl-clothing .tpl-rail{position:relative;z-index:1;scrollbar-width:none;cursor:grab;user-select:none}
+/* A mouse drag on a garment must slide the rail, not drag the picture out of the
+   page: that native drag is what used to cancel the swipe halfway. */
+.tpl-clothing .tpl-card-media img{-webkit-user-drag:none}
+.tpl-clothing .tpl-rail::-webkit-scrollbar{display:none}
+.tpl-clothing .tpl-rail.is-dragging{cursor:grabbing}
+.tpl-clothing .tpl-rail.is-dragging .tpl-card-button{cursor:grabbing}
+.tpl-clothing .tpl-card{
+  position:relative;
+  padding-block-start:45px;
+  /* the hook sits on the bar here, so this is the axis a garment swings around */
+  transform-origin:50% 9px;
+}
+.tpl-clothing .tpl-rail.is-live .tpl-card{will-change:transform}
+.tpl-clothing .tpl-hanger{
+  position:absolute;inset-block-start:0;inset-inline-start:50%;
+  width:122px;height:46px;margin-inline-start:-61px;
+  color:var(--tpl-ink);pointer-events:none;transform-origin:50% 9px;
+  animation:tplHangerIn .62s cubic-bezier(.34,1.36,.5,1) both;
+}
+.tpl-clothing .tpl-card:nth-child(2) .tpl-hanger{animation-delay:.04s}
+.tpl-clothing .tpl-card:nth-child(3) .tpl-hanger{animation-delay:.08s}
+.tpl-clothing .tpl-card:nth-child(4) .tpl-hanger{animation-delay:.12s}
+.tpl-clothing .tpl-card:nth-child(5) .tpl-hanger{animation-delay:.16s}
+.tpl-clothing .tpl-card:nth-child(6) .tpl-hanger{animation-delay:.2s}
+.tpl-clothing .tpl-hanger-wire{
+  display:block;width:100%;height:100%;fill:none;
+  stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;
+}
+.tpl-clothing .tpl-hanger-hook{opacity:.92}
+.tpl-clothing .tpl-hanger-frame{opacity:.85}
+/* The garment starts at the crossbar, so the hanger is not drawn over a photo
+   and the piece really hangs from it. */
+.tpl-clothing .tpl-card-media{margin-block-start:-3px}
+@keyframes tplHangerIn{from{transform:rotate(-3.2deg)}to{transform:rotate(0)}}
+/* A piece on its way to its page comes off the bar: it rises, grows a little and
+   casts a shadow, which is the whole difference between "opening" and "lifting". */
+.tpl-clothing .tpl-card.is-lifting{z-index:3}
+.tpl-clothing .tpl-card.is-lifting .tpl-card-media{
+  box-shadow:0 26px 40px -22px #11111080;
+  transition:box-shadow .22s ease-out;
+}
+.tpl-clothing .tpl-card.is-lifting .tpl-hanger{color:var(--tpl-ink)}
+.tpl-clothing .tpl-card.is-lifting .tpl-card-index{opacity:.55}
+
+@media(prefers-reduced-motion:reduce){
+  /* No swing, no lift, no shadow that suggests one. */
+  .tpl-clothing .tpl-hanger{animation:none}
+  .tpl-clothing .tpl-rail.is-live .tpl-card{will-change:auto}
+  .tpl-clothing .tpl-card.is-lifting .tpl-card-media{box-shadow:none;transition:none}
+}

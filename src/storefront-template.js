@@ -22,6 +22,8 @@
    formatting and the cart all come from app.js, which keeps one cart and one
    checkout for both layouts. */
 
+import { mountClothingRack } from "./clothing-rail.js";
+
 export const LAYOUT_TEMPLATES = ["grid", "clothing"];
 
 export function normalizeLayoutTemplate(value) {
@@ -80,7 +82,7 @@ export function playAddToBagSound() {
 const COPY = {
   collection: ["التشكيلة", "The collection"],
   collectionNote: ["قطعة واحدة من كل موديل. دوس على أي قطعة تشوف مقاساتها وألوانها.", "One piece of each. Open any item to see its sizes and colours."],
-  railHint: ["اسحب الصف بصباعك، أو وقّف عليه واستخدم أسهم الكيبورد.", "Swipe the row with your finger, or focus it and use the arrow keys."],
+  railHint: ["اسحب الستاند بإيدك — القطع بتتزحلق على السكة وتقف على أقرب شماعة. أو وقّف عليه واستخدم أسهم الكيبورد.", "Drag the stand with your finger: the pieces slide along the rail and settle on the nearest hanger. Or focus it and use the arrow keys."],
   previous: ["السابق", "Previous"],
   next: ["التالي", "Next"],
   openProduct: ["افتح تفاصيل", "Open details"],
@@ -193,6 +195,17 @@ function stockLine(product, lang) {
   return '<span class="tpl-stock">' + text(lang, "availableCount", { n: num(available, lang) }) + "</span>";
 }
 
+/* One wire hanger, drawn once and used by every card. It is decoration, so it is
+   aria-hidden and cannot take a tap; the garment hangs from its crossbar, and the
+   whole card turns around the point where the hook sits on the bar. */
+const HANGER_MARKUP =
+  '<span class="tpl-hanger" aria-hidden="true">' +
+    '<svg class="tpl-hanger-wire" viewBox="0 0 122 46" focusable="false" aria-hidden="true">' +
+      '<path class="tpl-hanger-hook" d="M61 16V9c0-4.4 5.6-6.2 8.4-2.8 2.3 2.8 1 6.4-2.2 7.2"/>' +
+      '<path class="tpl-hanger-frame" d="M61 16 12 44h98z"/>' +
+    "</svg>" +
+  "</span>";
+
 function cardMarkup(product, { esc, money, lang, position }) {
   const cover = productCover(product);
   const available = productAvailable(product);
@@ -202,6 +215,7 @@ function cardMarkup(product, { esc, money, lang, position }) {
     : '<span class="tpl-card-fallback" aria-hidden="true">' + esc(String(product.name || "").trim().charAt(0)) + "</span>";
   return (
     '<article class="tpl-card' + (soldOut ? " is-sold-out" : "") + '" role="listitem">' +
+      HANGER_MARKUP +
       '<button type="button" class="tpl-card-button" data-open-product="' + esc(product.id) + '"' + (soldOut ? "" : "") +
         ' aria-label="' + esc(text(lang, "openProduct") + ": " + product.name) + '">' +
         '<span class="tpl-card-media">' + media +
@@ -272,7 +286,10 @@ export function clothingStoreMarkup({ store, products, lang, esc, money }) {
               "</div>" +
             "</div>" +
           "</div>" +
-          '<div class="tpl-rail" id="clothingRail" role="list" tabindex="0" aria-describedby="clothingRailHint">' + (list || '<p class="tpl-empty">' + text(lang, "empty") + "</p>") + "</div>" +
+          '<div class="tpl-rack-frame">' +
+            '<div class="tpl-rack-bar" aria-hidden="true"></div>' +
+            '<div class="tpl-rail" id="clothingRail" role="list" tabindex="0" aria-describedby="clothingRailHint">' + (list || '<p class="tpl-empty">' + text(lang, "empty") + "</p>") + "</div>" +
+          "</div>" +
           '<p class="tpl-rail-hint" id="clothingRailHint">' + text(lang, "railHint") + "</p>" +
           '<p class="tpl-empty" id="clothingEmpty" hidden>' + text(lang, "noMatch") + "</p>" +
         "</section>" +
@@ -369,6 +386,8 @@ export function mountClothingStore(options) {
   let sheetProduct = null;
   let sheetTrigger = null;
   let restoreFocus = null;
+  let rack = null;
+  let liftTimer = 0;
 
   const paints = () => document.querySelectorAll("[data-sound-toggle]");
 
@@ -418,6 +437,9 @@ export function mountClothingStore(options) {
   }
 
   function closeSheet() {
+    /* Whatever was lifted on its way to the page goes back on the bar, whether
+       the page closes or the shopper moved on to another piece. */
+    if (rack) rack.settle();
     if (!sheet) return;
     const back = sheet;
     sheet = null;
@@ -471,10 +493,28 @@ export function mountClothingStore(options) {
     if (toNumber(qtyValue.textContent) < 1) qtyValue.textContent = num(1, lang);
   }
 
+  /* Lifting the piece off the bar is what makes the rack read as a rack: the
+     garment rises and grows a little, and only then does its page open. The wait
+     is the animation; with reduced motion there is no wait and no lift. */
   function openProduct(productId, trigger) {
     const product = list.find(item => String(item.id) === String(productId));
     if (!product) return false;
+    if (liftTimer) return true;
     closeSheet();
+    const card = trigger && typeof trigger.closest === "function" ? trigger.closest(".tpl-card") : null;
+    if (card && rack && !reduceMotion()) {
+      rack.lift(card);
+      liftTimer = window.setTimeout(() => {
+        liftTimer = 0;
+        presentProduct(product, trigger);
+      }, 170);
+      return true;
+    }
+    presentProduct(product, trigger);
+    return true;
+  }
+
+  function presentProduct(product, trigger) {
     restoreFocus = trigger || null;
     const fromCard = trigger?.querySelector?.(".tpl-card-media img") || trigger;
     const fromRect = fromCard && fromCard.getBoundingClientRect ? fromCard.getBoundingClientRect() : null;
@@ -596,14 +636,31 @@ export function mountClothingStore(options) {
   if (rail) {
     rail.addEventListener("click", event => {
       const button = event.target.closest("[data-open-product]");
-      if (button) openProduct(button.dataset.openProduct, button);
+      if (!button) return;
+      /* A drag that ends over a garment is not a tap on it. */
+      if (rack && rack.wasDragged()) { event.preventDefault(); return; }
+      openProduct(button.dataset.openProduct, button);
     });
+    /* Arrow keys move the stand and the focus together, so a keyboard lands on
+       the next garment rather than scrolling past it. */
+    const stepFocus = direction => {
+      scrollRail(direction);
+      const current = document.activeElement && typeof document.activeElement.closest === "function"
+        ? document.activeElement.closest(".tpl-card")
+        : null;
+      if (!current) return;
+      const rows = Array.prototype.slice.call(rail.querySelectorAll(".tpl-card"));
+      const next = rows[rows.indexOf(current) + (direction === "next" ? 1 : -1)];
+      const button = next && next.querySelector("[data-open-product]");
+      if (button) button.focus({ preventScroll: true });
+    };
     rail.addEventListener("keydown", event => {
-      if (event.key === "ArrowRight") { event.preventDefault(); scrollRail(getComputedStyle(rail).direction === "rtl" ? "prev" : "next"); }
-      else if (event.key === "ArrowLeft") { event.preventDefault(); scrollRail(getComputedStyle(rail).direction === "rtl" ? "next" : "prev"); }
+      if (event.key === "ArrowRight") { event.preventDefault(); stepFocus(getComputedStyle(rail).direction === "rtl" ? "prev" : "next"); }
+      else if (event.key === "ArrowLeft") { event.preventDefault(); stepFocus(getComputedStyle(rail).direction === "rtl" ? "next" : "prev"); }
       else if (event.key === "Home") { event.preventDefault(); rail.scrollTo({ left: 0, behavior: reduceMotion() ? "auto" : "smooth" }); }
       else if (event.key === "End") { event.preventDefault(); rail.scrollTo({ left: rail.scrollWidth, behavior: reduceMotion() ? "auto" : "smooth" }); }
     });
+    rack = mountClothingRack(rail, { reduceMotion });
   }
   root.querySelectorAll("[data-rail]").forEach(button => { button.onclick = () => scrollRail(button.dataset.rail); });
   if (search) search.oninput = paintRail;
@@ -617,6 +674,7 @@ export function mountClothingStore(options) {
     openProduct: productId => openProduct(productId, null),
     closeProduct: closeSheet,
     rail: () => rail,
+    rack: () => rack,
     productCount: () => visible().length
   };
 }
