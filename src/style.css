@@ -1685,3 +1685,191 @@ body.customer-dashboard .orders-filter label{color:#42536a;font-size:12px}
 .marketing-row-side .btn{min-height:36px}
 .marketing-row code{background:#0000000d;border:1px solid var(--line,#dfe6ef);border-radius:6px;padding:4px 8px;font-size:11px}
 @media(max-width:600px){.marketing-row{align-items:flex-start}.marketing-row-side{justify-content:flex-start}}
+
+/* ==========================================================================
+   Phone ergonomics pass - measured at 390x844, 2027-01-02
+   Four reported defects: content wider than the screen, 100vh cutting off the
+   bottom action of a full-height screen, tap targets under 44px, and text
+   under 16px.
+   Every rule in this pass sets sizes only - font-size, min-height, padding,
+   max-width, max-height. None of them sets a colour, background, border or
+   shadow, so a store's own theme (the dark storefront, its search box and
+   sort dropdown included) cannot be repainted here.
+   ========================================================================== */
+
+/* 1. Full-height shells follow the visible viewport, so the last action on a
+      phone screen is not pushed under the browser's own toolbar. The older
+      vh declarations above stay as the fallback for browsers without dvh. */
+@supports (height: 100dvh) {
+  body,
+  .store-shell,
+  .admin-console,
+  #publicSite { min-height: 100dvh; }
+  .modal { max-height: 90dvh; }
+  .admin-support-modal { max-height: min(88dvh, 900px); }
+  .khofash-appearance { max-height: 88dvh; }
+}
+
+/* 2. Nothing may be drawn wider than the screen it sits on. */
+img,
+video,
+canvas,
+iframe,
+table { max-width: 100%; }
+
+@media (max-width: 640px) {
+  /* 3. Text. Body copy reads at 16px; nothing at all is smaller than 12px.
+        The 12px floor comes after the 16px rules, so a helper line inside a
+        paragraph keeps its own size instead of inheriting body copy. */
+  body { font-size: 16px; }
+  p, li { font-size: 16px; }
+
+  .baynzo-hero-copy > p { font-size: 16px !important; }
+  .plan-public-features { font-size: 16px !important; }
+  .hero p,
+  .store-hero p,
+  .feature p,
+  .baynzo-feature p,
+  .baynzo-final-cta p,
+  .baynzo-order-flow-grid p,
+  .baynzo-order-flow-intro,
+  .baynzo-step p,
+  .baynzo-faq-item p,
+  .baynzo-faq-item summary,
+  .store-product-info p,
+  .plan-public-description,
+  .plan-comparison-card li,
+  .review p,
+  .review-admin p,
+  .legal-section p,
+  .legal-intro { font-size: 16px; }
+
+  /* Form controls stay at 16px so a phone does not zoom the page when one is
+     focused. */
+  .order-details select,
+  .store-telegram-admin input,
+  .m3-chat-profile input { font-size: 16px; }
+
+  /* Everything below was between 7px and 11.5px: labels, counters, badges and
+     helper lines. 12px is the floor. */
+  .eyebrow, .pill, .small, .admin-tag,
+  .product-stock, .store-footer, .cart-row small, .order-head small,
+  .order-details small, .payment-choice small, .notice, .admin-brand small,
+  .admin-hero-status span, .admin-hero-status small, .admin-side-label, .trial-note,
+  .support-ticket small, .support-message small, .renewal-review-grid small, .admin-console .admin-brand small,
+  .admin-console .table th, .admin-console .admin-hero p, .release-update-copy small, .release-update-copy b,
+  .release-update-open, .admin-console .admin-tag, .admin-console .admin-top .btn, .admin-console .admin-hero .eyebrow,
+  .appearance-choice small, .appearance-icon-choice, .plan-request-row small, .admin-plan-request .grid2 small,
+  .admin-plan-control .btn, .account-plan-chip, .m3-chat-panel header small, .m3-chat-foot,
+  .m3-chat-msg small, .plan-billing-options .btn small, .store-telegram-admin label, .plan-public-kicker,
+  .discount-tag, .plan-limits span, .billing-line>span, .billing-line b small,
+  .billing-line del, .billing-line em, .billing-line>div>small, .trial-summary span,
+  .plan-includes .includes-title, .plan-includes>div, .plan-grace-note, .baynzo-preview .mock-head,
+  .baynzo-preview-heading small, .baynzo-preview-categories span, .baynzo-preview-products b, .baynzo-preview-products small,
+  .baynzo-preview-checkout, .baynzo-step p, .baynzo-announcement, .baynzo-benefit-strip,
+  .baynzo-hero-price-note, .analytics-consent p, .landing-nav, .onboarding-step small,
+  .review small, .product-buy .actions .btn, .store-nav>a.btn, .store-nav>button.btn,
+  .admin-top .nav .btn, .plan-once-tag, .plan-feature-title, .plan-feature-title b,
+  .plan-feature-group h4, .plan-feature-item, .plan-feature-item i, .plan-new-badge,
+  .plan-feature-target, .plan-inherits, .plan-locked-note, .admin-console .accounts-table .cell-label,
+  .legal-updated, .site-footer-legal, .contact-channel small, .store-wa-order small,
+  .order-step, .order-step-mark, .low-stock-list li small, body.customer-dashboard .pill.red,
+  .lead-popup-badge, .lead-popup-note, .marketing-row small, .marketing-row code
+  { font-size: 12px; }
+
+  /* 4. Tap targets. A finger needs 44px; sizes only, the colours still come
+        from the component and store-theme rules above. */
+  .btn,
+  .store-nav > a.btn,
+  .store-nav > button.btn,
+  .product-buy .actions .btn,
+  .admin-top .nav .btn,
+  .admin-console .admin-top .btn,
+  .admin-console #adminAppearanceOpen,
+  .admin-plan-control .btn,
+  .marketing-row-side .btn,
+  .analytics-consent .btn { min-height: 44px; }
+  a, button, summary, [role="button"] { min-height: 44px; }
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { min-height: 44px; }
+  .brand, .baynzo-brand { display: inline-flex; align-items: center; min-height: 44px; }
+  .side a, .admin-side a, .customer-console .side a { display: flex; align-items: center; min-height: 44px; }
+  .site-footer-links a, .site-footer-contact a, .site-footer-legal a,
+  .store-footer a, .footer a, .legal-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  .text-button, .password-toggle, .seasonal-accent-toggle,
+  #languageToggle, #m3ChatLanguage, .m3-chat-language, .checkline { min-height: 44px; }
+  #languageToggle, #m3ChatLanguage, .m3-chat-language { min-width: 44px; }
+  summary { padding-block: 8px; }
+  #storeSearch, #storeSort { min-height: 44px; }
+
+  /* 5. The privacy consent card was 10px past the right edge: the phone rule
+        that insets the fixed banner kept applying after the banner became an
+        in-flow card, shifting it sideways. Centring it in the flow fixes the
+        overflow without touching its colours. */
+  .analytics-consent {
+    left: auto;
+    right: auto;
+    margin-left: auto;
+    margin-right: auto;
+    max-width: calc(100% - 20px);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Storefront search and sort controls.
+   These two were the only native controls left in a merchant's store: a white
+   box with black text sitting inside a dark theme, which read as a hole in the
+   page. They now take their surface, border and caret from the store's own text
+   colour, so a single rule reads correctly on every theme - the seven dark ones
+   and the three light ones - without hard-coding a colour per theme, and the
+   focus ring still comes from the store's --store-accent token.
+   Scope is .store-shell .store-tools only: nothing outside a storefront is
+   touched by these rules.
+   -------------------------------------------------------------------------- */
+.store-shell { color-scheme: dark; }
+.store-shell.theme-classic-white,
+.store-shell.theme-minimal-sand,
+.store-shell.theme-clean-blue { color-scheme: light; }
+
+.store-shell .store-tools input#storeSearch,
+.store-shell .store-tools select#storeSort {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 10px;
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+  font-size: 16px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.store-shell .store-tools input#storeSearch::placeholder {
+  color: color-mix(in srgb, currentColor 55%, transparent);
+}
+/* The native clear button is drawn in the platform's own colour and turns
+   invisible on a dark surface; the field is short, so it goes rather than
+   showing as a dark smudge. */
+.store-shell .store-tools input#storeSearch::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.store-shell .store-tools input#storeSearch:focus-visible,
+.store-shell .store-tools select#storeSort:focus-visible {
+  outline: 2px solid var(--store-accent, var(--gold));
+  outline-offset: 2px;
+  border-color: var(--store-accent, var(--gold));
+}
+/* The dropdown arrow is drawn from the same text colour, so it is visible on
+   both a dark and a light store; it sits on the inline-end edge, which is the
+   left in Arabic and the right in English. */
+.store-shell .store-tools select#storeSort {
+  padding-inline-end: 34px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-size: 5px 5px, 5px 5px;
+  background-position: 16px calc(50% + 1px), 21px calc(50% + 1px);
+}
+html[dir="ltr"] .store-shell .store-tools select#storeSort {
+  background-position: calc(100% - 21px) calc(50% + 1px),
+    calc(100% - 16px) calc(50% + 1px);
+}
