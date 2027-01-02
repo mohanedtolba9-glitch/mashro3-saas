@@ -65,6 +65,8 @@ jobs:
         run: node scripts/test-plan-capabilities.mjs
       - name: Test the one-time upgrade difference and double-payment guards
         run: node scripts/test-plan-upgrade.mjs
+      - name: Test the downgrade preview, its real counts, and that nothing moves without approval
+        run: node scripts/test-plan-downgrade.mjs
       - name: Test every path that quotes or grants a one-time price
         run: node scripts/test-one-time-pricing-paths.mjs
       - name: Test the free tier cap and its refusal message
@@ -103,6 +105,8 @@ jobs:
         run: node scripts/test-storefront-sold-out.mjs
       - name: Test storefront search and price sort
         run: node scripts/test-storefront-search.mjs
+      - name: Test the storefront bottom bar, its glass fallback, RTL and reduced motion
+        run: node scripts/test-storefront-dock.mjs
       - name: Test the storefront QR code
         run: node scripts/test-share-qr.mjs
       - name: Test product images, ordered with the first as the cover

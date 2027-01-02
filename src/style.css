@@ -1955,6 +1955,91 @@ html[dir="ltr"] .store-shell .store-tools select#storeSort {
   .pw-ring-gloss{stroke:#fff7e68c;stroke-width:1;filter:none}
 }
 
+/* ---------- Plan downgrade screen ----------
+   The merchant is about to give up part of what he already paid for, so the screen
+   is built around one list with his own numbers in it. The falling chips at the top
+   are decoration on top of that list, never instead of it: the list is in the DOM
+   first, it is what a screen reader reads, and a reader who asked for less motion
+   sees it settled with no animation at all. */
+.downgrade-card{margin-bottom:16px}
+.downgrade-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.downgrade-card-head>div{display:grid;gap:8px}
+.downgrade-card-head b{font-size:17px}
+.downgrade-shed{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.downgrade-chip{display:inline-flex;align-items:center;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(128,128,128,.14);color:inherit;font-size:12px;font-weight:700;white-space:nowrap}
+.downgrade-shed:not(.is-shed) .downgrade-chip{animation:downgradeChipFall .62s cubic-bezier(.45,0,.75,1) both;animation-delay:calc(var(--i,0) * 90ms)}
+.downgrade-shed.is-shed{display:none}
+@keyframes downgradeChipFall{
+  0%{opacity:1;transform:translateY(0) rotate(0)}
+  55%{opacity:.85;transform:translateY(10px) rotate(-3deg)}
+  100%{opacity:0;transform:translateY(34px) rotate(-7deg)}
+}
+.downgrade-losses{margin-bottom:16px}
+.downgrade-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.downgrade-loss{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:rgba(128,128,128,.1)}
+.downgrade-list .downgrade-loss{animation:downgradeLossIn .45s ease-out both;animation-delay:calc(120ms + var(--i,0) * 90ms)}
+@keyframes downgradeLossIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.downgrade-loss-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.downgrade-count{padding:3px 10px;border-radius:999px;background:#2b2417;color:#e7c779;font-size:11px;font-weight:800;white-space:nowrap}
+.downgrade-loss p{margin:6px 0 0}
+.downgrade-money{margin-bottom:16px}
+.downgrade-confirm{display:grid;gap:12px}
+.downgrade-confirm .checkline{align-items:flex-start}
+.downgrade-confirm .checkline input{margin-top:3px;flex:0 0 auto}
+.downgrade-done{display:grid;gap:14px;justify-items:center;text-align:center}
+@media (prefers-reduced-motion: reduce){
+  .downgrade-shed:not(.is-shed) .downgrade-chip,.downgrade-list .downgrade-loss{animation:none!important}
+}
+
+/* ---------- Storefront bottom bar ----------
+   One bar, four destinations, and the current one sits in a raised glass bubble.
+   The bar is glass where the browser can blur and a solid surface where it cannot,
+   so the labels stay readable on every theme instead of relying on translucency.
+   Ink and tint are per theme: the three light themes get dark ink on white glass,
+   the dark themes get light ink on smoked glass. */
+.store-shell{--dock-ink:#f6f1e7;--dock-tint:rgba(24,20,14,.6);--dock-edge:rgba(255,255,255,.22);--dock-glow:rgba(255,255,255,.4);--dock-solid:#171310;--dock-shadow:rgba(0,0,0,.42);--dock-chip:rgba(255,255,255,.16)}
+.store-shell.theme-classic-white,.store-shell.theme-minimal-sand,.store-shell.theme-clean-blue{--dock-ink:#17202b;--dock-tint:rgba(255,255,255,.66);--dock-edge:rgba(23,32,43,.14);--dock-glow:rgba(255,255,255,.95);--dock-solid:#ffffff;--dock-shadow:rgba(23,32,43,.2);--dock-chip:rgba(255,255,255,.75)}
+.store-dock{position:fixed;inset-inline:0;bottom:0;z-index:30;display:flex;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.store-dock-glass{pointer-events:auto;position:relative;width:100%;max-width:520px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:9px 8px 7px;border-radius:24px;border:1px solid var(--dock-edge);background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.02) 58%),var(--dock-tint);-webkit-backdrop-filter:blur(18px) saturate(165%);backdrop-filter:blur(18px) saturate(165%);box-shadow:0 20px 44px var(--dock-shadow),inset 0 1px 0 var(--dock-glow),inset 0 -1px 0 rgba(0,0,0,.18)}
+.store-dock-glass::before{content:"";position:absolute;inset:0 14% auto;height:1px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--dock-glow),transparent)}
+.store-dock-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:52px;padding:6px 4px 3px;border:0;background:transparent;color:var(--dock-ink);font:inherit;font-size:11px;font-weight:700;line-height:1.15;text-decoration:none;opacity:.7;border-radius:18px;cursor:pointer;transition:opacity .2s ease}
+.store-dock-item:hover,.store-dock-item:focus-visible{opacity:.95}
+.store-dock-item:focus-visible{outline:2px solid var(--store-accent,var(--gold));outline-offset:2px}
+.store-dock-icon{display:grid;place-items:center;width:42px;height:34px;border-radius:14px;transition:transform .3s cubic-bezier(.2,.8,.2,1),background .3s ease,box-shadow .3s ease}
+.store-dock-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.store-dock-label{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.store-dock-item.is-active{opacity:1}
+.store-dock-item.is-active .store-dock-icon{transform:translateY(-11px) scale(1.04);background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.06)),var(--dock-chip);border:1px solid var(--dock-edge);box-shadow:0 10px 20px var(--dock-shadow),inset 0 1px 0 var(--dock-glow)}
+.store-dock-item.is-active .store-dock-label{transform:translateY(2px)}
+.store-dock-badge{position:absolute;top:1px;inset-inline-end:calc(50% - 27px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--store-accent,var(--gold));color:var(--store-accent-ink,#17120a);font-size:10px;font-weight:900;display:grid;place-items:center}
+.store-dock-badge[hidden]{display:none}
+/* No backdrop-filter: an opaque bar, not a washed-out one. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .store-dock-glass{background:var(--dock-solid);box-shadow:0 14px 30px var(--dock-shadow),inset 0 1px 0 var(--dock-glow)}
+  .store-dock-item.is-active .store-dock-icon{background:var(--dock-solid);border-color:var(--store-accent,var(--gold));box-shadow:0 6px 16px var(--dock-shadow)}
+}
+/* The bar is fixed, so the page has to end above it instead of underneath it. */
+.store-shell.has-store-dock{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.store-shell.has-store-dock .cart-dock{bottom:calc(92px + env(safe-area-inset-bottom))}
+@media (max-width:899px){
+  /* The two floating controls already live at the bottom end of the screen; they
+     move up so the bar keeps its full width and nothing overlaps. With the cart
+     open, the floating cart takes the row above the bar and they move up again. */
+  body.store-dock-page .language-toggle{bottom:calc(94px + env(safe-area-inset-bottom));right:14px}
+  body.store-dock-page #mashro3ChatRoot{bottom:calc(148px + env(safe-area-inset-bottom));inset-inline-end:14px}
+  body.store-dock-page.store-cart-open .language-toggle{bottom:calc(170px + env(safe-area-inset-bottom))}
+  body.store-dock-page.store-cart-open #mashro3ChatRoot{bottom:calc(224px + env(safe-area-inset-bottom))}
+}
+@media (min-width:900px){
+  .store-dock{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .store-dock-glass{max-width:460px;border-radius:999px;padding:8px 10px}
+  .store-shell.has-store-dock{padding-bottom:130px}
+  .store-shell.has-store-dock .cart-dock{bottom:calc(104px + env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion: reduce){
+  .store-dock-item,.store-dock-icon,.store-dock-label{transition:none!important}
+}
+
 /* ==========================================================================
    Clothing storefront template (layout_template = "clothing")
 

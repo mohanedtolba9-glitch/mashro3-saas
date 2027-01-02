@@ -1,0 +1,314 @@
+name: Validate MASHRO3
+on:
+  push:
+    branches: [main, commerce-upgrade, commerce-upgrade-final]
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: find functions src -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Verify relative JavaScript imports resolve
+        run: |
+          node --input-type=module <<'NODE'
+          import { readdir, access } from 'node:fs/promises';
+          import { dirname, resolve } from 'node:path';
+          const roots = ['functions', 'src'];
+          const files = [];
+          async function walk(dir) {
+            for (const entry of await readdir(dir, { withFileTypes: true })) {
+              const path = resolve(dir, entry.name);
+              if (entry.isDirectory()) await walk(path);
+              else if (entry.isFile() && path.endsWith('.js')) files.push(path);
+            }
+          }
+          for (const root of roots) await walk(root);
+          const missing = [];
+          for (const file of files) {
+            const source = await (await import('node:fs/promises')).readFile(file, 'utf8');
+            const imports = source.matchAll(/(?:from\s*|import\s*\()\s*['"]((?:\.{1,2})\/[^'"]+)['"]/g);
+            for (const match of imports) {
+              try { await access(resolve(dirname(file), match[1])); }
+              catch { missing.push(`${file}: ${match[1]}`); }
+            }
+          }
+          if (missing.length) {
+            console.error('Unresolved relative imports:\\n' + missing.join('\\n'));
+            process.exit(1);
+          }
+          console.log(`Verified relative imports in ${files.length} JavaScript files`);
+          NODE
+      - name: Check every migration file is in the deploy's ledger manifest
+        run: node scripts/check-migration-coverage.mjs
+      - name: Check no source file is silently ignored by git
+        run: node scripts/check-tracked-sources.mjs
+      - name: Build static assets
+        run: npm run build
+      - name: Test seasonal website themes and admin controls
+        run: node scripts/test-seasonal-themes.mjs
+      - name: Test the Arabic/English UI translation toggle
+        run: node scripts/test-ui-translation.mjs
+      - name: Test the public policy pages and their footer
+        run: node scripts/test-legal-pages.mjs
+      - name: Test the pricing page against the plan catalogue
+        run: node scripts/test-plan-pricing.mjs
+      - name: Test the plan-capability layer and the API refusal behind a plan
+        run: node scripts/test-plan-capabilities.mjs
+      - name: Test the one-time upgrade difference and double-payment guards
+        run: node scripts/test-plan-upgrade.mjs
+      - name: Test every path that quotes or grants a one-time price
+        run: node scripts/test-one-time-pricing-paths.mjs
+      - name: Test the free tier cap and its refusal message
+        run: node scripts/test-free-tier-cap.mjs
+      - name: Test the in-app plan payment flow (expiry, approval, rejection, mismatch, single grant seam)
+        run: node scripts/test-plan-payments.mjs
+      - name: Test the discount code on the plan payment screen
+        run: node scripts/test-plan-payment-coupon.mjs
+      - name: Test the administrator's coupon editing (use limit, percentage, end date, delete)
+        run: node scripts/test-admin-coupon-editing.mjs
+      - name: Test support owner approvals and least-privilege boundaries
+        run: node scripts/test-support-owner-approvals.mjs
+      - name: Exercise support agent and admin API permissions
+        run: node scripts/test-support-agent-api.mjs
+      - name: Test password reset email validation
+        run: node scripts/test-password-reset-validation.mjs
+      - name: Test the live password-strength field and the rule it shares with the endpoints
+        run: node scripts/test-password-strength.mjs
+      - name: Test the six-box code field, its countdown and the codes it verifies
+        run: node scripts/test-otp-field.mjs
+      - name: Test the order pill only goes green after the server names the order
+        run: node scripts/test-order-status-button.mjs
+      - name: Test the SMTP transport conversation
+        run: node scripts/test-smtp.mjs
+      - name: Test merchant email accounts end to end (signup, code, verify, reset)
+        run: node scripts/test-email-accounts.mjs
+      - name: Test the merchant recovery-code entry on /login
+        run: node scripts/test-owner-recovery-code.mjs
+      - name: Test storefront preview meta tags in raw HTML
+        run: node scripts/test-share-preview-meta.mjs
+      - name: Test the storefront credit line on every storefront
+        run: node scripts/test-storefront-credit.mjs
+      - name: Test product options, per-combination stock and the oversell guard
+        run: node scripts/test-product-variants.mjs
+      - name: Test a sold-out product stays on the storefront, marked sold out
+        run: node scripts/test-storefront-sold-out.mjs
+      - name: Test storefront search and price sort
+        run: node scripts/test-storefront-search.mjs
+      - name: Test the storefront QR code
+        run: node scripts/test-share-qr.mjs
+      - name: Test product images, ordered with the first as the cover
+        run: node scripts/test-product-images.mjs
+      - name: Test the share links and the share card layout
+        run: node scripts/test-share-links.mjs
+      - name: Test the share-card product image proxy
+        run: node scripts/test-share-card-image.mjs
+      - name: Test order cancellation stock restoration and the refused reopen
+        run: node scripts/test-order-cancel-stock.mjs
+      - name: Test admin plan limits reject a kill switch and need a confirmed impact preview
+        run: node scripts/test-admin-plan-limits.mjs
+      - name: Test the admin console can reply to a customer and the customer reads it back
+        run: node scripts/test-admin-chat-reply.mjs
+      - name: Test new-order merchant notification and WhatsApp URL
+        run: node scripts/test-new-order-notification.mjs
+      - name: Test the per-product low-stock line, its notice and the order-time alert
+        run: node scripts/test-low-stock-threshold.mjs
+      - name: Test the orders Excel export, its filters and its store isolation
+        run: node scripts/test-orders-xlsx-export.mjs
+      - name: Test the merchant stats window, revenue and unsold products
+        run: node scripts/test-merchant-stats.mjs
+      - name: Test the new-order merchant email, its dashboard link and its failure paths
+        run: node scripts/test-new-order-email.mjs
+      - name: Test the optional WhatsApp order button (off by default, the store's own number)
+        run: node scripts/test-whatsapp-order-button.mjs
+      - name: Test order tracking (unguessable link, that order only, four steps)
+        run: node scripts/test-order-tracking.mjs
+      - name: Test phone confirmation at checkout (typed twice, one canonical shape)
+        run: node scripts/test-phone-confirmation.mjs
+      - name: Test admin store counts exclude archived accounts
+        run: node scripts/test-admin-store-counts.mjs
+      - name: Test archiving pauses the store and restoring brings it back
+        run: node scripts/test-archive-restore.mjs
+      - name: Test the stopped-account list and the four restore paths
+        run: node scripts/test-stopped-accounts.mjs
+      - name: Test a ban suspends the storefront and delete never destroys data
+        run: node scripts/test-admin-moderation.mjs
+      - name: Test every admin console write action is handled and changes what it claims
+        run: node scripts/test-admin-console-writes.mjs
+      - name: Test an approved ban appeal and an unban reopen the storefront
+        run: node scripts/test-ban-appeal-reactivation.mjs
+      - name: Test pause, resume, activation and plan changes
+        run: node scripts/test-store-pause-resume.mjs
+      - name: Test a suspended free store comes back and the seats card reads the API
+        run: node scripts/test-free-store-reactivation.mjs
+      - name: Test the stopped-merchant dashboard reasons and open orders
+        run: node scripts/test-suspended-merchant-dashboard.mjs
+      - name: Test product restore after a soft delete
+        run: node scripts/test-product-restore.mjs
+      - name: Test product reviews, purchase proof, one per customer, hide never delete
+        run: node scripts/test-product-reviews.mjs
+      - name: Test a combination-stock save is one transaction, ten in a row, and fails with a message
+        run: node scripts/test-variant-stock-save.mjs
+      - name: Test payment-test store cleanup
+        run: node scripts/test-plan-request-cleanup.mjs
+      - name: Test the admin finance ledger on a fresh database
+        run: node scripts/test-admin-finance-fresh-schema.mjs
+      - name: Test support migration guard responses
+        run: node scripts/test-support-migration-guard.mjs
+      - name: Test support approval schema and one-time execution
+        run: python3 scripts/test-support-owner-approvals.py
+      - name: Test the permanent free plan copy and its migration
+        run: python3 scripts/test-free-plan-copy.py
+      - name: Test the update manifest and the download endpoint name the same release
+        run: node scripts/test-admin-update-manifest.mjs
+      - name: Verify native app update manifest is deployed with static assets
+        run: node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('public/admin-app-update.json','utf8'));if(!m.latest_version||!m.windows_url)process.exit(1);console.log('Native update manifest:',m.latest_version)"
+      - name: Validate D1 schema and commerce migration
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          db = sqlite3.connect(':memory:')
+          db.executescript(open('schema.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0003_commerce_and_recovery.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0004_owner_recovery.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0005_subscriptions_and_plan_limits.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0006_account_monthly_pricing.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0007_payment_settings_and_themes.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0008_customer_support.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0009_renewal_requests.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0010_support_agents.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0011_plan_change_requests.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0012_plan_payment_intents.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0014_annual_subscriptions.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0015_store_telegram_chat.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0016_coupons_and_chat_controls.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0017_admin_audit_and_call_permissions.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0018_customer_notifications_feedback.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0019_support_read_receipts_replies.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0020_support_messenger_controls.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0021_support_calls.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0022_customer_success_automation.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0023_customer_success_idempotency.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0036_email_auth_and_customer_quick_login.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0037_support_owner_approvals_and_audit.sql', encoding='utf-8').read())
+          db.execute("PRAGMA foreign_keys=OFF")
+          db.execute("INSERT INTO support_messages(id,ticket_id,sender_type,sender_id,message) VALUES('legacy-dezl','ticket-dezl','admin','admin','أنتr request is being reviewed.')")
+          db.execute("PRAGMA foreign_keys=ON")
+          db.executescript(open('migrations/0038_correct_legacy_support_message.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0040_store_suspension_reason.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0041_one_time_plans.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0042_plan_payment_review.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0043_free_plan_permanent_description.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0044_email_accounts_and_code_limits.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0045_order_numbers.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0050_whatsapp_order_button.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0051_order_track_token.sql', encoding='utf-8').read())
+          db.executescript(open('migrations/0052_order_phone_confirmation.sql', encoding='utf-8').read())
+          assert db.execute("SELECT message FROM support_messages WHERE id='legacy-dezl'").fetchone()[0] == 'طلبك قيد المراجعة.'
+          required = {
+              'stores': {'whatsapp_phone', 'payment_instructions', 'delivery_fee', 'subscription_started_at', 'subscription_ends_at', 'monthly_price_egp', 'theme_id', 'subscription_cycle', 'subscription_amount_egp', 'telegram_chat_id', 'suspension_reason', 'suspended_at', 'whatsapp_order_enabled'},
+              'orders': {'customer_phone_alt', 'governorate', 'district', 'latitude', 'longitude', 'payment_method', 'payment_status', 'order_number', 'track_token', 'updated_at', 'customer_phone_confirmed'},
+              'owner_recovery_codes': {'user_id', 'code_hash', 'expires_at', 'attempts', 'created_at'},
+              'pending_email_verifications': {'user_id','code_hash','expires_at','attempts','created_at'},
+              'verified_email_accounts': {'user_id','verified_at'},
+              'email_password_reset_codes': {'user_id','code_hash','expires_at','attempts','created_at'},
+              'customer_login_pins': {'user_id','device_hash','pin_record','attempts','locked_until','expires_at'},
+              'email_code_requests': {'id','scope','key_hash','created_at'},
+              'support_tickets': {'store_id', 'owner_id', 'subject', 'category', 'status', 'priority'},
+              'support_messages': {'ticket_id', 'sender_type', 'sender_id', 'message', 'reply_to_id', 'read_at'},
+              'renewal_requests': {'store_id', 'owner_id', 'amount_egp', 'payment_method', 'transaction_reference', 'status', 'applied_at', 'billing_cycle', 'duration_months'},
+              'support_agents': {'name', 'email', 'password_hash', 'is_active'},
+              'support_agent_sessions': {'agent_id', 'token_hash', 'expires_at'},
+              'support_owner_action_requests': {'request_type','store_id','owner_id','reason','requested_by_agent_id','requested_by_email','status','created_at','decided_by_email','decided_at','applied_at'},
+              'support_agent_audit_logs': {'agent_id','agent_email','action','store_id','ticket_id','request_id','details_json','created_at'},
+              'plan_change_requests': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'status', 'customer_note', 'admin_note', 'billing_cycle', 'duration_months'},
+              'plan_payment_intents': {'store_id', 'owner_id', 'current_plan', 'requested_plan', 'amount_egp', 'status', 'billing_cycle', 'duration_months', 'stage', 'expires_at', 'submitted_at', 'reviewed_at', 'review_note', 'payment_method', 'reported_amount_egp', 'paid_amount_egp', 'proof_id', 'grant_kind'},
+              'plan_payment_proofs': {'intent_id', 'store_id', 'owner_id', 'method', 'mime_type', 'byte_size', 'image_base64', 'reported_amount_egp', 'merchant_note', 'created_at'},
+              'plans': {'products_limit', 'monthly_orders_limit', 'one_time_price', 'inventory_level', 'analytics_level', 'customization_level', 'priority_support', 'theme_count'},
+              'subscription_coupons': {'code','discount_percent','max_uses','is_active'},
+              'coupon_redemptions': {'coupon_id','store_id','reference_id','reference_type','status'},
+              'admin_audit_logs': {'actor_email','action','entity_type','entity_id','details_json','created_at'},
+              'store_call_permissions': {'voice_enabled','video_enabled','updated_at'},
+              'customer_notifications': {'user_id','store_id','kind','title','message','read_at','created_at'},
+              'customer_feedback': {'store_id','owner_id','rating','message','created_at'},
+              'automation_events': {'rule_key','entity_type','entity_id','status','details_json'},
+              'customer_notes': {'store_id','author_email','note'},
+              'feature_requests': {'store_id','owner_id','title','status','vote_count'},
+              'loyalty_ledger': {'store_id','owner_id','points','reason','reference_id'},
+              'referral_codes': {'store_id','code','reward_points','is_active'},
+              'referral_events': {'referral_code_id','referred_email','referred_store_id','status'},
+              'subscription_addons': {'code','name','price_egp','billing_cycle','is_active'},
+              'store_addons': {'store_id','addon_id','status'},
+              'knowledge_articles': {'title','category','content','is_published'},
+              'service_incidents': {'title','status','impact','message'},
+              'subscription_invoices': {'store_id','owner_id','amount_egp','description','status','reference_id'},
+          }
+          for table, expected in required.items():
+              actual = {row[1] for row in db.execute(f'PRAGMA table_info({table})')}
+              missing = expected - actual
+              if missing:
+                  raise SystemExit(f'{table} missing columns: {sorted(missing)}')
+          # Subscription and quota regression checks.
+          # One-time model (migration 0040): the free tier is 20 products with no
+          # monthly order cap, and only products, themes, analytics, inventory and
+          # support priority separate the paid tiers.
+          expected = {
+              'free': (20, -1, 'basic', 'basic', 'limited', 0),
+              'starter': (100, -1, 'basic', 'basic', 'enhanced', 0),
+              'pro': (-1, -1, 'advanced', 'advanced', 'full', 1),
+              'business': (-1, -1, 'advanced', 'advanced', 'full', 2),
+          }
+          for code, values in expected.items():
+              row = db.execute(
+                  'SELECT products_limit,monthly_orders_limit,inventory_level,analytics_level,customization_level,priority_support FROM plans WHERE code=?',
+                  (code,)
+              ).fetchone()
+              assert row == values, f'{code} entitlements mismatch: {row}'
+          # created_at is SQLite CURRENT_TIMESTAMP text; month-start comparison must include this month's orders only.
+          db.execute("INSERT INTO users(id,name,email,password_hash) VALUES('u-test','Test','test@example.com','x')")
+          db.execute("INSERT INTO stores(id,owner_id,name,slug,plan) VALUES('s-test','u-test','Test Store','test-store','free')")
+          db.execute("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,total,created_at) VALUES('o-current','s-test','A','01000000000','Address',100,datetime('now'))")
+          db.execute("INSERT INTO orders(id,store_id,customer_name,customer_phone,customer_address,total,created_at) VALUES('o-old','s-test','B','01000000000','Address',100,datetime('now','start of month','-1 day'))")
+          count = db.execute("SELECT COUNT(*) FROM orders WHERE store_id=? AND created_at>=date('now','start of month')", ('s-test',)).fetchone()[0]
+          assert count == 1, f'monthly order quota count should be 1, got {count}'
+          # Expiry boundary: the five-day grace period ends exactly 432,000,000 ms after the term.
+          term_end = 2_000_000_000_000
+          grace_end = term_end + 432_000_000
+          assert term_end + 1 <= grace_end
+          assert grace_end + 1 > grace_end
+          assert db.execute("SELECT monthly_price_egp FROM stores WHERE id='s-test'").fetchone()[0] == 99
+          assert db.execute("SELECT theme_count FROM plans WHERE code='free'").fetchone()[0] == 3
+          assert db.execute("SELECT theme_count FROM plans WHERE code='starter'").fetchone()[0] == 10
+          assert db.execute("SELECT theme_count FROM plans WHERE code='pro'").fetchone()[0] == 10
+          assert db.execute("SELECT theme_count FROM plans WHERE code='business'").fetchone()[0] == 10
+          assert db.execute("SELECT setting_value FROM platform_settings WHERE setting_key='payment_wallet_number'").fetchone()[0] == '01013424033'
+          assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('support_tickets','support_messages')").fetchone()[0] == 2
+          print('D1 schema, plan entitlements, pricing, payment settings, themes, support inbox, monthly quota and grace boundaries validated')
+          PY
+
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native-app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install Flutter dependencies
+        run: flutter pub get
+      - name: Analyze native admin app
+        run: flutter analyze --no-pub
+      - name: Run native admin app tests
+        run: flutter test --no-pub

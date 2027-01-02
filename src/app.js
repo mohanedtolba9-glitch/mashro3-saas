@@ -1088,14 +1088,19 @@ async function showPlanComparison(){
     const current=p.code===effectiveCurrentPlan,monthly=Number(p.monthly_price||0),monthlyPct=Number(p.discount_monthly_percent||0),yearlyPct=Number(p.discount_yearly_percent||0),monthlyPay=Math.round(monthly*(100-monthlyPct)/100),annualBase=monthly*12,annual=Math.round(annualBase*(100-yearlyPct)/100);
     const priceLine=(base,pay,pct)=>pct>0?'<del style="color:#ff666f;text-decoration:line-through;font-size:.88em">'+money(base)+'</del> <b style="color:#35c98a">'+money(pay)+'</b> <small style="color:#35c98a">خصم '+pct+'%</small>':'<b style="color:#35c98a">'+money(pay)+'</b>';
     const upgrade=!current&&planRank[p.code]>planRank[effectiveCurrentPlan]&&Number(p.one_time_price||0)>0;
+    /* Moving down is a different question from paying the difference, so it gets its own
+     * button and its own screen; it never starts a payment. */
+    const downgrade=!current&&planRank[p.code]<planRank[effectiveCurrentPlan];
+    const downgradeBtn=downgrade?'<button type="button" class="btn ghost full plan-downgrade-btn" data-downgrade-plan="'+esc(p.code)+'" '+(pending||pendingIntent?"disabled":"")+'>النزول للباقة دي</button>':'';
     const upgradeBtn=upgrade?'<button type="button" class="btn full plan-upgrade-btn" data-upgrade-plan="'+esc(p.code)+'" '+(pending||pendingIntent?"disabled":"")+'>ترقية بدفع الفرق فقط</button>':'';
     const actions=current?'<span class="btn secondary full" aria-disabled="true">باقتك الحالية</span>':'';
-    return '<article class="card plan-comparison-card '+(current?"is-current":"")+'"><div class="plan-card-head">'+planMark(p.code)+'<div><h3>'+esc(p.name)+'</h3><small>'+(current?"باقتك الحالية":"باقة متاحة")+'</small></div></div><div class="plan-comparison-price">'+(Number(p.one_time_price||0)>0?money(Number(p.one_time_price))+" · دفعة واحدة":"مجانًا · من غير مدة")+'</div><p class="muted small">'+esc(localizeDigits(planDescription(p,getLanguage()==="ar")))+'</p><ul><li>عدد المنتجات: <b>'+limit(p.products_limit)+'</b></li><li>الطلبات: <b>'+limit(p.monthly_orders_limit)+'</b></li><li>الثيمات: <b>'+Number(p.theme_count||({free:3,starter:5,pro:7,business:10}[p.code]||3))+'</b></li><li>إدارة المخزون: <b>'+feature(p.inventory_level,featureLabels.inventory)+'</b></li><li>التحليلات: <b>'+feature(p.analytics_level,featureLabels.analytics)+'</b></li><li>التخصيص: <b>'+feature(p.customization_level,featureLabels.customization)+'</b></li><li>الدعم: <b>'+esc(supportLabel(p.priority_support))+'</b></li></ul><div class="plan-comparison-note">'+(p.code==="free"?(getLanguage()==="ar"?"الباقة المجانية مفتوحة من غير مدة.":"The free plan has no time limit."):(getLanguage()==="ar"?"دفعة واحدة · مفيش اشتراك شهري · والترقية بعد كده بدفع الفرق بس":"One payment · no monthly subscription · upgrades pay only the difference"))+'</div>'+actions+upgradeBtn+'</article>';
+    return '<article class="card plan-comparison-card '+(current?"is-current":"")+'"><div class="plan-card-head">'+planMark(p.code)+'<div><h3>'+esc(p.name)+'</h3><small>'+(current?"باقتك الحالية":"باقة متاحة")+'</small></div></div><div class="plan-comparison-price">'+(Number(p.one_time_price||0)>0?money(Number(p.one_time_price))+" · دفعة واحدة":"مجانًا · من غير مدة")+'</div><p class="muted small">'+esc(localizeDigits(planDescription(p,getLanguage()==="ar")))+'</p><ul><li>عدد المنتجات: <b>'+limit(p.products_limit)+'</b></li><li>الطلبات: <b>'+limit(p.monthly_orders_limit)+'</b></li><li>الثيمات: <b>'+Number(p.theme_count||({free:3,starter:5,pro:7,business:10}[p.code]||3))+'</b></li><li>إدارة المخزون: <b>'+feature(p.inventory_level,featureLabels.inventory)+'</b></li><li>التحليلات: <b>'+feature(p.analytics_level,featureLabels.analytics)+'</b></li><li>التخصيص: <b>'+feature(p.customization_level,featureLabels.customization)+'</b></li><li>الدعم: <b>'+esc(supportLabel(p.priority_support))+'</b></li></ul><div class="plan-comparison-note">'+(p.code==="free"?(getLanguage()==="ar"?"الباقة المجانية مفتوحة من غير مدة.":"The free plan has no time limit."):(getLanguage()==="ar"?"دفعة واحدة · مفيش اشتراك شهري · والترقية بعد كده بدفع الفرق بس":"One payment · no monthly subscription · upgrades pay only the difference"))+'</div>'+actions+upgradeBtn+downgradeBtn+'</article>';
    }).join("")+'</div>'+
    (requests.length?'<section class="card plan-request-history"><h3>متابعة طلبات تغيير الباقة</h3>'+requests.map(r=>'<div class="plan-request-row"><div><b>'+esc(r.requested_plan)+'</b><small>'+esc(r.billing_cycle==="yearly"?"سنوي · 12 شهرًا":"شهري · شهر واحد")+' · '+esc(r.created_at||"")+'</small></div><span class="pill '+(r.status==="approved"?"green":r.status==="rejected"?"red":"")+'">'+(statusName[r.status]||esc(r.status))+'</span>'+(r.admin_note?'<p class="muted small">'+esc(r.admin_note)+'</p>':'')+'</div>').join("")+'</section>':'')+
    '<p class="muted small">تغيير الباقة لا يتم إلا بعد مراجعة الإدارة والموافقة على الطلب.</p>';
   const resumeButton=panel.querySelector("#resumePlanPayment");if(resumeButton)resumeButton.onclick=()=>showPlanPayment(pendingIntent,{previous:checkoutData.previous||null});
   panel.querySelectorAll("[data-request-plan]").forEach(b=>b.onclick=()=>openPlanChangeRequest(b.dataset.requestPlan,plans,b.dataset.cycle||"monthly"));
+  panel.querySelectorAll("[data-downgrade-plan]").forEach(b=>b.onclick=()=>showDowngradePreview(b.dataset.downgradePlan));
   /* Two steps, inline: the quote is shown in the card, then a second click opens
    * the in-app payment screen. No confirm() dialog, which is unreliable on mobile. */
   panel.querySelectorAll("[data-upgrade-plan]").forEach(b=>b.onclick=async()=>{
@@ -1133,6 +1138,79 @@ async function showPlanComparison(){
    }
   });
  }catch(e){panel.innerHTML='<div class="card error">تعذر تحميل الباقات أو طلبات التغيير: '+esc(e.message)+'</div>'}
+}
+/* A merchant moving down a tier sees, in his own numbers, what he gives up before
+ * anything changes: how many of his products sit above the lower limit, how many
+ * campaigns he has, which theme he loses. The list comes from the server
+ * (/api/plan-downgrade), which counts his own rows, so this screen cannot tell a
+ * softer story than the change delivers. Nothing is applied from here: the confirm
+ * button files a request the administrator approves, which is how every plan change
+ * on BAYNZO already works. */
+async function showDowngradePreview(code){
+ const panel=document.querySelector("#panel");if(!panel)return;
+ const ar=getLanguage()==="ar";
+ panel.innerHTML='<div class="card">'+shareText("بنحسب اللي هتخسره من بيانات متجرك...","Working out what you lose from your own store data...")+'</div>';
+ let data;
+ try{data=await api("/api/plan-downgrade?plan="+encodeURIComponent(code))}
+ catch(error){
+  panel.innerHTML='<div class="card error">'+esc(shareText("تعذر حساب اللي هتخسره: ","Could not work out what you lose: "))+esc(serverMessage(error))+'</div>';
+  const back=document.createElement("button");back.type="button";back.className="btn secondary";back.textContent=shareText("رجوع للباقات","Back to plans");back.onclick=showPlanComparison;panel.querySelector(".card").append(back);
+  return;
+ }
+ const localizeDigits=text=>ar?String(text??"").replace(/[0-9]/g,d=>"٠١٢٣٤٥٦٧٨٩"[Number(d)]):String(text??"");
+ const title=item=>localizeDigits(ar?(item.ar||item.en):(item.en||item.ar));
+ const counter=item=>localizeDigits(ar?(item.count_ar||""):(item.count_en||""));
+ const effect=item=>localizeDigits(ar?(item.effect_ar||""):(item.effect_en||""));
+ const losses=Array.isArray(data.losses)?data.losses:[];
+ const fromName=ar?(data.from?.name_ar||data.from?.name||""):(data.from?.name||"");
+ const toName=ar?(data.to?.name_ar||data.to?.name||""):(data.to?.name||"");
+ const blockedMessage=data.blocked==="payment_in_progress"?shareText("عندك عملية دفع شغالة. كمّلها الأول، وبعدها تقدر تنزل باقتك.","You have a payment in progress. Finish it before changing plan."):data.blocked==="request_in_progress"?shareText("عندك طلب تغيير باقة قيد المراجعة. استنى الرد عليه الأول.","You already have a plan change request waiting for review."):"";
+ const countText=ar?localizeDigits(losses.length)+" "+(losses.length===1?"ميزة هتتشال":"مزايا هتتشال"):losses.length+(losses.length===1?" feature is removed":" features are removed");
+ const chips=losses.map((item,index)=>'<span class="downgrade-chip" style="--i:'+index+'">'+esc(title(item))+'</span>').join("");
+ const rows=losses.map((item,index)=>'<li class="downgrade-loss" style="--i:'+index+'"><div class="downgrade-loss-head"><b>'+esc(title(item))+'</b>'+(counter(item)?'<span class="downgrade-count">'+esc(counter(item))+'</span>':'')+'</div>'+(effect(item)?'<p class="muted small">'+esc(effect(item))+'</p>':'')+'</li>').join("");
+ const difference=Number(data.money?.difference||0);
+ const moneyNote=ar
+  ?'<p class="muted small">باقتك اتدفعت مرة واحدة، فالنزول مش بيرجّع الفرق تلقائيًا'+(difference>0?' — دفعت '+money(Number(data.money?.paid||0))+' جنيه، والباقة اللي بتنزل ليها بـ'+money(Number(data.money?.target||0))+' جنيه، والفرق '+money(difference)+' جنيه مش بيرجع.':'')+' ولو لسه في أول ٧ أيام من استلام الباقة ومتجرك ما استخدمهاش، كلّم الدعم قبل ما تأكد.</p>'
+  :'<p class="muted small">Your plan was paid once, so a downgrade does not refund the difference automatically'+(difference>0?' — you paid '+money(Number(data.money?.paid||0))+' EGP, the lower tier is '+money(Number(data.money?.target||0))+' EGP, and the '+money(difference)+' EGP difference is not returned.':'')+' If you are still inside the first 7 days after receiving the plan and the store has not used it, talk to support before confirming.</p>';
+ const legacyNote=data.keeps_features?'<div class="notice">'+shareText("متجرك محتفظ بمزايا الباقة القديمة، فالنزول مش هيقفل المزايا دي عندك. اللي بيتغير هو الباقة وحدودها.","Your store keeps the features it had before the one-time switch, so this move does not close them. The tier and its limits are what change.")+'</div>':'';
+ panel.innerHTML='<div class="content-head"><div><div class="eyebrow">PLAN DOWNGRADE</div><h2>'+esc(shareText("قبل ما تنزل من «"+fromName+"» لـ«"+toName+"»","Before you move down from "+fromName+" to "+toName))+'</h2><p class="muted small">'+esc(shareText("دي الحاجات اللي متجرك بيستخدمها دلوقتي ومش موجودة في الباقة اللي هتنزل لها. الأرقام من متجرك نفسه.","These are the things your store uses today that the lower plan does not include. The numbers come from your own store."))+'</p></div><button type="button" class="btn ghost small" id="downgradeBack">'+esc(shareText("رجوع للباقات","Back to plans"))+'</button></div>'
+  +(blockedMessage?'<div class="notice warn">'+esc(blockedMessage)+'</div>':'')
+  +legacyNote
+  +(losses.length
+   ?'<section class="card downgrade-card"><div class="downgrade-card-head"><div><span class="pill">'+esc(shareText("باقتك الحالية · ","Your plan now · ")+fromName)+'</span><b id="downgradeShedTitle">'+esc(countText)+'</b></div><span class="pill red">'+esc(toName)+'</span></div><div class="downgrade-shed" id="downgradeShed" aria-hidden="true">'+chips+'</div></section><section class="card downgrade-losses"><h3>'+esc(shareText("اللي هتخسره بالظبط","Exactly what you lose"))+'</h3><ul class="downgrade-list">'+rows+'</ul><p class="muted small">'+esc(shareText("مفيش حاجة بتتمسح من بياناتك: المنتجات والطلبات والحملات والتقييمات بتفضل محفوظة. اللي بيتقفل هو الشاشة أو الحد.","Nothing is deleted from your data: products, orders, campaigns and reviews stay stored. What closes is the screen or the limit."))+'</p></section>'
+   :'<section class="card"><h3>'+esc(shareText("مفيش حاجة من اللي بتستخدمه هتتشال","Nothing you use today is removed"))+'</h3><p class="muted small">'+esc(shareText("الباقة الجديدة فيها كل حاجة بتستخدمها دلوقتي، فالنزول مش هيقفل أي شاشة عندك.","The lower plan includes everything you use today, so no screen closes."))+'</p></section>')
+  +'<section class="card downgrade-money"><h3>'+esc(shareText("الفلوس","Money"))+'</h3>'+moneyNote+'</section>'
+  +'<section class="card downgrade-confirm"><label class="checkline"><input type="checkbox" id="downgradeAck" '+(data.blocked?"disabled":"")+'><span>'+esc(shareText("فاهم إن البنود دي هتتشال من متجري بعد موافقة الإدارة، وإن بياناتي هتفضل محفوظة.","I understand these are removed from my store once the administrator approves, and that my data stays stored."))+'</span></label><div class="actions"><button type="button" class="btn" id="downgradeSubmit" '+(data.blocked?"disabled":"")+'>'+esc(shareText("أكد طلب النزول","Confirm the downgrade request"))+'</button><button type="button" class="btn ghost" id="downgradeCancel">'+esc(shareText("إلغاء","Cancel"))+'</button></div><div id="downgradeMsg" class="muted small" role="status"></div></section>';
+ /* The falling chips are decoration on top of a screen that already says the same
+    thing in words: they are hidden from assistive tech, and a reader who asked for
+    less motion gets the settled state immediately. */
+ const shed=panel.querySelector("#downgradeShed");
+ const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const settle=()=>{if(shed)shed.classList.add("is-shed")};
+ if(!shed||reduceMotion||!losses.length)settle();
+ else setTimeout(settle,losses.length*90+640);
+ const back=panel.querySelector("#downgradeBack");if(back)back.onclick=showPlanComparison;
+ const cancel=panel.querySelector("#downgradeCancel");if(cancel)cancel.onclick=showPlanComparison;
+ const ack=panel.querySelector("#downgradeAck"),submit=panel.querySelector("#downgradeSubmit"),msg=panel.querySelector("#downgradeMsg");
+ if(ack&&submit){ack.onchange=()=>{submit.disabled=!ack.checked||Boolean(data.blocked)}}
+ if(submit)submit.onclick=async()=>{
+  if(!ack||!ack.checked)return;
+  submit.disabled=true;ack.disabled=true;
+  if(msg){msg.className="muted small";msg.textContent=shareText("بنبعت الطلب...","Sending the request...")}
+  try{
+   await api("/api/plan-downgrade",{method:"POST",body:JSON.stringify({requested_plan:code,confirm:true,acknowledged:losses.length})});
+   panel.innerHTML='<div class="content-head"><div><div class="eyebrow">PLAN DOWNGRADE</div><h2>'+esc(shareText("الطلب اتبعت للإدارة","The request is with the administrator"))+'</h2></div></div><section class="card downgrade-done"><div class="success-mark">✓</div><p>'+esc(shareText("باقتك لسه «"+fromName+"» زي ما هي. هتتحول لـ«"+toName+"» بعد موافقة الإدارة، وساعتها البنود اللي شفتها بتتشال. بياناتك كلها بتفضل محفوظة.","Your plan is still "+fromName+". It moves to "+toName+" once the administrator approves, and the items you just reviewed are removed then. All your data stays stored."))+'</p><button type="button" class="btn" id="downgradeDone">'+esc(shareText("رجوع للباقات","Back to plans"))+'</button></section>';
+   const done=panel.querySelector("#downgradeDone");if(done)done.onclick=showPlanComparison;
+  }catch(error){
+   if(error.code==="impact_changed"){
+    if(msg){msg.className="error small";msg.textContent=shareText("اللي هتخسره اتغير. بنعرضهولك تاني.","What you lose has changed. Showing it again.")}
+    setTimeout(()=>showDowngradePreview(code),900);
+    return;
+   }
+   if(msg){msg.className="error small";msg.textContent=serverMessage(error)}
+   submit.disabled=false;if(ack)ack.disabled=false;
+  }
+ };
 }
 function openPlanChangeRequest(code,plans,billingCycle="monthly"){
  const plan=plans.find(x=>x.code===code);if(!plan)return;
@@ -1749,7 +1827,7 @@ function renderStore(){
  const campaignRef=new URLSearchParams(location.search).get("ref");if(campaignRef&&/^[A-F0-9]{12}$/i.test(campaignRef)){fetch("/api/public/marketing-visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:campaignRef,session_key:crypto.randomUUID()})}).catch(()=>{})}
  const waOrderHref=storeWhatsappOrderHref(null);
  const cards=products.map(storeProductCard).join("");
- shell(`<div class="store-shell theme-${esc(store.theme_id||"classic-white")}"><header class="store-nav"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO crowned bat">BAYNZO<span>.</span></a><span class="store-nav-label">تسوق سهل وآمن</span><a class="btn secondary" href="/track">تتبع طلب</a><button class="btn secondary" id="cartOpen">السلة · <b id="cartCount">0</b></button></header><main class="store-wrap"><section class="store-hero"><div><div class="eyebrow">المتجر الرسمي</div><h1>${esc(store.name)}</h1><p>${esc(store.description||"اكتشف المنتجات واطلب بسهولة لحد باب البيت.")}</p><div class="store-trust"><span>✓ طلب مباشر</span><span>✓ دفع عند الاستلام</span>${waOrderHref?'<span>✓ متابعة عبر واتساب</span>':''}</div>${waOrderHref?`<div class="store-wa-order"><a class="btn wa-order-btn" href="${esc(waOrderHref)}" target="_blank" rel="noopener">${whatsappGlyph}<span>اطلب على واتساب</span></a><small class="muted">بتفتح محادثة واتساب مع المتجر مباشرة. أو اطلب من المتجر عادي.</small></div>`:""}</div><div class="store-hero-art"><span>SHOP</span><b>01</b><i>CURATED FOR YOU</i></div></section><section class="store-section"><div class="section-heading"><div><div class="eyebrow">تشكيلة المتجر</div><h2>اختار اللي يناسب حضرتك</h2></div><span class="muted" id="storeProductCount">${products.length} ${products.length===1?"منتج":"منتجات"}</span></div><div class="product-tools store-tools"><input id="storeSearch" type="search" placeholder="ابحث باسم المنتج..." aria-label="البحث في منتجات المتجر"><select id="storeSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-asc">الأرخص أولًا</option><option value="price-desc">الأغلى أولًا</option></select></div><div class="store-products" id="storeProducts">${cards||'<div class="empty">لا توجد منتجات متاحة حاليًا.</div>'}</div><div id="storeSearchEmpty" class="empty" hidden>مفيش منتج بالاسم ده. جرّب كلمة تانية.</div></section></main><footer class="store-footer"><span>${esc(store.name)}</span><nav class="store-footer-links"><a href="/terms">${getLanguage()==="ar"?"الشروط":"Terms"}</a><a href="/privacy">${getLanguage()==="ar"?"الخصوصية":"Privacy"}</a><a href="/contact">${getLanguage()==="ar"?"تواصل معنا":"Contact"}</a></nav><a class="store-footer-credit" href="/" target="_blank" rel="noopener">اتعمل بـ BAYNZO</a></footer><div class="cart-dock" id="cartDock" hidden><div><b id="dockCount">0 منتجات</b><span id="dockTotal"></span></div><button class="btn" id="checkoutOpen">متابعة الطلب</button></div></div>`);
+ shell(`<div class="store-shell theme-${esc(store.theme_id||"classic-white")}"><header class="store-nav"><a class="brand" href="/"><img class="brand-icon" src="/baynzo-mark.svg" alt="BAYNZO crowned bat">BAYNZO<span>.</span></a><span class="store-nav-label">تسوق سهل وآمن</span><a class="btn secondary" href="/track">تتبع طلب</a><button class="btn secondary" id="cartOpen">السلة · <b id="cartCount">0</b></button></header><main class="store-wrap"><section class="store-hero"><div><div class="eyebrow">المتجر الرسمي</div><h1>${esc(store.name)}</h1><p>${esc(store.description||"اكتشف المنتجات واطلب بسهولة لحد باب البيت.")}</p><div class="store-trust"><span>✓ طلب مباشر</span><span>✓ دفع عند الاستلام</span>${waOrderHref?'<span>✓ متابعة عبر واتساب</span>':''}</div>${waOrderHref?`<div class="store-wa-order"><a class="btn wa-order-btn" href="${esc(waOrderHref)}" target="_blank" rel="noopener">${whatsappGlyph}<span>اطلب على واتساب</span></a><small class="muted">بتفتح محادثة واتساب مع المتجر مباشرة. أو اطلب من المتجر عادي.</small></div>`:""}</div><div class="store-hero-art"><span>SHOP</span><b>01</b><i>CURATED FOR YOU</i></div></section><section class="store-section"><div class="section-heading"><div><div class="eyebrow">تشكيلة المتجر</div><h2>اختار اللي يناسب حضرتك</h2></div><span class="muted" id="storeProductCount">${products.length} ${products.length===1?"منتج":"منتجات"}</span></div><div class="product-tools store-tools"><input id="storeSearch" type="search" placeholder="ابحث باسم المنتج..." aria-label="البحث في منتجات المتجر"><select id="storeSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-asc">الأرخص أولًا</option><option value="price-desc">الأغلى أولًا</option></select></div><div class="store-products" id="storeProducts">${cards||'<div class="empty">لا توجد منتجات متاحة حاليًا.</div>'}</div><div id="storeSearchEmpty" class="empty" hidden>مفيش منتج بالاسم ده. جرّب كلمة تانية.</div></section></main><footer class="store-footer"><span>${esc(store.name)}</span><nav class="store-footer-links"><a href="/terms">${getLanguage()==="ar"?"الشروط":"Terms"}</a><a href="/privacy">${getLanguage()==="ar"?"الخصوصية":"Privacy"}</a><a href="/contact">${getLanguage()==="ar"?"تواصل معنا":"Contact"}</a></nav><a class="store-footer-credit" href="/" target="_blank" rel="noopener">اتعمل بـ BAYNZO</a></footer><div class="cart-dock" id="cartDock" hidden><div><b id="dockCount">0 منتجات</b><span id="dockTotal"></span></div><button class="btn" id="checkoutOpen">متابعة الطلب</button></div>${storeDockMarkup()}</div>`);
  bindStoreCards();
  const storeSearch=document.querySelector("#storeSearch"),storeSort=document.querySelector("#storeSort");
  if(storeSearch)storeSearch.oninput=()=>renderStoreGrid();
@@ -1757,6 +1835,7 @@ function renderStore(){
  document.querySelector("#cartOpen").onclick=showCart;
  document.querySelector("#checkoutOpen").onclick=checkout;
  updateCart();
+ mountStoreDock();
  mountEmailPopup();
 }
 /* The clothing storefront: the same store, products and cart as the grid, laid
@@ -1792,9 +1871,69 @@ function renderClothingStore(){
   mountReviews:(host,product)=>mountProductReviews(host,product)
  });
 }
+/* The storefront's bottom bar: four destinations, a glass surface that keeps the
+ * merchant's colours readable over any background, and one raised bubble for the
+ * section the customer is in. The icons are inline SVG, so they inherit the ink
+ * colour of whichever theme the merchant picked and nothing waits on a font or an
+ * image. A browser without backdrop-filter gets an opaque bar instead (style.css),
+ * so the bar is never unreadable, only less see-through. */
+const STORE_DOCK_ICONS={
+ products:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
+ cart:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.8 8h12.4l-1.1 12.2H6.9L5.8 8Z"/><path d="M9 8V6.4a3 3 0 0 1 6 0V8"/></svg>',
+ track:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 7.6 12 3.2l8.4 4.4v8.8L12 20.8l-8.4-4.4V7.6Z"/><path d="m3.6 7.6 8.4 4.5 8.4-4.5M12 12.1v8.7"/></svg>',
+ contact:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.4 11.8c0 4-3.8 7.2-8.4 7.2-1 0-1.9-.14-2.8-.4L4.6 20.6l1.2-3.4c-1.4-1.4-2.2-3.3-2.2-5.4 0-4 3.8-7.2 8.4-7.2s8.4 3.2 8.4 7.2Z"/></svg>'
+};
+function storeDockMarkup(){
+ const ar=getLanguage()==="ar";
+ const waHref=storeWhatsappOrderHref(null);
+ const items=[
+  {id:"products",label:ar?"المنتجات":"Products",icon:STORE_DOCK_ICONS.products,active:true},
+  {id:"cart",label:ar?"السلة":"Cart",icon:STORE_DOCK_ICONS.cart,badge:true},
+  {id:"track",label:ar?"تتبع الطلب":"Track order",icon:STORE_DOCK_ICONS.track,href:"/track"},
+  {id:"contact",label:ar?"تواصل":"Contact",icon:STORE_DOCK_ICONS.contact,href:waHref||"/contact",external:Boolean(waHref)}
+ ];
+ return '<nav class="store-dock" id="storeDock" aria-label="'+esc(ar?"تنقل المتجر":"Store navigation")+'"><div class="store-dock-glass">'+items.map(item=>{
+  const inner='<span class="store-dock-icon">'+item.icon+'</span><span class="store-dock-label">'+esc(item.label)+'</span>'+(item.badge?'<b class="store-dock-badge" data-dock-badge hidden>0</b>':'');
+  const cls="store-dock-item"+(item.active?" is-active":"");
+  if(item.href)return '<a class="'+cls+'" href="'+esc(item.href)+'" data-dock="'+item.id+'"'+(item.external?' target="_blank" rel="noopener"':'')+(item.active?' aria-current="page"':'')+'>'+inner+'</a>';
+  return '<button type="button" class="'+cls+'" data-dock="'+item.id+'" aria-label="'+esc(item.label)+'"'+(item.active?' aria-current="page"':'')+'>'+inner+'</button>';
+ }).join("")+'</div></nav>';
+}
+function mountStoreDock(){
+ const dock=document.querySelector("#storeDock");if(!dock)return;
+ const shellEl=document.querySelector(".store-shell");if(shellEl)shellEl.classList.add("has-store-dock");
+ document.body.classList.add("store-dock-page");
+ const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const setActive=id=>{
+  dock.querySelectorAll("[data-dock]").forEach(item=>{
+   const on=item.dataset.dock===id;
+   item.classList.toggle("is-active",on);
+   if(on)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");
+  });
+ };
+ const productsItem=dock.querySelector('[data-dock="products"]');
+ if(productsItem)productsItem.onclick=()=>{
+  setActive("products");
+  const target=document.querySelector(".store-section")||document.querySelector(".store-wrap");
+  if(target)target.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"start"});
+ };
+ const cartItem=dock.querySelector('[data-dock="cart"]');
+ if(cartItem)cartItem.onclick=()=>showCart();
+ const badge=dock.querySelector("[data-dock-badge]");
+ if(badge){const count=cartCount();badge.textContent=count;badge.hidden=count===0}
+}
 function updateCart(){
  syncCartToServer();
  const count=cartCount(),dock=document.querySelector("#cartDock");
+ /* The bottom bar carries the same count, so a customer who adds from a product page
+    sees it without opening the cart. */
+ const dockBadge=document.querySelector("[data-dock-badge]"),dockCart=document.querySelector('[data-dock="cart"]');
+ if(dockBadge){dockBadge.textContent=count;dockBadge.hidden=count===0}
+ if(dockCart)dockCart.setAttribute("aria-label",(getLanguage()==="ar"?"السلة":"Cart")+" · "+count);
+ /* The floating cart carries the total and the checkout button, so on a store page
+    it takes the row above the bottom bar, and the two small floating controls move
+    up out of its way. Nothing overlaps and nothing is hidden. */
+ document.body.classList.toggle("store-cart-open",count>0);
  if(!dock)return;
  dock.hidden=count===0;
  document.querySelector("#cartCount").textContent=count;
