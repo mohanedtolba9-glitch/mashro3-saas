@@ -23,3 +23,4 @@
 0053_product_low_stock_threshold.sql
 0054_marketing_email.sql
 0055_totp_two_factor.sql
+0056_store_layout_template.sql

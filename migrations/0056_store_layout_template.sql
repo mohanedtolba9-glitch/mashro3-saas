@@ -1,0 +1,15 @@
+-- A storefront layout a merchant picks, separate from the colour theme.
+--
+-- Until now the only choice was the theme (theme_id), which colours the
+-- storefront but arranges every store the same way: a grid of cards with a modal
+-- for the product. A clothing store wants the other arrangement - a rack you
+-- swipe through and a full product page with sizes and colours.
+--
+-- The default is 'grid', which is exactly what every existing store renders, so
+-- nothing changes for a store that never touches the setting. The column is
+-- additive and has a value on every row from the moment it is added.
+--
+-- The template is not plan-gated: it is a layout, and the plans page sells
+-- themes, capacity and support, not this. Nothing that was available before
+-- becomes unavailable here.
+ALTER TABLE stores ADD COLUMN layout_template TEXT NOT NULL DEFAULT 'grid' CHECK(layout_template IN ('grid','clothing'));

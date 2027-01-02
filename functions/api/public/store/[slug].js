@@ -3,6 +3,7 @@ import {loadProductOptions} from "../../_variants.js";
 import {whatsappNumber} from "../../_phone.js";
 import {imagesByProduct} from "../../_product-images.js";
 import {publicMarketingSettings,readMarketingSettings} from "../../_marketing-email.js";
+import {normalizeLayoutTemplate} from "../../_layout-templates.js";
 export async function onRequestGet({env,params}) {
  const store=await getPublicStore(env,params.slug);
  if(!store)return fail("Store not found",404);
@@ -43,6 +44,10 @@ export async function onRequestGet({env,params}) {
     storefront only learns whether to show it and what it says. A store with it
     off gets null and renders exactly as it did before. */
  const marketing=publicMarketingSettings(await readMarketingSettings(env,store.id));
- const publicStore={id:store.id,name:store.name,slug:store.slug,description:store.description,phone:store.phone,whatsapp_phone:store.whatsapp_phone,delivery_fee:store.delivery_fee,payment_instructions:store.payment_instructions,theme_id:store.theme_id||'classic-white',whatsapp_order:orderNumber?{number:orderNumber}:null,marketing};
+  /* The layout the merchant picked. A row written before migration 0056, or a
+    value this build does not know, reads as the grid - which is what every
+    storefront rendered before the clothing layout existed. */
+ const layoutTemplate=normalizeLayoutTemplate(store.layout_template);
+ const publicStore={id:store.id,name:store.name,slug:store.slug,description:store.description,phone:store.phone,whatsapp_phone:store.whatsapp_phone,delivery_fee:store.delivery_fee,payment_instructions:store.payment_instructions,theme_id:store.theme_id||'classic-white',layout_template:layoutTemplate,whatsapp_order:orderNumber?{number:orderNumber}:null,marketing};
  return json({store:publicStore,products});
 }

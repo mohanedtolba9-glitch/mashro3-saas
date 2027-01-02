@@ -1954,3 +1954,275 @@ html[dir="ltr"] .store-shell .store-tools select#storeSort {
   .sound-toggle{background:#17140f;border-color:#6e5529}
   .pw-ring-gloss{stroke:#fff7e68c;stroke-width:1;filter:none}
 }
+
+/* ==========================================================================
+   Clothing storefront template (layout_template = "clothing")
+
+   A merchant picks this layout in Store settings; `grid` stores keep the
+   storefront they already had and none of these rules reach them, because every
+   selector is scoped to .tpl-clothing or a .tpl-* class that only this template
+   renders.
+
+   The template brings its own palette - paper, ink and one chartreuse accent -
+   so it looks the same whichever colour theme the merchant also picked. The
+   theme still colours the bag and checkout sheets, which are shared with the
+   grid storefront.
+
+   Everything is laid out with logical properties (inline-start / inline-end), so
+   the same rules mirror themselves between Arabic RTL and English LTR without a
+   second stylesheet.
+   ========================================================================== */
+.store-shell.tpl-clothing{
+  --tpl-paper:#faf9f5;
+  --tpl-ink:#111110;
+  --tpl-soft:#f0eee7;
+  --tpl-line:#e2dfd4;
+  --tpl-muted:#6d6a60;
+  --tpl-accent:#cbe94d;
+  --tpl-accent-ink:#14180a;
+  background:var(--tpl-paper)!important;
+  color:var(--tpl-ink)!important;
+  color-scheme:light;
+  padding-bottom:96px;
+  font-feature-settings:"ss01";
+}
+.tpl-clothing a{color:inherit}
+.tpl-clothing .tpl-wrap{width:min(1240px,calc(100% - 32px));margin-inline:auto}
+.tpl-clothing .tpl-nav{
+  width:min(1240px,calc(100% - 32px));
+  margin-inline:auto;
+  height:74px;
+  border-bottom:1px solid var(--tpl-line);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.tpl-clothing .brand{color:var(--tpl-ink);font-weight:900}
+.tpl-clothing .brand span{color:var(--tpl-muted)}
+.tpl-clothing .tpl-nav-links{display:flex;align-items:center;gap:8px}
+.tpl-clothing .tpl-nav-link{
+  font-size:13px;color:var(--tpl-muted);text-decoration:none;
+  min-height:44px;display:inline-flex;align-items:center;padding-inline:10px;border-radius:999px;
+}
+.tpl-clothing .tpl-nav-link:hover{color:var(--tpl-ink)}
+.tpl-clothing .tpl-cart{
+  border:1px solid var(--tpl-ink);background:var(--tpl-ink);color:var(--tpl-paper);
+  border-radius:999px;min-height:44px;padding-inline:16px;font-size:13px;font-weight:700;
+}
+.tpl-clothing .tpl-cart b{font-weight:800}
+
+/* The sound switch: quiet by design, and its state is the only thing it shows. */
+.tpl-sound{
+  border:1px solid var(--tpl-line);background:transparent;color:var(--tpl-ink);
+  width:44px;height:44px;border-radius:999px;display:inline-grid;place-items:center;
+  font-size:15px;line-height:1;
+}
+.tpl-sound[aria-pressed="false"]{color:var(--tpl-muted);border-style:dashed}
+.tpl-sound:focus-visible,.tpl-cart:focus-visible,.tpl-cta:focus-visible,.tpl-rail-btn:focus-visible,
+.tpl-card-button:focus-visible,.tpl-chip input:focus-visible+label,.tpl-add:focus-visible,
+.tpl-qty button:focus-visible,.tpl-sheet-close:focus-visible,.tpl-thumb:focus-visible,.tpl-link:focus-visible{
+  outline:3px solid var(--tpl-accent);outline-offset:2px;
+}
+
+/* Hero: the shop window. Two pictures, one line of type, one way in. */
+.tpl-clothing .tpl-hero{
+  display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center;
+  padding-block:56px 34px;border-bottom:1px solid var(--tpl-line);
+}
+.tpl-clothing .tpl-hero h1{
+  font-size:clamp(38px,6vw,76px);line-height:1.02;letter-spacing:-.02em;margin:14px 0 16px;
+}
+.tpl-clothing .tpl-hero p{color:var(--tpl-muted);font-size:16px;line-height:1.75;max-width:46ch;margin:0}
+.tpl-clothing .eyebrow{color:var(--tpl-muted);letter-spacing:.22em}
+.tpl-clothing .tpl-hero-meta{display:flex;gap:18px;flex-wrap:wrap;margin-block:22px 0;font-size:12px;color:var(--tpl-muted)}
+.tpl-clothing .tpl-hero-meta span::before{content:"— ";color:var(--tpl-ink)}
+.tpl-clothing .tpl-hero-actions{display:flex;align-items:center;gap:10px;margin-block-start:22px}
+.tpl-clothing .tpl-cta{
+  display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding-inline:22px;
+  border-radius:999px;background:var(--tpl-accent);color:var(--tpl-accent-ink);
+  font-weight:800;font-size:14px;text-decoration:none;border:1px solid var(--tpl-accent);
+}
+.tpl-clothing .tpl-hero-art{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;height:clamp(240px,34vw,380px)}
+.tpl-clothing .tpl-hero-frame{overflow:hidden;border-radius:16px;background:var(--tpl-soft);display:block}
+.tpl-clothing .tpl-hero-frame img{width:100%;height:100%;object-fit:cover;display:block}
+/* Two pictures, both full height, so the window never shows an empty cell
+   under one of them. A store with a single picture gets one full-width frame. */
+.tpl-clothing .tpl-hero-frame-1,.tpl-clothing .tpl-hero-frame-2{grid-row:span 2}
+.tpl-clothing .tpl-hero-frame-3{display:none}
+.tpl-clothing .tpl-hero-art.is-single{grid-template-columns:1fr}
+.tpl-clothing .tpl-hero-fallback{display:grid;place-items:center;height:100%;font-size:64px;font-weight:900;color:var(--tpl-muted)}
+
+/* The rack: a real horizontal scroller. Touch scrolls it, the buttons and the
+   arrow keys move it, and scroll-snap makes a card land square. */
+.tpl-clothing .tpl-rack-section{padding-block:34px 10px}
+.tpl-clothing .tpl-rack-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-block-end:18px}
+.tpl-clothing .tpl-rack-head h2{font-size:clamp(22px,3vw,32px);margin:6px 0 0;letter-spacing:-.01em}
+.tpl-clothing .tpl-rack-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tpl-clothing .tpl-rack-tools input[type=search],
+.tpl-clothing .tpl-rack-tools select{
+  min-height:44px;border:1px solid var(--tpl-line);border-radius:999px;background:#fff;
+  color:var(--tpl-ink);padding-inline:14px;font-size:14px;
+}
+.tpl-clothing .tpl-rack-tools input[type=search]{width:min(240px,46vw)}
+.tpl-clothing .tpl-rack-count{font-size:12px;color:var(--tpl-muted)}
+.tpl-clothing .tpl-rack-nav{display:flex;gap:6px}
+.tpl-clothing .tpl-rail-btn{
+  width:44px;height:44px;border-radius:999px;border:1px solid var(--tpl-line);background:#fff;
+  color:var(--tpl-ink);font-size:20px;line-height:1;display:grid;place-items:center;
+}
+.tpl-clothing .tpl-rail{
+  display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
+  padding-block-end:14px;scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
+.tpl-clothing .tpl-rail:focus-visible{outline:3px solid var(--tpl-accent);outline-offset:4px;border-radius:18px}
+.tpl-clothing .tpl-card{flex:0 0 clamp(220px,32vw,340px);scroll-snap-align:start}
+.tpl-clothing .tpl-card-button{
+  display:block;width:100%;text-align:start;padding:0;border:0;background:transparent;color:inherit;
+  border-radius:18px;
+}
+.tpl-clothing .tpl-card-media{
+  position:relative;display:block;aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:var(--tpl-soft);
+}
+.tpl-clothing .tpl-card-media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.22,.61,.36,1)}
+.tpl-clothing .tpl-card-button:active .tpl-card-media img{transform:scale(.985)}
+.tpl-clothing .tpl-card-fallback{display:grid;place-items:center;height:100%;font-size:56px;font-weight:900;color:var(--tpl-muted)}
+.tpl-clothing .tpl-card-index{
+  position:absolute;inset-block-start:10px;inset-inline-start:10px;
+  background:#ffffffd9;color:var(--tpl-ink);border-radius:999px;padding:3px 9px;
+  font-size:11px;letter-spacing:.08em;
+}
+.tpl-clothing .tpl-card-body{display:grid;gap:6px;padding-block:12px 2px}
+.tpl-clothing .tpl-card-name{font-size:15px;font-weight:700;line-height:1.4}
+.tpl-clothing .tpl-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tpl-clothing .tpl-card-price{font-size:15px;font-weight:800}
+.tpl-clothing .tpl-stock{font-size:11px;color:var(--tpl-muted)}
+.tpl-clothing .tpl-stock.is-out{color:#a3342b}
+.tpl-clothing .tpl-card.is-sold-out .tpl-card-media img{opacity:.5;filter:grayscale(.6)}
+.tpl-clothing .tpl-rail-hint{font-size:12px;color:var(--tpl-muted);margin-block:2px 0}
+.tpl-clothing .tpl-empty{color:var(--tpl-muted);font-size:14px;padding-block:26px}
+.tpl-clothing .tpl-story{
+  display:flex;align-items:center;gap:12px;margin-block:26px 0;padding-block:18px;
+  border-top:1px solid var(--tpl-line);color:var(--tpl-muted);font-size:13px;
+}
+.tpl-clothing .tpl-story-mark{color:var(--tpl-accent);font-size:18px}
+.tpl-clothing .store-footer{width:min(1240px,calc(100% - 32px));border-color:var(--tpl-line);color:var(--tpl-muted)}
+.tpl-clothing .store-footer a{color:var(--tpl-muted)}
+.tpl-clothing .cart-dock{background:var(--tpl-ink);border-color:var(--tpl-ink);color:var(--tpl-paper);border-radius:16px}
+.tpl-clothing .cart-dock span{color:#cfcabb}
+.tpl-clothing .cart-dock .btn{background:var(--tpl-accent);border-color:var(--tpl-accent);color:var(--tpl-accent-ink)}
+
+/* The product page: a sheet over the rack, on a phone it is the whole screen. */
+html.tpl-locked,html.tpl-locked body{overflow:hidden}
+.tpl-sheet-back{
+  position:fixed;inset:0;z-index:10070;background:#14130f8c;
+  display:flex;justify-content:center;align-items:flex-start;
+  padding:24px;overflow-y:auto;
+  animation:tplFade .22s ease-out;
+}
+.tpl-sheet-back.is-closing{animation:tplFadeOut .18s ease-in forwards}
+.tpl-sheet{
+  width:min(1040px,100%);background:var(--tpl-paper,#faf9f5);color:var(--tpl-ink,#111110);
+  border-radius:22px;padding:20px;box-shadow:0 30px 80px #0c0b0873;
+  animation:tplRise .3s cubic-bezier(.22,.61,.36,1);
+}
+.tpl-sheet-back.is-closing .tpl-sheet{animation:tplSink .18s ease-in forwards}
+@keyframes tplFade{from{opacity:0}to{opacity:1}}
+@keyframes tplFadeOut{from{opacity:1}to{opacity:0}}
+@keyframes tplRise{from{opacity:.6;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes tplSink{from{opacity:1;transform:none}to{opacity:0;transform:translateY(12px)}}
+.tpl-sheet:focus{outline:none}
+.tpl-sheet-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block-end:12px}
+.tpl-sheet-actions{display:flex;align-items:center;gap:8px}
+.tpl-sheet .eyebrow{color:var(--tpl-muted,#6d6a60);letter-spacing:.22em}
+.tpl-sheet-close{
+  width:44px;height:44px;border-radius:999px;border:1px solid var(--tpl-line,#e2dfd4);
+  background:#fff;color:inherit;font-size:22px;line-height:1;display:grid;place-items:center;
+}
+.tpl-sheet-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:start}
+.tpl-sheet-stage{aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:var(--tpl-soft,#f0eee7)}
+.tpl-sheet-stage img{width:100%;height:100%;object-fit:cover;display:block}
+.tpl-sheet-fallback{display:grid;place-items:center;height:100%;font-size:70px;font-weight:900;color:var(--tpl-muted,#6d6a60)}
+.tpl-sheet-thumbs{display:flex;gap:8px;margin-block-start:10px;overflow-x:auto;padding-block-end:4px}
+.tpl-thumb{
+  flex:0 0 64px;width:64px;height:64px;border-radius:12px;overflow:hidden;padding:0;
+  border:2px solid transparent;background:var(--tpl-soft,#f0eee7);
+}
+.tpl-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.tpl-thumb.is-active{border-color:var(--tpl-ink,#111110)}
+.tpl-sheet-info h2{font-size:clamp(24px,3.4vw,36px);line-height:1.15;letter-spacing:-.01em;margin:6px 0 10px}
+.tpl-sheet-price{font-size:24px;font-weight:800;margin:0 0 6px}
+.tpl-sheet-stock{font-size:13px;color:var(--tpl-muted,#6d6a60);margin:0 0 14px}
+.tpl-sheet-stock.is-out{color:#a3342b}
+.tpl-sheet-desc{font-size:14px;line-height:1.8;color:#3b3931;margin:0 0 18px;max-width:52ch}
+.tpl-option{border:0;padding:0;margin:0 0 16px;min-width:0}
+.tpl-option legend{font-size:12px;letter-spacing:.06em;color:var(--tpl-muted,#6d6a60);padding:0;margin-block-end:8px}
+.tpl-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tpl-chip input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.tpl-chip label{
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-width:56px;min-height:44px;padding:8px 14px;border:1px solid var(--tpl-line,#e2dfd4);
+  border-radius:12px;background:#fff;font-size:14px;cursor:pointer;
+}
+.tpl-chip input:checked+label{background:var(--tpl-ink,#111110);color:var(--tpl-paper,#faf9f5);border-color:var(--tpl-ink,#111110)}
+.tpl-chip.is-disabled label{opacity:.5;cursor:not-allowed;text-decoration:line-through}
+.tpl-chip-out{font-size:9px;letter-spacing:.04em;text-decoration:none;color:#a3342b}
+.tpl-chip input:checked+label .tpl-chip-out{color:#ffb4ab}
+.tpl-buy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block-start:6px}
+.tpl-qty{display:inline-flex;align-items:center;border:1px solid var(--tpl-line,#e2dfd4);border-radius:999px;background:#fff;overflow:hidden}
+.tpl-qty button{width:44px;height:44px;border:0;background:transparent;color:inherit;font-size:18px;line-height:1}
+.tpl-qty-value{min-width:34px;text-align:center;font-weight:700;font-size:15px}
+.tpl-add{
+  flex:1 1 180px;min-height:48px;border-radius:999px;border:1px solid var(--tpl-ink,#111110);
+  background:var(--tpl-accent,#cbe94d);color:var(--tpl-accent-ink,#14180a);
+  font-weight:800;font-size:15px;padding-inline:22px;
+}
+.tpl-add[disabled]{opacity:.45;cursor:not-allowed}
+.tpl-sheet-msg{font-size:13px;margin-block:12px 0;min-height:18px;color:var(--tpl-muted,#6d6a60)}
+.tpl-sheet-msg.is-ok{color:#1f6b3a;font-weight:700}
+.tpl-sheet-msg.is-error{color:#a3342b}
+.tpl-link{border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;padding:0;margin-inline-start:6px;cursor:pointer}
+.tpl-sheet .product-reviews{margin-block-start:20px;border-top:1px solid var(--tpl-line,#e2dfd4);padding-block-start:16px;color:var(--tpl-ink,#111110)}
+.tpl-sheet .product-reviews .muted,.tpl-sheet .product-reviews small{color:var(--tpl-muted,#6d6a60)}
+/* The review cards are shared with the grid storefront, where they sit on a dark
+   page. On this paper page they take the paper colours, so a white card with
+   black text is not left sitting in a dark box. */
+.tpl-sheet .review{background:#fff;border-color:var(--tpl-line,#e2dfd4);color:var(--tpl-ink,#111110)}
+.tpl-sheet .review header b{color:var(--tpl-ink,#111110)}
+.tpl-sheet .review p{color:#3b3931}
+.tpl-sheet .review small,.tpl-sheet .review-summary small{color:var(--tpl-muted,#6d6a60)}
+.tpl-sheet .review-average{color:var(--tpl-ink,#111110)}
+.tpl-sheet .review-stars .stars-base{color:#d9d5c6}
+.tpl-sheet .review-form{background:#fff;border-color:var(--tpl-line,#e2dfd4)}
+.tpl-sheet .review-form .field label{color:#3b3931}
+.tpl-sheet .review-form .field input,.tpl-sheet .review-form .field textarea{background:#fff;color:var(--tpl-ink,#111110);border-color:var(--tpl-line,#e2dfd4)}
+.tpl-sheet .btn.secondary{background:#fff;color:var(--tpl-ink,#111110);border-color:var(--tpl-line,#e2dfd4)}
+.tpl-sheet .btn{background:var(--tpl-accent,#cbe94d);border-color:var(--tpl-accent,#cbe94d);color:var(--tpl-accent-ink,#14180a)}
+
+@media(max-width:900px){
+  .tpl-clothing .tpl-hero{grid-template-columns:1fr;padding-block:34px 24px;gap:22px}
+  .tpl-clothing .tpl-hero-art{height:min(52vw,300px)}
+  .tpl-sheet-grid{grid-template-columns:1fr;gap:18px}
+}
+@media(max-width:560px){
+  .tpl-clothing .tpl-wrap,.tpl-clothing .tpl-nav,.tpl-clothing .store-footer{width:calc(100% - 24px)}
+  .tpl-clothing .tpl-nav-link{display:none}
+  .tpl-clothing .tpl-rack-tools{width:100%}
+  .tpl-clothing .tpl-rack-tools input[type=search]{flex:1 1 100%;width:100%}
+  .tpl-clothing .tpl-card{flex:0 0 min(78vw,300px)}
+  .tpl-clothing .tpl-hero h1{font-size:clamp(32px,9vw,44px)}
+  .tpl-sheet-back{padding:0}
+  .tpl-sheet{width:100%;border-radius:0;min-height:100dvh;padding:14px 14px 28px}
+  .tpl-sheet-stage{aspect-ratio:1/1}
+  .tpl-sheet-info h2{font-size:26px}
+  .tpl-add{flex:1 1 100%}
+}
+
+/* A device that asks for less motion gets the same pages without the movement:
+   the sheet appears where it belongs, the pictures stop scaling, and the rail
+   jumps instead of gliding. The JavaScript side reads the same query before it
+   starts the picture-to-sheet transition. */
+@media(prefers-reduced-motion:reduce){
+  .tpl-sheet-back,.tpl-sheet,.tpl-sheet-back.is-closing,.tpl-sheet-back.is-closing .tpl-sheet{animation:none}
+  .tpl-clothing .tpl-card-media img{transition:none}
+  .tpl-clothing .tpl-card-button:active .tpl-card-media img{transform:none}
+}
