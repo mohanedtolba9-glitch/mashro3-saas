@@ -1764,7 +1764,7 @@ function variantFor(product,values){
    the rest. Every thumb is a button, so a touch works; nothing here needs hover,
    and the row scrolls sideways at 360px instead of squeezing the pictures. */
 function productGalleryMarkup(product){
- const images=(Array.isArray(product.images)&&product.images.length?product.images:(product.image_url?[product.image_url]:"")).filter(Boolean);
+ const images=(Array.isArray(product.images)&&product.images.length?product.images:(product.image_url?[product.image_url]:[])).filter(Boolean);
  if(!images.length)return '<div class="product-detail-placeholder">BAYNZO</div>';
  const main='<img class="product-detail-image" id="productGalleryMain" src="'+esc(images[0])+'" alt="'+esc(product.name)+'">';
  if(images.length===1)return main;
