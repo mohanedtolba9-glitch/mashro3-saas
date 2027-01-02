@@ -177,7 +177,8 @@ const app = await read("src/app.js");
 assert.ok(app.includes('name="customer_phone_confirm"'), "the checkout asks for the number twice");
 assert.match(app, /name="customer_phone_confirm" required/, "the second entry is required in the form");
 assert.match(app, /Number\(o\.customer_phone_confirmed\)===1\?'<span class="pill green">الرقم مؤكد<\/span>':'<span class="pill red">الرقم غير مؤكد<\/span>'/, "the order card says whether the number was confirmed");
-assert.match(app, /digitsOf\(data\.customer_phone\)!==digitsOf\(data\.customer_phone_confirm\)/, "an obvious mismatch is caught before the request");
+assert.match(app, /digitsOf\(data\.customer_phone\)===digitsOf\(data\.customer_phone_confirm\)/, "an obvious mismatch is caught before the request, in the field-by-field check");
+assert.match(app, /الرقمين مش زي بعض/, "and the mismatch has its own message");
 
 /* The canonical number is what the merchant's own WhatsApp link opens. */
 const waLink = String(orderRow((await placeOrder({phone: "01012345678", confirm: "01012345678"})).body.order_id).customer_phone).replace(/\D/g, "");

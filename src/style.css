@@ -2422,3 +2422,6 @@ html.tpl-locked,html.tpl-locked body{overflow:hidden}
 .payment-choice input[type="radio"]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .payment-choice>label:has(input[type="radio"]:checked){border-color:var(--gold);background:#151009}
 @media(prefers-reduced-motion:reduce){.payment-choice input[type="radio"]::before{transition:none}}
+
+/* A field the customer has to fix, marked while he is still in the form. */
+.field input.is-invalid,.field textarea.is-invalid,.field select.is-invalid{border-color:#c9615f!important;box-shadow:0 0 0 1px #c9615f55}

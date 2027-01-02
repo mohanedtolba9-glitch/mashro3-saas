@@ -30,7 +30,15 @@ export async function onRequestPost({request,env,params,waitUntil}) {
  /* Absent means an older bundle that has not reloaded yet: the order is still taken,
     and the merchant sees that this number was never confirmed. */
  const phoneConfirmed=phoneConfirm?1:0;
- if(customer.length<2||!phone||address.length<5||!gov||!district)return fail("راجع الاسم ورقم الموبايل والمحافظة والمنطقة والعنوان. رقم الموبايل لازم يكون رقم مصري صحيح زي 01012345678.");
+ /* One message per field, each naming the field and what it needs, so a customer
+    who typed a single letter as his address is told that, instead of being handed
+    one sentence that lists five fields and blames the phone. The order of the
+    checks follows the form, so the first thing he sees is the first thing to fix. */
+ if(customer.length<2)return fail("اكتب الاسم بالكامل، حرفين على الأقل.",400,"invalid_name");
+ if(!phone)return fail("رقم الموبايل لازم يكون رقم مصري صحيح زي 01012345678 (11 رقم).",400,"invalid_phone");
+ if(address.length<5)return fail("اكتب العنوان بالتفصيل: الشارع ورقم العمارة، 5 حروف على الأقل.",400,"invalid_address");
+ if(!gov)return fail("اختار المحافظة.",400,"invalid_governorate");
+ if(!district)return fail("اكتب المنطقة أو المدينة.",400,"invalid_district");
  if(phoneConfirm&&normalizeEgyptianMobile(phoneConfirm)!==phone)return fail("الرقمين مش زي بعض. اكتب نفس رقم الموبايل في الخانتين عشان نتأكد إنه صح.");
  if(!["cod","whatsapp"].includes(payment))return fail("طريقة الدفع غير متاحة");
  let wa=String(store.whatsapp_phone||"").replace(/\D/g,"");
