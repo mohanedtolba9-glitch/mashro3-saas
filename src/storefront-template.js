@@ -366,6 +366,43 @@ export function clothingProductMarkup(product, { esc, money, lang }) {
   );
 }
 
+
+/* The same feedback as the grid: the piece flies to the bag, the button takes a
+   tick, and the header count is the cart's own number. Motion only; reduced motion
+   keeps the tick and the count. */
+function flyToBag(source, button) {
+  try {
+    const target = document.querySelector("#cartOpen") || document.querySelector("#cartCount");
+    if (!source || !target) return;
+    if (typeof window === "undefined" || !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const from = source.getBoundingClientRect(), to = target.getBoundingClientRect();
+    if (!from.width || !from.height) return;
+    const size = Math.min(72, from.width, from.height);
+    const chip = document.createElement("div");
+    chip.className = "add-fly";
+    chip.style.left = from.left + "px"; chip.style.top = from.top + "px";
+    chip.style.width = size + "px"; chip.style.height = size + "px";
+    const img = source.querySelector && source.querySelector("img");
+    if (img && img.src) chip.style.backgroundImage = 'url("' + img.src.replace(/"/g, "%22") + '")';
+    else chip.style.background = "linear-gradient(135deg,#e7c779,#b88731)";
+    document.body.appendChild(chip);
+    const dx = to.left + to.width / 2 - (from.left + size / 2);
+    const dy = to.top + to.height / 2 - (from.top + size / 2);
+    const anim = chip.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: "translate(" + dx + "px," + dy + "px) scale(.26)", opacity: .2 }], { duration: 520, easing: "cubic-bezier(.4,0,.6,1)" });
+    anim.onfinish = () => chip.remove();
+    setTimeout(() => chip.remove(), 900);
+  } catch { /* feedback is optional */ }
+}
+
+function markAdded(button) {
+  if (!button) return;
+  if (!button.dataset.addedLabel) button.dataset.addedLabel = button.textContent;
+  button.classList.add("is-added");
+  button.textContent = "✓ " + (document.documentElement.lang === "en" ? "Added to bag" : "اتضافت للسلة");
+  clearTimeout(button._addedTimer);
+  button._addedTimer = setTimeout(() => { button.classList.remove("is-added"); button.textContent = button.dataset.addedLabel || button.textContent; }, 1500);
+}
+
 /* ---------- wiring ---------- */
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -606,6 +643,8 @@ export function mountClothingStore(options) {
         return;
       }
       playAddToBagSound();
+      flyToBag(back.querySelector(".tpl-sheet-main") || back.querySelector(".tpl-sheet-media img"), addButton);
+      markAdded(addButton);
       message.className = "tpl-sheet-msg is-ok";
       message.innerHTML = text(lang, "added") + ' <button type="button" class="tpl-link" id="tplGoBag">' + text(lang, "viewBag") + "</button>";
       const goBag = message.querySelector("#tplGoBag");

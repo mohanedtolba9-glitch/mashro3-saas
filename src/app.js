@@ -1922,6 +1922,42 @@ function mountStoreDock(){
  const badge=dock.querySelector("[data-dock-badge]");
  if(badge){const count=cartCount();badge.textContent=count;badge.hidden=count===0}
 }
+
+/* A small piece of feedback so an add is seen, not assumed: the picture flies to
+   the cart button, the button takes a tick, and the header count is the cart's own
+   number. Nothing here changes what the cart stores or when it stores it. */
+function flyToCart(source,button){
+ try{
+  const target=document.querySelector("#cartOpen")||document.querySelector("#cartCount");
+  if(!source||!target)return;
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const from=source.getBoundingClientRect(),to=target.getBoundingClientRect();
+  if(!from.width||!from.height)return;
+  const size=Math.min(72,from.width,from.height);
+  const chip=document.createElement("div");
+  chip.className="add-fly";
+  chip.style.left=from.left+"px";chip.style.top=from.top+"px";
+  chip.style.width=size+"px";chip.style.height=size+"px";
+  const img=source.querySelector&&source.querySelector("img");
+  if(img&&img.src)chip.style.backgroundImage="url(\""+img.src.replace(/"/g,"%22")+"\")";
+  else chip.style.background="linear-gradient(135deg,#e7c779,#b88731)";
+  document.body.appendChild(chip);
+  const dx=to.left+to.width/2-(from.left+size/2);
+  const dy=to.top+to.height/2-(from.top+size/2);
+  const anim=chip.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:"translate("+dx+"px,"+dy+"px) scale(.26)",opacity:.2}],{duration:520,easing:"cubic-bezier(.4,0,.6,1)"});
+  anim.onfinish=()=>chip.remove();
+  setTimeout(()=>chip.remove(),900);
+ }catch{}
+}
+function markAdded(button){
+ if(!button)return;
+ if(!button.dataset.addedLabel)button.dataset.addedLabel=button.textContent;
+ button.classList.add("is-added");
+ button.textContent="✓ اتضافت للسلة";
+ clearTimeout(button._addedTimer);
+ button._addedTimer=setTimeout(()=>{button.classList.remove("is-added");button.textContent=button.dataset.addedLabel||button.textContent},1500);
+}
+
 function updateCart(){
  syncCartToServer();
  const count=cartCount(),dock=document.querySelector("#cartDock");
@@ -2007,7 +2043,7 @@ function showProductDetails(product,trigger){
   const key=variantKeyFor(product,chosen);
   const row=cart[key]||{key,id:product.id,name:product.name,price:Number(product.price)+Number(chosen?.price_delta||0),stock:available,quantity:0,variant_id:chosen?chosen.id:null,variant_label:chosen?String(chosen.label||""):""};
   if(row.quantity+amount>available){errorBox.textContent="الكمية المطلوبة أكبر من المخزون المتاح. المتاح لإضافته: "+Math.max(0,available-row.quantity);return}
-  row.quantity+=amount;row.stock=available;row.price=Number(product.price)+Number(chosen?.price_delta||0);cart[key]=row;updateCart();close();
+  row.quantity+=amount;row.stock=available;row.price=Number(product.price)+Number(chosen?.price_delta||0);cart[key]=row;updateCart();flyToCart(back.querySelector(".product-detail-image")||back.querySelector("img"),addButton);markAdded(addButton);setTimeout(close,700);
  };
  back.querySelector("#productShareCopy").onclick=async event=>{const done=await copyShareText(productUrl(location.origin,store.slug,product.id));event.currentTarget.textContent=done?shareText("تم نسخ الرابط ✓","Link copied ✓"):shareText("تعذر النسخ","Copy failed")};
  back.querySelector("#productShareWa").onclick=()=>window.open(whatsappShareUrl({origin:location.origin,slug:store.slug,name:store?.name,lang:getLanguage(),product}),"_blank","noopener");

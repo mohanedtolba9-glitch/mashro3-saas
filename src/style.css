@@ -2389,3 +2389,36 @@ html.tpl-locked,html.tpl-locked body{overflow:hidden}
   .tpl-clothing .tpl-rail.is-live .tpl-card{will-change:auto}
   .tpl-clothing .tpl-card.is-lifting .tpl-card-media{box-shadow:none;transition:none}
 }
+
+/* ---------- Feedback that an add was seen ----------
+   The picture flies from the product to the cart button, the button itself takes
+   a tick, and the header count is the cart's own number. Motion only: reduced
+   motion gets the tick and the count without the flight. */
+.add-fly{position:fixed;z-index:9999;border-radius:14px;pointer-events:none;background-size:cover;background-position:center;box-shadow:0 12px 28px #00000066;will-change:transform,opacity}
+.btn.is-added,.tpl-add.is-added{background:linear-gradient(135deg,#8fe0b0,#3fae76)!important;border-color:#3fae76!important;color:#08210f!important}
+@media(prefers-reduced-motion:reduce){.add-fly{display:none}}
+
+/* ---------- Payment method: two radios that look like radios ----------
+   Both choices are the same control, drawn by the site instead of the platform, so
+   iOS's own radio and Android's own radio cannot disagree: a 20px ring inside the
+   card, a gold dot when it is chosen, and the card itself outlined when chosen.
+   The rule also pins size, margin and position, because a height or a position
+   leaking in from a form rule is what made one of them read as a switch. */
+.payment-choice>label{position:relative;align-items:flex-start}
+.payment-choice input[type="radio"]{
+  -webkit-appearance:none;appearance:none;
+  width:20px;height:20px;min-height:0;flex:0 0 20px;
+  margin:2px 0 0;padding:0;
+  border:2px solid #6d5c39;border-radius:50%;
+  background:transparent;position:static;
+  display:inline-grid;place-content:center;
+}
+.payment-choice input[type="radio"]::before{
+  content:"";width:10px;height:10px;border-radius:50%;
+  background:var(--gold);transform:scale(0);transition:transform .12s ease-out;
+}
+.payment-choice input[type="radio"]:checked{border-color:var(--gold)}
+.payment-choice input[type="radio"]:checked::before{transform:scale(1)}
+.payment-choice input[type="radio"]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.payment-choice>label:has(input[type="radio"]:checked){border-color:var(--gold);background:#151009}
+@media(prefers-reduced-motion:reduce){.payment-choice input[type="radio"]::before{transition:none}}
