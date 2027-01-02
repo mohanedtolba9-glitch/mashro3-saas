@@ -504,6 +504,19 @@ const rows = {
   "Shown on the storefront": "ظاهرة في المتجر",
   "Hidden": "مخفي",
   "Average": "المتوسط",
+
+  /* Live password strength: the sign-up field and both password-reset fields.
+     One whole string per row, so the toggle matches it exactly. */
+  "قوة كلمة المرور": "Password strength",
+  "كلمة مرور ضعيفة": "Weak password",
+  "كلمة مرور مقبولة": "Fair password",
+  "كلمة مرور قوية": "Strong password",
+  "لسه قصيرة. زوّد حروف لحد الحد الأدنى.": "Still short. Add characters until you reach the minimum.",
+  "سهلة التخمين: حروف مكررة أو متتابعة. جرّب عبارة من كذا كلمة.": "Easy to guess: repeated or sequential characters. Try a phrase of a few words.",
+  "الطول أهم من الرموز: عبارة من ٣ أو ٤ كلمات أقوى من كلمة قصيرة مليانة رموز.": "Length beats symbols: a phrase of three or four words is stronger than a short word packed with symbols.",
+  "قوية كفاية. الطول هو اللي بيحميها.": "Strong enough. Length is what protects it.",
+  "الصوت مفعّل": "Sound on",
+  "الصوت مقفول": "Sound off",
 };
 
 export const extraTranslations = rows;

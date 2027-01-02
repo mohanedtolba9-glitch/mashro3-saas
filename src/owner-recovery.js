@@ -11,9 +11,14 @@
  * toggle translates these labels through the shared dictionary in app.js.
  */
 
+import { passwordStrengthMarkup } from "./password-strength-field.js";
+import { MIN_RESET_PASSWORD_LENGTH } from "./password-strength.js";
+
 export const RECOVERY_CODE_ENDPOINT = "/api/auth/recovery/reset";
 export const RECOVERY_CODE_LENGTH = 8;
-export const MIN_RECOVERY_PASSWORD_LENGTH = 10;
+/* The reset endpoints ask for ten, so the field measures against the same ten the
+   server will apply, from the one file both sides read. */
+export const MIN_RECOVERY_PASSWORD_LENGTH = MIN_RESET_PASSWORD_LENGTH;
 
 /* Entry button shown next to the email password reset on /login. */
 export function recoveryCodeToggleHtml(){
@@ -30,7 +35,8 @@ export function recoveryCodePanelHtml(){
     +'<div class="field"><label for="ownerCode">كود الاستعادة المكوّن من 8 أرقام</label>'
     +'<input id="ownerCode" name="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required autocomplete="one-time-code" dir="ltr"></div>'
     +'<div class="field"><label for="ownerCodePassword">كلمة المرور الجديدة (10 أحرف على الأقل)</label>'
-    +'<input id="ownerCodePassword" name="password" type="password" minlength="10" required autocomplete="new-password"></div>'
+    +'<input id="ownerCodePassword" name="password" type="password" minlength="10" required autocomplete="new-password">'
+    +passwordStrengthMarkup("ownerCodePasswordStrength")+'</div>'
     +'<button class="btn full" type="submit">تغيير كلمة المرور</button>'
     +'<div id="ownerCodeMsg" role="status"></div>'
     +'</form></div>';

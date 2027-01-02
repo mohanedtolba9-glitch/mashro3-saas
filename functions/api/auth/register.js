@@ -2,6 +2,7 @@ import {json,fail,body,clean,id,slugify,transliterateSlug,passwordRecord,createS
 import {recordAcquisitionEvent} from "../_analytics.js";
 import {freeTierStatus,freeTierClosedMessage} from "../_free-tier.js";
 import {validEmail} from "../_email.js";
+import {evaluatePassword,MIN_PASSWORD_LENGTH} from "../_password-strength.js";
 import {generateCode,hashCode,CODE_TTL_MS,enforceRateLimit,tooManyRequests,requestIp,verificationEmail,existingAccountEmail,deliver} from "../_otp.js";
 
 const CHECK_INBOX="اتعمل الحساب. بعتنالك كود تأكيد على البريد — اكتبه في الصفحة اللي جاية. الكود صالح 15 دقيقة.";
@@ -41,7 +42,8 @@ export async function onRequestPost({request,env,waitUntil}) {
   const name=clean(data.name,80),email=clean(data.email,190).toLowerCase(),password=String(data.password||"");
   if(name.length<2)return fail("اكتب اسم المتجر أو اسمك (حرفين على الأقل).");
   if(!validEmail(email))return fail("اكتب بريد إلكتروني صحيح.");
-  if(password.length<8)return fail("كلمة المرور لازم 8 حروف أو أرقام على الأقل.");
+  /* The same rule the sign-up field measures against, from the same file. */
+  if(!evaluatePassword(password,{minLength:MIN_PASSWORD_LENGTH}).meetsMinimum)return fail("كلمة المرور لازم 8 حروف أو أرقام على الأقل.");
   if(await isAdminEmail(email,env))return fail("البريد ده محجوز لإدارة المنصة.",403,"email_reserved");
   const blockedDevice=await activeDeviceBan(request,env);
   if(blockedDevice)return fail("هذا الجهاز محظور من إنشاء حسابات أو الوصول للمنصة. السبب: "+blockedDevice.reason,403,"device_banned");

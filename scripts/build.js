@@ -2,7 +2,7 @@ import { mkdir, cp, rm, writeFile, readFile } from "node:fs/promises";
 import { seasonalAccentCss } from "../src/seasonal-palette.js";
 await rm("public", { recursive: true, force: true });
 await mkdir("public", { recursive: true });
-for (const file of ["index.html", "app.js", "pricing-page.js", "share.js", "ui-translate.js", "ui-strings.js", "legal-pages.js", "legal-content.js", "owner-recovery.js", "seasonal-palette.js", "storefront-filter.js", "two-factor.js", "style.css", "_routes.json", "_headers", "admin-app-update.json"]) await cp(`src/${file}`, `public/${file}`);
+for (const file of ["index.html", "app.js", "pricing-page.js", "share.js", "ui-translate.js", "ui-strings.js", "legal-pages.js", "legal-content.js", "owner-recovery.js", "seasonal-palette.js", "storefront-filter.js", "two-factor.js", "password-strength.js", "password-strength-field.js", "style.css", "_routes.json", "_headers", "admin-app-update.json"]) await cp(`src/${file}`, `public/${file}`);
 await cp("assets/khofash-admin-icon.png", "public/khofash-admin-icon.png");
 /* Stamp every ?v= in the shipped index with this build's identity.
    The tag used to be a literal nobody bumped, so it stayed 20261226-dashrace across every deploy
@@ -34,6 +34,10 @@ await cp("src/seasonal-artwork", "public/seasonal-artwork", { recursive: true })
 // The brand palette is the default and seasonal themes only add an opt-in accent.
 await writeFile("public/seasonal-theme-palette.css", seasonalAccentCss(seasonalCatalog));
 await writeFile("functions/api/_seasonal-catalog.js", "export const seasonalThemeCatalog = " + JSON.stringify(seasonalCatalog, null, 2) + ";\n");
+/* The password rule is one file, and both sides are written from it here. The browser
+   imports public/password-strength.js; the endpoints import functions/api/_password-strength.js.
+   A build can therefore never ship a minimum the meter and the server disagree about. */
+await cp("src/password-strength.js", "functions/api/_password-strength.js");
 const release = {
   version: (process.env.GITHUB_SHA || "local-" + Date.now()).slice(0, 12),
   build: process.env.GITHUB_RUN_NUMBER || "local",

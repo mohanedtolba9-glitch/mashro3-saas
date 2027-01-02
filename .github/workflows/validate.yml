@@ -81,6 +81,8 @@ jobs:
         run: node scripts/test-support-agent-api.mjs
       - name: Test password reset email validation
         run: node scripts/test-password-reset-validation.mjs
+      - name: Test the live password-strength field and the rule it shares with the endpoints
+        run: node scripts/test-password-strength.mjs
       - name: Test the SMTP transport conversation
         run: node scripts/test-smtp.mjs
       - name: Test merchant email accounts end to end (signup, code, verify, reset)
